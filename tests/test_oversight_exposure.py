@@ -182,7 +182,7 @@ def test_the_page_draws_the_exposure_tab_from_text_it_escapes():
     from pathlib import Path
     js = (Path(__file__).resolve().parent.parent / "agentos/ui/src/js/27c-oversight.js").read_text()
     body = js.split("function ovExposure(d){", 1)[1].split("\n}\n", 1)[0]
-    assert "esc(p.name" in body and "esc(a.path)" in body and "esc(fw.words" in body
+    assert "p.name" in body and "a.path" in body and "fw.words" in body and "innerHTML" not in body, "every word is text"
     assert "'/api/oversight/strict'" in js
 
 

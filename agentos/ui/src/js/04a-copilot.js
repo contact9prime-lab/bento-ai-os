@@ -203,7 +203,7 @@ function miniFeed(box,opts){
       const card=document.createElement('div');card.className='tool';card.dataset.mf=ev.call_id;
       // data-t0: actPaintTimers ages it once a second, so a long call is visibly long
       const arg=ev.detail||actDetail(ev.name,ev.args)||argStr;   // words, not JSON
-      card.innerHTML=`<div class="head"><span class="tname2">${esc(ev.name)}</span><span class="targ" title="${esc(argStr)}">${esc(arg)}</span><span class="tstat run"${ev.pending_approval?'':` data-t0="${Date.now()}"`}>${ev.pending_approval?'awaiting approval':'running'}</span></div><div class="out"></div>`;
+      card.innerHTML=`<div class="head">${actStepHTML(ev.name)}<span class="targ" title="${esc(argStr)}">${esc(arg)}</span><span class="tstat run"${ev.pending_approval?'':` data-t0="${Date.now()}"`}>${ev.pending_approval?'awaiting approval':'running'}</span></div><div class="out"></div>`;
       toolCardWire(card,ev);
       box.insertBefore(card,working);scroll();mfPaint();
     },
@@ -281,7 +281,6 @@ function copilotStarters(appId){
     tasks:['Set up a morning briefing','Why did my last task fail?','What runs today?'],
     taskmgr:['What is eating my RAM?','Anything unusual running?','Free up some memory'],
     syssettings:['Fix my wifi','Pair my headphones','Dim the screen at night'],
-    models:['Which model fits my GPU?','Free the VRAM','Pull a good coding model'],
     store:['Find me a weather MCP','Build a notes app with AI','What is worth installing?'],
     studio:['Improve this app','Why does the build fail?','Add an AI feature to it'],
     kg:['What do you know about my projects?','Merge duplicate entities','Show contradictions'],
@@ -289,7 +288,6 @@ function copilotStarters(appId){
     themes:['Design me a calm dark theme','Make it feel like a terminal','Match my wallpaper'],
     personalize:['Paint a quiet harbor at dusk','Something minimal and dark','Surprise me'],
     telegram:['Summarize unread chats','Who wrote me today?','Set up channel alerts'],
-    mcp:['What tools do I have?','Find and add a calendar server','Which server is failing?'],
     permissions:['What can apps do right now?','Anything risky granted?','Tighten the defaults'],
     tokens:['Where do my tokens go?','Cheaper model for background work?','Usage this week'],
     office:['Design my office as a space station','Put my specialists in departments','Get the team to huddle on a question'],
@@ -582,7 +580,7 @@ function errBox(ev){
   const doors={
     brain:{label:'Give it a brain',go:()=>{if(typeof obShow==='function')obShow({step:'model'});else openApp('setup')}},
     providers:{label:'Open AI providers',go:()=>placeSettings('ai')()},
-    models:{label:'Open Model Manager',go:()=>openApp('models')},
+    models:{label:'Models on this computer',go:()=>openApp('models')},
   };
   const door=doors[ev.action];
   if(door){

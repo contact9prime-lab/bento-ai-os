@@ -259,7 +259,7 @@ if curl -sf -m 2 -X POST -H 'Content-Type: application/json' \\
   exit 0
 fi
 exec swaynag -t warning \\
-  -m 'AgentOS is not responding. What would you like to do?' \\
+  -m 'Bento is not responding. What would you like to do?' \\
   -B 'Log out' 'swaymsg exit' \\
   -B 'Restart the desktop' 'systemctl --user restart agentos' \\
   -Z 'Cancel' 'true'
@@ -515,7 +515,7 @@ bindsym Ctrl+Alt+BackSpace exec swaymsg exit
 # continue a quoted string across a newline, it tries to run each following line
 # as a config command, and the whole file then fails to load. `sway --validate
 # -c <file>` catches it in a second — run it after touching this line.
-exec sh -c 'started=$(date +%s); "{SHELL_SCRIPT}"; rc=$?; ran=$(( $(date +%s) - started )); if [ "$ran" -lt 10 ] && command -v swaynag >/dev/null 2>&1; then msg=$(printf "AgentOS desktop failed to start (exit %s after %ss).\\n%s\\nFull log: %s\\nCtrl+Alt+F3 gives you a text console." "$rc" "$ran" "$(tail -n 1 "$HOME/.agentos/session.log" 2>/dev/null | cut -c1-200)" "$HOME/.agentos/session.log"); swaynag -t error -m "$msg" -Z "End session" "swaymsg exit"; fi; swaymsg exit'
+exec sh -c 'started=$(date +%s); "{SHELL_SCRIPT}"; rc=$?; ran=$(( $(date +%s) - started )); if [ "$ran" -lt 10 ] && command -v swaynag >/dev/null 2>&1; then msg=$(printf "Bento desktop failed to start (exit %s after %ss).\\n%s\\nFull log: %s\\nCtrl+Alt+F3 gives you a text console." "$rc" "$ran" "$(tail -n 1 "$HOME/.agentos/session.log" 2>/dev/null | cut -c1-200)" "$HOME/.agentos/session.log"); swaynag -t error -m "$msg" -Z "End session" "swaymsg exit"; fi; swaymsg exit'
 
 include {SWAY_DROPIN_DIR}/*.conf
 """
@@ -529,7 +529,7 @@ def boot_html_text(port: int) -> str:
     are exempt from CORS), and replaces itself with the shell the moment the
     server answers. After 90s it names the problem instead of spinning."""
     return f"""\
-<!DOCTYPE html><html><head><meta charset="utf-8"><title>AgentOS</title><style>
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Bento</title><style>
 html,body{{height:100%;margin:0}}
 body{{background:#0b0d10;color:#e6ebf2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Roboto,sans-serif;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;cursor:none}}
@@ -555,7 +555,7 @@ function probe(){{
     tries++;
     const s=Math.round((Date.now()-t0)/1000);
     const st=document.getElementById('st');
-    if(s>90){{st.textContent='the AgentOS server did not start — check ~/.agentos/session.log (Ctrl+Alt+BackSpace ends the session)';st.className='err';document.body.style.cursor='auto';return}}
+    if(s>90){{st.textContent='the Bento server did not start — check ~/.agentos/session.log (Ctrl+Alt+BackSpace ends the session)';st.className='err';document.body.style.cursor='auto';return}}
     if(s>6)st.textContent='starting the AgentOS server… '+s+'s';
     setTimeout(probe,tries<20?250:1000);
   }};
@@ -714,7 +714,7 @@ if [ -n "$HOSTPY" ]; then
   fi
   # Say it on the screen, not only in a log nobody knows about. Backgrounded, so
   # the desktop still comes up behind it.
-  (swaynag -t warning -m "AgentOS could not draw its desktop with the native Wayland surface on this machine, so it is using the Chromium fallback. Everything works; app windows are arranged rather than naturally stacked. Details: $LOG" -Z "OK" "true" >/dev/null 2>&1 &) 2>/dev/null
+  (swaynag -t warning -m "Bento could not draw its desktop with the native Wayland surface on this machine, so it is using the Chromium fallback. Everything works; app windows are arranged rather than naturally stacked. Details: $LOG" -Z "OK" "true" >/dev/null 2>&1 &) 2>/dev/null
 fi
 echo "session host unavailable — falling back to a Chromium window" >> "$LOG"
 
@@ -728,7 +728,7 @@ while true; do
 done
 if [ -z "$RENDERER" ]; then
   swaynag -t error \\
-    -m "AgentOS needs a chromium-family browser to draw the desktop. Install one (e.g. 'sudo snap install chromium'), then log in again." \\
+    -m "Bento needs a chromium-family browser to draw the desktop. Install one (e.g. 'sudo snap install chromium'), then log in again." \\
     -Z "End session" "swaymsg exit"
   exit 1
 fi
@@ -830,7 +830,7 @@ for b in {' '.join(RENDERERS)}; do
          --disable-session-crashed-bubble --hide-crash-restore-bubble --disable-infobars
   fi
 done
-command -v xmessage >/dev/null 2>&1 && xmessage "AgentOS session: no chromium-based browser found."
+command -v xmessage >/dev/null 2>&1 && xmessage "Bento session: no chromium-based browser found."
 sleep 5
 """
 
@@ -839,8 +839,8 @@ def session_entry_text(script: Path, wayland: bool) -> str:
     kind = "Wayland" if wayland else "X11"
     return f"""\
 [Desktop Entry]
-Name=AgentOS
-Comment=AgentOS — your machine, with a brain ({kind})
+Name=Bento
+Comment=Bento — your machine, with a brain ({kind})
 Exec={script}
 Type=Application
 DesktopNames=AgentOS
@@ -1211,7 +1211,7 @@ def _install_entry(staged: Path, target: Path) -> bool:
     reason the login screen can offer AgentOS. Asking for a password here is not
     an imposition — it is the step the user typed the command to get.
     """
-    why = (f"Adding AgentOS to the login screen needs root, because the list of "
+    why = (f"Adding Bento to the login screen needs root, because the list of "
            f"sessions lives in {target.parent}.")
     ok, out = _run_root(["mkdir", "-p", str(target.parent)], why)
     if ok:
@@ -1223,7 +1223,7 @@ def _install_entry(staged: Path, target: Path) -> bool:
     print(f"✓ session entry   staged at {staged}")
     if out and out not in ("cancelled", "no way to obtain root without a terminal"):
         print(f"! could not copy the session file: {out}")
-    print("\nOne step needs root. Run this, then log out and pick 'AgentOS' at the login screen:\n")
+    print("\nOne step needs root. Run this, then log out and pick 'Bento' at the login screen:\n")
     print(f"  sudo mkdir -p '{target.parent}' && sudo cp '{staged}' '{target}'")
     return False
 
@@ -1295,7 +1295,7 @@ def install_autologin(force: bool = False) -> bool:
         return False
     dm = _detect_display_manager()
 
-    print("This will make the machine boot straight into AgentOS:")
+    print("This will make the machine boot straight into Bento:")
     print(f"  • tty1 logs in as '{user}' automatically and starts the AgentOS session")
     if dm:
         print(f"  • the display manager ({dm}) is disabled — the usual login screen goes away")
@@ -1330,7 +1330,7 @@ def install_autologin(force: bool = False) -> bool:
         print(f"✓ getty drop-in   {AUTOLOGIN_DROPIN}")
         if dm:
             print(f"✓ display manager {dm} disabled (re-enable: sudo systemctl enable {dm})")
-        print("\n▲ Reboot to land in AgentOS.")
+        print("\n▲ Reboot to land in Bento.")
         return True
 
     print("Root is needed for the getty drop-in. Run:\n")
@@ -1374,7 +1374,7 @@ def install(wayland: bool = True, autologin: bool = False, force: bool = False):
         # dead end; osdetect knows which package manager is actually here.
         from . import components
         cmd = components.install_command(components.CATALOG["compositor"])
-        print("! sway is not installed — the AgentOS Wayland session needs it.")
+        print("! sway is not installed — the Bento Wayland session needs it.")
         if cmd:
             print(f"  Install it first:  sudo {cmd}")
         else:
@@ -1396,7 +1396,7 @@ def install(wayland: bool = True, autologin: bool = False, force: bool = False):
             print("! desktop surface  Chromium window (fallback)")
             print("  The desktop can be a real Wayland surface instead, which is what makes")
             print("  application windows stack above it normally rather than trading places")
-            print("  with it. That needs three distribution packages — AgentOS does not")
+            print("  with it. That needs three distribution packages — Bento does not")
             print("  bundle them:\n")
             print(f"    {shellhost.install_hint()}\n")
             print("  Install them and run this again, or carry on: the Chromium fallback")
@@ -1412,7 +1412,7 @@ def install(wayland: bool = True, autologin: bool = False, force: bool = False):
     _run(["loginctl", "enable-linger", os.environ.get("USER", "")])
 
     if installed and not autologin:
-        print("\n▲ AgentOS session installed. Log out, then pick 'AgentOS' (gear icon) at "
+        print("\n▲ Bento session installed. Log out, then pick 'Bento' (gear icon) at "
               "the login screen.\n  Your current desktop is untouched — switch back the same way.")
     if autologin:
         install_autologin(force=force)
@@ -1424,10 +1424,10 @@ def run_session():
     user's session files — so any user on the machine can pick AgentOS at the
     login screen with zero prior setup — then replaces itself with sway."""
     if not IS_LINUX:
-        print("The AgentOS session is Linux-only.")
+        print("The Bento session is Linux-only.")
         return
     if not shutil.which("sway"):
-        print("sway is not installed — cannot start the AgentOS session.")
+        print("sway is not installed — cannot start the Bento session.")
         sys.exit(1)
     stage(wayland=True)
     os.environ["AGENTOS_SESSION"] = "1"

@@ -170,7 +170,7 @@ the same panel or in the Company panel.
 ![The town builder in the Office's Design panel](screenshots/island-builder.png)
 
 Your agent can build it too ("make it a castle and plant lots of trees"), through the same settings.
-Every change is a line in Permissions → Ledger, whoever made it.
+Every change is a line in Permissions → What happened, whoever made it.
 
 ## From a terminal
 

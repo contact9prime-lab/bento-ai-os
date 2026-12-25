@@ -1,6 +1,6 @@
 # Git & shipping to GitHub
 
-AgentOS treats git as a first-class capability with structured tools — not shell strings —
+Bento treats git as a first-class capability with structured tools — not shell strings —
 so every operation carries the right risk level and pushes authenticate without your token
 ever appearing in a command line, a remote URL, or tool output.
 

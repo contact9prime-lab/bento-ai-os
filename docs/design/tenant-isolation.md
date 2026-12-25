@@ -1,4 +1,4 @@
-# Tenant isolation — the plan to make AgentOS enterprise-safe
+# Tenant isolation — the plan to make Bento enterprise-safe
 
 This is the design for the two large pieces that a *mutually-distrusting-tenants*
 trust model requires and that the audit found missing. It is written down because
@@ -157,7 +157,7 @@ What now holds whenever accounts exist, verified against a running toolbox:
   `_tenant_deny` gates all of them.
 - **`run_command` is jailed per account and fails closed.** On a machine with
   accounts the shell runs in a `bwrap` jail rooted at the acting account's workspace,
-  with the AgentOS home and the OS user's home tmpfs-blanked wherever they are and only
+  with the Bento home and the OS user's home tmpfs-blanked wherever they are and only
   that workspace bound back — so a shell cannot even *see* another account's files, or
   its own vault key and config. It has its own PID, IPC and UTS namespaces, a cleared
   environment and a blank `/run`. If no jail mechanism exists, the command is refused rather than run
@@ -184,7 +184,7 @@ What now holds whenever accounts exist, verified against a running toolbox:
 
 The remaining choice is how strong the jail is against an account that is actively
 hostile and resourceful (a `bwrap` escape, or root/physical access). That is the
-deployment decision below; the enforcement above makes AgentOS's own tools honour
+deployment decision below; the enforcement above makes Bento's own tools honour
 the boundary regardless.
 
 ### The jail strength (deployment choice)
@@ -192,9 +192,9 @@ the boundary regardless.
 The enforcement above uses a `bwrap` jail, which is a strong boundary against a
 normal account but not an unbounded one — a kernel-level `bwrap` escape, or an
 account with root or physical access to the disk, is out of its scope. How much
-that matters depends on how AgentOS is run, and it is a decision, not just code:
+that matters depends on how Bento is run, and it is a decision, not just code:
 
-- **Per-user OS uid.** Each AgentOS account maps to a real Unix uid; the server
+- **Per-user OS uid.** Each Bento account maps to a real Unix uid; the server
   drops privilege per request/turn (needs the server to start privileged, or a
   small setuid helper), and every user's home is `0700` owned by their uid. Shell
   and filesystem tools inherit kernel enforcement for free. Strongest; needs root
@@ -211,7 +211,7 @@ WebSockets must open in the acting user's context and home (they resolve `_ws_us
 now for auth, but still `chdir($HOME)`), and `run_command`/filesystem tools must
 refuse to operate outside the acting user's home when accounts are enabled.
 
-**Recommendation:** default AgentOS stays "trusted co-workers" and says so plainly
+**Recommendation:** default Bento stays "trusted co-workers" and says so plainly
 in `docs/users.md` (it half-does today); "mutually distrusting tenants" becomes a
 deployment mode that requires one of the three above, with **per-user bwrap jail**
 as the default because it needs no root and reuses the sandbox machinery already

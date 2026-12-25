@@ -553,6 +553,7 @@ function handle(ev){
       currentConv=ev.id; officeChatFollow(); loadConvs();
       if(typeof chatModeLoad==='function')chatModeLoad(ev.id);
       break;}
+    case 'app_pic':kAppPicNew(ev.id);break;
     case 'chat_mode':
       if(typeof chatModeLoad==='function'&&ev.conversation_id===currentConv)chatModeLoad(currentConv);
       break;
@@ -632,7 +633,7 @@ function handle(ev){
       if(_s){ // mirror into the buffer so switching chats mid-turn is lossless
         if(_s.text.trim())_s.html+='<div class="body">'+md(_s.text)+'</div>';
         _s.text='';
-        _s.html+=`<div class="tool" data-buf="1"><div class="head"><span class="tname2">${esc(ev.name)}</span><span class="targ">${esc(argStr)}</span><span class="tstat run" data-b="${ev.call_id}" data-t0="${Date.now()}">running</span></div>${browserNeedHTML(ev.name,ev.args)}<div class="out"></div></div>`;}
+        _s.html+=`<div class="tool" data-buf="1"><div class="head">${actStepHTML(ev.name)}<span class="targ">${esc(argStr)}</span><span class="tstat run" data-b="${ev.call_id}" data-t0="${Date.now()}">running</span></div>${browserNeedHTML(ev.name,ev.args)}<div class="out"></div></div>`;}
       if(typeof agentHands==='function')agentHands(ev);   // visible hands: glow the affected app
       if(_sk&&_sk.toolStart)_sk.toolStart(ev,argStr);
       if(!_cur)break;
@@ -642,7 +643,7 @@ function handle(ev){
       const card=document.createElement('div');card.className='tool';card.id='tc-'+ev.call_id;
       // data-t0 is what makes a four-minute call look different from a four-second
       // one: actPaintTimers ages every open call once a second, wherever it is drawn
-      card.innerHTML=`<div class="head">${ev.name==='delegate'?avatarImg((ev.args||{}).subagent,'av-tool'):''}<span class="tname2">${esc(ev.name)}</span><span class="targ" title="${esc(argFull)}">${esc(argStr)}</span><span class="tstat run"${ev.pending_approval?'':` data-t0="${Date.now()}"`}>${ev.pending_approval?'awaiting approval':'running'}</span></div>${browserNeedHTML(ev.name,ev.args)}<div class="out"></div>`;
+      card.innerHTML=`<div class="head">${ev.name==='delegate'?avatarImg((ev.args||{}).subagent,'av-tool'):''}${actStepHTML(ev.name)}<span class="targ" title="${esc(argFull)}">${esc(argStr)}</span><span class="tstat run"${ev.pending_approval?'':` data-t0="${Date.now()}"`}>${ev.pending_approval?'awaiting approval':'running'}</span></div>${browserNeedHTML(ev.name,ev.args)}<div class="out"></div>`;
       toolCardWire(card,ev);
       curBody.parentNode.insertBefore(card,curBody); scrollDown(); break;}
     case 'app_saved':{
@@ -1024,7 +1025,7 @@ function handle(ev){
     case 'brief': if(typeof homeNews==='function')homeNews();
       // the answer to a decision lands here, minutes after the tap that asked for it
       if(ev.action==='ready'&&ev.scheduled&&typeof briefReady==='function'){briefReady(ev);try{localStorage.setItem('brief.played',String(Date.now()/1000))}catch(e){}}
-      if(ev.action==='answered')toast('▲ '+(ev.title||'').slice(0,40)+' — the reply is in the Brief',6000);
+      if(ev.action==='answered'&&!winsOf('brief').some(w=>w.el&&w.el.classList.contains('active')))toast('▲ '+(ev.title||'').slice(0,40)+' — the reply is in the Brief',6000);
       // a mission stopped to wait for an answer, and later carried on because of one
       if(ev.action==='asked')toast('▲ A mission is waiting for your answer in the Brief',{label:'Open',go:()=>openApp('brief')});
       if(ev.action==='resumed'){toast(ev.status==='parked'?'▲ The mission carried on and has another question in the Brief'
@@ -1088,9 +1089,9 @@ function handle(ev){
     case 'eval_result': case 'evals_done':
       EVAL_LISTENERS.forEach(fn=>{try{fn(ev)}catch(e){}}); break;
     case 'files': refreshApp('files'); break;
-    case 'models': refreshApp('models'); loadModels(); loadBrains(); break;
-    case 'model_pull':{if(typeof obBrainPull==='function')obBrainPull(ev);const p=$('#mdl-prog');if(p)p.textContent=ev.done?'':(''+ev.name+': '+ev.status);
-      if(ev.done){refreshApp('models');toast(''+ev.name+' '+(String(ev.status).startsWith('error')?ev.status:'ready'))} break;}
+    case 'models': localModels(); loadModels(); loadBrains(); break;
+    case 'model_pull':{if(typeof obBrainPull==='function')obBrainPull(ev);localPullEvent(ev);
+      if(ev.done){toast(''+ev.name+' '+(String(ev.status).startsWith('error')?ev.status:'ready'))} break;}
     case 'whatsapp_in':
     case 'telegram_in':{
       toast((ev.type==='whatsapp_in'?'WhatsApp: ':'Telegram: ')+ev.text); jarvisOn(3);

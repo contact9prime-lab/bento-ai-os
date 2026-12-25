@@ -17,8 +17,8 @@ function studioHome(body){
   box.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();studioHomeBuild()}};
   const list=kStack();list.dataset.apps='1';
   const root=kRoot(kPage({},
-    kHead({title:'App Studio',sub:'Say what an app should do and '+agentName()+' builds it. You can change anything after.'}),
-    kCard({},kField('What should it do?',box),
+    kHead({say:true,title:'What should your next app do?',sub:'Say it in your words. '+agentName()+' builds it, and you can change anything after.'}),
+    kCard({},box,
       kBar({},kBtn('Build it',studioHomeBuild,{kind:'primary',icon:'sparkles'}),kBtn('Start from a blank file',()=>studioNewBlank()),
         kBtn('Look in the Registry first',()=>studioRegistry(),{kind:'quiet',title:'Free apps people shared'}))),
     n?kSec({title:'Your apps',sub:n===1?'One app.':n+' apps.'},n>6?kSearch('Search your apps',STUDIO.homeQ||'',v=>{STUDIO.homeQ=v;studioHomeGrid()}):null,list)
@@ -33,7 +33,7 @@ function studioHomeGrid(){
   const q=(STUDIO.homeQ||'').trim().toLowerCase();
   const apps=STUDIO.apps.filter(a=>!q||(a.name+' '+(a.description||'')).toLowerCase().includes(q));
   box.replaceChildren(apps.length?kGrid(270,apps.map(a=>kCard({title:a.name,sub:a.updated_at?'Changed '+studioAgo(a.updated_at):'',
-      mark:kAppMark(a.icon,a.name,a.id),body:a.description||'No description yet.',
+      pic:kAppPic({id:a.id,name:a.name,icon:a.icon,v:a.updated_at}),body:a.description||'',
       foot:[kBtn('Edit',()=>studioSelect(a.id),{size:'sm',title:'Open '+a.name+' in the editor'}),
         kBtn('Open',()=>openApp('ua_'+a.id),{size:'sm',kind:'quiet',title:'Run '+a.name+' in its own window'})]},belongsLine(belongsOf('app',a.id)))))
     :kText('No app matches.'));

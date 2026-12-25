@@ -10,7 +10,7 @@ somebody behind it.
 
 In the desktop, open the **Store**. Browse is the registry. Search, filter by kind and press **Get…**.
 
-![The Store on its Browse tab: the search, the kinds, and listings as cards with a Get button](screenshots/store-browse-desk.png)
+![The Store on its Browse tab: the search, the kinds, and listings, each with a picture of the app and a Get button](screenshots/store-browse-desk.png)
 
 <img src="screenshots/store-browse-phone.png" alt="Browse on a 390px phone, one listing under the other with full-size buttons" width="300">
 

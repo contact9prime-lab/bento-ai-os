@@ -6,6 +6,7 @@ A real `bento serve` on a throwaway home with five apps, a company, a Brief with
 against the stand-in registry (registry-reel/hub.py). Run it from a frozen copy. It prints FINDINGS: a
 control under 44px on a phone, one over another, anything wider than the screen, an error on the page.
 Two sizes run side by side in two processes, so a whole look is about a minute."""
+import contextlib
 import json
 import os
 import shutil
@@ -44,7 +45,106 @@ B("morning-brief", "d", kind="done", title="Sent the weekly numbers to Bo", body
 c = st.create_conversation("Prices for the notebook box")
 st.add_message(c, "user", "What should the notebook box cost?")
 st.add_message(c, "assistant", "**900 rupees a month** works.\n\n- Paper and binding: 310\n- Packing and delivery: 140\n- The shop keeps 30 percent: 270\n\nThat leaves 180 for you on each box.\n\n| Price | You keep |\n|---|---|\n| 800 | 110 |\n| 900 | 180 |\n| 1,000 | 250 |")
+st.add_message(c, "user", "Look at what the other shops charge and tell me if 900 still holds.")
+st.add_message(c, "assistant", "## 900 still holds\n\nThree shops sell a monthly paper box. You're in the middle, and yours is the only one with a pen in it.\n\n1. **Corner Shop** went up to 950 in March.\n2. **Paper Lane** stays at 880, with no refill.\n3. **Inkwell** asks 1,050 and ships every six weeks.\n\n### If you want to move\n\nRaise it to 950 for new customers only. At your numbers that is about 2,000 a month more by June.\n\n> Paper went up by 6 percent this week, so each box now leaves 126 instead of 180.",
+               meta={"steps": [{"type": "tool", "name": "web_search", "args": {"query": "monthly notebook box price India"}, "ok": True, "output": "3 shops"}, {"type": "tool", "name": "fetch_url", "args": {"url": "https://paperlane.example/box"}, "ok": True, "output": "880 a month"},
+                               {"type": "tool", "name": "read_file", "args": {"path": "prices.csv"}, "ok": True, "output": "small 600"}, {"type": "tool", "name": "run_python", "args": {"code": "126*40"}, "ok": True, "output": "5040"}]})
 st.create_conversation("Holiday reading list"); st.create_conversation("Kitchen quotes")
+# what a few weeks of use leaves behind: goals, a project, things it knows, files, runs and what they cost
+import datetime as dt, random, zlib, struct
+from agentos import fabric, goals, pursuit, projects, usage
+fabric.seed_builtins(cfg, st)
+on = lambda n: (dt.date.today() + dt.timedelta(days=n)).isoformat()
+g = goals.create(cfg, st, "Run a half marathon", target="21.1 km without walking", due=on(80), unit="km", from_n=0, to_n=21.1, company="none",
+                 plan=[{"title": "Run 3 km, easy", "due": on(-2)}, {"title": "Run 4 km, easy", "due": on(0)}, {"title": "Long run, 7 km", "due": on(3)}])["goal"]
+goals.set_progress(st, g["id"], 5)
+c2 = goals.create(cfg, st, "Ten paying customers", target="Ten people paying each month", due=on(98), unit="customers", from_n=0, to_n=10, company="none",
+                  plan=[{"title": "Write to twenty people who asked", "due": on(2)}])["goal"]
+goals.set_progress(st, c2["id"], 2)
+m = pursuit.create(cfg, st, {"title": "Fill the pottery class", "target": "40 people booked", "unit": "places", "from_n": 0, "to_n": 40, "due": on(37), "company": "none"})
+pursuit.set_state(st, m["id"], "paused"); st.db.execute("UPDATE pursuits SET now_n=19 WHERE id=?", (m["id"],))
+goals.file_due(st)
+projects.create(cfg, st, {"name": "Tea shop site", "kind": "landing", "brief": "A one page site for a tea shop in Pune, with a waitlist."})
+for x in ("Sells handmade notebooks under the name Paper & Co.", "Prefers short answers with the number first.", "Lives in Pune and works from home on Fridays.",
+          "Ships every Thursday; the courier comes at four.", "Is training for a first half marathon.", "Doesn't want calls before ten."):
+    st.add_memory(x, source="auto")
+for a, r, b, ta, tb in (("Paper & Co", "sells", "Notebook box", "company", "product"), ("Dana", "buys from", "Paper & Co", "person", "company"), ("Notebook box", "costs", "900 rupees", "product", "price"),
+                        ("Asha", "prints for", "Paper & Co", "person", "company"), ("Dana", "runs", "Corner Shop", "person", "company"), ("Corner Shop", "is in", "Pune", "company", "place"), ("Asha", "is in", "Mumbai", "person", "place")):
+    st.kg_add(a, r, b, ta, tb, source="ui")
+work = Path(cfg["workspace"]); (work / "notes").mkdir(parents=True, exist_ok=True); (work / "photos").mkdir(exist_ok=True)
+(work / "notes/courier.md").write_text("# Courier\n\nPick up is **Thursday at four**. Labels go on the short side.\n")
+(work / "prices.csv").write_text("box,price,cost\nsmall,600,410\nmonthly,900,720\nyear,9900,7800\n")
+def png(path, w, h, f):
+    raw = b"".join(b"\0" + b"".join(bytes(f(x / w, y / h)) for x in range(w)) for y in range(h)); ch = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + ch(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + ch(b"IDAT", zlib.compress(raw)) + ch(b"IEND", b""))
+png(work / "photos/shelf.png", 240, 160, lambda x, y: (150 + int(60 * y), 96 + int(40 * y), 60) if (x * 9) % 1 < .8 and y > .25 else (238, 228, 208))
+png(work / "photos/evening.png", 240, 160, lambda x, y: (250 - int(90 * y), 170 - int(90 * y), 110 + int(30 * x)))
+try:                                                       # two real files, through the tool an agent uses
+    import asyncio
+    from agentos.tools import Toolbox
+    tb = Toolbox(cfg, st)
+    say = [asyncio.run(tb.make_document(title="Proposal for Corner Shop", body="## What we send\n\nForty notebook boxes, packed by Thursday.\n\n## What it costs\n\n| Box | Each |\n|---|---|\n| Monthly | 900 |\n| Year | 9,900 |", by="Paper & Co")),
+           asyncio.run(tb.make_deck(title="Paper & Co, spring", slides=[{"title": "Forty boxes a month", "points": ["Two shops reorder", "The year box sells best in March"]}]))]
+    [print(x[:200]) for x in say if x.startswith("[error")]
+except Exception as e:
+    print("maker:", repr(e)[:300])
+# two companies: the open one with its people and a week of work, one kept from an industry pack
+from agentos import company, industries
+co = {"company": {"name": "Paper & Co", "about": "Notebook boxes by post, once a month.", "objective": "Forty boxes a month by March."}, "departments": [
+    {"name": "Sales", "about": "Finds shops and answers them", "color": "sky", "people": [{"name": "maya", "title": "Head of sales", "head": True, "soul": "You find shops that would sell the box."}, {"name": "omar", "title": "Writes to shops", "soul": "You write short, friendly notes."}]},
+    {"name": "Studio", "about": "Designs what goes in the box", "color": "rose", "people": [{"name": "ivy", "title": "Designer", "head": True, "soul": "You design paper things."}, {"name": "quill", "title": "Copy", "soul": "You write the card inside."}, {"name": "tess", "title": "Photos", "soul": "You plan the pictures."}]},
+    {"name": "Money", "about": "Costs, prices and invoices", "color": "lime", "people": [{"name": "noor", "title": "Keeps the books", "head": True, "soul": "You keep the books."}]}]}
+names = [t["name"] for t in __import__("agentos.tools", fromlist=["TOOL_SCHEMAS"]).TOOL_SCHEMAS]
+industries.install(cfg, st, "restaurant", "Corner Kitchen", tools=names)
+company.create(cfg, st, "Paper & Co", co["company"]["about"], co["company"]["objective"])
+print("plan:", company.normalize(co, names)[1] or "whole")
+company.apply(cfg, st, company.normalize(co, names)[0], {"mail": False, "calendar": False}, talk=False)
+config.save_config(cfg)
+def ran(who, task, said, ago, status="ok"):
+    rid = st.fabric_run_start("delegate", who, task, origin_surface="gui")
+    st.db.execute("UPDATE fabric_runs SET status=?, output=?, started_at=?, finished_at=? WHERE id=?", (status, said, time.time() - ago - 240, None if status == "running" else time.time() - ago, rid))
+ran("omar", "Write to the three shops that asked in October", "Three notes sent for your yes. Paper Lane asked for photos.", 7200)
+ran("noor", "What does each box cost since the paper went up?", "774 a box, up from 720. The year box still leaves 2,000.", 90000)
+ran("tess", "Plan six pictures of the winter box", "", -200, "running")
+rnd, now = random.Random(4), time.time()
+for d in range(28):
+    for _ in range(rnd.randint(1, 5)):
+        usage.record(st, cfg, rnd.choice(["claude-code/opus", "claude-code/opus", "google/gemini-flash", "ollama/qwen3:8b"]), {"input": rnd.randint(2000, 26000), "output": rnd.randint(200, 2600)}, surface=rnd.choice(["gui", "task", "telegram"]), cost_usd=round(rnd.random() * .3, 4))
+        st.db.execute("UPDATE usage SET ts=? WHERE rowid=(SELECT max(rowid) FROM usage)", (now - d * 86400 - rnd.randint(0, 30000),))
+st.db.commit()
+'''
+
+# what a few days of work leave in the diary and on the timeline: a turn and its steps, two agents at once, a yes, two failures, pictures made
+SEED += r'''
+def L(ago, kind, msg, meta=None, cid=""):
+    st.log(kind, msg, meta or {}, conversation_id=cid)
+    st.db.execute("UPDATE logs SET created_at=? WHERE rowid=(SELECT max(rowid) FROM logs)", (now - ago * 60,))
+def T(ago, tool, who="user", ok=True, **a):
+    L(ago, "tool", tool, {"args": a, "ok": ok, "level": "safe", "principal": who, "decision": "default"}, c)
+R = "subagent:researcher"
+day0 = min(180.0, (now - time.mktime(time.localtime(now)[:3] + (0, 0, 0, 0, 0, -1))) / 60 - 30)   # inside today, whatever the hour
+F = max(.05, day0 / 180)
+for off, f in ((0, F), (1440 + 60, 1.0), (4 * 1440 + 200, 1.0)):
+    q = lambda m: off + m * f                                                                     # noqa: E731
+    L(q(150), "turn", "What do the two shops near us charge for a monthly notebook box?", {"conversation_id": c, "model": "claude-code", "steps": 6, "in": 41200, "out": 1310}, c)
+    T(q(149), "recall", query="notebook box price"); T(q(148), "read_file", path="prices.csv"); T(q(147), "delegate", subagent="researcher", task="Find what Paper Lane and Inkwell charge")
+    T(q(146), "fetch_url", R, url="https://paperlane.example/boxes"); T(q(145), "fetch_url", R, url="https://inkwell.example/prices"); T(q(144), "fetch_url", R, ok=off == 0, url="https://inkwell.example/subscribe")
+    L(q(143), "policy", "ask: subagent:researcher → fs.write fs:notes/rivals.md", {"principal": R, "action": "fs.write", "resource": "fs:notes/rivals.md", "effect": "ask", "rule": "default", "reason": "Writes to notes/rivals.md.", "tool": "write_file", "approved": True, "surface": "gui"}, c)
+    T(q(142), "write_file", R, path="notes/rivals.md"); T(q(140), "show_scene", kind="table"); T(q(139), "remember", content="Paper Lane charges 950")
+    L(q(130), "memory", "auto-extracted: 2 user, 1 session, 3 facts", {"conversation_id": c, "model": "claude-code"}, c)
+    L(q(90), "telegram", "→ sent: Good morning Asha. Two things need you today.")
+    if off != 1500:
+        L(q(60), "error", "knowledge extraction failed: ConnectError: [Errno 111] Connection refused")
+        L(q(30), "error", "flow 'price-watch': delivery to telegram failed: the bot isn't paired")
+    L(q(20), "mcp", "MCP 'supabase' connected (5 tools)")
+for ago, kind, ref, status, ask in ((200 * F, "subagent", "researcher", "ok", "Find what Paper Lane and Inkwell charge for a monthly notebook box, with the page each price was on."), (90 * F, "flow", "price-watch", "ok", "Read the three pages and say what changed since last time."),
+        (1500, "subagent", "writer", "ok", "Write the June newsletter from the notes, under 200 words."), (1560, "subagent", "validator", "error", "Check the totals in prices.csv."), (3000, "flow", "morning-brief", "ok", "Mail, calendar and what waits, in one page."), (5900, "subagent", "writer", "ok", "Shorten the product page.")):
+    rid = st.fabric_run_start(kind, ref, ask); st.fabric_run_finish(rid, status, output="Done.", steps=4)
+    st.db.execute("UPDATE timeline_events SET ts=? WHERE ref_id=?", (now - ago * 60, rid))
+for f, title, ago in (("shelf", "The shelf, for the shop page", 70 * F), ("evening", "Evening light on the box", 3100)):
+    aid = st.asset_add(f + "0" * 58, str(work / f"photos/{f}.png"), "image", "image/png", 900, title=title)
+    st.db.execute("UPDATE timeline_events SET ts=? WHERE ref_id=?", (now - ago * 60, aid))
+st.db.commit()
 '''
 
 
@@ -59,6 +159,21 @@ SCREENS = [("store-" + t, f"()=>{{STORE_TAB='{t}';openApp('store');refreshApp('s
            ("apps", "discover", "registry", "extensions", "skills", "import", "build")]
 SCREENS += [("studio-home", "()=>{openApp('studio');studioGoHome()}", "studio"), ("studio-app", "()=>{openApp('studio');studioSelect(APPS_ONE)}", "studio")]
 SCREENS += [("chat", "()=>{openApp('chat');openConv(CHAT_ONE)}", "chat"), ("chat-new", "()=>{openApp('chat');newChat()}", "chat")]
+SCREENS += [('app-' + a, f"()=>{{if(APPS['{a}'])openApp('{a}')}}", a) for a in ("goals jobs projects profile files office permissions devices tokens logs docs oversight "
+            "train terminal browser gallery timeline spaces themes teamchat stage taskmgr work about shortcuts control").split()]
+SCREENS += [("docs-guide", "()=>{docsCur='goals.md';openApp('docs');refreshApp('docs')}", "docs"), ("profile-memory", "()=>{PROFILE_TAB='memory';openApp('profile');refreshApp('profile')}", "profile"),
+            ("profile-graph", "()=>{PROFILE_TAB='graph';openApp('profile');refreshApp('profile')}", "profile"), ("profile-soul", "()=>{PROFILE_TAB='soul';openApp('profile');refreshApp('profile')}", "profile")]
+SCREENS += [("company-new", "()=>{openApp('settings');placeSettings('companies','New company')();setTimeout(()=>{COSET.adding=true;coSetDraw();setSubShow('New company')},900)}", "settings")]
+SCREENS += [("office-company", "()=>{openApp('office');setTimeout(()=>officeCompany(true),900)}", "office"), ("company-kept", "()=>{openApp('spaces');setTimeout(()=>{COPG.sel=(SPCO.data.companies.find(c=>!c.active&&c.departments_list.length>2)||{}).id;refreshApp('spaces')},900)}", "spaces")]
+SCREENS += [("fold-mcp", "()=>openApp('mcp')", "store"), ("fold-skills", "()=>openApp('skills')", "store"), ("fold-models", "()=>openApp('models')", "settings"),
+            ("fold-server", "()=>{openApp('mcp');setTimeout(()=>document.querySelector('[data-mcp] .k-btn:last-child').click(),1500)}", "store")]
+SCREENS += [("project-one", "()=>{openApp('projects');setTimeout(()=>projOpen(PROJ.d.projects[0].name),900)}", "projects"), ("mission-new", "()=>{openApp('jobs');setTimeout(()=>jobGo('new'),900)}", "jobs"),
+            ("mission-one", "()=>{openApp('jobs');setTimeout(()=>jobStudio(JOBS.installed[0].name),900)}", "jobs")]
+SCREENS += [("logs-wrong", "()=>{openApp('logs');const w=winsOf('logs')[0];w.kind='error';refreshApp('logs')}", "logs"), ("logs-open", "()=>{openApp('logs');setTimeout(()=>[...document.querySelectorAll('[data-logs] .k-log summary')].slice(3,5).forEach(x=>x.click()),700)}", "logs"),
+            ("tokens-month", "()=>{USAGE.days=30;openApp('tokens');refreshApp('tokens')}", "tokens"), ("profile-soul-edit", "()=>{PROFILE_TAB='soul';openApp('profile');refreshApp('profile');setTimeout(()=>[...document.querySelectorAll('[data-profile] .k-btn')].find(b=>b.textContent==='Edit').click(),500)}", "profile"),
+            ("profile-correct", "()=>{SOULED.on=false;PROFILE_TAB='overview';openApp('profile');refreshApp('profile');setTimeout(()=>document.querySelectorAll('[data-mem]')[1].click(),800)}", "profile")]
+SCREENS += [("perm-" + t, f"()=>permGo('{t}')", "permissions") for t in "home map approvals grants rules attach review quarantine ledger flow".split()]
+SCREENS += [("over-" + t, f"()=>{{OVERSIGHT.tab='{t}';openApp('oversight');ovPaint()}}", "oversight") for t in "overview access findings exposure connections activity reports".split()]
 SCREENS += [("brief-" + t, f"()=>{{openApp('brief');try{{briefTab('{t}')}}catch(e){{}}}}", "brief") for t in ("today",)]
 
 MEASURE = """(phone)=>{const w=[...WM.wins.values()].filter(x=>!x.minimized).pop();if(!w)return['no window'];const root=w.el.querySelector('.wbody')||w.el,out=[];
@@ -113,17 +228,26 @@ def press(p, base, size):
     p.evaluate("()=>{BRIEF.tab='today';BRIEF.i=0;openApp('brief')}")
     p.wait_for_selector("[data-brief=today] [data-item]")
     if size == "phone":
-        p.click("[data-brief] button:has-text('Next')")
-        p.wait_for_timeout(500)
+        for _ in range(8):                  # one card a screen: page to the decision, past the goals' own steps
+            if p.locator("[data-item] button:has-text('Raise it for new customers')").count():
+                break
+            p.click("[data-brief] button:has-text('Next')")
+            p.wait_for_timeout(400)
     p.click("[data-item] button:has-text('Raise it for new customers')")
     ok(until("()=>/You chose: Raise it for new customers/.test(document.querySelector('[data-brief]').textContent)"), "a decision is kept on its card")
     if size == "phone":
         p.evaluate("()=>{BRIEF.i=0;refreshApp('brief')}")
         p.wait_for_timeout(500)
+        for _ in range(8):
+            if p.locator("[data-item]:has-text('Reply to Dana')").count():
+                break
+            p.click("[data-brief] button:has-text('Next')")
+            p.wait_for_timeout(400)
     p.click("[data-item]:has-text('Reply to Dana') button:text-is('Done')")
     ok(until("()=>/handled/.test(document.querySelector('[data-brief] .k-fold:last-of-type summary').textContent)"), "Done moves the item under handled")
     st = {i["title"]: i["state"] for i in http(base, "/api/brief")["items"]}
     ok(st.get("Reply to Dana about the June delivery") == "done", "and the server says done")
+    p.evaluate("() => document.querySelectorAll('#toasts .toast').forEach(x => x.remove())")      # a notice passes by itself; this doesn't wait for it
     p.click("[data-brief] .k-card.sunk button")
     p.fill(".k-sheet .k-in", "08:15")
     p.click(".k-sheet button:has-text('Save')")
@@ -148,10 +272,13 @@ def shoot(size):
     home.mkdir()
     base, hub = f"http://127.0.0.1:{port}", port + 1
     (home / "config.json").write_text(json.dumps({"port": port, "setup_complete": True, "workspace": str(home / "work"), "agent_name": "Bento", "update_check": False,
-                                                  "voice": {"tts": False}, "usage": {"skip": True}}))
+                                                  "voice": {"tts": False}, "usage": {"skip": True}, "engine": "claude-code", "onboarding": {"seen": ["registry"]}}))
     env = {**os.environ, "AGENTOS_HOME": str(home), "AGENTOS_VAULT_KEYRING": "0", "AGENTOS_NO_ACCOUNT_STEP": "1", "TREE": str(ROOT), "AGENTOS_REGISTRY_BASE": f"http://127.0.0.1:{hub}",
            "AGENTOS_BROWSER_DIR": str(home / "br")}
-    subprocess.run([sys.executable, "-c", SEED], env=env, cwd=ROOT, check=True)
+    if subprocess.run([sys.executable, "-c", SEED], env=env, cwd=ROOT).returncode:
+        sys.exit("the home could not be filled")
+    if not ONLY or any("perm" in o or "over" in o for o in ONLY):
+        subprocess.run([sys.executable, str(Path(__file__).with_name("seed_permissions.py"))], env={**env, "PYTHONPATH": f"{ROOT}:{env.get('PYTHONPATH', '')}"}, cwd=ROOT, check=True)
     procs = [subprocess.Popen([sys.executable, str(ROOT / "packaging/dev/registry-reel/hub.py"), str(hub)], cwd=ROOT, env=env, stdout=open(out / "hub.log", "w"), stderr=subprocess.STDOUT),
              subprocess.Popen([sys.executable, "-m", "agentos", "serve", "--port", str(port), "--no-browser", "--if-running", "fail"], cwd=ROOT, env=env, stdout=open(out / "server.log", "w"), stderr=subprocess.STDOUT)]
     try:
@@ -161,12 +288,11 @@ def shoot(size):
                 break
             except Exception:                                 # noqa: BLE001
                 time.sleep(.2)
-        try:
-            http(base, "/api/company/apply", {"plan": {"name": "Paper & Co", "about": "Handmade notebooks", "departments": [
-                {"name": "Sales", "people": [{"name": "sam", "title": "Head of sales", "soul": "You sell.", "head": True}]},
-                {"name": "Support", "people": [{"name": "sue", "title": "Support lead", "soul": "You help.", "head": True}]}]}})
-        except Exception as e:                                # noqa: BLE001
-            print("company:", e)
+        for f, name in (("shelf.png", "The shelf at Corner Shop"), ("evening.png", "Evening light for the card")):
+            urllib.request.urlopen(urllib.request.Request(base + "/api/assets/raw?name=" + name.replace(" ", "%20") + ".png", data=(home / "work/photos" / f).read_bytes(), method="PUT", headers={"Content-Type": "image/png", "Origin": base}), timeout=30)
+        http(base, "/api/skills", {"name": "Packing a box", "description": "When an order is about to go out", "content": "1. Two notebooks at the bottom.\n2. The card on top, face up.\n3. Weigh it, then print the label."})
+        http(base, "/api/skills", {"name": "Our voice", "description": "Before writing to a shop", "content": "Short and warm. No exclamation marks."})
+        http(base, "/api/mcp", {"servers": {"Market": {"transport": "stdio", "command": sys.executable, "args": str(ROOT / "packaging/dev/look-fixes/market_mcp.py"), "enabled": True}}}, method="PUT")
         apps = http(base, "/api/apps")
         apps = apps if isinstance(apps, list) else apps.get("apps", [])
         convs = http(base, "/api/conversations")
@@ -179,7 +305,7 @@ def shoot(size):
             p.set_default_timeout(6000)
             errs = []
             p.on("pageerror", lambda e: errs.append(str(e)[:160]))
-            p.add_init_script("try{localStorage.setItem('immersive.scene','plain');localStorage.setItem('immersive.town','1')}catch(e){}")
+            p.add_init_script("try{localStorage.setItem('immersive.scene','plain');localStorage.setItem('immersive.town','1');localStorage.setItem('immersive.goals.said','1')}catch(e){}")
             p.goto(base)
             p.wait_for_function("() => typeof openApp === 'function' && typeof WM !== 'undefined'")
             p.wait_for_timeout(1500)
@@ -195,12 +321,16 @@ def shoot(size):
                 if ONLY and not any(name.startswith(o) for o in ONLY):
                     continue
                 try:
+                    p.evaluate("() => document.querySelectorAll('.k-scrim').forEach(x => x.remove())")      # a sheet the last screen left open
                     p.evaluate("(a) => { [...WM.wins.values()].filter(w => (w.id || w.key || w.app) !== a && !String(w.key || '').startsWith(a)).forEach(w => closeWin(w)) }", app)
                     p.evaluate(go)
                     p.evaluate("() => { const w = [...WM.wins.values()].pop(); if (w && !w.max && !document.body.classList.contains('phone')) toggleMax(w) }")
                 except Exception as e:                        # noqa: BLE001
                     FIND.append(f"{size} {name}: {str(e)[:140]}")
                 p.wait_for_timeout(1300)
+                if name.startswith(("studio-home", "store-")):      # the apps' pictures are taken the first time they're asked for
+                    with contextlib.suppress(Exception):
+                        p.wait_for_function("() => ![...document.querySelectorAll('[data-app-pic]')].slice(0,6).some(x => !x.classList.contains('on'))", timeout=40000)
                 p.screenshot(path=str(out / f"{name}.png"))
                 got = p.evaluate(MEASURE, phone)
                 if got:

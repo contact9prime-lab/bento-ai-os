@@ -407,7 +407,7 @@ function chatMoreLive(m,ev,reply,cid){
   if(!m||cid!==currentConv)return;
   if(ev.message_id){m.dataset.mid=ev.message_id;m._text=chatAnswerText(m,reply||'');
     const steps=[...m.querySelectorAll(':scope>.tool')].map(c=>{
-      const n=(c.querySelector('.tname2')||{}).textContent||'',a=(c.querySelector('.targ')||{}).textContent||'';
+      const n=((c.querySelector('.tname2')||{}).dataset||{}).tool||'',a=(c.querySelector('.targ')||{}).textContent||'';
       const url=(a.match(/https?:\/\/\S+/)||[''])[0];
       return {type:'tool',name:n,args:{url,query:n==='web_search'?a:'',subagent:n==='delegate'?a.split(/[ :]/)[0]:''}}});
     if(!m.querySelector(':scope>.mused'))chatUsed(m,steps,ev.seconds);

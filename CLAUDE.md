@@ -1307,12 +1307,12 @@ department's work yourself". Five rules:
 `KIT_MCP`, `recommend`, `clean_kit`, `apply_kit`, `kit_status`; `tests/test_company_kit.py`). Asked for
 as "set up the skills, tools and MCP most widely used for that kind of department, asking questions".
 - **Every item is a closed set**: tools from `ALLOWED_TOOLS`, skills written out in `KIT_SKILLS`, servers
-  in `KIT_MCP`; every `if` condition names a real option. The test checks a `preset` is in the MCP app's
+  in `KIT_MCP`; every `if` condition names a real option. The test checks a `preset` is in the Store's connector
   catalogue and a `curated` one in `mcp_catalog.py`. Add a kit by adding rows, never by free text.
 - **Preview and apply are one computation**: `preview` attaches `kit_offer` and the kit, the page sends
   back the ticked kit (not while an answer is changing it, `kitStale`), and `apply` re-derives. Kit tools
   go to NEW people; skills are made only when ticked and never over an existing name (`_kit_skills`).
-- **A kit never installs a server.** The department remembers it, its card says Set up (MCP app preset,
+- **A kit never installs a server.** The department remembers it, its card says Set up (a connector preset,
   sign-in server, or the Store's search) until a server by that name is configured.
 - A department that exists gets the same sheet (`apply_kit`: everyone in it, one `company.kit` row).
 
@@ -2660,7 +2660,7 @@ probe proves nothing; read the run's `deferred_tools_delta` or sleep first); wit
 Last night's Supermetrics calls from a Bento chat left no ledger row, and a department that couldn't
 see the connector set out to build a replacement. Codex is not measured (not installed here).
 
-`agentos/claudeconn.py` + `/api/mcp/claude` + `/api/mcp/claude/bring` + MCP Servers → From your Claude
+`agentos/claudeconn.py` + `/api/mcp/claude` + `/api/mcp/claude/bring` + Store → Connectors → From your Claude
 + `bento mcp claude [all|NAME]`; `tests/test_claude_connectors.py`. Four rules:
 - **Names and addresses only** from `claude mcp list`; Claude's sign-ins are never read. Each server is
   signed in to again in Bento (OAuth, DCR), so its tokens are Bento's. Admin only: the CLI on the
@@ -2669,7 +2669,7 @@ see the connector set out to build a replacement. Codex is not measured (not ins
   path segment or host label, e.g. Zoho's per-person host): config holds `vault:mcp.<key>.url`,
   `mcp_client.opened_url` opens it at connect time (off the loop; `refusal` runs in a thread), every
   listing shows `masked`.
-- **A program is never brought in**; the MCP app's form shows its command first. SSE (`/sse`) isn't
+- **A program is never brought in**; the Connectors tab's own form is where a command is typed. SSE (`/sse`) isn't
   spoken. The bring route reads the list again rather than trusting the page.
 - **The lead is told** (`capability_note`): no connectors of its own; find_tools, offer to connect,
   never build a replacement for a service.
@@ -4453,8 +4453,7 @@ from a package file sends the `media` folder beside it (`registryhub.publish(med
 guidelines and based on that we should have components and only those components should be used". Five rules:
 - **An app on the kit uses only the kit** (`KIT_APPS` in the test): no element by hand, no class written by hand,
   no markup, no style but a custom property, every `kEl` class one the kit draws, and no stylesheet of its own
-  (its old prefix may appear in no CSS file). Projects, the knowledge graph, Missions, Goals, the Brief, the Store (25d) and App
-  Studio's start page (26g) are on it. Something missing is added to the kit, the guidelines and `kGallery`, never to the app.
+  (its old prefix may appear in no CSS file). `KIT_APPS` says who is on it. Something missing is added to the kit, the guidelines and `kGallery`, never to the app.
 - **Tokens only**: every colour is mixed from the theme's (`--bg2`, `--txt`, `--acc`, `--acc-grad`, `--on-acc`,
   status colours), so it holds on Porcelain and Nova; the test refuses a raw colour but white and black.
 - **Selectors are `.k .k-x` and the file loads late**, which beats the immersive look's field rules (0,1,1). Two
@@ -4478,6 +4477,29 @@ guidelines and based on that we should have components and only those components
 - **`--tap` is 44px**, the number the kit used already; 40 left some forty controls of the older screens under it.
 - **A selector a live run waits on is a data attribute** (`data-brief`, `data-item`, `data-key`, `data-store`, `data-apps`), because
   the kit's classes say how a thing looks and are shared by every app.
+
+**Every screen opens with its point and a picture of the real thing** (`kHead({say, pic})`; `jobListHead`, `projStands`/
+`projPic`, `coStands`/`coRooms` in 12c, `renderFiles` in 25e, `storeConnHead` in 25f, 18b, `chatHero`; `kRooms`, `kPeek`,
+`kPlayer`, `kAppPic`, `kThemePic`; `tests/test_every_screen.py`, `tests/test_companies_home.py`, live `packaging/dev/kit-screens/shots.py`).
+Asked for as "everything else is looking bland, we need to step up the game", then "Fix everything" and "Even fix the
+company look and feel". Nine rules:
+- **The title is a sentence made from the records** ("Two missions wait for you."), never the app's name, which the title bar
+  says. The words and the picture are about the same thing: a paused goal's picture stood beside "Every mission is switched off".
+- **A picture is the thing itself or it isn't there**: a goal's compartment, the page being built, the first page of a file, the
+  people on it. No stock drawing, and never a row of counters in its place.
+- **An app's picture is taken with its real data and nobody asking, so it may only read** (`apppic.LOOK`, `open_app_page(methods=)`).
+  One per version of the code, in the account's `.app-pictures`, never backed up, not on a lite machine. The card shows the mark
+  until it arrives (`app_pic`). The shipped ones are `starters.py`'s; run it after changing a starter app.
+- **What is inside a file is a frame with nothing allowed** (`kPeek`, `sandbox=""`), or its first 700 characters as text.
+- **MCP Servers, Skills and Model Manager are folded** (`APP_FOLD`): the Store's Connectors and Skills tabs, and Settings → AI
+  providers → This computer (`11s-localmodels.js`). `openApp('mcp')` still lands there. An app that folds takes everything it
+  managed with it (the test lists it) and every sentence that named it.
+- **Settings' choice of theme, model and brain stays where it was**; only the type changed (`53-kit-older.css`).
+- **A custom property on a kit element is named for the kit** (`--tp-a`): `--p` is registered as a percentage by the Stage
+  (`@property`), so a colour in it was dropped and every theme's button and wallpaper vanished with no error.
+- **`brand.words` leaves real names alone** (`~/AgentOS`, `AgentOS.app`): told `~/Bento`, a model looked in a folder that isn't there.
+- **Chat's header holds the title and ⋯.** What decides the next answer (brain, model, mode) sits with the message box (`.cfoot`),
+  and in ⋯ on a phone (`chatPickPlace`). A step's card is read by `data-tool`, never by its words.
 
 ## The immersive look is a MODE over the theme, not a theme
 

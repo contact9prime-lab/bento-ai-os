@@ -45,13 +45,13 @@ body.immersive .win .empty{background:none;border:1px dashed var(--s-line-2);bor
 body.immersive .win .item .grow>b{font-weight:600}
 
 /* ---- labels are words, not shouts ---- */
-body.immersive .win :is(.sect,.sawgrp,.tmsec,.smsect,.pgh,.chsec,.of-sec,.pgroup>h3,.stat .lbl,.reg-kind,.ide-sec,.trn-sec,.ov-sec,.pm-sech,.dvs-g h3,.sca-group h3,.reg-upd-box h3,.appver-sub,.made-h,.made-k,
-  .co-hand-sec,.ind-sec,.ov-k,.co-kh,.fr-runs-l,.fr-h,.np-gapp,.convgrp,table.plist th,.usg-t th,.trn-t th,.whotab th,.dvs-tab th,.of-objt>.mut,.spco-kick,.ag-head h3,.stg-q,.trn-rig span,.trn-tile span,.trn-sys span,.ov-foot span,.wd-h,.smapp .nafallback){
+body.immersive .win :is(.sect,.sawgrp,.tmsec,.smsect,.pgh,.chsec,.of-sec,.pgroup>h3,.stat .lbl,.reg-kind,.ide-sec,.trn-sec,.dvs-g h3,.sca-group h3,.reg-upd-box h3,.appver-sub,.made-h,.made-k,
+  .co-hand-sec,.ind-sec,.co-kh,.fr-runs-l,.fr-h,.np-gapp,.convgrp,table.plist th,.trn-t th,.whotab th,.dvs-tab th,.of-objt>.mut,.spco-kick,.ag-head h3,.stg-q,.trn-rig span,.trn-tile span,.trn-sys span,.wd-h,.smapp .nafallback){
   text-transform:none;letter-spacing:0}
-body.immersive .win :is(.sect,.sawgrp,.tmsec,.smsect,.chsec,.of-sec,.ov-sec,.pm-sech,.trn-sec,.pgh,.ind-sec,.co-hand-sec){font-size:var(--fs-base);font-weight:650;color:var(--txt)}
+body.immersive .win :is(.sect,.sawgrp,.tmsec,.smsect,.chsec,.of-sec,.trn-sec,.pgh,.ind-sec,.co-hand-sec){font-size:var(--fs-base);font-weight:650;color:var(--txt)}
 body.immersive .win .pgroup>h3{font-size:var(--fs-lg);font-weight:650;letter-spacing:-.01em;color:var(--txt)}
 body.immersive .win :is(.reg-kind,.convgrp,.ide-sec,.made-h,.made-k,.stat .lbl){font-size:var(--fs-sm);font-weight:600;color:var(--s-mute)}
-body.immersive .win :is(table.plist,.usg-t,.trn-t,.whotab,.dvs-tab) th{font-size:var(--fs-sm);font-weight:600;color:var(--s-mute)}
+body.immersive .win :is(table.plist,.trn-t,.whotab,.dvs-tab) th{font-size:var(--fs-sm);font-weight:600;color:var(--s-mute)}
 
 /* ---- Settings: a quiet rail, one calm column, tabs that read as tabs ---- */
 body.immersive .win .phead{border-bottom-color:var(--s-line)}
@@ -72,7 +72,9 @@ body.immersive .prefs-main>:is(h2,.lead,.pgroup,.pgh,.chsec,.mut,.item,.set-note
 body.immersive .prefs-main>:has(.zm-host,.zm-wrap,.dev-map,canvas)>:not(:has(.zm-host,.zm-wrap,.dev-map,canvas)),body.immersive .prefs-main .net-part{max-width:var(--set-w);margin-inline:auto}
 body.immersive .prefs-main .pgroup:has(>#s-prov:empty){display:none}
 body.immersive .prefs-main .net-part{border-top:0;font-size:var(--fs-lg);letter-spacing:-.01em}
-body.immersive .prefs-main>h2{font-size:28px;font-weight:650;letter-spacing:-.02em}
+body.immersive .prefs-main>h2{font:450 34px/1.12 Fraunces,Georgia,serif;letter-spacing:-.022em}
+body.immersive .prefs-main :is(.pgroup,.set-subroot)>h3,body.immersive .prefs-main :is(h3.pgh,h3.chsec),body.immersive .prefs-main .net-part{font:480 20px/1.25 Fraunces,Georgia,serif;letter-spacing:-.012em;color:var(--txt);text-transform:none}
+.s-inset{padding:4px 16px 16px}
 body.immersive .prefs-main>.lead{font-size:var(--fs-base);color:var(--s-mute)}
 body.immersive .prefs-main>.set-subs{gap:2px;background:var(--bg2);border-bottom:0;box-shadow:0 1px 0 var(--s-line);padding-block:0;margin-bottom:22px;
   padding-inline:max(26px,calc((100% - var(--set-w)) / 2))}
@@ -120,3 +122,6 @@ body.dev-touch .consent-box :is(.endbtn,.save){min-height:44px}
 body.immersive #newchat{background:var(--bg2);border:1px solid var(--s-line-2);color:var(--txt);font-weight:600;box-shadow:var(--s-lift)}
 body.immersive #newchat:hover{background:color-mix(in srgb,var(--txt) 5%,var(--bg2));border-color:color-mix(in srgb,var(--txt) 26%,transparent)}
 body.immersive .win .msg.user:not(.from-machine):not(.own-start) .bubble{background:color-mix(in srgb,var(--acc) 9%,var(--bg2));border:1px solid color-mix(in srgb,var(--acc) 16%,transparent);color:var(--txt);box-shadow:none}
+/* Settings, Permissions: how many of each, and the door from an alert to what changed */
+.perm-n{font-style:normal;font-size:var(--fs-sm);font-weight:600;color:var(--txt)}
+.sec-card .sec-alert .sec-alert-go{margin-top:6px;min-height:var(--tap,30px)}

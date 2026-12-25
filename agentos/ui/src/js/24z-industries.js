@@ -54,10 +54,9 @@ function industryDraw(el, host){
 function industryGalleryDraw(el, host){
   el.innerHTML = `<div class="ind-grid">${(INDUSTRY.packs||[]).map(p=>`
     <button class="ind-card" data-ind="${esc(p.id)}" aria-label="${esc(p.label)}: ${esc(p.line)}">
-      <span class="ind-ic" style="--tint:${esc(p.tint||'#64748b')}" aria-hidden="true">${uiIcon('ind_'+p.id,24)}</span>
+      <span class="ind-box">${(p.departments||[]).map(d=>`<span style="--dep:${esc(d.hex||'#64748b')}">${esc(d.name)}</span>`).join('')}</span>
       <b>${esc(p.label)}</b>
       <span class="ind-line">${esc(p.line)}</span>
-      <span class="ind-deps">${(p.departments||[]).map(d=>`<span style="--dep:${esc(d.hex||'#64748b')}">${esc(d.name)}</span>`).join('')}</span>
       <span class="ind-count">${esc(String(p.people))} people · ${esc(String(p.missions))} missions</span>
     </button>`).join('')}</div>`;
   el.querySelectorAll('[data-ind]').forEach(b=>b.onclick=()=>{

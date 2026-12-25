@@ -12,10 +12,10 @@ set -u
 
 VER="@VER@"
 PAYLOAD="$(pwd)"
-APP="AgentOS"
+APP="Bento"
 
 PREFIX="$HOME/Library/Application Support/AgentOS"
-OPT_LOGIN=1        # open AgentOS at login + app in ~/Applications
+OPT_LOGIN=1        # open Bento at login + app in ~/Applications
 OPT_SERVICE=1      # server LaunchAgent at login
 OPT_SYMLINK=1      # /usr/local/bin/agentos (asks for admin password)
 OPT_OLLAMA=1       # offer local models

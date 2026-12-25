@@ -36,7 +36,7 @@ def _rule(ch="─"):
 def _banner(sysinfo: dict, model: str, name: str):
     if sys.stdout.isatty():
         sys.stdout.write("\033[H\033[2J")   # clear only on a real terminal
-    line = f"{C['acc']}{C['b']}▲ AgentOS{C['r']}  {C['dim']}· {name} · {model or 'no model'}{C['r']}"
+    line = f"{C['acc']}{C['b']}▲ Bento{C['r']}  {C['dim']}· {name} · {model or 'no model'}{C['r']}"
     print(line)
     if sysinfo:
         mem = sysinfo.get("mem", {})
@@ -71,11 +71,11 @@ async def run_tui():
         import httpx
         import websockets
     except ImportError:
-        print("The TUI needs httpx and websockets (already AgentOS deps).", file=sys.stderr)
+        print("The TUI needs httpx and websockets (already Bento deps).", file=sys.stderr)
         return
 
     if not sys.stdin.isatty():
-        print("The AgentOS TUI needs an interactive terminal (a real shell or an SSH session).\n"
+        print("The Bento TUI needs an interactive terminal (a real shell or an SSH session).\n"
               "It looks like input isn't a TTY here. Try running it directly in your terminal:\n"
               "  agentos tui", file=sys.stderr)
         return
@@ -94,7 +94,7 @@ async def run_tui():
         except OSError:
             return False
     if not up():
-        print(f"{C['dim']}starting AgentOS server…{C['r']}")
+        print(f"{C['dim']}starting Bento server…{C['r']}")
         from . import desktop
         desktop._start_server_thread(port)
 

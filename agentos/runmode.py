@@ -106,7 +106,7 @@ def mode() -> str:
 
 def describe(mode: str) -> str:
     return {
-        DE: "AgentOS is your desktop session.",
-        KIOSK: "AgentOS is running as a fullscreen X11 session.",
-        HOSTED: "AgentOS is running as an app on your existing desktop.",
+        DE: "Bento is your desktop session.",
+        KIOSK: "Bento is running as a fullscreen X11 session.",
+        HOSTED: "Bento is running as an app on your existing desktop.",
     }.get(mode, "Unknown mode.")

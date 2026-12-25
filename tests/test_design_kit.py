@@ -35,6 +35,28 @@ KIT_APPS = {
     "25d-store.js": "sthead",
     "26g-studio-home.js": "st-home",
     "06e-push.js": "pn-",
+    "14i-docs.js": "doc-",
+    "12c-companies.js": "spco-band",
+    "25e-files.js": "gal",
+    "18b-themes.js": "gq",
+    "25f-store-mine.js": "mreads",
+    "11s-localmodels.js": "mdl",
+    # Profile's own tabs, Logs, the Timeline and Token Analytics
+    "12-memory-profile.js": "mem-",
+    "17-soul-kg.js": "mind-kept",
+    "12b-timeline.js": "tlmark",
+    "16c-logs.js": "loglist",
+    "19c-usage.js": "usg-",
+    # Permissions: its pages, how a request is decided, who may do what, the ledger and its repair.
+    # The consent screen is in 20-permissions.js and still writes its own markup
+    "20a-permviews.js": "pa-",
+    "20b-permflow.js": "pf-",
+    "20c-permmap.js": "pm-",
+    "19a-audit.js": "aud-",
+    "19b-ledgerfix.js": "lf-",
+    # Oversight: its pages, and where programs connect. The pill on the desktop (27ca) is not the app
+    "27c-oversight.js": "ov-",
+    "27d-netwatch.js": "nw-",
 }
 
 
@@ -53,7 +75,7 @@ def builders():
 
 def test_every_builder_is_in_the_guidelines():
     guide = GUIDE.read_text()
-    internal = {"kKids", "kTint"}
+    internal = {"kKids", "kTint", "kDocPlain", "kDocWords", "kDocPic"}
     missing = sorted(b for b in builders() - internal if f"`{b}`" not in guide
                      and b not in ("kSecret", "kText", "kSep", "kCount", "kLink"))
     assert not missing, f"builders not in docs/design/guidelines.md: {missing}"

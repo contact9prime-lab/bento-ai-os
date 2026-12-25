@@ -1,19 +1,19 @@
-# AgentOS as your desktop environment
+# Bento as your desktop environment
 
-AgentOS can be more than an app on your desktop — it can *be* the desktop. This
-page covers the AgentOS login session: what it is, how to install and leave it,
+Bento can be more than an app on your desktop — it can *be* the desktop. This
+page covers the Bento login session: what it is, how to install and leave it,
 how it's put together, and the licence rules that shape what it ships.
 
 ---
 
 ## The three run modes
 
-AgentOS always knows which of three ways it is running (`agentos session` shows it):
+Bento always knows which of three ways it is running (`agentos session` shows it):
 
 | Mode | What it means | How you get there |
 |---|---|---|
-| **hosted** | AgentOS is a window on your existing desktop (GNOME, KDE, macOS, Windows). The original behaviour, still the default. | `agentos serve` / `agentos app` |
-| **de** | AgentOS **is** the session: its own Wayland compositor, window management, settings, notifications and lock screen. | pick **AgentOS** at the login screen |
+| **hosted** | Bento is a window on your existing desktop (GNOME, KDE, macOS, Windows). The original behaviour, still the default. | `agentos serve` / `agentos app` |
+| **de** | Bento **is** the session: its own Wayland compositor, window management, settings, notifications and lock screen. | pick **Bento** at the login screen |
 | **kiosk** | The older fullscreen X11 session (openbox + kiosk browser). Kept for machines still on X11. | `agentos install-session --x11` |
 
 The mode is detected from how the session was started, and everything above it —
@@ -52,7 +52,7 @@ Or install the packaged version, which pulls that stack in automatically:
 sudo apt install ./packaging/dist/agentos-desktop_<version>_all.deb
 ```
 
-Log out, click the gear on the login screen, pick **AgentOS**. The shell needs
+Log out, click the gear on the login screen, pick **Bento**. The shell needs
 a chromium-family browser to draw itself; if none is present the session says
 so on a fallback screen (`sudo snap install chromium` fixes it — see
 [Optional components](#optional-components) for why it isn't bundled).
@@ -67,22 +67,22 @@ What actually got installed:
   tiling keymap, XWayland on, idle/lock timers, one escape keybinding. Put
   overrides in `~/.config/agentos/sway.d/*.conf`; the generated file is
   rewritten on every install.
-- `~/.local/bin/agentos-shell` — runs *inside* sway: starts the AgentOS server
+- `~/.local/bin/agentos-shell` — runs *inside* sway: starts the Bento server
   (which thereby inherits `$SWAYSOCK` — that's how it knows it owns the
   desktop) and execs the renderer in kiosk mode. When the renderer exits, the
   session ends; you land back at the login screen, never on a dead compositor.
 
 `agentos install-session --remove` deletes all of it.
 
-## Boot straight into AgentOS
+## Boot straight into Bento
 
 ```bash
 agentos install-session --autologin
 ```
 
 This is the one deliberately invasive option: it disables the display manager,
-auto-logs your user into tty1, and starts the AgentOS session at boot — the
-machine turns on into AgentOS. Before changing anything it prints what it will
+auto-logs your user into tty1, and starts the Bento session at boot — the
+machine turns on into Bento. Before changing anything it prints what it will
 do and the escape hatch. It refuses to run over SSH unless you add `--force`.
 
 **The escape hatch, worth memorising:** `Ctrl+Alt+F3` always gives a raw
@@ -101,14 +101,14 @@ Test autologin in a VM before using it on a machine you depend on.
 | Area | How |
 |---|---|
 | Native window management | sway IPC (`$SWAYSOCK`) — list, focus, **minimize** (parked in the scratchpad, still in the taskbar), **full screen**, close, float, move between workspaces; the taskbar updates from compositor events, not polling, and shows each app's real icon. Right-click a native window's taskbar icon for the menu, or use the menu bar, which follows native focus. |
-| Window switching | Alt+Tab / Super+Tab cycle one ring: the AgentOS desktop, then every native window. **Super+D** shows the desktop, **Super+H** minimizes, **Super+F** / F11 toggles full screen, **Super+Q** closes. |
+| Window switching | Alt+Tab / Super+Tab cycle one ring: the Bento desktop, then every native window. **Super+D** shows the desktop, **Super+H** minimizes, **Super+F** / F11 toggles full screen, **Super+Q** closes. |
 | Displays | resolution / refresh / scale / rotation / on-off per output, live, in **System Settings → Displays** |
 | Wifi | scan, join (WPA2/WPA3/open), forget, airplane mode — NetworkManager over D-Bus; passphrases travel over the bus, never a command line |
 | Bluetooth | power, discovery, pair/connect/trust/remove, device battery — BlueZ over D-Bus |
 | Audio | output/input device switching and per-app volume — PipeWire (`pw-dump`/`wpctl`) |
 | Brightness | internal panels via logind (no root); external monitors via the optional `ddcutil` component |
 | Battery & power profiles | UPower + power-profiles-daemon over D-Bus |
-| Notifications | AgentOS claims `org.freedesktop.Notifications` — native apps' notifications appear as toasts and in the bell menu, with do-not-disturb. (In hosted mode your desktop keeps this job; AgentOS never fights it for the bus name.) |
+| Notifications | Bento claims `org.freedesktop.Notifications` — native apps' notifications appear as toasts and in the bell menu, with do-not-disturb. (In hosted mode your desktop keeps this job; Bento never fights it for the bus name.) |
 | Lock & idle | swaylock, themed with your wallpaper; swayidle locks after `desktop.idle_lock_secs` (default 600), blanks outputs after `desktop.idle_screen_off_secs` (900), locks before sleep, and answers the ⏻ menu's Lock |
 | Keyboard & mouse | layout and variant, key repeat delay/rate, tap-to-click, natural scrolling, disable-while-typing, pointer speed — **System Settings → Keyboard & Mouse**, applied live and kept for the next login |
 | Night light | warms the screen between hours you choose (**Displays**), via the optional `wlsunset` component |
@@ -120,7 +120,7 @@ Test autologin in a VM before using it on a machine you depend on.
 | Screenshots | grim/slurp — full screen or region, saved to `<workspace>/Screenshots`; Print and Shift+Print are bound |
 | Power menu | the ⏻ menu (lock / suspend / logout / restart / power off) via logind — no sudo, no polkit prompts |
 
-Every AgentOS window also carries the usual application menus — File · Edit ·
+Every Bento window also carries the usual application menus — File · Edit ·
 View · Window · Help — in the top bar, following focus. Apps contribute their
 own entries, which merge into those menus rather than replacing them. A focused
 **external** window puts its own name and a Window menu there too: every verb the
@@ -156,7 +156,7 @@ the browser's own affordances are taken away:
 | **Alt+←/→**, dropped files | navigated away from the desktop entirely |
 | **Ctrl+P / Ctrl+S / Ctrl+O** | print, save-page-as and open-file dialogs |
 
-This is a backstop, not a keymap: it runs after every AgentOS and app handler and
+This is a backstop, not a keymap: it runs after every Bento and app handler and
 only acts on keys that would otherwise reach Chromium. **In hosted mode none of
 it applies** — there the browser is yours, and taking Ctrl+W out of your own tab
 would be hostile.
@@ -192,7 +192,7 @@ licensed** (MIT/BSD/Apache) — enforced at build time by
 changes. Verified set: sway, xwayland, seatd, swaylock, swayidle, swaybg,
 grim, slurp, xdg-desktop-portal-wlr, pipewire, wireplumber.
 
-The GPL system daemons AgentOS *talks to* over D-Bus — NetworkManager, BlueZ,
+The GPL system daemons Bento *talks to* over D-Bus — NetworkManager, BlueZ,
 UPower — are `Recommends:`, installed by the distro, never bundled. Speaking
 D-Bus to a separate program is an interface, not linkage.
 
@@ -223,9 +223,9 @@ implement `xdg_toplevel.set_minimized`, so the request never arrives. That is wh
 minimise lives on our title bar, the taskbar and Super+H instead.
 
 > **If none of that seems to be true on your machine, your compositor config is
-> from an older AgentOS.** `~/.config/agentos/sway.conf` is generated, and until
+> from an older Bento.** `~/.config/agentos/sway.conf` is generated, and until
 > recently only `install-session` ever wrote it — so window rules added after you
-> installed the session never reached the disk. AgentOS now compares the file
+> installed the session never reached the disk. Bento now compares the file
 > with what this build would generate, rewrites it and reloads sway live at
 > startup (the shell is started with `exec`, not `exec_always`, so reloading does
 > not restart your desktop). `agentos doctor` reports it; `agentos doctor --fix`
@@ -256,9 +256,9 @@ mangled by sway's own command parser before they reach the shell.
   kernel command line. On dual-GPU machines the AMD/Intel iGPU is the smoother
   choice for the session.
 - **Stale server:** if a server started under GNOME is still holding the port
-  when you log into AgentOS, the session reuses it — but it will report
+  when you log into Bento, the session reuses it — but it will report
   `hosted` mode and window management stays off. `agentos doctor` flags this;
-  restart AgentOS from the ⏻ menu to fix it.
+  restart Bento from the ⏻ menu to fix it.
 - **Escape hatches:** `Ctrl+Alt+BackSpace` ends the session from inside;
   `Ctrl+Alt+F3` is a raw TTY regardless of what the compositor is doing.
 
@@ -266,19 +266,19 @@ mangled by sway's own command parser before they reach the shell.
 
 - An on-screen keyboard for **native** apps needs a `zwp_virtual_keyboard_v1`
   client we haven't written yet (the permissive-licence rule excludes the
-  existing GPL ones). AgentOS's own surfaces can use the browser's input.
+  existing GPL ones). Bento's own surfaces can use the browser's input.
 - Pairing bluetooth devices that demand a PIN confirmation needs a pairing
   agent — "just works" devices (headphones, mice, speakers) pair fine.
-- The lock screen is swaylock's, branded (AgentOS ring colors, wallpaper fill,
-  live-synced when the wallpaper changes) — a fully AgentOS-rendered lock UI is
+- The lock screen is swaylock's, branded (Bento ring colors, wallpaper fill,
+  live-synced when the wallpaper changes) — a fully Bento-rendered lock UI is
   the first milestone of the in-house compositor.
 - Screen sharing works through xdg-desktop-portal-wlr; per-window sharing
   depends on the app supporting the portal.
 - **An application's own minimize button cannot work.** sway does not implement
   `xdg_toplevel.set_minimized` — no wlroots compositor does — so a client asking
-  to be minimized is ignored at the protocol level. AgentOS minimizes from the
+  to be minimized is ignored at the protocol level. Bento minimizes from the
   taskbar tile, the Window menu and Super+H instead, using the scratchpad.
-- Printers are installable (`cups` in Components) but there is no AgentOS
+- Printers are installable (`cups` in Components) but there is no Bento
   printer panel yet — configuration goes through `system-config-printer`.
 - Default applications and MIME associations are the system's (`xdg-mime`);
   there is no "Default apps" panel yet.

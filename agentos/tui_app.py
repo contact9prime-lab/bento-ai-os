@@ -135,7 +135,7 @@ class SignInScreen(ModalScreen):
 
     def compose(self) -> ComposeResult:
         with Vertical(id="ap-box"):
-            yield Label("Sign in to AgentOS", id="ap-title")
+            yield Label("Sign in to Bento", id="ap-title")
             yield Static("This machine has accounts: each person has their own agent, memory and "
                          "settings. Sign in as you.", id="ap-reason")
             yield Input(placeholder="name", id="si-name")
@@ -253,7 +253,7 @@ class AgentTUI(App):
         self.model = cfg.get("default_model", "")
         self.agent_name = cfg.get("agent_name", "Bento")
         self.cid = None
-        self.title = "AgentOS"
+        self.title = "Bento"
         self.token = ""            # the signed session cookie, on a machine with accounts
         self.accounts = False
         self.who = ""

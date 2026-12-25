@@ -252,7 +252,7 @@ def _how(h: dict, prefix: str = "") -> str:
     if h["kind"] in ("connected", "setup"):
         return f"{WORDS[h['kind']]}: use its tools (mcp_{h['key']}_*)"
     if h["kind"] == "waiting":
-        return "set up here and waiting for the person: they finish it on its card in MCP Servers"
+        return "set up here and waiting for the person: they finish it on its card in the Store, under Connectors"
     if h["kind"] == "github":
         return (f"{h['registry_name']}, a GitHub repository"
                 + (" by the service itself" if h["official"] else " somebody else wrote")

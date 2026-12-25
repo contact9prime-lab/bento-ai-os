@@ -35,7 +35,6 @@ var APP_WORDS={
   permissions:['grants','grant','allow','deny','matrix','consent','policy','policies'],
   oversight:['oversight','security','monitor','audit','access','who has access','quarantine','pause','report','compliance','observability'],
   profile:['about me','what it knows','knowledge','memory','memories'],
-  mcp:['tools','tool server','connectors'],
   telegram:['bot'],
   teamchat:['messages','linked team','people'],
   files:['documents','folder','workspace','downloads','deck','pptx'],
@@ -44,7 +43,6 @@ var APP_WORDS={
   studio:['build an app','make an app','editor'],
   goals:['goal','goals','target','plan','habit','training','resolution','progress','milestone','today','next step','a to b'],
   projects:['project','projects','github','git','repo','repository','netlify','supabase','deploy','preview','ship','saas','website','web app','mobile app','expo','migration','pull request'],
-  models:['ollama','gpu','local model','llm'],
   logs:['diary','events','errors'],
   tokens:['usage','cost','spend','billing'],
 };
@@ -75,6 +73,9 @@ var PLACE_ADMIN=['Executors','Put Bento in the cloud','Network','New machines','
 // [label, the app it lives in, where it is in words, words, go, admin only]
 var PLACES=[
   ['AI providers','settings','Settings → AI providers',['provider','providers','model','models','brain','api key','key','openai','anthropic','claude','gemini','ollama','openrouter','groq','free','llm'],placeSettings('ai')],
+  ['Models on this computer','settings','Settings → AI providers → This computer',['model manager','ollama','gpu','local model','llm','download a model','vram'],placeFold('models')],
+  ['Connectors','store','Store → Connectors',['mcp','mcp servers','tools','tool server','connectors','connect','integrations','extensions'],placeFold('mcp')],
+  ['Skills','store','Store → Skills',['skills','skill','know-how','procedure','how-to'],placeFold('skills')],
   ['Agents','settings','Settings → Agents',['agent','agents','specialist','specialists','lead','persona'],placeSettings('agent')],
   ['Agents working together','settings','Settings → Agents',['team','swarm','huddle','talk','working together','matrix','who may ask whom','own providers','departments talk'],placeSettings('agent','Working together')],
   ['Network & Teams','settings','Settings → Network & Teams',['linked teams','link','team chat','messages','communications','teams and communication','mapping','talks to','topology','logical map','physical map'],placeSettings('network')],
@@ -113,9 +114,10 @@ var PLACES=[
   ['Memory','profile','Profile → Memory',['memory','memories','remember','remembers','forget','pinned'],placeFold('memory')],
   ['Knowledge graph','profile','Profile → Graph',['knowledge graph','graph','kg','entities','facts','connections'],placeFold('kg')],
   ['Soul','profile','Profile → Soul',['soul','identity','personality','who it is'],placeFold('soul')],
-  ['Approvals','permissions','Permissions → Approvals',['approvals','approved','remembered','remember','always allow','asked me','what i allowed'],()=>{if(typeof PERM!=='undefined')PERM.tab='approvals';openApp('permissions');refreshApp('permissions')}],
-  ['Rules','permissions','Permissions → Rules',['policies','policy','rules','always allow','always deny'],placeFold('policies')],
-  ['Ledger','permissions','Permissions → Ledger',['audit','ledger','decisions','history of decisions','who did what'],placeFold('audit')],
+  ['Approvals','permissions','Permissions → Rules → What you said yes to',['approvals','approved','remembered','remember','always allow','asked me','what i allowed'],()=>{if(typeof PERM!=='undefined')PERM.tab='approvals';openApp('permissions');refreshApp('permissions')}],
+  ['Word patterns','permissions','Permissions → Rules → Word patterns',['policies','policy','rules','always allow','always deny'],placeFold('policies')],
+  ['What happened','permissions','Permissions → What happened',['audit','ledger','what happened','decisions','history of decisions','who did what'],placeFold('audit')],
+  ['How a request is decided','permissions','Permissions → How it’s decided',['why was it refused','why did it ask','try a request','gate','trace','order of steps'],()=>permGo('flow')],
   ['Quarantine','permissions','Permissions → Quarantine',['quarantine','held','stopped','blocked','suspended','runaway'],placeFold('quarantine')],
   // apps' own tabs: System Settings (23-syssettings.js) is the machine's, and so is Oversight's Exposure
   ['Remote access','syssettings','System Settings → Remote access',['remote','remote access','access from my phone','access from anywhere','open it on my phone','passphrase','lan','tailscale','cloudflare','https','port','reach it from elsewhere','sign in from another device'],placeSys(1),1],
@@ -129,8 +131,8 @@ var PLACES=[
   ['Components','syssettings','System Settings → Components',['components','install a component','extras','optional installs','licences','licenses'],placeSys(8),1],
   ['Exposure','oversight','Oversight → Exposure',['exposure','ports','open ports','listening','firewall','strict jail','jail','jailbox','jail box','sandbox','what can reach it','sign-ins','new place'],placeOversight('exposure'),1],
   ['Connections','oversight','Oversight → Connections',['connections','outgoing','who it talks to','network connections','net watch','allow a connection','block a connection'],placeOversight('connections'),1],
-  ['Who has access','oversight','Oversight → Access',['who has access','access','principals','what can do what'],placeOversight('access')],
-  ['Findings','oversight','Oversight → Findings',['findings','risks','issues','problems','warnings'],placeOversight('findings')],
+  ['Who has access','oversight','Oversight → Who can do what',['who has access','access','principals','what can do what'],placeOversight('access')],
+  ['Findings','oversight','Oversight → Overview',['findings','risks','issues','problems','warnings'],placeOversight('findings')],
   ['Pause everything','oversight','Oversight → Overview',['pause','stop everything','emergency stop','kill switch','hold'],placeOversight('overview')],
 ].map(([label,app,hint,words,go,adm])=>({label,app,hint,words,tab:go.tab||'',
   // the machine's own controls are an admin's (placeAdmin, 05c-placeindex.js)

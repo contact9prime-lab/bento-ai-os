@@ -35,7 +35,7 @@ in [`ux-review/after/`](ux-review/after/). Pinned by `tests/test_ux_review_fixes
 | **D10** key hints on touch | shown | hidden; desktop legend reads "⏎ ask · ⇧⏎ always ask" |
 | **D11** phone toast | y = −18…20 (over the clock) | y = 620…658, above the dock |
 | **D12** Quick Settings | the ownership sentence 4× | once, as a banner at the top |
-| **D13** sign-in page | "AgentOS · This desktop is locked." | "Bento Box AI · Sign in to open this desktop." (locked wording only when locked); About and the CLI banner say Bento Box AI |
+| **D13** sign-in page | "Bento · This desktop is locked." | "Bento Box AI · Sign in to open this desktop." (locked wording only when locked); About and the CLI banner say Bento Box AI |
 | **D14** docs, F1, Exposé hint, links, spacing | nine steps; F1 dead; hint behind dock | eleven steps in all 12 READMEs (pinned to `onboarding.STEPS`); F1 opens shortcuts; hint bottom at 754 vs dock top 828; Settings links use the accent; the brain step's choices have breathing room; the phone dock rests whole at its left edge |
 | **S1** day-one desktop | 43 tiles, nothing saying "no brain" | 19 tiles: Intelligence, System and Library start folded to one line with a count and a peek of their icons, and unfold on a click or the first time one of their apps is opened (Intelligence unfolded when Memory was opened: 19 → 26 tiles); the menu bar carries **"◌ No brain yet · give it one →"** which opens the brain step |
 
@@ -372,7 +372,7 @@ document listener to ignore `#mbmenus`. Then Escape must close it (see D4).
 
 Open Notifications, press Escape: still open. Click ⏻: the power menu opens
 *under* the still-open notification panel and its first entries (Lock screen,
-Restart AgentOS) are hidden. Open Quick Settings, press Ctrl+Space: the
+Restart Bento) are hidden. Open Quick Settings, press Ctrl+Space: the
 palette opens beside it. Each popover has its own document-click closer
 (`22-quicksettings.js:39`, `06-icon-layout.js:185`, the menus above) and
 Escape is handled only for Exposé, the switcher, the shortcuts overlay and
@@ -484,7 +484,7 @@ layout gives `#toasts` a different containing block; the rule for
 ### D12 — One sentence, four times
 
 Quick Settings on a hosted desktop shows "Your desktop environment owns this.
-Open its settings, or run the AgentOS session." under Sound, Brightness,
+Open its settings, or run the Bento session." under Sound, Brightness,
 Network and Power — four times in one 380px panel, then a fifth variant under
 Notifications, and again in System Settings → Network. The sentence is right;
 repeating it turns an honest answer into noise.
@@ -496,9 +496,9 @@ and the individual cards show their read-only value or nothing.
 
 ### D13 — The sign-in page is a different product
 
-`/login` says **AgentOS** (everything else says Bento Box AI) and "This desktop
+`/login` says **Bento** (everything else says Bento Box AI) and "This desktop
 is **locked**. Sign in to continue." — for a first sign-in it reads like a
-lock-out. The About window and the CLI banner also still say AgentOS. The
+lock-out. The About window and the CLI banner also still say Bento. The
 CLAUDE.md note explains why `agentos` stays as the *command*; the *name on
 screen* should be one name.
 
@@ -626,7 +626,7 @@ classes and every app inherits them.
 
 ### S7 — One name, one copy
 
-Bento Box AI / AgentOS / Aria appear on the same screen. "AgentOS" is fine as
+Bento Box AI / Bento / Aria appear on the same screen. "Bento" is fine as
 history and as the command, but the sign-in page, About, the CLI banner and
 the wizard's "Set up Aria" should agree on what the *product* is called and
 what the *agent* is called. The nine-versus-eleven steps is the same kind of

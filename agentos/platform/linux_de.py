@@ -27,7 +27,7 @@ from .linux_hosted import LinuxHosted
 
 
 class LinuxDE(LinuxHosted):
-    name = "AgentOS"
+    name = "Bento Box AI"
     # --- launching ---------------------------------------------------------
 
     def launch_app(self, app_id: str) -> tuple[bool, str]:
@@ -49,7 +49,7 @@ class LinuxDE(LinuxHosted):
         # fighting this one for the compositor, the notification bus and the
         # port. You are already in it.
         if app_id.lower() in (APP_ID, f"{APP_ID}-wayland", f"{APP_ID}-session"):
-            return False, ("AgentOS is already running — this session IS AgentOS. "
+            return False, ("Bento is already running — this session IS Bento. "
                            "Opening a second one would fight this one for the "
                            "screen, the notification bus and the port.")
         if comp.available():
@@ -91,7 +91,7 @@ class LinuxDE(LinuxHosted):
 
     def __init__(self, mode: str = "de"):
         super().__init__(mode=mode)
-        self.name = "AgentOS"
+        self.name = "Bento Box AI"
         self._comp = comp.Compositor()
 
     def _probe(self) -> dict[str, Capability]:
@@ -164,7 +164,7 @@ class LinuxDE(LinuxHosted):
         # No host desktop to hand off to, and the wallpaper is ours.
         caps[C.SETTINGS_OPEN] = Capability(
             C.SETTINGS_OPEN, False, False,
-            "AgentOS is the desktop — there's no other settings app to open.")
+            "Bento is the desktop — there's no other settings app to open.")
         caps[C.WALLPAPER_SET] = ok(C.WALLPAPER_SET)
         caps[C.SETTINGS_NATIVE] = missing(
             C.SETTINGS_NATIVE, "The built-in settings panels aren't wired up yet.")
@@ -172,7 +172,7 @@ class LinuxDE(LinuxHosted):
 
     def open_settings(self, panel: str = "") -> tuple[bool, str]:
         """No gnome-control-center to fall back on when we are the desktop."""
-        return False, "AgentOS is the desktop — settings are built in."
+        return False, "Bento is the desktop — settings are built in."
 
     # --- windows, through the compositor -----------------------------------
 

@@ -1,6 +1,6 @@
 # Integrations
 
-AgentOS connects to your phone, to external tool servers, and to the host desktop.
+Bento connects to your phone, to external tool servers, and to the host desktop.
 
 ---
 
@@ -9,7 +9,7 @@ AgentOS connects to your phone, to external tool servers, and to the host deskto
 Control the agent from anywhere. Setup:
 
 1. On Telegram, message **@BotFather** → `/newbot` → copy the bot token.
-2. Open the **Telegram** app in AgentOS, paste the token, and enable the bridge.
+2. Open the **Telegram** app in Bento, paste the token, and enable the bridge.
 3. Send **any** message to your new bot. The **first private chat** to do so becomes the owner;
    everyone else is listed and can be enabled or disabled per chat.
 
@@ -57,7 +57,7 @@ it. A quick answer gets no steps. `/steps off` turns it off for this channel.
 
 ![What Telegram shows while Finance works](screenshots/telegram-steps.png)
 
-The commands appear as Telegram's **Menu** button and `/` autocomplete — AgentOS registers them
+The commands appear as Telegram's **Menu** button and `/` autocomplete — Bento registers them
 itself (`setMyCommands`) when the bridge starts and again when a chat becomes the owner, so there
 is nothing to type into BotFather and no hand-kept copy to go stale. The menu is scoped: the
 owner's chat sees the console, every other enabled chat sees only `/help`, `/status`, `/clear` and the
@@ -97,7 +97,6 @@ the same Allow / Deny buttons and the same audit row as the equivalent action at
 console that bypassed policy would be a second, unaudited way to use the machine. And **reading
 works while it is busy**, because "what is it doing" is exactly the question you ask when it is
 in the middle of something.
-
 
 **Adding people.** There are three ways, and they all end in the same allowed chat:
 
@@ -205,7 +204,7 @@ a mission or a schedule) it has only Bento's own tools: the connectors you added
 (Supermetrics, Gmail, Canva…) are switched off in those runs, so each service goes through Bento's
 vault, permissions, ethics and ledger.
 
-To bring them over, open **MCP Servers → From your Claude → Look at my Claude connectors**, or run
+To bring them over, open **Store → Connectors → From your Claude → Look at my Claude connectors**, or run
 `bento mcp claude`. Bento asks Claude Code for the list (names and addresses only; Claude's own
 sign-ins never leave it) and shows each one:
 
@@ -213,7 +212,7 @@ sign-ins never leave it) and shows each one:
   are Bento's, in your vault.
 - **Ready, private address**: some connectors are an address with a token in it (a personal
   server, a CRM's per-user address). That address goes into your vault and is masked everywhere.
-- **Runs a program**: a local server is a command on this machine. Add it in MCP Servers, where the
+- **Runs a program**: a local server is a command on this machine. Add it in Store → Connectors, where the
   command is shown before it runs.
 - **Not answering**: it doesn't work in Claude either, or uses the older SSE connection Bento
   doesn't speak.
@@ -226,26 +225,23 @@ $ bento mcp claude
 $ bento mcp claude all
 ```
 
-![From your Claude: each connector with what bringing it in does](screenshots/mcp-from-claude.png)
-![From your Claude on a 390px phone, with Bring in all](screenshots/mcp-from-claude-phone.png)
-
 Only an admin can do this: the Claude Code on the machine is signed in as its owner.
 
 ## MCP tool servers ("channels")
 
-The **Model Context Protocol** lets AgentOS connect to external tool servers, giving the agent new
-abilities. Add them from the **MCP Servers** app or the Store's **Channels** tab — the
+The **Model Context Protocol** lets Bento connect to external tool servers, giving the agent new
+abilities. Add them in the **Store**, under **Connectors** — the
 catalog covers the most renowned servers, one click each, and prompts for whatever credential the
 service needs. You can also add a custom `stdio` (command) or `http` (URL) server.
 
 ### Tools that only read
 
-Each tool in MCP Servers says whether it only reads or changes things. The server's own mark is
+Each tool in Store → Connectors says whether it only reads or changes things. The server's own mark is
 the default; you can say otherwise per tool. A tool that only reads doesn't stop to ask after the
 agent has read something from outside (a page, another tool's answer), because reading more can't
 act on anything. A tool that changes things still asks.
 
-![MCP Servers: a server's two tools, one marked only reads by its server, one that changes things](screenshots/mcp-reads-desk.png)
+![Connectors: a server's two tools, one marked only reads by its server, one that changes things](screenshots/mcp-reads-desk.png)
 
 ### Connectors: what Bento knows, and everything published
 
@@ -253,11 +249,10 @@ The Store's **Connectors** tab lists the services Bento can connect right away, 
 [MCP registry](https://registry.modelcontextprotocol.io) — thousands of community-published
 servers — and turns any result into a working integration:
 
-![The Store's Connectors tab: a search, then services as cards with a Connect button](screenshots/store-connectors-desk.png)
-
+![The Store's Connectors tab: a search, what you have connected, then services you sign in to](screenshots/store-connectors-desk.png)
 
 1. **Search as you type** for a capability ("weather", "postgres", "calendar"…). The public
-   registry API is slow (15-25s per request), so AgentOS syncs the whole catalog into a local
+   registry API is slow (15-25s per request), so Bento syncs the whole catalog into a local
    index in the background (`~/.agentos/mcp_index.json`, refreshed daily) and searches it
    locally in milliseconds. Until that copy is complete, a search also asks the registry
    online, so a half-downloaded copy never hides a server. The curated catalogue (below) is
@@ -265,11 +260,11 @@ servers — and turns any result into a working integration:
    look-alike.
 2. **Install with consent** — nothing installs silently. You confirm *"build around this?"*,
    supply any API keys (or leave them for later — the server stays disabled until they're set
-   in the MCP app), and the config is written for you (npm → `npx`, PyPI → `uvx`, remote →
+   in the Store, under Connectors), and the config is written for you (npm → `npx`, PyPI → `uvx`, remote →
    `http` with header templates).
 3. **The MCP Registry** records every installed server as a first-class entry — where it came
    from, how it runs, what it needs — visible via `GET /api/mcp/registry` and behind the 📖
-   buttons in the MCP Servers app.
+   buttons in the Store's Connectors tab.
 4. **Documentation is generated automatically**: each registry entry gets a manual page in the
    **Docs** app (`mcp/<name>.md`) covering its tools (refreshed when the server connects),
    configuration keys, and the permissions that govern it.
@@ -288,7 +283,7 @@ chose to publish there, and most of the well-known ones did not. Searching it fo
 Canvas-LMS courseware, with no official server among them. Their servers are real and
 running; they are announced on the vendor's own domain instead.
 
-So AgentOS ships a short curated list (`agentos/mcp_catalog.py`) of servers it knows exist,
+So Bento ships a short curated list (`agentos/mcp_catalog.py`) of servers it knows exist,
 merged **ahead of** registry results in the Connectors search and shown as its own section in the MCP
 Servers app. Every entry was probed live before being added, and
 `packaging/dev/probe-catalog.sh` re-checks them all on demand.
@@ -307,9 +302,6 @@ Servers app. Every entry was probed live before being added, and
 | INDmoney | Finance & markets | net worth, holdings, mutual funds and SIPs, prices and option chains; it reads and can't place orders |
 | Upstox | Finance & markets | holdings, positions, funds, orders, quotes; asks you to sign in again about once a day |
 | Runway | Media & creative | video and images from text, a picture or a character reference |
-
-![Supermetrics in the MCP Servers app](screenshots/mcp-supermetrics.png)
-![Supermetrics in the MCP Servers app on a 390px phone](screenshots/mcp-supermetrics-phone.png)
 
 All twelve sign in with **OAuth in your browser** — there is no key to paste. Two rules keep
 the list honest, and both are enforced by review rather than by hope:
@@ -384,7 +376,7 @@ bento mcp disconnect canva     # forget the tokens and the registration
 - **http servers** authenticate with **request headers**, typically
   `"headers": {"Authorization": "Bearer <token>"}`.
 - **Curated OAuth servers** (Canva, Higgsfield, Notion, Linear, Figma, Replicate, fal, Supermetrics)
-  authenticate **natively** — AgentOS speaks OAuth 2.1 itself (`agentos/mcp_oauth.py`):
+  authenticate **natively** — Bento speaks OAuth 2.1 itself (`agentos/mcp_oauth.py`):
   it discovers the authorisation server from the `401`, registers itself dynamically,
   runs the code+PKCE exchange and refreshes the token when it expires. No Node, no
   subprocess, no bridge. Tokens live under the account's own home in `oauth/`, one file per
@@ -402,8 +394,6 @@ bento mcp disconnect canva     # forget the tokens and the registration
 
 Press **Sign in** on a server's card. The service's page opens in a new tab, and once you
 approve it sends you back to Bento, which keeps the tokens.
-
-![Higgsfield in the MCP Servers app, waiting for a sign-in, with a toast offering Sign in](screenshots/mcp-signin-toast-desk.png)
 
 - **It comes back to the address you're using.** When you reach Bento over https (remote
   access, Railway), the service sends you back there. Otherwise it's this machine's own
@@ -598,15 +588,15 @@ their real icons. Click one to launch it on the host desktop. The agent can do t
 
 ### Running windows in the taskbar
 
-AgentOS's taskbar shows the **native windows open on your desktop** (Firefox, editors, file managers,
+Bento's taskbar shows the **native windows open on your desktop** (Firefox, editors, file managers,
 etc.) next to its own windows. Click one to **switch to it** (raise/focus), or right-click to close
-it — so AgentOS acts as a real shell over your running apps. The agent can do it too:
+it — so Bento acts as a real shell over your running apps. The agent can do it too:
 *"switch to Firefox," "what windows are open?"* (`list_windows`, `focus_window`).
 
 > **Requirement:** this needs an **X11 session** with `wmctrl` installed
 > (`sudo apt install wmctrl`). Under a **Wayland** session the list stays empty and the taskbar shows
 > nothing, because Wayland restricts window control for security — log into an X11 session (e.g. the
-> Xfce/X11 option at the login screen) to enable switching and closing native windows from AgentOS.
+> Xfce/X11 option at the login screen) to enable switching and closing native windows from Bento.
 
 ---
 

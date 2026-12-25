@@ -20,17 +20,22 @@ var APP_FOLD={
   policies:{host:'permissions',tab:'rules'},audit:{host:'permissions',tab:'ledger'},
   quarantine:{host:'permissions',tab:'quarantine'},
   tasks:{host:'jobs',tab:'run'},automations:{host:'jobs',tab:'routines'},
+  mcp:{host:'store',tab:'extensions'},skills:{host:'store',tab:'skills'},models:{host:'settings',tab:'ai'},
 };
 function foldTab(host){
   if(host==='permissions')return typeof PERM!=='undefined'?PERM.tab:'';
   if(host==='jobs')return typeof JOBS!=='undefined'?JOBS.tab:'';
   if(host==='profile')return typeof PROFILE_TAB!=='undefined'?PROFILE_TAB:'';
+  if(host==='store')return STORE_TAB==='discover'?'extensions':STORE_TAB;
+  if(host==='settings')return SETTAB;
   return '';
 }
 function foldGo(host,tab){
   if(host==='permissions'&&typeof PERM!=='undefined')PERM.tab=tab;
   else if(host==='jobs'&&typeof JOBS!=='undefined')JOBS.tab=tab;
   else if(host==='profile')PROFILE_TAB=tab;
+  else if(host==='store')STORE_TAB=tab;
+  else if(host==='settings'){SETTAB=tab;setSubSet(tab,'This computer')}      // Model Manager is that section now (11s)
 }
 function appAlias(id){
   if(id==='fabric'&&typeof JOBS!=='undefined')JOBS.tab='build';

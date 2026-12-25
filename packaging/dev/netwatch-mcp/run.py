@@ -268,7 +268,7 @@ async def run(home, servers):
             print("     page:", state, "· errors:", errors[:5], flush=True)
             # three saves in twelve seconds trip the page's loop guard, so the window rests; what
             # happened meanwhile is owed to it and arrives when the rest ends (30 s at most)
-            find = "()=>{const r=[...document.querySelectorAll('.win .mcp-row')].find(r=>r.querySelector('b')&&r.querySelector('b').textContent==='notes');return r?r.innerText:''}"
+            find = "()=>{const r=document.querySelector('.win [data-mcp=notes]');return r?r.innerText.toLowerCase():''}"
             t0 = time.time()
             row = ""
             while time.time() - t0 < 45:

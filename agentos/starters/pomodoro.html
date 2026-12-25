@@ -1,0 +1,25 @@
+<style>
+body{display:grid;place-items:center;padding:24px}
+main{display:grid;justify-items:center;gap:22px;text-align:center}
+.dial{position:relative;width:min(64vh,300px,80vw);aspect-ratio:1}
+.dial svg{width:100%;height:100%;transform:rotate(-90deg)}
+.dial circle{fill:none;stroke-width:7}.dial .t{stroke:var(--ln2)}.dial .p{stroke:var(--acc);stroke-linecap:round;transition:stroke-dashoffset .9s linear}
+.dial div{position:absolute;inset:0;display:grid;place-content:center;gap:4px}
+#t{font-size:clamp(40px,13vh,68px);font-weight:300;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+#w{color:var(--mut)}.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#s{min-width:112px;justify-content:center}
+</style>
+<main><div class="dial"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="t" cx="60" cy="60" r="54"/><circle class="p" id="p" cx="60" cy="60" r="54"/></svg>
+<div><span id="t" role="timer">25:00</span><span id="w">Focus</span></div></div>
+<div class="row"><button id="s">Start</button><button id="b" class="ghost">Take a break</button><button id="r" class="ghost">Start over</button></div></main>
+<script>
+const $=i=>document.getElementById(i),C=2*Math.PI*54;let all=1500,left=1500,end=0,iv=0,brk=false;
+$('p').style.strokeDasharray=C;
+function draw(){$('t').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');
+  $('p').style.strokeDashoffset=C*(1-left/all);$('w').textContent=left?(brk?'Break':'Focus'):(brk?'Back to it':'Done. Take a break');$('s').textContent=iv?'Pause':left<all&&left?'Carry on':'Start';$('b').textContent=brk?'Focus':'Take a break'}
+function stop(){clearInterval(iv);iv=0}
+function tick(){left=Math.max(0,Math.round((end-Date.now())/1000));if(!left){stop();if(window.appCelebrate&&!brk)appCelebrate()}draw()}
+$('s').onclick=()=>{if(iv)stop();else{if(!left)left=all;end=Date.now()+left*1000;iv=setInterval(tick,250)}draw()};
+function set(m,b){stop();all=left=m*60;brk=b;draw()}
+$('r').onclick=()=>set(brk?5:25,brk);$('b').onclick=()=>brk?set(25,false):set(5,true);draw();
+</script>

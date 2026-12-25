@@ -33,7 +33,7 @@ def _login(base: str) -> dict:
     try:
         who = httpx.get(base + "/api/users/who", timeout=4).json()
     except Exception:
-        return {"error": "AgentOS is not running here. Start it with `bento serve`."}
+        return {"error": "Bento is not running here. Start it with `bento serve`."}
     if not who.get("any"):
         return {}
     import getpass

@@ -483,7 +483,7 @@ async def diagnose(url: str) -> dict:
                 return out
             if r.status_code == 401 and "resource_metadata" not in www:
                 out.update(step="needs_key", words=f"{host} wants a key. Add it as a bearer token "
-                                                   "(Authorization header) in MCP Servers.")
+                                                   "(Authorization header) in the Store, under Connectors.")
                 return out
             if r.status_code != 401:
                 out.update(step="answers", words=f"{host} answers (HTTP {r.status_code}).")
@@ -520,7 +520,7 @@ async def diagnose(url: str) -> dict:
                 out.update(step="no_registration",
                            words=f"{host} asks for a sign-in, but {u.netloc} doesn't let apps register "
                                  "themselves. It needs an app made by hand on the service's developer page, "
-                                 "and its key added in MCP Servers.")
+                                 "and its key added in the Store, under Connectors.")
             else:
                 out.update(step="needs_signin", words=f"{host} asks for a sign-in at {u.netloc}, "
                                                      "which didn't answer with its details.")
@@ -595,7 +595,7 @@ def provider_for(name: str, url: str, scope: str = ""):
 
     meta = OAuthClientMetadata(
         redirect_uris=[back],
-        client_name="AgentOS",
+        client_name="Bento Box AI",
         grant_types=["authorization_code", "refresh_token"],
         response_types=["code"],
         token_endpoint_auth_method="none",   # a desktop app keeps no client secret

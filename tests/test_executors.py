@@ -565,7 +565,7 @@ def test_a_builtin_app_names_the_switch_that_would_let_it_help():
     dropdown, it blamed the database and pointed at App Studio."""
     note = ex.builtin_app_note("syssettings", allow_source=False)
     assert "BUILT-IN" in note
-    assert "Let it work on AgentOS itself" in note, "name the switch"
+    assert "Let it work on Bento itself" in note, "name the switch"
     assert "not a database row" in note
     assert "Do not suggest App Studio" in note
 
@@ -685,7 +685,7 @@ def test_enabling_it_adds_the_source_directory():
     assert env.allow_source is True
     cmd = ex.build_command("fix the window manager", env)
     assert cmd.count("--add-dir") == 2 and ex.source_root() in cmd
-    assert "AgentOS's own source" in env.describe(), "the envelope must say so"
+    assert "Bento's own source" in env.describe(), "the envelope must say so"
 
 
 def test_the_source_note_states_the_two_load_bearing_rules():

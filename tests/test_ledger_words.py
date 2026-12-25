@@ -28,6 +28,6 @@ def test_ids_become_names_and_a_row_knows_its_chat_and_question(tmp_path):
 def test_the_page_draws_the_words_and_never_says_via_unknown():
     js = (Path(__file__).resolve().parents[1] / "agentos/ui/src/js/19a-audit.js").read_text()
     assert "via ${esc(a.surface||'unknown')}" not in js
-    assert "sd.who" in js and "function audChat" in js and "aud-chat" in js
+    assert "sd.who" in js and "function audChat" in js and "chat.title" in js and "chat.asked" in js
     src = (Path(__file__).resolve().parents[1] / "agentos/server.py").read_text()
     assert "ledgerwords.annotate(state[\"store\"], rows)" in src

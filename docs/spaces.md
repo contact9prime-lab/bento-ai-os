@@ -72,7 +72,7 @@ The UI shows what is actually in the space (`GET /api/spaces/{id}/stats`) before
 
 ## The Gallery — everything the agent made or was handed
 
-Until now the only picture AgentOS could keep was a wallpaper, and **anything a media MCP
+Until now the only picture Bento could keep was a wallpaper, and **anything a media MCP
 returned was thrown away**: `MCPManager.call()` rendered every non-text content block as
 the literal string `[image]`, so Higgsfield, Canva, ElevenLabs — anything that draws,
 speaks or renders — reported success and handed back nothing.
@@ -96,9 +96,9 @@ space.
 
 ### ffmpeg is offered, never shipped
 
-The distro `ffmpeg` binary is GPL. AgentOS ships permissively, so it lives in
+The distro `ffmpeg` binary is GPL. Bento ships permissively, so it lives in
 `agentos/components.py` as an offer with its licence in view, and never as a dependency.
-Without it AgentOS still receives, keeps and plays media a service generated — it just
+Without it Bento still receives, keeps and plays media a service generated — it just
 cannot measure, thumbnail or cut it locally. `GET /api/media/capability` returns that
 sentence, and the Gallery renders it rather than greying a control out in silence.
 
@@ -112,6 +112,9 @@ message *is* the message list, and there is already one of those.
 
 It is a table rather than a five-way UNION view because the sources share no key and none
 of them were indexed for this question.
+
+The app tells it by the day, newest first: who finished what, with the start of what they were asked,
+and pictures of what was made. A line opens to the thing itself.
 
 ---
 

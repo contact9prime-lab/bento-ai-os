@@ -196,7 +196,7 @@ def test_wayland_entry_points_at_the_session_script(home):
     session.stage(wayland=True)
     entry = session.WL_STAGE.read_text()
     assert f"Exec={session.SESSION_SCRIPT}" in entry
-    assert "Name=AgentOS" in entry
+    assert "Name=Bento" in entry
 
 
 def test_autologin_refuses_over_ssh_without_force(home, monkeypatch, capsys):

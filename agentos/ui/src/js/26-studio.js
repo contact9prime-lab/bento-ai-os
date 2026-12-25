@@ -537,7 +537,7 @@ async function studioPerms(){
   const box=$('#st-panel');if(!box)return;
   if(!STUDIO.sel){
     box.innerHTML=`<p class="mut" style="font-size:12px">Built apps run sandboxed with nothing granted by default.
-      When a build finishes, AgentOS reads what the app actually calls — OS tools, the network, the AI model,
+      When a build finishes, Bento reads what the app actually calls — OS tools, the network, the AI model,
       its own data — and asks you to approve exactly that list. You can change it here or in Permissions at any time.</p>`;
     return;
   }

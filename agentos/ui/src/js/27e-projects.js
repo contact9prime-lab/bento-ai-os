@@ -74,21 +74,43 @@ function projPaint(){
 /* ---- the list ---------------------------------------------------------------------------- */
 function projList(page){
   const d=PROJ.d,rows=d.projects||[];
-  page.append(kHead({title:'Projects',sub:'What you want to make, with a team that works on it, its own knowledge, a repository and the extensions it needs.',
-    actions:[kBtn('New project',()=>projStartNew(),{kind:'primary',icon:'plus'})]}));
+  const make=kBtn('New project',()=>projStartNew(),{kind:rows.length?'':'primary',icon:'plus'}),top=rows[0];
+  if(top)page.append(kHead({say:true,eyebrow:rows.length===1?'Projects':'Projects \u00b7 newest: '+(top.title||top.name),title:rows.length===1?projStands(top):kNumWord(rows.length)+' things in the making.',
+    sub:rows.length===1?(top.brief||{}).goal||top.line||'':'Each has its own team, knowledge and files.',pic:projPic(top),
+    actions:[kBtn('Carry on with '+(top.title||top.name),()=>projOpen(top.name),{kind:'primary'}),make]}));
+  else page.append(kHead({say:true,eyebrow:'Projects',title:'What do you want to make?',sub:'It gets a team that works on it, a place for its files and a memory of its own.'}));
   if(!rows.length){
-    page.append(kSec({title:'Start from what you want to make',sub:'Pick one. You can change everything before anything is made.'},projKinds(id=>projStartNew(id))));
-  }else{
+    page.append(kSec({title:'Pick one to start from',sub:'You can change everything before anything is made.'},projKinds(id=>projStartNew(id))));
+  }else if(rows.length>1){
     page.append(kSec({title:'Your projects'},kGrid(300,...rows.map(projCard))));
   }
-  page.append(projGitHub());
+  /* GitHub is one line until somebody asks for it: a project works without it */
+  const gh=d.connections.github;
+  page.append(gh.connected||PROJ.gh?projGitHub():kSec({title:'Where the files live'},kList([kRow({lead:kMark('k_git','#24292f','sm'),title:'On this computer',
+    sub:'Connect GitHub and a project gets a repository there, with pull requests you can read.',
+    meta:[kBtn('Connect GitHub',()=>{PROJ.gh={step:0,way:''};projPaint()},{size:'sm'})]})])));
+}
+/* The thing itself: its page when there is one, else its team, department by department */
+function projPic(p,small){
+  if(p.site&&p.site_url)return kPeek({page:p.site_url});
+  const by=new Map();(p.team||[]).forEach(t=>{const k=t.department||'Its team';by.has(k)||by.set(k,[]);by.get(k).push({src:avatarSrc(t.name)})});
+  return by.size?kRooms([...by].map(([name,people],i)=>({name,people,tint:JOB_ROOM_TINTS[i%6]})),small):null;
+}
+/* How it stands, in one line made of what is there */
+function projStands(p){
+  const t=p.title||p.name,on=(p.missions||[]).filter(m=>m.enabled).length,n=(p.team||[]).length;
+  if(p.broken)return t+' stopped while it was being made.';
+  if((p.pulls||[]).length)return kNumWord(p.pulls.length)+(p.pulls.length===1?' change waits':' changes wait')+' for you to read.';
+  if(p.site)return t+' has a page to look at.';
+  if(on)return t+' has '+kCount(on,'mission','missions')+' running for it.';
+  return n?t+' has a team, ready to start.':t+' needs a team.';
 }
 
 function projCard(p){
   const ex=p.extensions||[],ready=ex.filter(e=>e.added&&e.status!=='error').length,on=(p.missions||[]).filter(m=>m.enabled).length;
   const foot=[kCount((p.team||[]).length||(p.people||[]).length,'person','people'),(p.company||{}).name||'No company',
     ex.length?(ready+' of '+ex.length+' extensions'):'No extensions',on+' of '+(p.missions||[]).length+' missions on'];
-  const c=kCard({on:()=>projOpen(p.name),tint:p.tint,mark:{icon:projIcon(p.kind_icon),tint:p.tint},title:p.title||p.name,sub:p.kind_label||'',
+  const c=kCard({on:()=>projOpen(p.name),pic:projPic(p,true),title:p.title||p.name,sub:p.kind_label||'',
     body:(p.brief||{}).goal||p.line||'',foot,label:'Open '+(p.title||p.name)});
   if(p.broken)c.append(kNote('Stopped while being made: '+p.broken,'warn'));
   return c;
@@ -398,12 +420,12 @@ function projOne(page){
   const p=PROJ.one;
   if(!p||p.error){page.append(kHead({back:{label:'Projects',on:projBack},title:PROJ.name}),p?kNote(p.error,'err'):kText('loading…'));return}
   const co=p.company||{};
-  const acts=[kBtn('Open in Chat',()=>projChat(p.name,''),{icon:'k_chat'}),
-    kBtn('Edit',()=>projEditSheet(p),{icon:'k_edit'}),kBtn('Delete',()=>projDeleteSheet(p),{kind:'quiet',icon:'k_trash'})];
-  page.append(kHead({back:{label:'Projects',on:projBack},tint:p.tint,mark:{icon:projIcon(p.kind_icon)},eyebrow:p.kind_label,
-    title:p.title||p.name,sub:(p.brief||{}).goal||p.line||'',actions:acts,
-    facts:[p.goal?kBtn(p.goal.title,()=>goalOpen(p.goal.id),{size:'sm',icon:'k_flag'}):'No goal yet',co.name?((co.made?'Its own company: ':'In ')+co.name):'No company',kCount((p.team||[]).length,'person','people'),
-      kCount((p.knowledge||{}).memories||0,'thing it knows','things it knows'),p.repo?p.repo:'Repository on this computer']}));
+  const acts=[p.site?kBtn('Open its page',null,{href:p.site_url||projUrl(p.name,'/site/'),kind:'primary',out:true}):null,kBtn('Open in Chat',()=>projChat(p.name,''),{icon:'k_chat'}),
+    kBtn('Edit',()=>projEditSheet(p),{icon:'k_edit'}),kBtn('Delete',()=>projDeleteSheet(p),{kind:'quiet',icon:'k_trash'})].filter(Boolean);
+  page.append(kHead({back:{label:'Projects',on:projBack},say:true,pic:projPic(p),eyebrow:(p.title||p.name)+' \u00b7 '+p.kind_label,
+    title:projStands(p),sub:(p.brief||{}).goal||p.line||'',actions:acts,
+    facts:[p.goal?kBtn(p.goal.title,()=>goalOpen(p.goal.id),{size:'sm',icon:'k_flag'}):null,co.name?((co.made?'Its own company: ':'In ')+co.name):'No company',kCount((p.team||[]).length,'person','people'),
+      (p.knowledge||{}).memories?kCount(p.knowledge.memories,'thing it knows','things it knows'):null,p.repo?p.repo:'Repository on this computer'].filter(Boolean)}));
   if(p.broken)page.append(kNote('Stopped while being made: '+p.broken+'. What was made is kept.','warn'));
   const n={team:(p.team||[]).length,extensions:(p.extensions||[]).length,missions:(p.missions||[]).length};
   /* its chat, right here: the same conversation as Chat's Projects tab. Beside every tab on a wide
@@ -443,9 +465,8 @@ function projOverview(page,p){
 
   /* what it built, to look at here */
   let look;
-  if(p.site){
-    look=kSec({title:'Its page',sub:'The team starts from this and builds yours from your answers in the chat.'},kFrame(p.site_url||projUrl(p.name,'/site/'),p.preview_path+'/index.html',{open:p.site_url||projUrl(p.name,'/site/'),title:'The page this project built',height:520}));
-  }else if(p.code){
+  if(p.site)look=null;            // it is at the top of this page already, with a button that opens it
+  else if(p.code){
     look=kSec({title:'What it built'},kEmpty({icon:'k_layout',title:'Nothing built to look at yet',
       body:p.preview_path?('When the team builds it, the page shows here.'+(p.build?' Built with: '+p.build+'.':'')):'This kind has no page to look at here.',
       action:kBtn('Ask the team to build it',()=>projChat(p.name,'Build the project and tell me when the page is ready to look at.'),{kind:'primary'})}));
@@ -453,19 +474,19 @@ function projOverview(page,p){
     look=kSec({title:'Its work'},kEmpty({icon:'k_book',title:'Plans, drafts and reports',body:'They are files in its repository, one commit each.',
       action:kBtn('See the files',()=>{PROJ.tab='code';projPaint()})}));
   }
-  page.append(kSplit('1.15fr',brief,look));
+  if(look)page.append(kSplit('1.15fr',brief,look));
 
   const ex=p.extensions||[],on=(p.missions||[]).filter(m=>m.enabled).length;
   /* the goal it works towards, and what was made for it wherever it was asked for */
   const goals=(PROJ.d||{}).goals||[],has=belongsRows({apps:p.apps,missions:p.missions,schedules:p.schedules},{tint:p.tint,
     off:a=>projDo('app-off',()=>projApi(projUrl(p.name,'/link'),'PUT',{drop_app:a.id}))});
   const mine=new Set((p.apps||[]).map(a=>a.id)),apps=((PROJ.d||{}).apps||[]).filter(a=>!mine.has(a.id));
-  page.append(kSplit('1fr',
-    kSec({title:'The goal it works towards'},p.goal?kList([kRow({lead:kMark('k_flag',p.tint,'sm'),title:p.goal.title,sub:p.goal.due?'By '+(p.goal.due_words||p.goal.due):'',on:()=>goalOpen(p.goal.id)})]):null,
+  const goal=kSec({title:'The goal it works towards'},p.goal?kList([kRow({lead:kMark('k_flag',p.tint,'sm'),title:p.goal.title,sub:p.goal.due?'By '+(p.goal.due_words||p.goal.due):'',on:()=>goalOpen(p.goal.id)})]):null,
       goals.length?kField(p.goal?'Work towards another':'Pick one of your goals',projGoalPick(p.goal?p.goal.id:'',v=>projDo('goal',()=>projApi(projUrl(p.name,'/link'),'PUT',{goal:v})))):kText('You keep no goals yet. Say what you want to reach in Goals, and link it here.')),
-    kSec({title:'What was made for it',sub:has.length?'Apps, missions and schedules, wherever you asked for them.':''},
+      made=kSec({title:'What was made for it',sub:has.length?'Apps, missions and schedules, wherever you asked for them.':''},
       has.length?kList(has):kText('Ask in its chat for a tool or a daily check. What gets made shows here.'),
-      apps.length?kBar({},kSelect([{value:'',label:'Add an app you have'},...apps.map(a=>({value:a.id,label:a.name}))],'',v=>{if(v)projDo('app-on',()=>projApi(projUrl(p.name,'/link'),'PUT',{add_app:v}))})):null)));
+      apps.length?kBar({},kSelect([{value:'',label:'Add an app you have'},...apps.map(a=>({value:a.id,label:a.name}))],'',v=>{if(v)projDo('app-on',()=>projApi(projUrl(p.name,'/link'),'PUT',{add_app:v}))})):null);
+  page.append(look?kSplit('1fr',goal,made):kSplit('1.15fr',brief,kStack(goal,made)));
   page.append(kGrid(170,
     kStat(String((p.team||[]).length),'people on it',()=>{PROJ.tab='team';projPaint()}),
     kStat(ex.filter(e=>e.added).length+' of '+ex.length,'extensions set up',()=>{PROJ.tab='extensions';projPaint()}),

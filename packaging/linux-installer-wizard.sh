@@ -14,16 +14,16 @@ set -u
 
 VER="@VER@"
 PAYLOAD="$(pwd)"
-APP="AgentOS"
+APP="Bento"
 
 # ---------- option state (defaults) -----------------------------------------
 MODE=""                 # system | user
 PREFIX="${HOME}/.local/share/agentos"
 OPT_LAUNCHER=1          # app-menu launcher + start at login window
 OPT_SERVICE=1           # background server at login (systemd --user)
-OPT_SESSION=0           # AgentOS as a login-screen session (Wayland/sway)
-OPT_AUTOLOGIN=0         # boot straight into AgentOS (implies session)
-OPT_LAUNCH=1            # open AgentOS when done
+OPT_SESSION=0           # Bento as a login-screen session (Wayland/sway)
+OPT_AUTOLOGIN=0         # boot straight into Bento (implies session)
+OPT_LAUNCH=1            # open Bento when done
 OPT_SYMLINK=1           # put `agentos` on PATH via ~/.local/bin
 UNATTENDED=0
 
@@ -80,9 +80,9 @@ welcome() {
 $APP is your machine, with a brain: a local-first AI desktop that can also
 become your login session.
 
-This wizard decides WHERE AgentOS is installed and HOW it starts. Product
+This wizard decides WHERE Bento is installed and HOW it starts. Product
 setup (your agent's name, model, autonomy) happens on first launch, in
-AgentOS itself." || true
+Bento itself." || true
 }
 
 license_gate() {
@@ -90,7 +90,7 @@ license_gate() {
   if [ "$HAVE_WHIPTAIL" = 1 ] && [ -f "$PAYLOAD/LICENSE" ]; then
     whiptail --title "Licence (MIT)" --scrolltext --textbox "$PAYLOAD/LICENSE" 20 74 || true
   fi
-  ask_yesno "Licence" "AgentOS is MIT-licensed (full text in LICENSE). Continue?" 0 \
+  ask_yesno "Licence" "Bento is MIT-licensed (full text in LICENSE). Continue?" 0 \
     || fail "cancelled at the licence step"
 }
 
@@ -104,7 +104,7 @@ pick_mode() {
   if [ "$HAS_DPKG" = 1 ]; then
     if [ "$HAVE_WHIPTAIL" = 1 ]; then
       MODE=$(whiptail --title "Install type" --radiolist \
-"How should AgentOS be installed?
+"How should Bento be installed?
 
   system — the .deb package: managed by apt, /usr/bin/agentos,
            available to every user. Needs sudo.
@@ -119,7 +119,7 @@ pick_mode() {
     fi
   else
     MODE=user
-    msg "Install type" "This isn't a Debian/Ubuntu system, so AgentOS installs privately into your home directory (no root needed)."
+    msg "Install type" "This isn't a Debian/Ubuntu system, so Bento installs privately into your home directory (no root needed)."
   fi
 }
 
@@ -133,8 +133,8 @@ pick_components() {
 session is purely additive — your current desktop stays untouched." 18 74 4 \
       launcher "App-menu launcher + open at login" $([ "$OPT_LAUNCHER" = 1 ] && echo ON || echo OFF) \
       service  "Background server at login (systemd --user)" $([ "$OPT_SERVICE" = 1 ] && echo ON || echo OFF) \
-      session  "AgentOS at the login screen (Wayland session)$WAYLAND_NOTE" $([ "$OPT_SESSION" = 1 ] && echo ON || echo OFF) \
-      autologin "Boot STRAIGHT into AgentOS (no login screen)" OFF \
+      session  "Bento at the login screen (Wayland session)$WAYLAND_NOTE" $([ "$OPT_SESSION" = 1 ] && echo ON || echo OFF) \
+      autologin "Boot STRAIGHT into Bento (no login screen)" OFF \
       3>&1 1>&2 2>&3) || fail "cancelled"
     OPT_LAUNCHER=0; OPT_SERVICE=0; OPT_SESSION=0; OPT_AUTOLOGIN=0
     case "$SEL" in *launcher*) OPT_LAUNCHER=1 ;; esac
@@ -142,18 +142,18 @@ session is purely additive — your current desktop stays untouched." 18 74 4 \
     case "$SEL" in *session*) OPT_SESSION=1 ;; esac
     case "$SEL" in *autologin*) OPT_SESSION=1; OPT_AUTOLOGIN=1 ;; esac
   else
-    ask_yesno "Components" "Add an app-menu launcher and open AgentOS at login?" 0 && OPT_LAUNCHER=1 || OPT_LAUNCHER=0
-    ask_yesno "Components" "Start the AgentOS server in the background at login?" 0 && OPT_SERVICE=1 || OPT_SERVICE=0
-    ask_yesno "Components" "Install the AgentOS desktop session (pick it at the login screen)?" 1 && OPT_SESSION=1 || OPT_SESSION=0
+    ask_yesno "Components" "Add an app-menu launcher and open Bento at login?" 0 && OPT_LAUNCHER=1 || OPT_LAUNCHER=0
+    ask_yesno "Components" "Start the Bento server in the background at login?" 0 && OPT_SERVICE=1 || OPT_SERVICE=0
+    ask_yesno "Components" "Install the Bento desktop session (pick it at the login screen)?" 1 && OPT_SESSION=1 || OPT_SESSION=0
     if [ "$OPT_SESSION" = 1 ]; then
-      ask_yesno "Components" "Boot STRAIGHT into AgentOS (disables the login screen; Ctrl+Alt+F3 is the escape hatch)?" 1 \
+      ask_yesno "Components" "Boot STRAIGHT into Bento (disables the login screen; Ctrl+Alt+F3 is the escape hatch)?" 1 \
         && OPT_AUTOLOGIN=1 || OPT_AUTOLOGIN=0
     fi
   fi
   if [ "$OPT_AUTOLOGIN" = 1 ]; then
     ask_yesno "Are you sure?" \
 "Boot-to-AgentOS disables your login screen and logs this user straight
-into AgentOS at power-on.
+into Bento at power-on.
 
 The escape hatch (memorise it): Ctrl+Alt+F3 opens a raw terminal, then
   agentos install-session --remove --autologin
@@ -172,8 +172,8 @@ pick_missing() {
   command -v sudo >/dev/null 2>&1 && HAS_SUDOABLE=1
   # id|kind|target|default|present-check|label
   CAND="
-renderer|snap|chromium|$([ "$OPT_SESSION" = 1 ] && echo ON || echo OFF)|chromium chromium-browser google-chrome google-chrome-stable brave-browser|Chromium browser — draws the AgentOS desktop & app windows
-sway|apt|sway swaylock swayidle swaybg grim slurp xdg-desktop-portal-wlr|$([ "$OPT_SESSION" = 1 ] && echo ON || echo OFF)|sway|Wayland compositor stack — required by the AgentOS login session
+renderer|snap|chromium|$([ "$OPT_SESSION" = 1 ] && echo ON || echo OFF)|chromium chromium-browser google-chrome google-chrome-stable brave-browser|Chromium browser — draws the Bento desktop & app windows
+sway|apt|sway swaylock swayidle swaybg grim slurp xdg-desktop-portal-wlr|$([ "$OPT_SESSION" = 1 ] && echo ON || echo OFF)|sway|Wayland compositor stack — required by the Bento login session
 ollama|ollama|ollama|ON|ollama|Ollama — run local AI models (recommended; cloud keys work too)
 bubblewrap|apt|bubblewrap|ON|bwrap|Sandbox — confines the agent's shell to one folder
 git|apt|git|ON|git|Git — the Ship pillar (repos, skills, app export)
@@ -212,7 +212,7 @@ EOF
     LH=$COUNT; [ "$LH" -gt 8 ] && LH=8
     SEL=$(whiptail --title "Add what's missing" --checklist \
 "These useful pieces aren't on this system yet. Pick what to install
-alongside AgentOS (uses sudo apt/snap; each shows what it unlocks):" 20 76 "$LH" \
+alongside Bento (uses sudo apt/snap; each shows what it unlocks):" 20 76 "$LH" \
       "$@" 3>&1 1>&2 2>&3) || SEL=""
   else
     SEL=""
@@ -250,7 +250,7 @@ apt_preflight() {
   if [ -n "$(ls -A /var/lib/dpkg/updates 2>/dev/null)" ]; then
     if [ "$UNATTENDED" = 1 ] || ask_yesno "Package system needs repair" \
 "An earlier system update was interrupted, and apt won't install anything
-until it's repaired (this is pre-existing, not caused by AgentOS).
+until it's repaired (this is pre-existing, not caused by Bento).
 
 Repair it now? Runs:  sudo dpkg --configure -a" 0; then
       say "→ repairing the package system (sudo dpkg --configure -a)…"
@@ -303,7 +303,7 @@ confirm() {
   • launcher + login window: $([ "$OPT_LAUNCHER" = 1 ] && echo yes || echo no)
   • background server at login: $([ "$OPT_SERVICE" = 1 ] && echo yes || echo no)
   • desktop session at the login screen: $([ "$OPT_SESSION" = 1 ] && echo yes || echo no)
-  • boot straight into AgentOS: $([ "$OPT_AUTOLOGIN" = 1 ] && echo yes || echo no)$extras
+  • boot straight into Bento: $([ "$OPT_AUTOLOGIN" = 1 ] && echo yes || echo no)$extras
 
 Proceed?"
   ask_yesno "Ready" "$s" 0 || fail "cancelled"
@@ -315,7 +315,7 @@ AGENTOS_BIN=""
 install_system() {
   DEB=$(ls "$PAYLOAD"/agentos_*.deb 2>/dev/null | head -1)
   [ -n "$DEB" ] || fail "no .deb in the payload (rebuild with build-linux-installer.sh)"
-  say "→ installing the AgentOS package (sudo apt)…"
+  say "→ installing the Bento package (sudo apt)…"
   sudo apt-get install -y "$DEB" || fail \
 "the package didn't install — it targets the Python it was built with.
 Re-run this installer and pick the 'user' install, which adapts to your Python."
@@ -348,7 +348,7 @@ EOF
   say "→ creating a private environment in ${PREFIX}…"
   mkdir -p "$PREFIX"
   "$PY" -m venv --clear "$PREFIX/venv" || fail "venv creation failed (install python3-venv?)"
-  say "→ installing AgentOS (this can take a minute)…"
+  say "→ installing Bento (this can take a minute)…"
   "$PREFIX/venv/bin/pip" install --quiet --upgrade pip >/dev/null 2>&1 || true
   "$PREFIX/venv/bin/pip" install --quiet "$WHEEL" || fail "pip install failed"
   AGENTOS_BIN="$PREFIX/venv/bin/agentos"
@@ -386,12 +386,12 @@ run_install() {
 finish() {
   say ""
   say "✓ $APP $VER installed."
-  [ "$OPT_SESSION" = 1 ] && say "  • Log out and pick 'AgentOS' (gear icon) at the login screen to enter the AgentOS desktop."
-  [ "$OPT_AUTOLOGIN" = 1 ] && say "  • This machine now boots into AgentOS. Escape hatch: Ctrl+Alt+F3."
+  [ "$OPT_SESSION" = 1 ] && say "  • Log out and pick 'Bento' (gear icon) at the login screen to enter the Bento desktop."
+  [ "$OPT_AUTOLOGIN" = 1 ] && say "  • This machine now boots into Bento. Escape hatch: Ctrl+Alt+F3."
   say "  • First launch opens the setup wizard (agent name, model, autonomy)."
   say "  • Command line: agentos --help · health check: agentos doctor"
   if [ "$UNATTENDED" = 0 ] && [ "$OPT_LAUNCH" = 1 ]; then
-    if ask_yesno "Done" "Open AgentOS now?" 0; then
+    if ask_yesno "Done" "Open Bento now?" 0; then
       nohup "$AGENTOS_BIN" app >/dev/null 2>&1 &
       say "  opening…"
     fi

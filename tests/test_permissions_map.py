@@ -51,17 +51,18 @@ def test_every_action_the_gate_names_has_a_place():
 
 
 def test_where_a_rule_came_from_is_said_in_words():
-    got = _run('[pmSource({source:"definition",source_ref:"flow:daily-briefing"}),'
-               'pmSource({source:"matrix"}),pmSource({source:"user",source_ref:"conv:abc"}),'
-               'pmSource({source:"manifest"})]')
-    assert got == ["mission daily-briefing", "team matrix", "remembered in a chat", "its manifest"]
+    got = _run('[pmFrom({source:"definition",source_ref:"flow:daily-briefing"}),'
+               'pmFrom({source:"matrix"}),pmFrom({source:"user",source_ref:"conv:abc"}),'
+               'pmFrom({source:"manifest"})]')
+    assert got == ["From the mission daily-briefing", "Who may ask whom", "You said yes in a chat", "You approved it with the app"]
 
 
 def test_the_map_replaced_the_cards():
     perm = (ROOT / "agentos/ui/src/js/20-permissions.js").read_text()
     assert "function permMap" not in perm and "perm-card" not in perm, "one map, in 20c"
-    assert "['map','Map']" in perm
-    assert "function permMap(box)" in JS and "pmLines" in JS
+    views = (ROOT / "agentos/ui/src/js/20a-permviews.js").read_text()
+    assert "['map','By name']" in views and "map:()=>permMap()" in views
+    assert "function permMap()" in JS and "kReach(" in JS
 
 
 def test_an_old_pattern_reads_as_words():
@@ -71,14 +72,16 @@ def test_an_old_pattern_reads_as_words():
 
 
 def test_every_rule_says_when_it_was_approved():
-    js = JS + "\nfunction esc(x){return String(x)}function jsq(x){return String(x)}function permLasts(){return ''}function permSurfBadge(){return ''}"
+    # the row is the kit's (kRow): what it is handed is what is read
+    js = JS + "\nfunction permLasts(){return ''}function kRow(o){return {...o,dataset:{}}}"
     if not shutil.which("node"):
         pytest.skip("node is not installed")
     import time
     ts = time.time()
-    src = js + f"\nconsole.log(pmRuleRow({{id:'0123456789ab',action:'fs.read',resource:'fs:/x/*',effect:'allow',source:'user',created_at:{ts}}}))"
+    src = js + f"\nconsole.log(JSON.stringify(pmRuleRow({{id:'0123456789ab',action:'fs.read',resource:'fs:/x/*',effect:'allow',source:'user',created_at:{ts}}})))"
     out = subprocess.run(["node", "-e", src], capture_output=True, text=True, timeout=30).stdout
-    assert "approved today" in out, out
+    row = __import__("json").loads(out)
+    assert "today" in row["sub"] and "You allowed it" in row["sub"], out
 
 
 def test_the_ledgers_counts_and_list_use_the_same_space(tmp_path):

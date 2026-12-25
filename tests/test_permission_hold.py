@@ -95,7 +95,7 @@ def test_a_stop_of_its_own_is_not_counted(tmp_path):
 
 
 def test_the_list_draws_a_held_permission_and_the_server_says_it_once():
-    js = (ROOT / "agentos/ui/src/js/20-permissions.js").read_text()
+    js = (ROOT / "agentos/ui/src/js/20a-permviews.js").read_text()
     assert "q.principal_kind==='permission'" in js and "Never hold it" in js
     srv = (ROOT / "agentos/server.py").read_text()
     assert "pdp.on_perm_trip = _perm_held" in srv

@@ -81,15 +81,29 @@ or dark, plain or immersive.
 | Waiting for you | `kAsk` | One thing only the person can answer: what it is, a line about it, the answers beside it. Never more than what is really waiting. |
 | Course | `kCourse` | A number on its way to a goal: the number large, the band it was expected in, the line of what happened, and the same numbers as a list. |
 | Loop | `kLoop` | Something that goes round: each part with where it stands, the one it is at lit. Pressing a part opens what it did there. Where there is little room every part keeps its name and one line says how the lit one stands. |
-| Log | `kLog` | What happened, newest first, with why under a line that opens. |
+| Log | `kLog` | What happened, newest first, with why under a line that opens. With a `lead` (a face or a mark) before the words, `pic` for a picture of what was made, and `more` as a function for what is only worked out when it's opened. |
+| Day by day | `kDays`, `kDayName` | Something told by the day: the day beside what happened in it, above it on a phone. |
+| Bars | `kBars` | One measure over days: thin bars in the accent, the largest one named, a line that reads out the one you point at, and the same numbers as a list. Never two measures on one drawing. |
+| Figures | `kFigures` | Who a page is about, standing in its header: whole characters from the one painter, each with a name. |
+| A number in a sentence | `kSpell` | "Two things", "14 things": words up to twelve. |
 | Stage | `kStage` | A picture (a preview) on one side and the words about it on the other, one under the other when it's narrow. |
 | Chat and aside | `kChat`, `kAside` | The person's own chat pinned to one conversation (the same thread as Chat), kept beside a page's content on a wide screen. The chat panel is the one part the kit doesn't draw itself. |
 | Frame | `kFrame` | A page shown inside the app, always sandboxed, with its address on top. |
 | Code and steps | `kCode`, `kSteps` | Monospace text, and things that happen in order with where each one is. |
 | Meter | `kMeter` | How far along something counted is: the words above, the filled bar below. Only for a real number with an end. |
 | Flow | `kFlow`, `kLines` | What happens, top to bottom: each part a card on a line, pressed to read about it. `state` marks a part done or running. |
+| A number a day | `kDayBars` | A number a day, split into two or three named parts: the quiet one at the bottom, the one that matters at the top. Each day says its numbers when it's pointed at, tapped or reached by keyboard, and the same numbers are a list below. |
+| Gate | `kGate` | A fixed order something goes down until one step answers. Close together, numbered; the step that answered is lit in the colour of its answer, the ones after it step back. |
+| Reach | `kReach` | Who reaches what: names on the left, kinds of thing on the right, a line for each pair. Picking one keeps its lines and says the rest beside it. A narrow page keeps both lists and drops the lines. |
 | Side list | `kSide` | The other things like this one, beside the one that's open. Gone below 1180px, where the back link does its job. |
 | Words | `kWords`, `kInLink`, `kLinks` | Text somebody wrote, kept as they wrote it, a link inside a sentence that opens what the sentence names, and a card's "For …" line. |
+| Long text | `kDoc`, `kDocParts` | Something written in Markdown (a guide, a soul), set to be read: 72 characters to a line, headings in Fraunces, tables that scroll. Text nodes only. `kDocParts` is the list of its parts to put beside it. |
+| Photo | `kPhoto` | A real picture of the thing on its card (`kCard` with `pic`): what an app looks like, what a file holds. One that isn't there takes itself away. Never a stock picture. |
+| App picture | `kAppPic`, `kAppPicNew` | What an app looks like: its mark first, its picture over it once there is one. The server takes it (`apppic.py`). |
+| A theme | `kThemePic` | A small desktop in a theme's own colours. |
+| Inside a file | `kPeek` | What a file holds, small: the picture, the first page of something Bento made, the opening words of a text. |
+| Played or shown | `kPlayer` | A picture, a video or a sound at full size, in a sheet. |
+| Team | `kRooms` | A company or a team as a bento box: a compartment for each department in its own colour, its real people sitting in it. The picture at the top of a company's page and on its card. |
 | Inline | `kInline` | A root inside another app's screen (setup's mission step), with no scrolling or background of its own. |
 | Icon and mark | `kIc`, `kMark` | Icons come from `UI_ICONS` only. A mark is a rounded tile in a thing's tint with one icon. |
 
@@ -107,7 +121,7 @@ for an element no builder covers (a plain wrapper).
 ## Which apps are on the kit
 
 Projects, the knowledge graph, Missions, Goals, the Brief (with Suggested and How I'm doing), the
-Store and App Studio's start page. `KIT_APPS` in `tests/test_design_kit.py` is the list.
+Store, App Studio's start page, Docs, Profile, Logs, the Timeline, Token Analytics, Oversight and Permissions (its consent screen still writes its own markup). `KIT_APPS` in `tests/test_design_kit.py` is the list.
 
 Settings, Chat, App Studio's editor and the Registry's own cards (get, publish, account) still
 write their own markup out of the older shared classes. `agentos/ui/src/css/53-kit-older.css` draws

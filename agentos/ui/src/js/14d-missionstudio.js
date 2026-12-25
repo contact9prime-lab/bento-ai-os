@@ -81,7 +81,9 @@ function msHead(d){
     {kind:d.enabled?'':'primary',title:d.enabled?'Stops it and takes back its permissions':'Grants its permissions and lets it start by itself'});
   const run=j.kind==='desk'?null:kBtn('Run now',()=>jobRunNow(d.name),{kind:d.enabled?'primary':'',icon:'zap'});
   const dr=!d.enabled&&d.draft;
-  return kStack(kHead({back:{label:'All missions',on:()=>{MSTUDIO.sel='';jobGo('list')}},tint:JOB_TINT,mark:{icon:JOB_ICON[d.recipe]||(j.kind==='desk'?'team':'zap')},
+  return kStack(kHead({back:{label:'All missions',on:()=>{MSTUDIO.sel='';jobGo('list')}},tint:JOB_TINT,mark:{icon:JOB_ICON[d.recipe]||(j.kind==='desk'?'team':'zap')},say:true,
+      pic:(j.people||[]).length?kRooms([{name:agentName(),note:'Hands out the work',tint:JOB_ROOM_TINTS[2],people:[{src:avatarSrc('@agent'),busy:j.running}]},
+        ...(d.roster||[]).slice(0,5).map((m,i)=>({name:m.name,note:m.title||m.why||'',tint:JOB_ROOM_TINTS[(i*2+1)%6],people:[{src:avatarSrc(m.name),busy:j.running}]}))]):null,
       title:j.title||d.title||d.name,sub:d.summary,
       facts:[j.running?kChip('Running','acc',true):d.enabled?kChip('On','ok'):kChip('Off'),j.waiting?kChip('Waiting for you','warn'):null,((d.belongs||{}).project||{}).title===j.company?null:j.company||null,...belongsBack(d.belongs),d.name].filter(Boolean),
       actions:[run,sw,kBtn('Edit',()=>jobEdit(d.name),{title:'Change what it is told, its team and when it starts'}),

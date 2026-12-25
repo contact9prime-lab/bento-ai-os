@@ -69,7 +69,7 @@ def os_event_problem(event: str, mode: str | None = None) -> str:
         mode = runmode.resolve()[0]
     if mode in need:
         return ""
-    return (f"'{event}' needs AgentOS to be your Linux session — this machine is "
+    return (f"'{event}' needs Bento to be your Linux session — this machine is "
             f"running it as an app on another desktop. Install the session "
             f"(`bento install-session`) and pick it at login, or use a webhook, a "
             f"file_change or an idle trigger instead.")
@@ -1384,7 +1384,7 @@ def match_message(store, text: str, surface: str = "") -> tuple[dict, dict] | No
 # Composing a flow from a sentence
 # ---------------------------------------------------------------------------
 
-COMPOSE_PROMPT = """You design FLOWS for AgentOS, an agent operating system.
+COMPOSE_PROMPT = """You design FLOWS for Bento, an agent operating system.
 
 A flow is a standing mission. A master orchestrator is given the mission and picks which
 specialists to use, and in what order, WHILE IT RUNS — so you do not write steps. You write
@@ -1682,7 +1682,7 @@ async def compose(cfg: dict, store, request: str, tools: list, model: str = "",
     return draft
 
 
-SUBAGENT_PROMPT = """You design SUBAGENTS for AgentOS, an agent operating system.
+SUBAGENT_PROMPT = """You design SUBAGENTS for Bento, an agent operating system.
 
 A subagent is one specialist: a persona, a model, and an explicit list of tools it may use.
 It is called by a flow's orchestrator or addressed directly as `@name`. It does ONE job well.

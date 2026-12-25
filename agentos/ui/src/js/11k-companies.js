@@ -35,6 +35,7 @@ async function coSetPaint(){
       COSET.sel=want?want.id:CO_DEFAULT;
     }
     COSET.d=COSET.sel===CO_DEFAULT?null:await apiJSON('/api/companies/one?id='+encodeURIComponent(COSET.sel));
+    COSET.ppl=COSET.d?await apiJSON('/api/companies/people').catch(()=>null):null;
     COSET.err='';
   }catch(e){COSET.err=e.message||String(e)}
   coSetDraw();
@@ -51,6 +52,14 @@ function coSetTop(){
     <button class="endbtn" onclick="spcoGet()" title="Companies other people shared on the Bento Registry">Get one</button></div>`;
 }
 
+/* the company as the Companies app shows it (12c), with the two doors this page is asked for most */
+function coSetBand(box,d){
+  const at=box.querySelector('[data-co-band]');if(!at||!d)return;
+  const c=((COSET.ppl||{}).companies||[]).find(x=>(x.id||'')===(d.id||''));
+  at.replaceChildren(kInline(kHead({pic:kRooms(coRooms({departments_list:(c&&c.departments_list)||[]})),eyebrow:d.active?'Open now':'Kept as you left it',title:d.name,sub:d.about||'',
+    actions:[kBtn('Its people',()=>{COPG.sel=d.id||d.name;openApp('spaces');refreshApp('spaces')},{kind:'primary'}),kBtn('New agent',()=>agentEdit(''),{icon:'plus'}),
+      kBtn('Share it',()=>regPublishFrom('company',d.id||''),{kind:'quiet',title:'Put its people, look and work on the Bento Registry. Memories and keys never go.'})]})));
+}
 function coSetDraw(){
   const box=document.getElementById('co-set');if(!box)return;
   box.classList.add('set-subroot');
@@ -68,12 +77,10 @@ function coSetDraw(){
           <div class="pdesc">${c.about?esc(c.about)+' · ':''}${n(c.departments,'department')} · ${people(c.people)} · ${n(c.missions||0,'mission')}</div></div>
           <div class="pc co-set-acts"><button class="endbtn" data-co-sel="${esc(c.id)}">Settings</button></div></div>`).join('')
         :'<p class="mut co-set-empty">You don’t keep a company yet. Every agent works for the Default company.</p>'}</div>`
-    :d?`<section class="spco spco-set" style="${spcoStyle(d)}" data-f="company about name people agents export registry">${spcoBand(d)}
-      <div class="spco-acts"><button class="pact" onclick="openApp('spaces')">Its people</button>
-        <button onclick="agentEdit('')">＋ New agent</button>
-        <button onclick="regPublishFrom('company','${jsq(d.id||'')}')" title="Share it on the Bento Registry: its people, look and work, never memories or keys">Export to the registry</button></div></section>
+    :d?`
       <div class="pgroup" data-f="company about name line objective goal open remove"><h3>About ${esc(d.name)}</h3>
       <div class="ghint">${d.active?'Open now: the Office, Chat and new missions belong to it.':'Kept as it is. Open it to work in it.'} ${people((d.departments||[]).reduce((s,x)=>s+(x.people||0),0))} in ${n((d.departments||[]).length,'department')}.</div>
+      <div data-co-band data-f="company people agents share export registry"></div>
       ${pRow('Name',`<input id="co-s-name" maxlength="48" value="${esc(d.name)}" aria-label="Company name">`,{desc:'What it is called everywhere.',f:'company name rename'})}
       ${pRow('What it does',`<input id="co-s-about" maxlength="200" value="${esc(d.about||'')}" placeholder="One line, e.g. a kids learning YouTube channel" aria-label="What it does">`,
         {desc:'Your agent reads it to tell this business from your others.',f:'company line about what it does'})}
@@ -141,6 +148,7 @@ function coSetDraw(){
       ${pRow('Goal',`<input id="co-n-goal" maxlength="400" placeholder="optional" aria-label="Goal">`,{f:'new company objective goal'})}
       <div class="co-set-go"><button class="endbtn" id="co-n-go"${full?' disabled':''}>Start it</button></div></div>`:'';
   box.innerHTML=coSetTop()+about+desk+talk+hand+ways+depts+folders+brief+add;
+  coSetBand(box,d);
   coSetWire(box);
   coHandPaint();
   coWaysPaint();

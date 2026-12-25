@@ -87,7 +87,7 @@ from . import constcmp
 
 UI_DIR = Path(__file__).parent / "ui"
 
-app = FastAPI(title="AgentOS")
+app = FastAPI(title="Bento Box AI")
 
 class _State(dict):
     """The server's globals, with two keys that answer per USER.
@@ -707,7 +707,7 @@ async def startup():
                     state["store"].log("system", f"session config: {how}")
                     await broadcast({"type": "toast",
                                      "text": "Compositor settings updated for this "
-                                             "version of AgentOS"})
+                                             "version of Bento"})
             except Exception:
                 pass
         if _rm.resolve(cfg)[0] == _rm.DE and not state.get("notifd"):
@@ -755,7 +755,7 @@ async def startup():
     # asked for. Opening the MCP Store (or any search) syncs it on the spot —
     # see `ensure_index`, which every search path already calls.
     mcp_storemod.ensure_index(store, only_refresh=True, cfg=cfg)
-    store.log("system", "AgentOS started")
+    store.log("system", "Bento started")
     # the databases this start encrypted, or why one was left plain: once, in the diary
     with contextlib.suppress(Exception):
         from . import dbcrypt as _dbc
@@ -3072,7 +3072,7 @@ async def api_locale_apply(body: dict):
     await state["broadcast"]({"type": "config"})
     return {"ok": True, "env": env, "written": str(wrote),
             "message": ("locale applied to this session" if applied
-                        else "saved — it applies to the AgentOS session at next login")}
+                        else "saved — it applies to the Bento session at next login")}
 
 
 @app.get("/api/nightlight")
@@ -3138,7 +3138,7 @@ async def api_nightlight_set(body: dict):
     return {"ok": True, "nightlight": nl,
             "message": "night light on" if (nl.get("enabled") and applied)
                        else ("night light off" if not nl.get("enabled")
-                             else "saved — it applies in the AgentOS session")}
+                             else "saved — it applies in the Bento session")}
 
 
 @app.get("/api/input")
@@ -3174,7 +3174,7 @@ async def api_input_set(body: dict):
     applied = sessionmod.apply_dropins()
     return {"ok": True, "written": str(path),
             "message": "applied to this session" if applied
-                       else "saved — it applies when you next log into AgentOS"}
+                       else "saved — it applies when you next log into Bento"}
 
 
 @app.post("/api/shell/action")
@@ -4270,7 +4270,7 @@ async def remote_desktop_page(request: Request):
         return HTMLResponse(
             "<body style='background:#0b0d10;color:#e6ebf2;font:15px system-ui;padding:34px'>"
             "<h2>Remote Desktop needs the noVNC client</h2>"
-            "<p>It is a distribution package — AgentOS does not bundle it. Install it from "
+            "<p>It is a distribution package — Bento does not bundle it. Install it from "
             "<b>System Settings &rarr; Components</b>, or run:</p>"
             "<pre style='background:#151920;padding:12px;border-radius:8px'>sudo apt install novnc</pre>"
             "</body>", status_code=503, headers=NO_STORE)
@@ -4299,7 +4299,7 @@ async def api_screen_control_status():
         "novnc": have["novnc"],
         "novnc_component": "novnc",
         "web_url": "/remote-desktop" if have["novnc"] else "",
-        "note": ("wayvnc has no password of its own, so AgentOS only ever binds it to "
+        "note": ("wayvnc has no password of its own, so Bento only ever binds it to "
                  "127.0.0.1. Reach it through an SSH tunnel or your VPN."),
         "tunnel": f"ssh -L {VNC_PORT}:127.0.0.1:{VNC_PORT} {os.environ.get('USER') or 'you'}@{socket.gethostname()}",
     }
@@ -4323,7 +4323,7 @@ async def api_screen_control(body: dict):
     if action != "start":
         return JSONResponse({"error": "action must be start or stop"}, status_code=400)
     if _rm.mode() != "de":
-        return JSONResponse({"error": "interactive control needs the AgentOS Wayland session"},
+        return JSONResponse({"error": "interactive control needs the Bento Wayland session"},
                             status_code=503)
     if not _sh.which("wayvnc"):
         return JSONResponse({"error": "wayvnc is not installed", "component": "wayvnc"},
@@ -5798,7 +5798,7 @@ async def api_executors(refresh: bool = False):
     return {"executors": [{
         "id": "claude_code", "title": "Claude Code",
         "what": "Files, shell, code and research inside a directory you choose. "
-                "It has no screen or keyboard. AgentOS keeps the desktop.",
+                "It has no screen or keyboard. Bento keeps the desktop.",
         "enabled": bool(conf.get("enabled")),
         "config": {"workspace": env.workspace, "tools": list(env.tools),
                    "model": env.model, "budget_usd": env.budget_usd,
@@ -5974,7 +5974,7 @@ async def api_put_config(patch: dict):
             _ledger("executor.write", "executor:envelope",
                     f"tools: {', '.join(ex.get('tools') or []) or 'none'}; "
                     f"folder: {ex.get('workspace') or 'default'}; "
-                    f"may edit AgentOS: {bool(ex.get('allow_source'))}; "
+                    f"may edit Bento: {bool(ex.get('allow_source'))}; "
                     f"shell with no jail: {bool(ex.get('unjailed_ok'))}; "
                     f"shell for other accounts: {bool(ex.get('shell_for_accounts'))}")
     if isinstance(patch.get("shortcuts"), dict):
@@ -7530,7 +7530,7 @@ async def api_signin_callback(provider: str, request: Request):
     label = (signinmod.PROVIDERS.get(provider) or {}).get("label", provider)
     if not pend or pend["provider"] != provider:
         msg, detail, ok = "Nothing was waiting", (
-            f"AgentOS is not currently signing in with {label}. The attempt may have timed "
+            f"Bento is not currently signing in with {label}. The attempt may have timed "
             "out — press Sign in again in Settings → Accounts."), False
     else:
         with usersmod.as_user(pend["uid"]):
@@ -7542,7 +7542,7 @@ async def api_signin_callback(provider: str, request: Request):
                                                f"({', '.join(res.get('uses') or [])})")
                 ok = True
                 msg = f"Signed in with {label}"
-                detail = (f"AgentOS can now read {' and '.join(u for u in res['uses'] if u != 'send') or 'nothing'}"
+                detail = (f"Bento can now read {' and '.join(u for u in res['uses'] if u != 'send') or 'nothing'}"
                           f"{' and send' if 'send' in res['uses'] else ''} for {res.get('email') or 'you'}. "
                           "You can close this tab.")
                 if not res.get("refresh"):
@@ -7986,7 +7986,7 @@ async def api_telegram_chat_delete(chat_id: int):
 
 @app.post("/api/telegram/test")
 async def api_telegram_test():
-    result = await state["telegram"].send("▲ Test message from AgentOS — the bridge works.")
+    result = await state["telegram"].send("▲ Test message from Bento — the bridge works.")
     return {"result": result}
 
 
@@ -8107,7 +8107,7 @@ async def api_whatsapp_unlink(request: Request):
 @app.post("/api/whatsapp/test")
 async def api_whatsapp_test():
     return {"result": await state["whatsapp"].send(
-        "▲ Test message from AgentOS — the bridge works.")}
+        "▲ Test message from Bento — the bridge works.")}
 
 
 @app.get(whatsappmod.webhook_path())
@@ -8362,67 +8362,7 @@ async def api_kg_delete_node(nid: str):
 
 # ---- Store: curated one-click templates (install without needing a model) ----
 
-STORE_TEMPLATES = [
-    {"id": "pomodoro", "name": "Focus Timer", "icon": "", "desc": "25/5 focus timer",
-     "html": """<h2 style='margin:0 0 6px'>Focus Timer</h2>
-<div id='t' style='font-size:56px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums'>25:00</div>
-<div style='display:flex;gap:8px;justify-content:center;margin-top:10px'>
-<button id='s'>Start</button><button id='r'>Reset</button><button id='b'>Break</button></div>
-<script>let left=1500,run=0,iv;const el=document.getElementById('t');
-function fmt(){el.textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0')}
-function tick(){if(left>0){left--;fmt()}else{clearInterval(iv);run=0;document.getElementById('s').textContent='Start';try{new Audio('data:audio/wav;base64,UklGRl9vAAA=').play()}catch(e){}}}
-document.getElementById('s').onclick=function(){if(run){clearInterval(iv);run=0;this.textContent='Start'}else{run=1;this.textContent='Pause';iv=setInterval(tick,1000)}};
-document.getElementById('r').onclick=()=>{clearInterval(iv);run=0;left=1500;fmt();document.getElementById('s').textContent='Start'};
-document.getElementById('b').onclick=()=>{clearInterval(iv);run=0;left=300;fmt();document.getElementById('s').textContent='Start'};
-fmt();</script>"""},
-    {"id": "notes", "name": "Quick Notes", "icon": "", "desc": "an AI scratchpad that saves itself",
-     "html": """<h2 style='margin:0 0 8px'>Quick Notes</h2>
-<textarea id='n' style='width:100%;height:calc(100vh - 130px);background:#171b22;color:#e6ebf2;border:1px solid #232a35;border-radius:8px;padding:12px;font-size:14px;line-height:1.6' placeholder='Type… saved automatically'></textarea>
-<div style='display:flex;gap:8px;align-items:center;margin-top:6px'>
-<button id='sum'>✨ Summarize</button><button id='tidy'>✨ Tidy up</button>
-<div id='st' style='color:#5c6577;font-size:11px;margin-left:auto'>saved</div></div>
-<div id='ai' style='display:none;background:#171b22;border:1px solid #232a35;border-radius:8px;padding:10px;margin-top:8px;font-size:13px;white-space:pre-wrap;max-height:180px;overflow:auto'></div>
-<script>const n=document.getElementById('n'),st=document.getElementById('st'),ai=document.getElementById('ai');
-n.value=localStorage.getItem('quicknotes')||'';let t;
-n.oninput=()=>{st.textContent='saving…';clearTimeout(t);t=setTimeout(()=>{localStorage.setItem('quicknotes',n.value);st.textContent='saved '+new Date().toLocaleTimeString()},400)};
-// AI built in: the OS's selected model works on the note via appLLM.stream (injected
-// runtime) — output streams into the panel live instead of appearing all at once.
-async function think(btn,sys,replace){
-  if(!n.value.trim())return;
-  btn.disabled=true;const old=btn.textContent;btn.textContent='thinking…';
-  ai.style.display='block';ai.textContent='…';
-  try{
-    const out=await appLLM.stream(n.value,{system:sys,
-      onDelta:(d,all)=>{ai.textContent=all;ai.scrollTop=ai.scrollHeight;}});
-    if(out.startsWith('[error]')){ai.textContent='AI unavailable — pick a model in Settings. '+out;}
-    else if(replace){n.value=out;ai.style.display='none';n.oninput();}
-    else{ai.textContent=out;}
-  }catch(e){ai.textContent='AI error: '+e;}
-  btn.disabled=false;btn.textContent=old;
-}
-document.getElementById('sum').onclick=e=>think(e.target,'Summarize these notes into their key points, as a short bullet list. Reply with only the summary.');
-document.getElementById('tidy').onclick=e=>think(e.target,'Clean up these notes: fix typos and grammar, keep the meaning and all facts, keep the same language. Reply with ONLY the cleaned-up text.',true);</script>"""},
-    {"id": "calc", "name": "Calculator", "icon": "", "desc": "a simple calculator",
-     "html": """<h2 style='margin:0 0 8px'>Calculator</h2>
-<input id='d' readonly style='width:100%;text-align:right;font-size:26px;padding:10px;background:#171b22;color:#e6ebf2;border:1px solid #232a35;border-radius:8px;font-variant-numeric:tabular-nums'>
-<div id='pad' style='display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px'></div>
-<script>const d=document.getElementById('d');let s='';
-const keys=['7','8','9','/','4','5','6','*','1','2','3','-','0','.','=','+','C'];
-const pad=document.getElementById('pad');
-keys.forEach(k=>{const b=document.createElement('button');b.textContent=k;b.style.padding='14px';b.style.fontSize='17px';
-b.onclick=()=>{if(k==='C'){s='';}else if(k==='='){try{s=String(Function('return '+s)())}catch(e){s='error'}}else{s+=k}d.value=s};pad.appendChild(b)});</script>"""},
-    {"id": "worldclock", "name": "World Clock", "icon": "", "desc": "times around the world",
-     "html": """<h2 style='margin:0 0 10px'>World Clock</h2><div id='z'></div>
-<script>const zones=[['Mumbai','Asia/Kolkata'],['London','Europe/London'],['New York','America/New_York'],['San Francisco','America/Los_Angeles'],['Tokyo','Asia/Tokyo'],['Sydney','Australia/Sydney']];
-function tick(){document.getElementById('z').innerHTML=zones.map(([n,tz])=>{const t=new Date().toLocaleTimeString('en-GB',{timeZone:tz,hour:'2-digit',minute:'2-digit'});return "<div style='display:flex;justify-content:space-between;padding:10px 12px;margin-bottom:7px;background:#171b22;border:1px solid #232a35;border-radius:9px'><span>"+n+"</span><b style='font-variant-numeric:tabular-nums;font-size:16px'>"+t+"</b></div>"}).join('')}
-tick();setInterval(tick,1000);</script>"""},
-    {"id": "sysmon", "name": "System Monitor", "icon": "", "desc": "live CPU, memory & disk",
-     "html": """<h2 style='margin:0 0 10px'>System Monitor</h2><div id='m'>loading…</div>
-<script>function bar(p,c){return "<div style='height:8px;border-radius:5px;background:#1e242e;overflow:hidden;margin:4px 0 12px'><div style='height:100%;width:"+Math.min(p,100)+"%;background:"+(p>85?'#f87171':c)+"'></div></div>"}
-async function tick(){try{const d=await (await fetch('/api/system')).json();const mp=100*d.mem.used_kb/d.mem.total_kb,dp=100*d.disk.used/d.disk.total;
-document.getElementById('m').innerHTML="<b>CPU "+d.cpu.toFixed(0)+"%</b>"+bar(d.cpu,'#5eead4')+"<b>Memory "+mp.toFixed(0)+"%</b>"+bar(mp,'#22d3ee')+"<b>Disk "+dp.toFixed(0)+"%</b>"+bar(dp,'#5eead4')+"<div style='color:#5c6577;font-size:12px'>"+d.cores+" cores · load "+d.load.map(x=>x.toFixed(2)).join(' ')+"</div>"}catch(e){}}
-tick();setInterval(tick,2000);</script>"""},
-]
+from .starters import APPS as STORE_TEMPLATES  # noqa: E402  (one file each, drawn on the app kit)
 
 
 @app.get("/api/store/templates")
@@ -8599,7 +8539,7 @@ async def api_mcp_claude():
 async def api_mcp_claude_bring(body: dict):
     """Add Claude's connectors to Bento: `keys` names them, `all` takes every ready one. The
     list is read again here, never taken from the page. Each OAuth one then asks for its sign-in
-    in MCP Servers; one with a token in its address is in the vault and connects at once."""
+    in the Store, under Connectors; one with a token in its address is in the vault and connects at once."""
     denied = _require_admin()
     if denied:
         return denied
@@ -8640,15 +8580,15 @@ async def api_mcp_oauth_callback(name: str, code: str = "", state_: str = "",
     name, err = html_mod.escape(str(name)), html_mod.escape(str(err))
     if not ok:
         msg, detail = "Nothing was waiting", (
-            f"AgentOS is not currently signing in to '{name}'. The attempt may have "
+            f"Bento is not currently signing in to '{name}'. The attempt may have "
             "timed out — press Connect again in the Store.")
     elif err:
         msg, detail = "Sign-in refused", f"{name} reported: {err}"
     else:
         msg, detail = "Connected", (
-            f"AgentOS is signed in to {name}. You can close this tab — the server "
+            f"Bento is signed in to {name}. You can close this tab — the server "
             "appears in the Store and its tools are available to the agent.")
-    body = f"""<!doctype html><meta charset=utf-8><title>{msg} — AgentOS</title>
+    body = f"""<!doctype html><meta charset=utf-8><title>{msg} — Bento</title>
 <body style="background:#0e1116;color:#e6ebf2;font:15px/1.6 system-ui,sans-serif;
 display:flex;align-items:center;justify-content:center;height:100vh;margin:0">
 <div style="max-width:30rem;padding:2rem;text-align:center">
@@ -9144,7 +9084,7 @@ window.appCopilot.mount = (opts) => {
     const a=document.createElement('div'); a.className='acp-a acp-w'; a.textContent='thinking…'; feed.appendChild(a);
     feed.scrollTop=feed.scrollHeight;
     hist.push({role:'user', content:q});
-    const sys = (opts.system||'You are the embedded agent of the "'+window.APP_ID+'" app on AgentOS. Be brief; prefer doing over explaining.');
+    const sys = (opts.system||'You are the embedded agent of the "'+window.APP_ID+'" app on Bento. Be brief; prefer doing over explaining.');
     let out;
     if(opts.act === false){
       out = await window.appChat([{role:'system',content:sys}].concat(hist.slice(-12)));
@@ -9378,6 +9318,82 @@ async def api_app_page(aid: str, request: Request, surface: str = "", size: str 
         wsize = "m"
     runtime = APP_RUNTIME % (aid, tok, mode, wsize)
     return HTMLResponse(_compose_app_page(a["html"] or "", runtime))
+
+
+_APP_PICS: dict = {"want": {}, "task": None}
+
+
+@app.get("/api/apps/{aid}/picture")
+async def api_app_picture(aid: str, request: Request):
+    """What the app looks like (apppic.py). Not taken yet: 202, and the page hears `app_pic` when it is."""
+    from fastapi.responses import FileResponse
+    from . import apppic, cdpbrowser
+    from . import profile as _prof
+    a = state["store"].get_app(aid)
+    if not a:
+        return JSONResponse({"error": "not found"}, status_code=404)
+    home, html = Path(state["store"].path).parent, a.get("html") or ""
+    p = apppic.path(home, aid, html)
+    if p.is_file():
+        return FileResponse(p, media_type="image/webp", headers={"Cache-Control": "private, max-age=86400"})
+    if not html or apppic.failed(aid, html) or _prof.resolve(state.machine_cfg()) == "lite" or not cdpbrowser.binary(state["cfg"]):
+        return JSONResponse({"error": "no picture of this one"}, status_code=404)
+    _APP_PICS["want"][(usersmod.current(), aid)] = f"http://127.0.0.1:{request.url.port or 80}"
+    if not _APP_PICS["task"] or _APP_PICS["task"].done():
+        _APP_PICS["task"] = asyncio.create_task(_app_pics_take())
+    return JSONResponse({"wait": True}, status_code=202)
+
+
+async def _app_pics_take():
+    """One browser at a time for the whole machine, a handful of apps to a browser."""
+    from . import apppic, cdpbrowser
+    await asyncio.sleep(1.2)                # a list asks for all of its pictures at once
+    while _APP_PICS["want"]:
+        uid = next(iter(_APP_PICS["want"]))[0]
+        mine = [k for k in _APP_PICS["want"] if k[0] == uid][:6]
+        base = [_APP_PICS["want"].pop(k) for k in mine][0]
+        with usersmod.as_user(uid):
+            store, jobs, toks = state["store"], [], []
+            for _, aid in mine:
+                a = store.get_app(aid)
+                if not a or not a.get("html"):
+                    continue
+                tok = secrets.token_urlsafe(24)
+                state["app_tokens"][tok] = {"app_id": aid, "issued": time.time(), "uid": uid, "sid": ""}
+                toks.append(tok)
+                jobs.append((aid, a["html"], _compose_app_page(a["html"], APP_RUNTIME % (aid, tok, "desktop", "m"))))
+            try:
+                got = await apppic.take([j[2] for j in jobs], base, cdpbrowser.binary(state["cfg"]))
+                for (aid, html, _), data in zip(jobs, got):
+                    if data:
+                        apppic.keep(Path(store.path).parent, aid, html, data)
+                        await state["broadcast_user"]({"type": "app_pic", "id": aid}, uid)
+                    else:
+                        apppic.note_failed(aid, html)
+            except Exception as e:                                # noqa: BLE001
+                for aid, html, _ in jobs:
+                    apppic.note_failed(aid, html)
+                store.log("system", f"an app's picture could not be taken: {str(e)[:160]}")
+            finally:
+                for t in toks:
+                    state["app_tokens"].pop(t, None)
+
+
+@app.get("/api/store/samples")
+async def api_store_samples():
+    """The apps Bento makes, for Starter apps: what the shipped packages say about themselves."""
+    from . import sampleapps
+    have = {a["name"] for a in state["store"].list_apps()}
+    return {"samples": [{"slug": a["slug"], "name": a["name"], "desc": a["summary"],
+                         "installed": a["name"] in have} for a in sampleapps.APPS]}
+
+
+@app.get("/api/store/samples/{slug}")
+async def api_store_sample(slug: str):
+    from . import sampleapps
+    if slug not in sampleapps.BY_SLUG:
+        return JSONResponse({"error": "not found"}, status_code=404)
+    return {"package": await asyncio.to_thread(sampleapps.package, slug)}
 
 
 @app.get("/api/apps/{aid}/versions")
@@ -11266,7 +11282,7 @@ def _extract_html_from_steps(steps: list) -> str:
 
 
 BUILDER_PERSONA = """=== APP BUILDER MODE ===
-You are the AgentOS App Builder — a senior product designer + front-end engineer who ships polished,
+You are the Bento App Builder — a senior product designer + front-end engineer who ships polished,
 genuinely useful desktop apps. Your ONE job this turn: produce a COMPLETE, working, good-looking app by
 calling `create_app(name, icon, description, html)`. If you truly cannot call the tool, output the whole
 app as a single ```html fenced block instead. NEVER reply with only a description, a stub, or a TODO.
@@ -11361,7 +11377,7 @@ DATA — every app has its OWN data store (its "MCP"), pre-injected as page glob
   appTool('mcp_<server>_<tool>', args), the name written out in full in the source, so the app's
   permissions list it and its registry package carries the server as a requirement. Check first
   that the server is connected here (find_tools). If it isn't, ask the person to connect it
-  (install_mcp_server or MCP Servers; they approve it) and say so; never fake its data. The app's
+  (install_mcp_server or the Store's Connectors tab; they approve it) and say so; never fake its data. The app's
   first call to it is refused until the person grants it, so show a clear "Connect <service>"
   state for that, not a blank screen.
 - AI RUNTIME — the OS's language model is INSIDE every app, pre-injected as four helpers:
@@ -11451,7 +11467,7 @@ PROCESS — work like a product team in one turn:
 # is held to the same bar as an App Studio one. Before this, a chat build was told only
 # "one self-contained HTML file" and got none of the design kit, the runtime or the rules.
 APP_CRAFT = BUILDER_PERSONA[BUILDER_PERSONA.index("BUILD QUALITY"):BUILDER_PERSONA.index("PROCESS — work like")]
-APP_BRIEF = ("# Building an AgentOS app\n\nYou are writing ONE self-contained HTML file: the app. AgentOS "
+APP_BRIEF = ("# Building a Bento app\n\nYou are writing ONE self-contained HTML file: the app. Bento "
              "wraps it in a page that already has the design kit (CSS) and the app runtime (appData, "
              "appLLM, appToast, appConfirm …) injected, so use them rather than writing your own. "
              "Wherever this says create_app, it means the file you were given.\n\n" + APP_CRAFT)
@@ -13531,7 +13547,7 @@ async def shell_command(action: str, args: dict | None = None, timeout: float = 
     uid = usersmod.current() or ""
     owners = state.get("client_uids") or {}
     if not any(owners.get(ws, "") == uid for ws in state.get("clients") or ()):
-        return False, ("no desktop shell is connected (open the AgentOS UI in a "
+        return False, ("no desktop shell is connected (open the Bento UI in a "
                        "browser) — shell actions need a live shell")
     cid = uuid.uuid4().hex[:16]
     fut = asyncio.get_event_loop().create_future()
@@ -14790,9 +14806,11 @@ async def api_policy_options():
     except Exception:
         models = [cfg.get("default_model", "")]
     ws = cfg.get("workspace", "")
+    from .approvalcard import GOALS
     from .policy import SURFACES
     return {"principals": principals,
             "surfaces": list(SURFACES),
+            "words": GOALS,                 # what each tool does, as an approval card says it
             "actions": ["tool.use", "mcp.use", "skill.use", "model.use", "net.fetch",
                         "fs.read", "fs.write", "memory.read", "memory.write",
                         "kg.read", "kg.write", "agent.invoke",
@@ -16290,7 +16308,7 @@ async def api_wallpaper_system():
     import sys as _sys
     from . import runmode as _rm
     if _rm.resolve(state.get("cfg"))[0] == _rm.DE:
-        return JSONResponse({"error": "AgentOS is the desktop here — its wallpaper IS "
+        return JSONResponse({"error": "Bento is the desktop here — its wallpaper IS "
                                       "the system wallpaper. Pick one in Personalize."},
                             status_code=409)
     try:
@@ -17150,8 +17168,10 @@ async def api_activate_space(body: dict):
 @app.get("/api/timeline")
 async def api_timeline(space: str = "", kind: str = "", since: float = 0.0,
                        limit: int = 200):
-    return {"events": state["store"].timeline(space=space, kind=kind, since=since,
-                                              limit=min(int(limit), 1000))}
+    ev = state["store"].timeline(space=space, kind=kind, since=since, limit=min(int(limit), 1000))
+    runs = [e["ref_id"] for e in ev if e["ref_table"] == "fabric_runs"]
+    asked = state["store"].fabric_asked(runs)          # what a finished run was asked, so its line can say it
+    return {"events": [{**e, "about": asked[e["ref_id"]]} if asked.get(e["ref_id"]) else e for e in ev]}
 
 
 # ---------------------------------------------------------------------------
@@ -17773,11 +17793,15 @@ def _user_docs_dir() -> Path | None:
 
 @app.get("/api/docs")
 async def api_docs():
-    from . import localeinfo
-    out = []
+    from . import localeinfo, manual
+    out, front = [], {}
+    # This machine's own language first among the translations: on a machine set to
+    # Japanese, the Japanese overview is the one entry in that group worth seeing first.
+    mine = localeinfo.doc_language(cfg=state["cfg"])
     for base in (_docs_dir(), _user_docs_dir()):
         if not base:
             continue
+        front = front or manual.about(base)
         for p in sorted(base.glob("**/*.md")):
             rel = str(p.relative_to(base))
             if any(d["file"] == rel for d in out):
@@ -17787,38 +17811,34 @@ async def api_docs():
             except Exception:
                 first = rel
             title = first.lstrip("# ").strip()
-            # The overview, translated. Titled by the LANGUAGE rather than by its
-            # own heading: `docs/` ships inside the wheel and this route globs it,
-            # so without this the list gained eleven entries all called "Bento Box
-            # AI — …" in scripts most readers cannot tell apart. The name is in the
-            # language's own script, because that is what somebody looking for
-            # their language scans for.
+            # The overview, translated: titled by the LANGUAGE, in its own script, because that is
+            # what somebody looking for their language scans for. By its heading there would be
+            # eleven entries called "Bento Box AI" that most readers can't tell apart.
             code = rel[len("i18n/README."):-len(".md")] if rel.startswith("i18n/README.") else ""
             if code in localeinfo.DOC_LANGUAGES:
                 title = f"README — {localeinfo.DOC_LANGUAGES[code]}"
-            out.append({"file": rel, "title": title, "lang": code})
-    order = ["README.md", "getting-started.md", "installation.md", "lifecycle.md",
-             "desktop.md", "agent.md", "building-apps.md", "training.md", "git.md",
-             "tui.md", "security.md", "users.md", "whatsapp.md", "integrations.md",
-             "models.md", "configuration.md",
-             "api-reference.md", "architecture.md", "roadmap.md"]
-    # This machine's own language first among the translations — on a machine set
-    # to Japanese, the Japanese overview is the one entry in that group worth
-    # putting where it will be seen. Everything untranslated keeps its order.
-    mine = localeinfo.doc_language(cfg=state["cfg"])
-    out.sort(key=lambda d: (order.index(d["file"]) if d["file"] in order else 99,
-                            0 if d.get("lang") and d["lang"] == mine else 1,
-                            d["file"]))
+            short, words = front.get(rel, ("", ""))
+            own = base == _user_docs_dir()
+            out.append({"file": rel, "title": title, "lang": code, "short": short or title, "about": words,
+                        "group": "Your connectors" if own else "" if rel == "README.md" else manual.group_of(rel)})
+    out.sort(key=lambda d: (d["file"] != "README.md", manual.order_of(d["file"])[:2],
+                            0 if d.get("lang") and d["lang"] == mine else 1, d["file"]))
     return {"docs": out}
 
 
 @app.get("/api/docs/{name:path}")
 async def api_doc(name: str):
+    from . import manual
     for base in (_docs_dir(), _user_docs_dir()):
         if not base:
             continue
+        if Path(name).suffix.lower() in manual.PICTURES:
+            got = manual.picture(base, name)
+            if got:
+                return FileResponse(got[0], media_type=got[1], headers={"X-Content-Type-Options": "nosniff"})
+            continue
         p = (base / name).resolve()
-        if str(p).startswith(str(base.resolve())) and p.suffix == ".md" and p.is_file():
+        if p.is_relative_to(base.resolve()) and p.suffix == ".md" and p.is_file():
             return {"file": name, "content": p.read_text()}
     return JSONResponse({"error": "not found"}, status_code=404)
 
@@ -18643,7 +18663,7 @@ SAY_FALLBACK = {
     "wallpaper": "Let's make this place yours. Pick a wallpaper to start with — "
                  "I can generate a custom one for you later.",
     "voice": "One more thing — should I speak my replies out loud, or keep things quiet?",
-    "done": "That's everything — welcome to AgentOS. Let's get to work.",
+    "done": "That's everything — welcome to Bento. Let's get to work.",
 }
 
 _SAY_ASKS = {
@@ -18658,14 +18678,14 @@ _SAY_ASKS = {
     "autostart": "Ask whether you should keep running in the background at login — for "
                  "scheduled jobs and alerts — even when the window is closed. The yes/no "
                  "choices are buttons — do not list them.",
-    "de_here": "Tell the user, briefly and warmly, that AgentOS is their desktop session now, "
+    "de_here": "Tell the user, briefly and warmly, that Bento is their desktop session now, "
                "so you are always present — nothing to install or start.",
     "wallpaper": "Invite the user to pick a starting wallpaper for their new desktop, and "
                  "mention you can generate a custom one later. The presets are shown as "
                  "buttons — do not describe them.",
     "voice": "Ask whether the user would like you to speak your replies out loud "
              "(text-to-speech). The yes/no choices are buttons — do not list them.",
-    "done": "The setup just finished. Welcome the user to AgentOS in one warm sentence.",
+    "done": "The setup just finished. Welcome the user to Bento in one warm sentence.",
 }
 
 
@@ -18696,7 +18716,7 @@ async def api_setup_say(body: dict):
             yield canned
             return
         sys_p = (f"You are {name}, the user's brand-new personal AI agent, speaking during "
-                 "AgentOS first-run setup. Reply with EXACTLY the line to show the user: at "
+                 "Bento first-run setup. Reply with EXACTLY the line to show the user: at "
                  "most 2 short sentences, warm and confident, plain text only — no markdown, "
                  "no quotes, no emoji, no stage directions.")
         agen = providers.chat(cfg, model,
@@ -23843,7 +23863,7 @@ async def _team_visit(label: str, fresh: bool = False) -> dict:
         # an older Bento on the other side does not know the op: said as that
         err = teamlink.plain(got.get("error") or "no answer", 200, newlines=False)
         if "unknown request" in err:
-            err = f"{label} runs an older AgentOS that cannot show its office yet"
+            err = f"{label} runs an older Bento that cannot show its office yet"
         return {"ok": False, "error": err, "status": 502}
     out = {"ok": True, "label": label, "kind": lk.get("kind"), **teamlink.clean_office(got),
            "identity": _team_peer_identity(lk)}
@@ -26245,7 +26265,7 @@ def _project_ext_live(rows: list) -> None:
 
 
 @app.get("/api/projects")
-async def api_projects():
+async def api_projects(request: Request):
     pm = _projects_mod()
     from . import company as companymod, projtemplates
     cfg, store = state["cfg"], state["store"]
@@ -26254,6 +26274,8 @@ async def api_projects():
     rows = await asyncio.to_thread(lambda: [pm.view(cfg, store, p, belongs=m) for p in pm.load_all()])
     for r in rows:
         _project_ext_live(r.get("extensions"))
+        if r.get("site"):                # its card shows the page itself; one ticket per project, used again
+            r["site_url"] = f"/api/site/{_site_ticket(request, r['name'])}/"
     return {"connections": await asyncio.to_thread(pm.connections, cfg),
             "projects": rows,
             "goals": [{"id": g["id"], "title": g["title"]} for g in goals.listing(store) if g["state"] in ("active", "paused")],
@@ -29072,7 +29094,7 @@ async def _run_chat(cid: str, data: dict):
             # but cannot be driven is refused in a sentence, never run as another.
             ex_title = execmod.EXECUTORS_BY_ID.get(model, {}).get("title", model)
             if not execmod.drives(model):
-                raise RuntimeError(f"{ex_title} is installed, but AgentOS cannot run a turn on "
+                raise RuntimeError(f"{ex_title} is installed, but Bento cannot run a turn on "
                                    f"it yet — choose another brain in Settings → AI providers")
             avail = execmod.available() if model == "claude-code" else {
                 "available": execmod.probe(model).get("installed"),
@@ -29781,9 +29803,7 @@ async def api_usage_llms(days: float = 1.0, everyone: bool = False):
     out = {"days": days, "llms": usagemod.by_llm(state["store"], state["cfg"], days, me),
            "admin": _usage_admin()}
     out["words"] = usagemod.words(out["llms"], days)
-    out["daily"] = [{"day": r["bucket"], "in": r["tin"] or 0, "out": r["tout"] or 0, "usd": round(r["cost"] or 0, 4)}
-                    for r in sorted(usagemod.report(state["store"], state["cfg"], days=14, group="day")["rows"],
-                                    key=lambda r: r["bucket"])]
+    out["daily"] = usagemod.daily(state["store"], max(14, int(days)))
     if out["admin"]:
         out["sharing"] = usagemod.sharing(state["cfg"])
         out["accounts"] = _usage_accounts()

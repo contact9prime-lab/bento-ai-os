@@ -64,7 +64,7 @@ far](screenshots/chat-gemini-cli.png)
 Any of these three can be the brain for chat, the prompt bar, an app's agent panel,
 Telegram, WhatsApp and scheduled turns. Each signs in with its own account: Claude Code
 with a Claude subscription, Gemini CLI with a Google account (`gemini` once), Codex with
-a ChatGPT account (`codex login` once). AgentOS never passes any of them a key.
+a ChatGPT account (`codex login` once). Bento never passes any of them a key.
 
 | | Install (offered in AI providers, licence shown first) | How the envelope is enforced |
 |---|---|---|
@@ -129,7 +129,7 @@ can huddle and vote together.
 A mission promises what every step can reach, so a Codex specialist on a mission runs on the
 machine's brain instead, and the run's log says so. At the desk it works on Codex.
 
-Hermes and OpenClaw are detected but not yet driven: AgentOS does not know their headless
+Hermes and OpenClaw are detected but not yet driven: Bento does not know their headless
 output. They are listed with that sentence and cannot be chosen as the brain. Before this
 change, choosing one ran Claude Code under its name.
 

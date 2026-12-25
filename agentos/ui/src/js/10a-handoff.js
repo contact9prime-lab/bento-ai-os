@@ -150,7 +150,7 @@ function handoffEmit(ev,cid,sink,inChat){
 var DEPTCARD={runs:{},asked:{}};
 function deptCardIs(c,want){
   const n=c.querySelector('.tname2'),st=c.querySelector('.tstat');
-  return !!(n&&n.textContent==='department_task'&&st&&st.classList.contains('run')
+  return !!(n&&n.dataset.tool==='department_task'&&st&&st.classList.contains('run')
     &&(!want||String(c.querySelector('.targ')&&c.querySelector('.targ').textContent||'').toLowerCase().includes(want)));
 }
 /* The first free card in each place it is drawn (Chat, an agent panel): the lead may hand two
@@ -212,7 +212,7 @@ async function deptCardCatchUp(cid,box,before){
     if(root.querySelector(`.tool[data-dept-run="${CSS.escape(t.run_id)}"]`))return;
     const d=DEPTCARD.runs[t.run_id],card=document.createElement('div');card.className='tool';
     const head=document.createElement('div');head.className='head';
-    const nm=document.createElement('span');nm.className='tname2';nm.textContent='department_task';
+    const nm=document.createElement('span');nm.className='tname2';nm.dataset.tool='department_task';nm.textContent=actStep('department_task');
     const ar=document.createElement('span');ar.className='targ';ar.textContent=t.department;
     const st=document.createElement('span');st.className='tstat run';st.textContent='running';
     if(t.started_at)st.dataset.t0=Math.round(t.started_at*1000);

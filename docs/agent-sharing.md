@@ -1,8 +1,8 @@
 # Sharing your agent — and forking somebody else's
 
-AgentOS can package the agent you have shaped — its skills, its teammates, its
+Bento can package the agent you have shaped — its skills, its teammates, its
 standing flows, the apps you choose, the shapes of the MCP servers it uses, and
-(only if you say so) its soul — into one file that anybody running AgentOS can
+(only if you say so) its soul — into one file that anybody running Bento can
 fork. The format is `agentos-agent/1`, the file is `bento.agent.json`, and the
 protocol is deliberately two verbs and one refusal.
 

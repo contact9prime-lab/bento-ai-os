@@ -1,6 +1,6 @@
 # The Agent
 
-The agent is the intelligence at the center of AgentOS. It plans, uses tools to take real actions,
+The agent is the intelligence at the center of Bento. It plans, uses tools to take real actions,
 observes the results, and continues until the task is done — with your approval on anything risky.
 
 By default the agent is named **Aria** (change it in Settings).
@@ -140,7 +140,7 @@ Everything the agent can do is a tool. The built-in tools:
 - `telegram_send` — message your paired Telegram chat
 
 **Self-extension**
-- `read_source`, `develop_agentos`, `restart_agentos` — read and modify AgentOS's own source code (an admin says yes every time, and the gate's own modules, tests of them and the page can't be written this way at all)
+- `read_source`, `develop_agentos`, `restart_agentos` — read and modify Bento's own source code (an admin says yes every time, and the gate's own modules, tests of them and the page can't be written this way at all)
 - `snapshot_os` — save a restore point of the whole system
 
 Plus every tool from any connected **MCP server**, which appears as `mcp_<server>_<tool>`.
@@ -154,7 +154,7 @@ There are ~90 built-in tools and their JSON schemas are ~11,600 tokens. Sent on 
 against a model configured at `ollama_num_ctx: 24576`, that is 47% of the context window gone
 before the system prompt or a word of your conversation.
 
-That is the argument for narrowing the list, and AgentOS can do it — but **it ships off**,
+That is the argument for narrowing the list, and Bento can do it — but **it ships off**,
 because the argument lost to the measurement. `agentos eval` on this machine's local model,
 same cases, only the setting different:
 
@@ -210,7 +210,7 @@ filling the gap from memory.
 
 ## Safety
 
-AgentOS is designed to give the agent real power without letting it surprise you.
+Bento is designed to give the agent real power without letting it surprise you.
 
 ### Autonomy levels
 | Level | Behavior |
@@ -223,7 +223,7 @@ Destructive commands (wiping the disk, `mkfs`, `shutdown`, fork bombs, …) are 
 level**, including Full.
 
 ### Policies
-**Permissions → Rules** (once an app of its own called Policies) lets you set standing rules matched against `<tool> <command>`:
+**Permissions → Rules → Word patterns** (once an app of its own called Policies) lets you set standing rules matched against `<tool> <command>`:
 - **allow** rules run matching actions without asking,
 - **deny** rules block them outright (deny always wins over allow).
 
@@ -246,10 +246,10 @@ restarts.
 
 - **Memory (◈)** — two tiers, both injected into every turn and fully manageable in **Profile → Memory**:
   - **User memory** — durable facts about you and your machine, shared across all conversations.
-    Pin () the ones that must always be injected first; edit (✎) or delete (✕) any of them.
+    Press one to put it right, to always keep it in mind (it's heard first), or to forget it.
   - **Session memory** — the working context of one conversation (goals, decisions, constraints).
-    It is injected only into that conversation and deleted with it. Promote (⤴) a session memory
-    to user memory to keep it forever.
+    It is injected only into that conversation and deleted with it. Press one and Keep for good
+    makes it a user memory.
 - **Auto-learn ()** — after every chat turn a background pass mines the exchange for user
   memories, session memories, and knowledge-graph facts, so memory and the knowledge base
   populate themselves — no `remember` call needed. It also applies **corrections**: a fact you

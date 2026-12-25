@@ -33,12 +33,13 @@ def _apps() -> set:
     return set(re.findall(r"^\s{2}(\w+):\{id:'\1'", _js("05-apps-registry.js"), re.M))
 
 
-def test_the_eight_folded_apps_and_their_hosts():
+def test_the_folded_apps_and_their_hosts():
     assert _fold() == {
         "memory": ("profile", "memory"), "kg": ("profile", "graph"), "soul": ("profile", "soul"),
         "policies": ("permissions", "rules"), "audit": ("permissions", "ledger"),
         "quarantine": ("permissions", "quarantine"),
-        "tasks": ("jobs", "run"), "automations": ("jobs", "routines")}
+        "tasks": ("jobs", "run"), "automations": ("jobs", "routines"),
+        "mcp": ("store", "extensions"), "skills": ("store", "skills"), "models": ("settings", "ai")}
 
 
 def test_a_folded_app_is_not_a_window_or_a_tile():
@@ -56,9 +57,9 @@ def test_a_folded_app_is_not_a_window_or_a_tile():
 
 
 def test_each_host_draws_the_tab():
-    perm, profile, jobs = _js("20-permissions.js"), _js("12-memory-profile.js"), _js("14a-jobs.js")
-    assert "['ledger','Ledger'],['rules','Patterns']" in perm, "the old Policies app is the Patterns tab"
-    assert "rules:b=>renderPolicies(b),ledger:b=>renderAudit(b,PERM.w)" in perm
+    perm, profile, jobs = _js("20a-permviews.js"), _js("12-memory-profile.js"), _js("14a-jobs.js")
+    assert "['ledger','What happened']" in perm and "['rules','Word patterns']" in perm, "the old Policies app"
+    assert "rules:()=>permPatterns()" in perm and "ledger:()=>audView()" in perm
     assert "['memory','Memory'],['graph','Graph'],['soul','Soul']" in profile
     assert "{memory:renderMemory,graph:renderKG,soul:renderSoul}" in profile
     # Schedule was folded into Missions (2026-12): your agent on a schedule is a mission whose

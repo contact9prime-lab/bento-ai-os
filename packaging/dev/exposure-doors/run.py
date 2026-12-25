@@ -57,6 +57,10 @@ def team_row():
     return next((p for p in ports if p["port"] == TEAM), None)
 
 
+# the linked-teams port in Exposure, and the button that moves it to this computer only
+ROW = f'.k-row:has-text("{TEAM}") button'
+
+
 def main():
     home = OUT / "home"
     shutil.rmtree(home, ignore_errors=True)
@@ -86,10 +90,10 @@ def main():
             pg.wait_for_timeout(1500)
             pg.evaluate("()=>{try{obClose()}catch(e){};const w=document.getElementById('ob-wiz');if(w)w.remove()}")
             pg.evaluate("() => { OVERSIGHT.tab='exposure'; openApp('oversight') }")
-            pg.wait_for_selector('.ov-ports button[data-ov="door"]', timeout=20000)
+            pg.wait_for_selector(ROW, timeout=20000)
             pg.wait_for_timeout(600)
             pg.screenshot(path=str(OUT / "exposure-before-desk.png"))
-            pg.locator(f'.ov-prow:has-text("{TEAM}") button[data-ov="door"]').click()
+            pg.locator(ROW).last.click()
             pg.wait_for_timeout(500)
             pg.screenshot(path=str(OUT / "exposure-confirm-desk.png"))
             pg.locator(".dlg-ok").last.click()
@@ -111,8 +115,7 @@ def main():
             pg.wait_for_timeout(1500)
             pg.evaluate("()=>{try{obClose()}catch(e){};const w=document.getElementById('ob-wiz');if(w)w.remove()}")
             pg.evaluate("() => { OVERSIGHT.tab='exposure'; openApp('oversight') }")
-            pg.wait_for_selector(".ov-ports", timeout=20000)
-            pg.locator(".ov-ports").scroll_into_view_if_needed()
+            pg.wait_for_selector(f'.k-row:has-text("{TEAM}")', timeout=20000)
             pg.wait_for_timeout(600)
             pg.screenshot(path=str(OUT / "exposure-phone.png"))
             ctx.close()

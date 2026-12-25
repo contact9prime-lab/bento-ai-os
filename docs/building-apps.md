@@ -1,6 +1,6 @@
 # Building Apps
 
-AgentOS can build tools *into itself*. You describe an app in plain language and the agent builds a
+Bento can build tools *into itself*. You describe an app in plain language and the agent builds a
 working, self-contained app that gets a desktop icon and opens in a window. Apps can store their own
 data and call the operating system.
 
@@ -15,7 +15,7 @@ It opens on its start page: a box to describe a new app, and every app you have 
 a card opens it in the editor, and **Open** runs it in its own window. **▦ All apps**
 brings you back here from the editor.
 
-![App Studio's start page: a box for what the app should do with Build it, then Your apps as cards](screenshots/studio-start.png)
+![App Studio's start page: a box for what the app should do with Build it, then Your apps, each with a picture of itself](screenshots/studio-start.png)
 
 ![The start page on a phone: the box first, then a card per app](screenshots/studio-start-phone.png)
 
@@ -351,7 +351,7 @@ from a terminal.
 An app that uses a service through an MCP server needs three things here: the server added, connected
 and signed in, and the app allowed to use it. App Studio's **Permissions** tab starts with **Waiting
 on** when any of those is missing, one row per server with the button that fixes it (Sign in, Find it
-in MCP Servers, Review permissions). The app's window says the same in one line, and an import says it
+in Store → Connectors, Review permissions). The app's window says the same in one line, and an import says it
 once. `bento studio needs <app>` lists it in a terminal.
 
 ![App Studio's Permissions starting with what the app is waiting on](screenshots/studio-waiting-on.png)
@@ -361,7 +361,7 @@ place, so a tool kept in a setting is still asked for. When an agent's edit make
 something new, its permissions go back to you for review, as after a hand save.
 
 > Build quality tracks the model. A tool-capable model (a `qwen` model, or a cloud model) produces
-> noticeably better apps. If a build produces nothing, AgentOS automatically retries with a
+> noticeably better apps. If a build produces nothing, Bento automatically retries with a
 > tool-capable model when one is available.
 
 ---
@@ -391,7 +391,7 @@ installs it, the consent screen says what each server needs on their machine:
   switched on at Bento's own address, and a **Sign in** button opens the vendor's page. They sign in
   to their own account; nothing of yours travels. If the package named a different address for it,
   the screen says so and Bento's is used.
-- **A server that needs a key** is added off with a placeholder. They put their key in MCP Servers.
+- **A server that needs a key** is added off with a placeholder. They put their key in Store → Connectors.
 - **A program** is added off and shows its command. Nothing runs until they read it and switch it on.
 - **An address that was personal to your account** (it carried a token) doesn't travel at all. They
   type their own.
@@ -584,7 +584,7 @@ The app is who's asking, every time, and the permission system decides:
 | any of these, on a given brain | `model.use model:<brain>` (open unless you deny it) | |
 
 A permission the app doesn't hold asks you on the usual card, which names the app and offers
-Remember. Each decision is a row in Permissions → Ledger under the app's name, and what its AI
+Remember. Each decision is a row in Permissions → What happened under the app's name, and what its AI
 spends is in Usage under the app. To stop one app reaching one brain, add a deny for
 `model.use model:claude-code` (or the model's name) to that app in Permissions.
 

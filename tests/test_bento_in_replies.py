@@ -21,6 +21,12 @@ def test_the_old_name_is_translated_where_text_leaves_for_a_model(tmp_path):
     assert prompt.endswith("hello AgentOS")          # the person's own words are left alone
 
 
+def test_a_folder_that_is_really_called_that_keeps_its_name():
+    from agentos import brand
+    said = brand.words("an AgentOS app in ~/AgentOS and /home/ada/AgentOS/x, AgentOS.app. AgentOS is")
+    assert said == "a Bento app in ~/AgentOS and /home/ada/AgentOS/x, AgentOS.app. Bento is"
+
+
 def test_the_lead_and_its_tools_read_bento():
     src = (Path(__file__).resolve().parents[1] / "agentos" / "agent.py").read_text()
     assert "return brand.words((base" in src
@@ -47,3 +53,27 @@ def test_the_connections_tab_says_an_agent_app_is_shown_not_paused():
     assert "shown, not paused" in netwatch.MODE_WORDS["ask"]
     js = (Path(__file__).resolve().parents[1] / "agentos/ui/src/js/27d-netwatch.js").read_text()
     assert "Shown, not paused" in js and "function nwShownWhy" in js
+
+
+def test_the_old_name_is_on_no_screen():
+    """"AgentOS" was still the title of the manual, a line in Logs and Model Manager, and most of the terminal's
+    sentences. It stays only where it is part of an address: a folder, a header, a file that exists on people's machines."""
+    import ast
+    import re
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    word = re.compile(r"(?<![\w/~\-.\"'])AgentOS(?!\w|/|\.(?:app|lnk|desktop|py|md)\b)")
+    quiet = {"brand.py", "compositor.py", "shellhost.py", "session.py", "notifications.py", "linux_hosted.py"}      # names the machine matches on, or files they write
+    bad = []
+    for p in sorted((root / "agentos").rglob("*.py")):
+        if p.name in quiet:
+            continue
+        tree = ast.parse(p.read_text(encoding="utf-8"))
+        docs = {id(n.body[0].value) for n in ast.walk(tree) if isinstance(n, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+                and n.body and isinstance(n.body[0], ast.Expr)}
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docs and n.value != "AgentOS":
+                bad += [f"{p.name}:{n.lineno} {ln.strip()[:80]}" for ln in n.value.split("\n") if word.search(ln) and "=====" not in ln and "/*" not in ln and "CFBundle" not in ln]
+    for p in (root / "docs").glob("*.md"):
+        bad += [f"{p.name} {ln[:80]}" for ln in p.read_text(encoding="utf-8").splitlines() if word.search(ln.replace("`", ""))]
+    assert not bad, bad[:10]

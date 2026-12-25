@@ -365,7 +365,7 @@ case "$(uname -s)" in
   Linux|Darwin) ;;
   MINGW*|MSYS*|CYGWIN*)
     warn "this looks like Windows under a POSIX shell."
-    echo "   AgentOS has a native Windows installer — it sets up the service and"
+    echo "   Bento has a native Windows installer — it sets up the service and"
     echo "   the Start-menu entry, which this script cannot do from here:"
     echo "     https://github.com/contact9prime-lab/bento-ai-os/releases"
     die "wrong installer for this machine" ;;
@@ -532,7 +532,7 @@ if [ -n "$_arm" ] && [ "$(getconf LONG_BIT 2>/dev/null)" = 32 ]; then
 fi
 
 if [ -d "$DIR/.git" ] && repo_ok "$DIR"; then
-  say "updating AgentOS in $DIR"
+  say "updating Bento in $DIR"
   # uv.lock and the UI bundle are generated (updates.DERIVED), and a run on this
   # machine can rewrite the lock: an older uv, or the piwheels index below. A
   # rewritten lock makes `git pull` refuse, and the install then went on with the
@@ -554,12 +554,12 @@ else
     else
       # Moved, never deleted: it is somebody's directory and it may hold work.
       broken="$DIR.broken.$(date +%s 2>/dev/null || echo old)"
-      warn "$DIR exists but is not a usable AgentOS checkout"
+      warn "$DIR exists but is not a usable Bento checkout"
       warn "moving it to $broken and cloning fresh"
       mv "$DIR" "$broken" || die "could not move $DIR aside — remove it and run this again"
     fi
   fi
-  say "cloning AgentOS into $DIR"
+  say "cloning Bento into $DIR"
   mkdir -p "$(dirname "$DIR")"
   # Without the docs' screenshots, and without old copies of any file: those are 190 of the
   # 205 MB a full clone fetches, and nothing the program shows reads them (the Docs app draws
@@ -606,7 +606,7 @@ else
   rm -f "$clone_err"
 fi
 
-repo_ok "$DIR" || die "no AgentOS source in $DIR after cloning — remove it and run this again"
+repo_ok "$DIR" || die "no Bento source in $DIR after cloning — remove it and run this again"
 if [ -n "$OLDPI_LEGACY" ]; then
   # a branch of its own, so `bento update` (which tracks master) refuses to move it without asking
   git -C "$DIR" checkout -q -B buster-0.99.0 "$OLDPI_COMMIT" \
@@ -851,15 +851,15 @@ say "this machine: ${OS_PRETTY:-$(uname -s)}"
 if [ -n "$OS_MANAGER" ]; then
   echo "   packages via ${OS_MANAGER}"
 else
-  echo "   no package manager AgentOS knows — optional components will be listed, not installed"
+  echo "   no package manager Bento knows — optional components will be listed, not installed"
 fi
 echo "   ✓ the desktop, in a browser or an app window   (every OS)"
 echo "   ✓ the TUI — the whole OS in a terminal          (every OS)"
 if [ -n "$OS_SESSION" ]; then
-  echo "   ✓ AgentOS AS your login session                 (this OS can)"
+  echo "   ✓ Bento AS your login session                 (this OS can)"
 else
   # Never silence. A capability that is missing says why, in a sentence.
-  echo "   – AgentOS as your login session: ${OS_WHY:-Linux only}"
+  echo "   – Bento as your login session: ${OS_WHY:-Linux only}"
 fi
 echo
 
@@ -906,7 +906,7 @@ if command -v claude >/dev/null 2>&1; then
   # shell will run.
   cver=$(claude --version 2>/dev/null | head -1)
   case "$cver" in
-    1.*) gap "the \`claude\` on your PATH is $cver — AgentOS will use a newer one if you have it; upgrade with: npm i -g @anthropic-ai/claude-code" ;;
+    1.*) gap "the \`claude\` on your PATH is $cver — Bento will use a newer one if you have it; upgrade with: npm i -g @anthropic-ai/claude-code" ;;
   esac
 fi
 
@@ -943,7 +943,7 @@ for cmd in bento agentos; do
 UV="$UV_BIN"
 [ -x "\$UV" ] || UV="\$(command -v uv 2>/dev/null)"
 if [ -z "\$UV" ]; then
-  echo "$cmd: uv is missing — it is what runs AgentOS." >&2
+  echo "$cmd: uv is missing — it is what runs Bento." >&2
   echo "  reinstall it:  curl -fsSL https://astral.sh/uv/install.sh | sh" >&2
   exit 127
 fi
@@ -960,7 +960,7 @@ if "$BIN/bento" --help >/dev/null 2>&1; then
 else
   warn "wrote $BIN/bento but it does not run — its output:"
   "$BIN/bento" --help 2>&1 | head -n 5 | sed 's/^/     /'
-  gap "the 'bento' command is broken; run AgentOS with: cd $DIR && uv run bento"
+  gap "the 'bento' command is broken; run Bento with: cd $DIR && uv run bento"
 fi
 
 # On PATH for the shell that will run them next? Asked of $ORIG_PATH — the PATH we
@@ -1001,11 +1001,11 @@ if [ -z "$ON_PATH" ]; then
   added=""
   for rc in "$HOME/.bashrc" "$HOME/.zshrc" "$HOME/.zprofile" "$HOME/.profile"; do
     [ -f "$rc" ] || continue
-    if grep -q 'added by AgentOS installer' "$rc" 2>/dev/null; then
+    if grep -Eq 'added by (Bento|AgentOS) installer' "$rc" 2>/dev/null; then
       added="$added $rc(already)"
       continue
     fi
-    printf '\n# added by AgentOS installer\nexport PATH="$HOME/.local/bin:$PATH"\n' >> "$rc"
+    printf '\n# added by Bento installer\nexport PATH="$HOME/.local/bin:$PATH"\n' >> "$rc"
     added="$added $rc"
   done
   if [ -n "$added" ]; then
@@ -1073,7 +1073,7 @@ elif [ -n "$INTERACTIVE" ] && ! uv run bento remote 2>/dev/null | head -1 | grep
   # the offer; the passphrase is still the thing that decides.
   if [ -n "$BIND" ]; then
     warn "--bind=$BIND on its own is not enough: binding off loopback needs a passphrase."
-    warn "AgentOS hands whoever loads it a real shell, so an open port is an open shell."
+    warn "Bento hands whoever loads it a real shell, so an open port is an open shell."
   fi
   # ASK, on a machine with somebody at the keyboard.
   #
@@ -1090,7 +1090,7 @@ elif [ -n "$INTERACTIVE" ] && ! uv run bento remote 2>/dev/null | head -1 | grep
   bind_to="${BIND:-0.0.0.0}"
   echo
   say "this machine answers on 127.0.0.1 only — nothing else on your network can reach it"
-  echo "   AgentOS is a desktop in a browser, so on a machine with no screen that"
+  echo "   Bento is a desktop in a browser, so on a machine with no screen that"
   echo "   means nothing can open it. Turning it on binds $bind_to and requires a"
   echo "   passphrase to sign in."
   echo "   (You can do it later instead: bento remote --on)"
@@ -1180,7 +1180,7 @@ elif [ -n "$BIND" ]; then
   # Nobody to ask (a systemd unit, a container build, CI). Never silently applied:
   # `serve` refuses it anyway, and accepting it here would teach that it worked.
   warn "--bind=$BIND ignored: binding off loopback needs a passphrase."
-  warn "AgentOS hands whoever loads it a real shell, so an open port is an open shell."
+  warn "Bento hands whoever loads it a real shell, so an open port is an open shell."
   gap "reachable from your network:  --passphrase='<something long>' --bind=$BIND"
 fi
 
@@ -1194,8 +1194,8 @@ if [ -n "$PORT_WANTED" ]; then
   if port_out="$(uv run bento remote --port "$PORT_WANTED" 2>&1)"; then
     ok "port $PORT_WANTED"
     case "$port_out" in
-      *"will not let AgentOS listen"*)
-        printf '%s\n' "$port_out" | sed -n '/will not let AgentOS listen/,$p' \
+      *"will not let Bento listen"*)
+        printf '%s\n' "$port_out" | sed -n '/will not let Bento listen/,$p' \
           | grep -v '^remote access:\|^  binds:\|^  reach:' | sed 's/^/  /'
         gap "port $PORT_WANTED needs the one-time step printed above before it will bind"
         ;;
@@ -1305,7 +1305,7 @@ fi
 # ---------------------------------------------------------------------------
 if [ "$SERVICE" = 1 ]; then
   say "installing launcher + login service"
-  uv run bento install || warn "the launcher/login step reported a problem — AgentOS still runs with 'bento'"
+  uv run bento install || warn "the launcher/login step reported a problem — Bento still runs with 'bento'"
 else
   say "skipping the launcher and login service (--no-service)"
 fi
@@ -1363,7 +1363,7 @@ if [ "$VERIFY" = 1 ]; then
     ok "it starts, serves the desktop, and answers"
     rm -f "/tmp/agentos-verify.$$"
   else
-    warn "AgentOS installed, but the server did not answer within ${wait_s}s."
+    warn "Bento installed, but the server did not answer within ${wait_s}s."
     echo "   The last lines of its output:"
     tail -n 15 "/tmp/agentos-verify.$$" 2>/dev/null | sed 's/^/     /'
     echo "   Full log: /tmp/agentos-verify.$$"
@@ -1451,7 +1451,7 @@ echo
 # "AgentOS is running" — the exact shape of lie this installer's step 5 exists to
 # prevent, printed by the last line of the same script.
 if [ -n "$RUNNING" ]; then
-  ok "AgentOS is running."
+  ok "Bento is running."
   screen_show "Bento is installed" "It opens on this screen in a moment." "" "http://127.0.0.1:${PORT}/"
   # The install page hands over to the screen's own kiosk (its profile, the mic, the voice),
   # which the autostart opens at every start after this one.
@@ -1461,9 +1461,9 @@ if [ -n "$RUNNING" ]; then
     setsid uv run bento screen run >/dev/null 2>&1 </dev/null &
   fi
 elif [ "$SERVICE" = 1 ]; then
-  ok "AgentOS is installed — but nothing is listening yet."
+  ok "Bento is installed — but nothing is listening yet."
 else
-  ok "AgentOS is installed (nothing was started — --no-service)."
+  ok "Bento is installed (nothing was started — --no-service)."
 fi
 # ONE next step, not eight.
 #
@@ -1504,7 +1504,7 @@ fi
 # Whether the OS can host a login session at all is a different question, and it
 # is the one `osdetect` answers.
 if [ -n "$OS_SESSION" ]; then
-  echo "   as your desktop:  bento install-session   (then pick AgentOS at login)"
+  echo "   as your desktop:  bento install-session   (then pick Bento at login)"
 fi
 # Last, and on its own, because every `bento …` line above is unreachable until it is
 # done — so it reads as the step that unlocks the rest, which is what it is. A script

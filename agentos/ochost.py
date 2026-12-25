@@ -109,11 +109,11 @@ def sandbox_report() -> dict:
         "network": bool(jail),
         "network_note": (
             f"the plugin has no network of its own ({jail} denies it) — it can only reach "
-            f"the web by asking AgentOS, which is gated"
+            f"the web by asking Bento, which is gated"
             if jail else
             "THIS MACHINE CANNOT CONTAIN THE PLUGIN'S NETWORK. Node has no --allow-net, and "
             "there is no bwrap/sandbox-exec jail here, so the plugin can open its own "
-            "connections and AgentOS cannot see them. Its tool calls are still gated; what "
+            "connections and Bento cannot see them. Its tool calls are still gated; what "
             "it does inside one is not."),
         "jail": jail,
     }
@@ -125,7 +125,7 @@ def problem() -> str:
         return f"the plugin host is missing ({HOST_JS})"
     if not node_exe():
         return ("hosting an OpenClaw plugin needs Node, which is not installed here. "
-                "AgentOS does not install it for you.")
+                "Bento does not install it for you.")
     return ""
 
 
@@ -288,7 +288,7 @@ class PluginHost:
         """
         call, args = msg.get("call") or "", msg.get("args") or {}
         if not self.host_call:
-            reply = (False, f"AgentOS refused '{call}': this plugin host was started "
+            reply = (False, f"Bento refused '{call}': this plugin host was started "
                             f"without a capability bridge")
         else:
             try:
@@ -423,7 +423,7 @@ def discrepancy(manifest: dict, registrations: list[dict]) -> str:
     bits = []
     if missing:
         bits.append(f"its manifest declares {', '.join(missing)}, which this host did not "
-                    f"see registered — AgentOS cannot offer them, and that is a gap in this "
+                    f"see registered — Bento cannot offer them, and that is a gap in this "
                     f"compatibility layer rather than a fault in the plugin")
     if extra:
         bits.append(f"it registered {', '.join(extra)}, which its manifest does not declare")

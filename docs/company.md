@@ -273,7 +273,7 @@ it), **Departments** (who works where, with a door to the Office to design them)
 they are About (your companies, each with **Settings**), Working together with the limits, and
 Brief.
 
-![Settings → Companies: the picker, then About Acme with its name, line and goal](screenshots/settings-companies.png)
+![Settings → Companies: the picker, then the open company as a box with its departments and the people in them](screenshots/settings-companies.png)
 
 ![A parked company's folders, set from Settings](screenshots/settings-companies-folders.png)
 
@@ -695,7 +695,7 @@ then proposes what teams like it commonly use:
   when ticked, and never over one you already have with the same name.
 - **MCP servers**, such as HubSpot for Sales or Zendesk for Support. These are never
   installed by the kit, because each needs your own account and key. The department's
-  card lists them with **Set up**, which opens the MCP app on that server, or the Store's
+  card lists them with **Set up**, which opens the Store's Connectors tab, or the Store's
   search for it.
 
 Untick anything you don't want; the button counts what will be made. A department you

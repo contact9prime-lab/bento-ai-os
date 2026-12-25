@@ -7,8 +7,8 @@
 const DECK_DEFAULTS=[
   ['Start here',['chat','goals','projects','jobs','studio','files']],
   ['Every day',['brief','stage','office','browser','gallery','store','apps','teamchat','docs']],
-  ['Make it yours',['themes','personalize','skills','mcp','telegram','shortcuts']],
-  ['What it knows',['profile','spaces','timeline','models']],
+  ['Make it yours',['themes','personalize','telegram','shortcuts']],
+  ['What it knows',['profile','spaces','timeline']],
   ['System',['settings','taskmgr','terminal','hostscreen','remotedesk','control','syssettings','setup','users','permissions','oversight','snapshots','logs','tokens']],
   ['Library',['mission','train','about']],
 ];

@@ -16,6 +16,7 @@ Stdlib only.
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -111,6 +112,9 @@ if __name__ == "__main__":
 
 
 NAME = "Bento"
+_OLD_NAME = r"AgentOS(?!\w|/|\.(?:app|lnk|desktop|py|md)\b)"
+_AN_OLD = re.compile(r"\b([Aa])n " + _OLD_NAME)
+_OLD = re.compile(r"(?<![\w/~\-])" + _OLD_NAME)
 
 
 def words(text: str) -> str:
@@ -118,6 +122,10 @@ def words(text: str) -> str:
     say "AgentOS" (the old name, still the code's), and a model repeats what it reads: a reply
     said "AgentOS" to a person who has only ever seen Bento. Applied where text leaves for a
     model (the lead's system prompt, a CLI's context and system files, tool descriptions), never
-    to the person's own words, a file's contents or a tool's answer."""
-    return text.replace("AgentOS", NAME) if text and "AgentOS" in text else text
+    to the person's own words, a file's contents or a tool's answer. A folder, a header or a file
+    that is really called that keeps its name: told `~/Bento`, a model looked in a folder that
+    isn't there."""
+    if not text or "AgentOS" not in text:
+        return text
+    return _OLD.sub(NAME, _AN_OLD.sub(r"\1 " + NAME, text))
 

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.122.0 — 2026-12-25
+
+**Every screen opens with the thing it's about**
+
+- **Missions** opens with how things stand and a picture: the goal it works on, or the people on it, a room for each mission. A mission's own page shows its team.
+- **Projects** opens on the page being built, or on its team until there is one. Connecting GitHub is one line until you ask for it.
+- **Your company is a box you look into.** Companies shows each department as a compartment with its people in it, what they're working on now and what waits for you. The Office's Company panel, making a company and the ready-made ones have the same look.
+- **Chat is quieter.** Which AI answers, its model and how much it may do sit with the message box. Everything else is behind ⋯. A new chat greets you with today's step.
+- **Apps show their own picture.** In App Studio, the Store and the registry, an app is a photograph of itself. Bento takes it while the app can only read, never act. The five small starter apps were redrawn, because on a light theme you couldn't read them.
+- **Files** shows what's inside what was made lately. **Gallery** is a wall of the things themselves.
+- **Three fewer apps to look through.** MCP Servers and Skills are the Store's **Connectors** and **Skills** tabs. Model Manager is **Settings → AI providers → This computer**. The old names still find them.
+- **Services you sign in to** (a broker, Canva, Notion and more) are now listed in the Store with a Sign in button.
+- **Themes** shows each one as a small desktop in its own colours.
+- **Permissions, Oversight, Logs, Profile, Token Analytics, the Timeline and Docs** were redrawn in the same look, and Settings is set in the same type.
+- A connector whose program isn't on this computer says so in words.
+- The old name, AgentOS, is gone from the screens.
+
 ## 0.121.1 — 2026-12-25
 
 **A video a day**

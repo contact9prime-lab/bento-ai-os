@@ -239,8 +239,8 @@ def report(ok, warn, bad, todo) -> None:
     wl = os.environ.get("WAYLAND_DISPLAY")
     if not wl:
         warn("not inside a Wayland session, so these probes describe the shell you "
-             "ran this from, not the AgentOS session")
-        todo("run it from inside the AgentOS session, or over SSH with "
+             "ran this from, not the Bento session")
+        todo("run it from inside the Bento session, or over SSH with "
              "WAYLAND_DISPLAY and XDG_RUNTIME_DIR set")
     else:
         ok(f"Wayland display: {wl}")
@@ -264,7 +264,7 @@ def report(ok, warn, bad, todo) -> None:
         ok("layer-shell works — the compositor accepts a desktop surface")
     else:
         bad(f"layer-shell FAILED{_signal_name(rc)}: {out[-300:]}")
-        todo("this compositor may not implement wlr-layer-shell; the AgentOS "
+        todo("this compositor may not implement wlr-layer-shell; the Bento "
              "session needs sway/wlroots")
 
     port = 8321
@@ -307,5 +307,5 @@ def report(ok, warn, bad, todo) -> None:
         print("      the Chromium fallback; window stacking is arranged rather than native.")
     else:
         print("      WebKit cannot draw on this machine at all. That is a driver/GL")
-        print("      problem beneath AgentOS, not a setting in it. The session will use")
+        print("      problem beneath Bento, not a setting in it. The session will use")
         print("      the Chromium fallback, which does not depend on WebKit.")

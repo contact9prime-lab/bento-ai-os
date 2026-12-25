@@ -1038,7 +1038,7 @@ def snapshot(cfg: dict, store, live: dict | None = None, uid: str = "", now: flo
     state = "attention" if worst in ("critical", "high") else "review" if worst in ("medium", "low") else "ok"
     working = sum(1 for s in sysrows if s["state"] in ("ok", "note"))
     line = {"attention": f"{counts['critical'] + counts['high']} thing"
-                         f"{'s' if counts['critical'] + counts['high'] != 1 else ''} need you now.",
+                         f"{' needs' if counts['critical'] + counts['high'] == 1 else 's need'} you now.",
             "review": f"Nothing urgent. {counts['medium'] + counts['low']} to look at when you can.",
             "ok": "Nothing needs you."}[state]
     return {"at": now, "state": state, "line": line, "counts": counts, "machine": machine,

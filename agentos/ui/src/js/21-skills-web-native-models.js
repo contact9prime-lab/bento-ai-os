@@ -15,76 +15,12 @@ const SKILLS_CATALOG=[
   {k:'theme-factory',n:'Theme Factory',d:'Ready-made visual themes for slides, docs & pages',lic:'Apache-2.0',src:SK_RAW+'theme-factory/SKILL.md'},
   {k:'internal-comms',n:'Internal Comms',d:'Status reports, newsletters & FAQs that inform fast',lic:'Apache-2.0',src:SK_RAW+'internal-comms/SKILL.md'},
 ];
-function skillsCatalogHTML(installed){
-  const have=e=>installed.some(x=>(x.source||'')===e.src);
-  return `<div data-fgroup><div class="sect">Catalog — open-source skills (MIT / Apache-2.0), one click to install</div>
-    <div class="cat">${SKILLS_CATALOG.map(e=>`
-      <button class="catcard${have(e)?' inst':''}" data-f="${esc(e.n+' '+e.d)}" onclick="installSkillFrom('${jsq(e.src)}','${jsq(e.n)}')">
-        <span class="cn">${esc(e.n)}</span><span class="cd">${esc(e.d)}</span>
-        <span class="ck" style="color:var(--ok)">${e.lic}</span>
-      </button>`).join('')}
-    </div></div>`;
-}
 async function installSkillFrom(src,label){
   toast('installing '+label+'…');
   const r=await fetch('/api/skills/install',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:src})});
   const d=await r.json();toast(d.ok?`installed ${d.count} skill(s) from ${label}`:d.error);
   refreshApp('skills');refreshApp('store');
 }
-async function renderSkills(body){
-  const r=await fetch('/api/skills');const d=await r.json();
-  const items=d.skills.map(s=>`<div class="item" data-f="${esc(s.name+' '+(s.description||''))}">
-      <div class="grow"><b>${esc(s.name)}</b><div class="sub">${esc(s.description||'')}</div></div>
-      <button title="edit" onclick="editSkill('${jsq(s.id)}')">✎</button>
-      <button onclick="delSkill('${jsq(s.id)}')">✕</button></div>`).join('');
-  const pb=panelShell(body,{
-    title:'Skills',
-    sub:`${d.skills.length} installed — procedures the agent loads when relevant`,
-    search:{id:'sk-q',placeholder:'Search skills & catalog…'},
-  });
-  pb.innerHTML=`
-    <div data-fgroup><div class="sect">Installed</div>
-    ${items||emptyBox('No skills yet','A skill is a reusable procedure the agent can pull in when relevant — house rules, runbooks, how-tos. The agent sees the list and loads one with <code>use_skill</code>.','','skills','Write a starter skill from how I like to work.')}
-    </div>
-    ${skillsCatalogHTML(d.skills)}
-    <div data-fgroup>
-    <div class="sect" data-f="install from git or url">Install from git or URL</div>
-    <div class="row">
-      <input id="sk-src" placeholder="https://github.com/user/repo.git  ·  or a raw .md URL">
-      <button class="pact" style="flex:0 0 90px" onclick="installSkill()">Install</button>
-    </div>
-    <p class="mut" style="margin:8px 0 0">Git repos are scanned for <code>SKILL.md</code> files (falling back to all <code>*.md</code>); YAML frontmatter or the first heading names the skill.</p>
-    </div>
-    <div data-fgroup>
-    <div class="sect" data-f="write a skill">Write a skill</div>
-    <input id="sk-name" placeholder="name, e.g. deploy-checklist">
-    <input id="sk-desc" placeholder="one-line description (the agent reads this to decide relevance)" style="margin-top:8px">
-    <textarea id="sk-content" rows="7" placeholder="The procedure, in markdown…" style="margin-top:8px"></textarea>
-    <button class="save" onclick="saveSkill()">Save skill</button>
-    </div>`;
-}
-async function saveSkill(){
-  const name=$('#sk-name').value.trim(),desc=$('#sk-desc').value.trim(),content=$('#sk-content').value;
-  if(!name||!content.trim())return toast('name and content required');
-  await fetch('/api/skills',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({name,description:desc,content})});
-  toast('skill saved');refreshApp('skills');
-}
-async function editSkill(id){
-  const r=await fetch('/api/skills');const d=await r.json();
-  const s=d.skills.find(x=>x.id===id);if(!s)return;
-  $('#sk-name').value=s.name;$('#sk-desc').value=s.description||'';$('#sk-content').value=s.content||'';
-  $('#sk-content').focus();
-}
-async function delSkill(id){await fetch('/api/skills/'+id,{method:'DELETE'});refreshApp('skills')}
-async function installSkill(){
-  const src=$('#sk-src').value.trim();if(!src)return toast('enter a git or raw URL');
-  toast('⏳ installing…');
-  const r=await fetch('/api/skills/install',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:src})});
-  const d=await r.json();toast(d.ok?`installed ${d.count} skill(s)`:d.error);
-  refreshApp('skills');
-}
-
 /* ================= web launcher (opens in the HOST browser) ================= */
 async function openHost(opts){
   try{
@@ -167,7 +103,7 @@ async function naStore(open){
   box.innerHTML=`<div class="provbox" style="margin:12px 12px 0">
       <div class="ptitle">Get applications</div>
       <p class="mut" style="margin-top:6px">Installs with this machine's own package
-        manager. Nothing is downloaded by AgentOS, and you see the command first.</p>
+        manager. Nothing is downloaded by Bento, and you see the command first.</p>
       <div class="row" style="margin-top:8px">
         <input id="nas-q" placeholder="e.g. gimp, inkscape, vlc, libreoffice" style="flex:1">
         <button class="pact" style="flex:0 0 90px" id="nas-go">Search</button></div>
@@ -287,114 +223,3 @@ function hostAppOpenedCard(label){
   // so leaving it up would cover the very screen it just offered to show
   c.feed.querySelector('.hs-open').onclick=()=>{c.close();openApp('hostscreen')};
 }
-
-/* ================= model manager ================= */
-const MODEL_SUGGEST=['llama3.2','qwen2.5:7b','qwen2.5:14b','gemma2:9b','phi3.5','mistral','llava','nomic-embed-text'];
-/* curated local-model catalog — the "extensions" of the model world */
-const MODEL_CATALOG=[
-  {n:'qwen2.5:14b',d:'Strong tool-calling all-rounder — the best local choice for app builds',s:'9 GB'},
-  {n:'qwen2.5:7b',d:'Fast tool-capable daily driver',s:'4.7 GB'},
-  {n:'qwen2.5-coder:14b',d:'Code generation specialist — great for App Studio',s:'9 GB'},
-  {n:'llama3.1:8b',d:'Solid general model with tool support',s:'4.9 GB'},
-  {n:'llama3.2',d:'Light and quick for simple chat',s:'2 GB'},
-  {n:'deepseek-r1:14b',d:'Reasoning / chain-of-thought specialist',s:'9 GB'},
-  {n:'phi4',d:'Compact Microsoft reasoning model',s:'9.1 GB'},
-  {n:'mistral',d:'Classic fast 7B',s:'4.1 GB'},
-  {n:'gemma2:9b',d:'Good chat quality (weak at tool calls — avoid for builds)',s:'5.4 GB'},
-  {n:'llava',d:'Vision — understands screenshots and images',s:'4.7 GB'},
-  {n:'qwen2.5:32b',d:'Highest local quality if you have 20+ GB VRAM',s:'20 GB'},
-  {n:'nomic-embed-text',d:'Embeddings for search and memory indexing',s:'274 MB'},
-];
-async function renderModels(body){
-  const [d,d2]=await Promise.all([
-    fetch('/api/models/manage').then(r=>r.json()),
-    fetch('/api/models').then(r=>r.json()).catch(()=>({models:[],default:''}))]);
-  const fmtB=n=>n>=1e9?(n/1e9).toFixed(1)+' GB':(n/1e6).toFixed(0)+' MB';
-  const running=new Set((d.running||[]).map(m=>m.name));
-  const installed=new Set((d.models||[]).map(m=>m.name));
-  const gpu=(d.gpu||[]).map(g=>`<div class="stat"><div class="lbl">${esc(g.name)}</div>
-    <div class="val">${(g.mem_used_mb/1024).toFixed(1)}<small> / ${(g.mem_total_mb/1024).toFixed(0)} GB · ${g.util}%</small></div>
-    <div class="bar"><i style="width:${100*g.mem_used_mb/g.mem_total_mb}%" class="${g.mem_used_mb/g.mem_total_mb>.85?'hot':''}"></i></div></div>`).join('');
-  const all=d2.models||[],dft=d2.default||'';
-  const provBadge=p=>p==='ollama'?'<span class="badge">local</span>':`<span class="badge" style="color:var(--acc2)">${esc(p)}</span>`;
-  // "Set default" was the wrong word for the only control that does anything:
-  // there is no per-chat override for it to be the default OF — this model IS
-  // what answers. It read as a preference you could skip, so people changed a
-  // provider's model list and wondered why nothing happened. Now the whole row
-  // is the control and it says what it does.
-  const configured=all.map(m=>`<div class="item${m.id===dft?' on':''}" data-f="${esc(m.id+' '+m.provider)}"
-      style="cursor:pointer" ${doAttrs('modelSetDefault',m.id)}
-      title="${m.id===dft?'This is what answers every turn':'Answer with '+esc(m.id)}">
-      <div class="grow"><b>${esc(m.name)}</b> ${provBadge(m.provider)} ${m.id===dft?'<span class="badge ok">✓ answering</span>':''}
-        <div class="sub">${esc(m.id)}</div></div>
-      ${m.id===dft?'':`<button class="endbtn" style="border-color:var(--line);color:var(--dim)">Use this</button>`}
-    </div>`).join('');
-  const pb=panelShell(body,{
-    title:'Model Manager',
-    sub:`${all.length} configured · ${(d.models||[]).length} local · ${(d.running||[]).length} loaded`,
-    search:{id:'mdl-q',placeholder:'Search models & catalog…'},
-  });
-  // Engines are the other thing that can answer a turn, so they belong in the
-  // Model Manager next to the models — same list the chat picker builds from.
-  // An engine that is enabled but unreachable says why instead of looking ready.
-  const engines=(d2.engines||[]);
-  const fwd=d2.engine&&d2.engine!=='aria'?d2.engine:'';
-  const engineList=engines.map(e=>`<div class="item" data-f="${esc(e.id+' '+e.name+' engine executor')}">
-      <div class="grow"><b>${esc(e.name)}</b>
-        ${e.available?'<span class="badge" style="color:var(--acc2)">engine</span>'
-                     :'<span class="badge" style="color:var(--err)">unavailable</span>'}
-        ${fwd===e.id?'<span class="badge ok">✓ this machine forwards to it</span>':''}
-        <div class="sub">${esc(e.available?(e.envelope||e.detail||'ready'):e.reason)}</div></div>
-      <button class="endbtn" style="border-color:var(--line);color:var(--dim)"
-        onclick="openApp('settings');SETTAB='executors';localStorage.setItem('settab','executors')">Configure</button>
-    </div>`).join('');
-
-  pb.innerHTML=`
-    ${gpu?`<div class="sect">GPU</div><div class="tmgrid" style="grid-template-columns:1fr">${gpu}</div>`:'<p class="mut">No NVIDIA GPU detected (models run on CPU).</p>'}
-    <div data-fgroup><div class="sect">Engines — other agents on this machine that can answer instead of a model</div>
-    ${engineList||emptyBox('No engines enabled','Turn one on in Settings → Executors to hand work to another agent already installed here.','','settings')}</div>
-    <div data-fgroup><div class="sect">Configured models — chat, builds and scheduled tasks use the default</div>
-    ${configured||emptyBox('No models configured','Start Ollama for local models, or add a cloud API key in Settings.','','models','Help me set up a model that fits this machine.')}
-    <p class="mut" style="margin:6px 0 0">Cloud providers (Anthropic, OpenAI, OpenRouter…) appear here once their API key is set in <a href="#" onclick="openApp('settings');return false" style="color:var(--acc2)">Settings</a>. Tool-capable models (qwen, claude, gpt) make builds far more reliable.</p></div>
-    <div data-fgroup><div class="sect">Local models on disk (Ollama)</div>
-    <div id="mdl-list">${(d.models||[]).map(m=>`<div class="item" data-f="${esc(m.name+' '+(m.family||'')+' '+(m.params||''))}">
-      <div class="grow"><b>${esc(m.name)}</b> ${running.has(m.name)?'<span class="badge ok">● loaded</span>':''}
-        <div class="sub">${fmtB(m.size)}${m.params?' · '+esc(m.params):''}${m.family?' · '+esc(m.family):''}</div></div>
-      <button ${doAttrs('modelDelete',m.name)} title="delete">✕</button></div>`).join('')||emptyBox('No local models yet','Pull one from the catalog below — downloads run in the background and show progress here.')}</div>
-    <div id="mdl-prog" class="mut" style="margin:8px 0"></div></div>
-    <div data-fgroup><div class="sect">Get more models</div>
-    <div class="cat">${MODEL_CATALOG.map(e=>`
-      <div class="catcard${installed.has(e.n)?' inst':''}" data-f="${esc(e.n+' '+e.d)}">
-        <span class="cn">${esc(e.n)}</span><span class="cd">${esc(e.d)}</span>
-        <span class="ck" style="color:var(--dim2)">${esc(e.s)}</span>
-        <button class="save" style="margin-top:8px;padding:6px" ${installed.has(e.n)?'disabled':''} onclick="modelPull('${jsq(e.n)}')">${installed.has(e.n)?'✓ Installed':'Pull'}</button>
-      </div>`).join('')}</div>
-    <div class="row" style="margin-top:8px"><input id="mdl-name" placeholder="any model from ollama.com/library — e.g. qwen3:8b" list="mdl-sug">
-      <datalist id="mdl-sug">${MODEL_SUGGEST.map(s=>`<option value="${s}">`).join('')}</datalist>
-      <button class="pact" style="flex:0 0 90px" onclick="modelPull()">Pull</button></div>
-    <p class="mut" style="margin-top:10px">Downloads run in the background. Pick sizes your GPU can hold — a ~14B model needs roughly 9–10 GB of VRAM.</p></div>`;
-  $('#mdl-name').addEventListener('keydown',e=>{if(e.key==='Enter')modelPull()});
-}
-async function modelSetDefault(id){
-  await fetch('/api/config',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({default_model:id})});
-  // Update the in-memory cfg too. Every surface reads the model from `cfg`, and
-  // waiting for the config broadcast to come back meant the chip still named the
-  // old model for a moment — which is exactly what "it didn't change" looks like.
-  if(typeof cfg!=='undefined'&&cfg)cfg.default_model=id;
-  toast('answering with '+id);
-  loadModels();
-  if(typeof paintModelChip==='function')paintModelChip();
-  if(typeof paintModelPicker==='function')paintModelPicker();
-  refreshApp('models');
-}
-async function modelPull(name){
-  name=(name||$('#mdl-name')?.value||'').trim();if(!name)return toast('enter a model name');
-  await fetch('/api/models/pull',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});
-  toast('downloading '+name);
-}
-async function modelDelete(name){
-  if(!await osConfirm('Delete model '+name+'?','',{danger:true,confirmText:'Delete'}))return;
-  await fetch('/api/models/'+encodeURIComponent(name),{method:'DELETE'});
-  toast('removed '+name);refreshApp('models');loadModels();
-}
-

@@ -1,6 +1,6 @@
 # API Reference
 
-AgentOS exposes a REST API, two WebSocket streams, and a catalog of agent tools. Everything the UI
+Bento exposes a REST API, two WebSocket streams, and a catalog of agent tools. Everything the UI
 does goes through these, and apps you build can use them too. The server binds to `127.0.0.1:8321` by
 default.
 

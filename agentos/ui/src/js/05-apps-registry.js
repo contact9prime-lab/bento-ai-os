@@ -39,7 +39,6 @@ const APPS={
     desc:'Use the real screen from here — or from your phone, in a browser',render:renderRemoteDesk},
   control:{id:'control',title:'Quick Settings',icon:'',w:520,h:560,desc:'Sound, brightness, network, battery',render:renderControl},
   syssettings:{id:'syssettings',title:'System Settings',icon:'⚙',w:760,h:640,desc:'Network, bluetooth, displays, sound, power, session',render:renderSysSettings},
-  models:{id:'models',title:'Model Manager',icon:'',w:620,h:560,desc:'Manage local AI models & GPU',render:renderModels},
   profile:{id:'profile',title:'Profile',icon:'',w:760,h:640,desc:'Everything the agent knows about you: memory, the knowledge graph and its soul',render:renderProfile,
     onClose(w){profileStopGraph(w);return true}},
   spaces:{id:'spaces',title:'Companies & spaces',icon:'▣',w:880,h:680,desc:'Your companies, their people, and what you work on',render:renderSpaces},
@@ -63,11 +62,9 @@ const APPS={
   jobs:{id:'jobs',title:'Missions',icon:'◷',w:960,h:720,desc:'What this machine does for you every day, what it did — and, under Build, the flows, agents and runs behind it',render:renderJobs},
   flowrun:{id:'flowrun',title:'Run Inspector',icon:'',w:880,h:680,desc:'A flow run as it happens — graph, control-plane log, every tool call',render:renderFlowRun},
   docs:{id:'docs',title:'Docs',icon:'',w:900,h:640,desc:'The full Bento Box AI manual, right here',render:renderDocs},
-  mcp:{id:'mcp',title:'MCP Servers',icon:'',w:680,h:600,desc:'External tools via Model Context Protocol',render:renderMCP},
   telegram:{id:'telegram',title:'Telegram',icon:'',w:560,h:560,desc:'Chat with your machine from anywhere',render:renderTelegram},
   logs:{id:'logs',title:'Logs',icon:'',w:760,h:560,desc:'Everything the system did',
     render:renderLogs},
-  skills:{id:'skills',title:'Skills',icon:'',w:700,h:600,desc:'Reusable procedures — install from git or URL',render:renderSkills},
   permissions:{id:'permissions',title:'Permissions',icon:'',w:940,h:680,desc:'What your agents may do and what they did: grants, rules, quarantine and the ledger',render:renderPermissions},
   store:{id:'store',title:'Store',icon:'',w:760,h:620,desc:'Install apps, extensions & skills — or build with AI',render:renderStore},
   studio:{id:'studio',title:'App Studio',icon:'',w:1280,h:780,desc:'Build & edit apps: write the code, or ask the agent to',render:renderStudio},
@@ -122,18 +119,15 @@ const APP_CTX={
   users:()=>(typeof USERS!=='undefined'&&(USERS.me||{}).multiuser)
     ?`the account list (${USERS.list.length} accounts, signed in as ${(USERS.me.name||'?')})`
     :'the accounts screen — this machine has one user and has not turned accounts on',
-  models:()=>'the local/cloud model manager (Ollama models, GPU/VRAM)',
   profile:()=>`the profile, "${typeof PROFILE_TAB!=='undefined'?PROFILE_TAB:'overview'}" tab: everything the agent knows about the user (memory, knowledge graph, soul)`,
   jobs:()=>`the Missions app, "${typeof JOBS!=='undefined'?(JOB_TAB_NAMES[JOBS.tab]||'Missions'):'Missions'}" tab${
     typeof JOBS!=='undefined'&&JOBS.tab==='run'&&JOBS.view==='studio'&&MSTUDIO.sel?', mission "'+MSTUDIO.sel+'" open':''}`,
   flowrun:()=>`the Run Inspector, watching flow run ${typeof FG!=='undefined'&&FG.run?FG.run.slice(0,8):'(none)'}`,
   docs:()=>'the Bento manual',
-  mcp:()=>'MCP server management (connections, tools, env)',
   telegram:()=>'the Telegram bridge (chats, channels, permissions)',
   logs:()=>'the system log viewer',
   taskmgr:()=>{const c=$('#tm-cpu'),m=$('#tm-mem');return `Task Manager${c?` — CPU ${c.textContent}, RAM ${m?m.textContent:'?'}`:''}`},
-  skills:()=>'the skills library (reusable procedures)',
-  permissions:()=>`the policy console, "${typeof PERM!=='undefined'?PERM.tab:'map'}" tab: permission maps, grants, rules, quarantine, the audit ledger`,
+  permissions:()=>`the policy console, "${typeof PERM!=='undefined'?PERM.tab:'home'}" page: what each agent may do, what the person said yes to, what was asked or refused, quarantine, the audit ledger`,
   store:()=>'the Store: app templates, MCP discovery, build-with-AI',
   studio:()=>`App Studio${typeof STUDIO!=='undefined'&&STUDIO.sel?`, editing app "${STUDIO.sel}"`:''}${typeof STUDIO!=='undefined'&&STUDIO.building?' (a build is RUNNING)':''}`,
   themes:()=>`the theme gallery (current theme: ${typeof CURRENT_THEME!=='undefined'?CURRENT_THEME:'agentos'})`,
@@ -152,7 +146,7 @@ const APP_CTX={
 Object.keys(APP_CTX).forEach(id=>{if(APPS[id])APPS[id].context=APP_CTX[id]});
 
 /* ================= desktop icons / start menu / ctx menu ================= */
-const DESKTOP_APPS=['chat','goals','office','mission','apps','browser','files','terminal','control','devices','syssettings','store','taskmgr','models','profile','skills','studio','projects','train','mcp','telegram','permissions','oversight','logs','tokens','themes','personalize','snapshots','docs','settings','about'];
+const DESKTOP_APPS=['chat','goals','office','mission','apps','browser','files','terminal','control','devices','syssettings','store','taskmgr','profile','studio','projects','train','telegram','permissions','oversight','logs','tokens','themes','personalize','snapshots','docs','settings','about'];
 let USERAPPS=[];
 async function loadUserApps(){
   // a failed read keeps what was known: emptying the list here closed every open app window

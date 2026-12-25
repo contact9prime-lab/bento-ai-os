@@ -103,7 +103,7 @@ You can also start one during setup: *What do you want to build?* is one of its 
 
 ## The project page
 
-![The Launch project's overview: its brief, its page shown here with its own styles, and its people, extensions, knowledge and missions](screenshots/projects-overview-desk.png)
+![A project opens on the page it is making, then its brief, the goal it works towards and what was made for it](screenshots/projects-overview-desk.png)
 
 Its chat is in the project's space, so whoever answers hears its brief and files what they learn
 there. **Edit** changes its name on screen, goal, who it's for and notes (its folder and repository
@@ -117,7 +117,7 @@ keep their name). **Delete** asks what goes with it. The tabs:
 - **Knowledge.** What it knows, and its own graph: the facts filed in its space, drawn like Profile
   → Graph. Add a decision or a fact for the team.
 - **Extensions.** Each service the project uses: connected, set up but not answering (with why), or
-  **Set up**, which opens the MCP app or the Store's search.
+  **Set up**, which opens the Store's Connectors tab or the Store's search.
 - **Missions.** Its standing work, each with Open.
 - **Code.** The repository: what's checked out, the last commits, the open pull requests, and the
   setting for what may go ahead on its own.

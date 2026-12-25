@@ -115,7 +115,7 @@ and holds a `for` condition with a one-second tick. Firing is `_start_flow`, the
 uses, with the trigger's cooldown on top.
 
 Two of the four **OS events cannot fire on every machine**, and the editor must say so
-rather than offer them. `notification` needs AgentOS to own the session — the daemon claims
+rather than offer them. `notification` needs Bento to own the session — the daemon claims
 `org.freedesktop.Notifications` only in DE mode, because claiming it as a guest would steal
 the host desktop's — and `login` runs only in DE/KIOSK. `file_change` and `idle` are polled
 by the scheduler and work headless. `flows.os_event_problem(event, mode)` is the one answer:
@@ -127,7 +127,7 @@ refuses it. A stored trigger that can never fire reads as armed for the life of 
 ```mermaid
 sequenceDiagram
     participant U as You
-    participant OS as AgentOS
+    participant OS as Bento
     participant X as GitHub / CI / a sensor
     U->>OS: bento flow trigger f --kind webhook
     OS-->>U: URL + minted secret (token_urlsafe(24))
@@ -143,7 +143,7 @@ sequenceDiagram
     OS-->>U: new URL — the old one is dead now
 ```
 
-The secret is **minted by AgentOS, never chosen by the caller**: a token somebody picks
+The secret is **minted by Bento, never chosen by the caller**: a token somebody picks
 is a token somebody reuses. It does **not** expire by default, because a key that dies on
 its own would silently stop a standing job; `--days N` makes that a decision, and the
 refusal afterwards says *expired* rather than *bad secret* — the difference between

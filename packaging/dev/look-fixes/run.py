@@ -273,20 +273,20 @@ async def approvals_and_reads(pw):
     check(marks.get("get_quote") == (True, True) and marks.get("place_order") == (False, False),
           f"the server's marks came through: {marks}")
     await p.evaluate("()=>openApp('mcp')")
-    await p.wait_for_selector(".mcp-row", timeout=20000)
-    await p.locator(".mtools summary").first.click()
-    await p.wait_for_selector(".mreads select", timeout=10000)
-    sel = p.locator(".mreads select").last
+    await p.wait_for_selector("[data-mcp]", timeout=20000)
+    await p.locator("[data-mcp] .k-btn").last.click()
+    await p.wait_for_selector("[data-reads]", timeout=10000)
+    sel = p.locator("[data-reads]").last
     await sel.select_option("1")
     await p.wait_for_timeout(800)
     got = call("GET", "/api/mcp")["servers"]
     po = next(t for s in got if s["name"] == "Market" for t in s["tools"] if t["name"] == "place_order")
     check(po["reads"] is True, "marking place_order as only reading is saved")
-    still = await p.evaluate("()=>!!document.querySelector('.mtools[open]')")
+    still = await p.evaluate("()=>!!document.querySelector('[data-server] [data-reads]')")
     check(still, "the tool list stays open after a change")
     if not still:
-        await p.locator(".mtools summary").first.click()
-    await p.locator(".mreads select").last.select_option("")
+        await p.locator("[data-mcp] .k-btn").last.click()
+    await p.locator("[data-reads]").last.select_option("")
     await p.wait_for_timeout(600)
     await p.screenshot(path=str(OUT / "mcp-reads-desk.png"))
     await p.evaluate("()=>{for(const w of [...WM.wins.values()])closeWin(w)}")

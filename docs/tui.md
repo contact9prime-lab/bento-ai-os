@@ -1,4 +1,4 @@
-# The TUI — AgentOS in a terminal
+# The TUI — Bento in a terminal
 
 `agentos tui` runs a full-screen terminal UI (Textual) — the same OS, over SSH or on a
 machine without a browser. If Textual isn't installed it falls back to a plain REPL

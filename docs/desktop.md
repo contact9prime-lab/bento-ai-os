@@ -1,6 +1,6 @@
 # The Desktop
 
-AgentOS is a full desktop environment, not a chat box. This guide covers the shell — windows, the
+Bento is a full desktop environment, not a chat box. This guide covers the shell — windows, the
 taskbar, virtual desktops, widgets, themes, shortcuts — and the catalog of built-in apps.
 
 ---
@@ -16,7 +16,7 @@ z-ordering. Double-click a title bar to maximize. The **taskbar** at the bottom 
 
 ### Windows sleep when you stop looking at them
 On a native desktop every app is its own process, and a window you cannot see costs you nothing.
-AgentOS apps are all live DOM in a single browser tab, so nothing about being minimized used to
+Bento apps are all live DOM in a single browser tab, so nothing about being minimized used to
 stop an app's poller from firing — ten open apps meant ten pollers, ten requests and ten
 re-renders competing for one main thread. That is the "it gets slow once several apps are loaded"
 a native desktop doesn't have.
@@ -40,7 +40,7 @@ explained rather than mysterious.
 ### The app deck & system apps
 Apps live in bento groups on the deck above the prompt bar. Alongside your groups, a **System
 apps** group lists the applications installed on the machine itself, with their real icons — in
-every run mode, whether AgentOS *is* your session or a window inside someone else's. Click one to
+every run mode, whether Bento *is* your session or a window inside someone else's. Click one to
 launch it on the host; right-click for *Show all applications*, or to hide the group.
 
 ### Arranging it: drag a tile, drag a group, hide what you never open
@@ -265,14 +265,14 @@ terminal it's `bento wifi`.
 
 ### Power & session
 The **⏻ button** at the right of the menu bar carries real session controls — lock screen,
-restart AgentOS, suspend, log out, restart and power off the machine (via
+restart Bento, suspend, log out, restart and power off the machine (via
 `loginctl`/`systemctl` on Linux, `pmset`/System Events on macOS; each destructive action asks
 you to confirm). Apps can never reach these controls; the agent's shell keeps hard-blocking
 `shutdown`/`reboot` commands.
 
-Booting straight into AgentOS is no longer just a direction — AgentOS installs as a real
+Booting straight into Bento is no longer just a direction — Bento installs as a real
 **Wayland login session** (and optionally boots the machine directly into it). See
-**[AgentOS as your desktop environment](desktop-environment.md)** for the session, the
+**[Bento as your desktop environment](desktop-environment.md)** for the session, the
 System Settings app (wifi, bluetooth, displays, sound, power), notifications, and the
 lock screen.
 
@@ -290,6 +290,15 @@ Pin any app to the desktop as a **live tile**:
 
 Because widgets are full apps, they can poll on a schedule, call the OS, run tools, and update in
 real time.
+
+### What an app opens with
+
+Each app starts with the one thing to know, in large type, beside a picture of the real thing: the goal a mission
+works on, the page a project is making, the people in a company, what's inside your latest files. The words and the
+numbers come from your own records. Pictures are taken or drawn from what is there; when there is nothing yet, the page
+says what to do first.
+
+![Missions opens with how things stand, beside the goal it works on](screenshots/missions-list-desk.png)
 
 ### The Goals scene
 
@@ -348,7 +357,7 @@ Open **Settings → Appearance** and pick a theme; the entire interface recolors
 - **Nova** (modern, dark): deep ink, an electric indigo-to-violet accent carried
   into buttons and highlights as a gradient, white text on the accent, the Geist typeface,
   softer and larger corners, and its own wallpaper
-- **AgentOS** (teal)
+- **Bento** (teal)
 - **Ember** (dark — warm orange accent)
 - **Ember** (light)
 - **Dracula**
@@ -416,8 +425,7 @@ unlock pages, the app icons you add to a phone's home screen and the Raspberry P
 
 ### Design-language themes
 
-![The five built-in design-language themes: Bento, Liquid Glass, Spatial, Claymorphism and Minimalism](screenshots/themes.png)
-
+![Themes: the one in use beside a small desktop in its colours, then every theme drawn the same way](screenshots/themes.png)
 
 Five themes go further than a palette — each one re-cuts the whole shell (surfaces, radii,
 elevation, blur and type) into a different visual language:
@@ -705,7 +713,7 @@ A step is one of:
 
 | Kind | What it does |
 |---|---|
-| `app` | open an AgentOS app |
+| `app` | open a Bento app |
 | `action` | a desktop action — overview, show desktop, app deck, tile windows, voice, … |
 | `theme` | apply a theme |
 | `wallpaper` | set a built-in wallpaper |
@@ -813,7 +821,7 @@ you pick one.
 <img src="screenshots/chat-drawer-phone.png" alt="Chat's list of conversations open as a drawer on a 390px phone" width="300">
 
 The classification is on the **viewport**, not the user agent, so a narrow browser window on a
-laptop gets the phone layout too — which is what you want when AgentOS is docked beside an editor.
+laptop gets the phone layout too — which is what you want when Bento is docked beside an editor.
 Touch is tracked separately (`body.dev-touch`), so a touchscreen laptop gets larger hit targets at
 desktop widths and hover-only affordances such as dock tooltips stand down.
 
@@ -841,14 +849,14 @@ that just moved are dismissed rather than left pointing at nothing.
 ---
 
 ### Wallpaper
-AgentOS ships five wallpapers, one per design-language theme. They're **SVG**: a few KB each,
+Bento ships five wallpapers, one per design-language theme. They're **SVG**: a few KB each,
 sharp from a phone to a 4K panel, and drawn with gradients rather than blur filters so they cost
 almost nothing to rasterise on a slow GPU. They're part of this repository, under the same MIT
 licence as the rest of it — no third-party assets, no attribution to track.
 
 Pick a theme and its wallpaper follows automatically. In **Personalize** you can also:
 - **Pin a built-in** — use one wallpaper regardless of the theme (*Follow the theme* undoes it).
-- **Use your system wallpaper** — adopts the host desktop background so AgentOS matches your system.
+- **Use your system wallpaper** — adopts the host desktop background so Bento matches your system.
 - **Generate a wallpaper** with AI from a text description (saved to a local gallery you can pick
   from later).
 - **Reset** to the built-in background.
@@ -941,21 +949,18 @@ A toast that a dialog causes (adding someone to a company, say) shows above the 
 | **Files** | browse your workspace; click a file to open it |
 | **Terminal** | a real shell on your machine (sandboxed if enabled) |
 | **Quick Settings** | sound, network, battery, and shortcuts to native settings |
-| **Store** | install ready-made apps, add tool channels, or build with AI |
+| **Store** | get things. Tabs: **Browse** (the registry), **Connectors** (what's connected, and services to add), **Skills** (what your agent knows how to do), **Starter apps** and **Add your own** |
 | **App Studio** | build and refine apps by describing them |
 | **Task Manager** | live CPU / memory / disk, processes, open windows |
-| **Model Manager** | manage local Ollama models and view GPU usage |
-| **Profile** | what the agent knows about you. Tabs: Overview, **Memory** (long-term facts it remembers), **Graph** (the knowledge graph, live) and **Soul** (its identity and personality) |
-| **Skills** | reusable procedures; install from git or a URL |
-| **MCP Servers** | connect external tool servers |
+| **Profile** | what the agent knows about you. Tabs: Overview (what it knows as sentences you can put right, how it connects, and who it is), **Memory** (long-term facts it remembers), **Graph** (the knowledge graph, live) and **Soul** (its identity and personality) |
 | **Telegram** | control the agent from your phone |
 | **Permissions** | what your agents may do and what they did. Tabs: the policy map, grants, review, **Quarantine**, **Rules** (always-allow / always-deny) and the **Ledger** (every decision) |
-| **Logs** | everything the system did. On a machine with accounts an admin picks the diary: their own, **This machine** (devices, links, setting machines up, the server's own work) or **Server output** |
-| **Token Analytics** | tokens in, out and in all, and money, by LLM and by account; an admin sets the shared LLMs and daily quotas |
+| **Logs** | everything the system did, in words, by the day, with what went wrong one press away. A line opens to its steps and to the rows as they were written. On a machine with accounts an admin picks the diary: their own, **This machine** (devices, links, setting machines up, the server's own work) or **Server output** |
+| **Token Analytics** | what the AI cost, day by day, by LLM and by account, in money and in tokens; an admin sets the shared LLMs and daily quotas |
 | **Missions** | what the machine does for you. Tabs: **Missions** (your missions and your agent's schedules), **Flows**, **History** and **Shortcuts** (named sequences and hot corners) |
 | **Personalize** | wallpapers and gallery |
 | **Snapshots** | restore points for the whole system |
-| **Settings** | providers, model, autonomy, appearance, voice, sandbox |
+| **Settings** | AI providers and the models on this computer, agents, autonomy, appearance, voice, sandbox |
 | ▲ **About** | system information |
 
 Details for the interactive and integration apps are in [Building Apps](building-apps.md) and
@@ -1043,15 +1048,12 @@ bento voice voices system          # the voices this computer has
 bento voice try "hello" --agent researcher -o hello.mp3
 ```
 
-
 ## Windows stay up to date
 
 When something changes (an app is built, a skill or a mission is added, something is installed from the
 registry, a setting is saved), every open window that shows it repaints by itself. Your own change and
 your agent's both count. The window you're working in isn't repainted under you, one you're typing in
 waits until you leave the field, and each window keeps its scroll position.
-
-![Skills listing a skill added from elsewhere, beside the Store, without a reload](screenshots/live-refresh-skills.png)
 
 A conversation follows new text only while you're at its end. Scroll up to read something earlier and it
 stays there; **↓ Latest** takes you back. Sending a message or opening a chat goes to the end.

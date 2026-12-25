@@ -1,6 +1,6 @@
 # Installation
 
-AgentOS is a Python application that serves a desktop environment to your browser (or its own
+Bento is a Python application that serves a desktop environment to your browser (or its own
 window). You can run it from source, install it as a system package, or use the
 **guided installers** below on Linux, macOS and Windows.
 
@@ -8,17 +8,17 @@ window). You can run it from source, install it as a system package, or use the
 
 ## Guided installers (recommended)
 
-One downloadable file per OS, each with a wizard. The installer wizards decide **where AgentOS
+One downloadable file per OS, each with a wizard. The installer wizards decide **where Bento
 goes and how it starts** — and they also *offer what your system doesn't have yet* (Python,
 a browser to draw the shell, the sway session stack, Ollama for local models), installing each
 missing piece only if you pick it. Product setup — your agent's name, model provider, autonomy —
-happens on **first launch**, in AgentOS's own setup wizard.
+happens on **first launch**, in Bento's own setup wizard.
 
 | OS | File | Build with | The wizard asks |
 |---|---|---|---|
-| Linux | `AgentOS-Setup-<ver>-linux-x86_64.run` | `./packaging/build-linux-installer.sh` | licence → **system** (.deb, sudo) or **user** (`~/.local`, no root) → components: launcher & open-at-login, background server, **AgentOS at the login screen**, **boot straight into AgentOS** → what's missing (chromium, sway stack, Ollama, bubblewrap, git, node, …) → summary |
-| macOS | `AgentOS-Installer-<ver>.command` | `./packaging/build-macos-command.sh` | native dialogs: licence → open at login → `agentos` command in `/usr/local/bin` → Ollama. Missing Python routes through Apple's own Command Line Tools prompt. A full `.pkg` with the Installer-app choices wizard builds on a Mac with `packaging/macos/build-macos-pkg.sh` |
-| Windows | `AgentOS-Setup-<ver>-windows-x64.exe` | `./packaging/build-windows-installer.sh` (cross-built with NSIS: `sudo apt install nsis`) | classic setup wizard: licence → components (Start Menu, desktop shortcut, **start server at sign-in**, Ollama) → folder → install. Finds Python 3.10+ or installs it (winget / python.org) automatically |
+| Linux | `Bento-Setup-<ver>-linux-x86_64.run` | `./packaging/build-linux-installer.sh` | licence → **system** (.deb, sudo) or **user** (`~/.local`, no root) → components: launcher & open-at-login, background server, **Bento at the login screen**, **boot straight into Bento** → what's missing (chromium, sway stack, Ollama, bubblewrap, git, node, …) → summary |
+| macOS | `Bento-Installer-<ver>.command` | `./packaging/build-macos-command.sh` | native dialogs: licence → open at login → `agentos` command in `/usr/local/bin` → Ollama. Missing Python routes through Apple's own Command Line Tools prompt. A full `.pkg` with the Installer-app choices wizard builds on a Mac with `packaging/macos/build-macos-pkg.sh` |
+| Windows | `Bento-Setup-<ver>-windows-x64.exe` | `./packaging/build-windows-installer.sh` (cross-built with NSIS: `sudo apt install nsis`) | classic setup wizard: licence → components (Start Menu, desktop shortcut, **start server at sign-in**, Ollama) → folder → install. Finds Python 3.10+ or installs it (winget / python.org) automatically |
 
 `./packaging/build-all.sh` builds everything the current machine can.
 
@@ -51,7 +51,7 @@ Missing optional tools degrade gracefully — the related feature simply isn't o
 
 ### Architecture
 
-Nothing in AgentOS is x86-only. Every runtime dependency is pure Python or ships `aarch64`
+Nothing in Bento is x86-only. Every runtime dependency is pure Python or ships `aarch64`
 wheels, so it installs and runs on **arm64** — Apple Silicon, ARM servers, and a **Raspberry Pi**
 — exactly as it does on x86. `./packaging/build-deb.sh` takes its architecture from the build
 machine (`dpkg --print-architecture`), so running it on a Pi produces a real `arm64` package;
@@ -61,7 +61,7 @@ building on a PC and installing on a Pi will not work, because the `.deb` bundle
 
 ## Raspberry Pi
 
-AgentOS runs on a Pi. What that's like depends entirely on where the model lives.
+Bento runs on a Pi. What that's like depends entirely on where the model lives.
 
 **Recommended: Pi 4 or Pi 5, 4GB+, 64-bit Raspberry Pi OS (Bookworm or newer).**
 
@@ -127,7 +127,7 @@ On a 32-bit Pi, Settings → System → Version says so too, and `bento doctor` 
 ![The 32-bit deprecation line in Settings on a 390px phone](screenshots/pi32-deprecated-phone.png)
 
 **Reaching it from another machine.** A Pi is usually headless, and the obvious move — binding
-the server to the network — is the wrong one: AgentOS has no authentication and the agent has a
+the server to the network — is the wrong one: Bento has no authentication and the agent has a
 real shell, so `--host 0.0.0.0` hands your Pi to anyone on the LAN. Forward the loopback port
 over SSH instead, and the [loopback-only guarantee](security.md) still holds:
 
@@ -193,14 +193,14 @@ uv run bento install
 ```
 
 This:
-- adds an **AgentOS** entry to your application menu (with an icon),
+- adds an **Bento** entry to your application menu (with an icon),
 - installs a **systemd user service** that runs the server, enabled and started, with **linger** on
   so it starts at boot — even before you log in,
-- adds a **login autostart** entry so the AgentOS window opens automatically each time you log in.
+- adds a **login autostart** entry so the Bento window opens automatically each time you log in.
 
 Flags:
 - `--no-service` — install the launcher only; skip the boot service.
-- `--no-login` — don't open AgentOS automatically at login.
+- `--no-login` — don't open Bento automatically at login.
 
 To remove everything (your data in `~/.agentos` is preserved):
 
@@ -224,7 +224,7 @@ network is needed at install time.
 ```bash
 sudo dpkg -i packaging/dist/agentos_0.1.0_amd64.deb
 systemctl --user enable --now agentos      # start it, and start at login
-agentos app                                # open the window (or find "AgentOS" in your menu)
+agentos app                                # open the window (or find "Bento" in your menu)
 ```
 
 `apt`/`dpkg` manages updates and removal (`sudo apt remove agentos`). The package **recommends**
@@ -235,8 +235,8 @@ agentos app                                # open the window (or find "AgentOS" 
 
 ### The desktop-environment package (`agentos-desktop`)
 
-A second, tiny package makes AgentOS selectable as a **login session** — a full Wayland desktop
-where AgentOS is the shell. It is purely additive: your current desktop and default session are
+A second, tiny package makes Bento selectable as a **login session** — a full Wayland desktop
+where Bento is the shell. It is purely additive: your current desktop and default session are
 untouched.
 
 ```bash
@@ -244,10 +244,10 @@ untouched.
 sudo apt install ./packaging/dist/agentos-desktop_0.1.0_all.deb
 ```
 
-Then log out and pick **AgentOS** at the login screen. Every hard dependency it pulls in
+Then log out and pick **Bento** at the login screen. Every hard dependency it pulls in
 (sway, swaylock, grim, pipewire, …) is permissively licensed — enforced by
 `packaging/audit-licenses.sh` at build time. See
-**[AgentOS as your desktop environment](desktop-environment.md)** for the full story, including
+**[Bento as your desktop environment](desktop-environment.md)** for the full story, including
 boot-to-AgentOS.
 
 ---
@@ -267,7 +267,7 @@ boot-to-AgentOS.
 
 ## The address it answers on
 
-By default AgentOS listens on `127.0.0.1:8321`. Both halves are changeable, and both
+By default Bento listens on `127.0.0.1:8321`. Both halves are changeable, and both
 are saved to the config so the boot service uses them too:
 
 ```bash

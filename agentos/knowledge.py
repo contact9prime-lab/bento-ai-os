@@ -23,7 +23,7 @@ import httpx
 
 from . import providers
 
-EXTRACT_PROMPT = """You are the memory subsystem of AgentOS. Analyze one exchange between the user and the assistant and extract knowledge worth keeping. Be selective — most exchanges contain little or nothing worth storing. Never invent facts that are not in the text.
+EXTRACT_PROMPT = """You are the memory subsystem of Bento. Analyze one exchange between the user and the assistant and extract knowledge worth keeping. Be selective — most exchanges contain little or nothing worth storing. Never invent facts that are not in the text.
 
 {space_header}
 Return ONLY a JSON object (no markdown, no commentary) with this exact shape:
@@ -54,7 +54,7 @@ User: {user_text}
 Assistant: {assistant_text}
 === end exchange ==="""
 
-ROLLUP_PROMPT = """You are the memory subsystem of AgentOS. A conversation has gone idle. Below are its session memories (working context captured while it was active). Distill anything of LASTING value into durable user memories; discard everything that only mattered inside that conversation.
+ROLLUP_PROMPT = """You are the memory subsystem of Bento. A conversation has gone idle. Below are its session memories (working context captured while it was active). Distill anything of LASTING value into durable user memories; discard everything that only mattered inside that conversation.
 
 Return ONLY a JSON object: {{"user_memories": ["..."]}} — 0 to 3 short self-contained sentences. Usually 0 or 1. Do not duplicate the existing user memories listed below.
 
@@ -66,7 +66,7 @@ Session memories:
 Existing user memories (do NOT duplicate):
 {existing}"""
 
-KG_DEDUP_PROMPT = """You maintain the knowledge graph of AgentOS. Below is the list of entity names currently in the graph. Identify groups that are clearly the SAME real-world entity (case variants, with/without surname, abbreviations, obvious typos). Be conservative: when in doubt, do not merge.
+KG_DEDUP_PROMPT = """You maintain the knowledge graph of Bento. Below is the list of entity names currently in the graph. Identify groups that are clearly the SAME real-world entity (case variants, with/without surname, abbreviations, obvious typos). Be conservative: when in doubt, do not merge.
 
 Return ONLY a JSON object: {{"merges": [{{"keep": "<best canonical name>", "merge": ["<duplicate name>", ...]}}]}} — empty list if nothing should merge.
 

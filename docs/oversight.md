@@ -12,7 +12,7 @@ It also holds the two stops. You can hold one thing, or pause every agent.
 
 Open it from the dock or the app wall, or run `bento oversight` in a terminal.
 
-![Oversight's overview: two things need you now, the counts by level, Pause every agent, and Protection rows each with a mark, a word and a sentence](screenshots/oversight-overview.png)
+![Oversight opens on how things stand: two things need you now, each with what to do about it, then what is worth a look, with Pause every agent at the top](screenshots/oversight-overview.png)
 
 ## What is working
 
@@ -25,8 +25,9 @@ Four groups, read from each part's own status every time you look.
 | Doors | Remote access, the firewall, the ports Bento listens on, accounts, a hosted agent share, webhooks |
 | Services | The brain, Bento's version, schedules, Telegram, WhatsApp, tool servers |
 
-Each row has a mark and a word, so the state never depends on colour. A row that needs something says what,
-and has a button to the place that fixes it.
+The page opens with how things stand in a sentence, then what needs you, each thing with the step that fixes it. Under
+that, **Everything Bento watches** is one line for each group: what needs a look by name, then what is fine. Press a
+group to read every part of it, each with its state in a word and a door to the place that changes it.
 
 A row only says what was measured. The disk row reads `not encrypted` or `encrypted` from the operating
 system. When it can't tell, it says it can't tell.
@@ -57,11 +58,9 @@ Each one has a way back on the same row (**Let the network reach it**). Every ch
 ledger row, and no agent can make it. From a terminal: `bento oversight doors web|team local|network`
 and `bento oversight doors discovery off|on`.
 
-![Exposure: Stop listening on UDP 5353 and This computer only on the linked-teams port](screenshots/oversight-doors.png)
+![Exposure opens on how many ports are open to your network. Stop listening is beside UDP 5353, and This computer only beside the linked-teams port](screenshots/oversight-doors.png)
 
 <img src="screenshots/oversight-doors-phone.png" alt="The ports on a phone after the linked-teams port moved to this computer, with Let the network reach it" width="300">
-
-![The Exposure tab: three ports with who can reach each, ufw on, the open jail with Make it strict, and the folders allowed and never shown](screenshots/oversight-exposure.png)
 
 **What agents reach on the disk.** The folders the file tools and commands may use (the workspace and any
 shared folders, each read-write or read-only) and the ones a command never sees: every home, `/tmp`, `/run`
@@ -79,10 +78,6 @@ and Bento's own data. Then which jail commands run in:
 Press **Make it strict** on the tab, or run `bento oversight strict on`. An admin's, on a machine with
 accounts. Each change is a ledger row, and the jail reads it at its next command. Strict needs bubblewrap
 (Linux); on macOS the jail has no such mode and the tab says so.
-
-On a phone the ports read as cards:
-
-<img src="screenshots/oversight-exposure-phone.png" alt="The Exposure tab on a 390px phone" width="300">
 
 The overview now carries the firewall and the ports under Doors, and how far commands reach under Protection:
 
@@ -143,7 +138,7 @@ A tool server is a standing program, so it's treated differently from code insid
 - **With nobody at a screen it waits.** After a restart or an update a tool server asks before anyone has
   opened Bento. It stays paused, for up to twelve hours, and the card is on your screen when you arrive.
   It used to be ended after two minutes, so every restart lost the account's tool servers.
-- **Ended is said on the server itself.** In MCP Servers it reads *ended* with the reason and a **Review**
+- **Ended is said on the server itself.** In Store → Connectors it reads *ended* with the reason and a **Review**
   button that opens Connections. Allow the connection there and the server starts again.
 - **It isn't started again behind your back.** Saving another server's settings used to stop and start
   every server, so each one asked again. Now only the server you changed starts again.
@@ -152,7 +147,7 @@ A tool server is a standing program, so it's treated differently from code insid
 - **One alert.** The same program ended for the same place is said once a day. The ledger still has a row
   for each time, and Connections shows them as one row with a count.
 
-<img src="screenshots/netwatch-mcp-asking-desk.png" alt="MCP Servers with two servers reading waiting for your answer, each with a Review button, beside the card that asks about the connection" width="66%"> <img src="screenshots/netwatch-mcp-ended-phone.png" alt="An ended tool server on a 390px phone, with its reason and Review" width="28%">
+<img src="screenshots/netwatch-mcp-asking-desk.png" alt="Connectors with two servers reading waiting for your answer, each with a Review button, beside the card that asks about the connection" width="66%"> <img src="screenshots/netwatch-mcp-ended-phone.png" alt="An ended tool server on a 390px phone, with its reason and Review" width="28%">
 
 Tool servers whose key or sign-in only works while you're signed in can't start with the machine. They are
 tried again when you sign in or open Bento, and every account's tool servers now start with the machine
@@ -209,7 +204,7 @@ anything, how many steps it took in seven days, how many were refused, and when 
 Under the table, **Works with nobody there** lists standing arrangements: secrets a mission may use while
 you're signed out, sites you're signed in to in Bento's browser, folders shared with you, and tool servers.
 
-![Who can reach what: your agent, then each specialist with its rules by family, its tools that change things, when it was last used and how often it was refused, with Hold and Open](screenshots/oversight-access.png)
+![Who can do what: your agent, then each specialist with what it can do in words and when it was last used](screenshots/oversight-access.png)
 
 ## Findings
 
@@ -234,11 +229,11 @@ Findings are plain rules over the records. No model writes them.
 Each finding says what it is about and what to do. You can:
 
 - **Fix it.** The button goes to the place that changes it, or holds or releases the thing.
-- **Acknowledge it**, with a note. It stays on the list and stops counting. You can take that back.
+- **It's fine**, with a note. It stops counting and stays listed at the end of the page. **Bring it back** undoes that.
 
-![Findings: an app with a permission for anything and the same app refused 30 times in ten minutes, each with what to do, Hold it and Acknowledge](screenshots/oversight-findings.png)
+![A finding answered with It's fine: a note for whoever reads it next, and it stops counting](screenshots/oversight-findings.png)
 
-![What the gate decided: allowed, asked and refused today and this week, fourteen days as stacked bars with a legend in words, who asked the most and what was refused most](screenshots/oversight-activity.png)
+![Activity: decisions today and how many were refused, fourteen days as thin bars with a legend in words, who asked the most and what was refused most](screenshots/oversight-activity.png)
 
 ## Hold one thing
 
@@ -263,7 +258,7 @@ you. It is off unless you switch it on.
 
 The desktop shows a pill that says agents are paused, with who paused them and why, until you resume.
 
-![Every agent on this machine is paused: the banner with the reason and Resume, and the Agents row reading Warning](screenshots/oversight-paused.png)
+![Every agent on this machine is paused: the title says so, with the reason, and Resume is the one bright button](screenshots/oversight-paused.png)
 
 On a machine with accounts, an admin can pause the whole machine. Anyone can pause their own agents.
 
@@ -284,11 +279,11 @@ up, or none. A finding is announced once.
 Reports are files in your own home (`oversight/`, the newest 60). A report holds no secret. It names keys by
 what they are for, never by value.
 
-![A kept report opened on what changed since the one a week before: seven new findings, each with its level in a word](screenshots/oversight-report.png)
+![A kept report opened on what changed since the one before it](screenshots/oversight-report.png)
 
-On a phone the same five places are a row of tabs, and every button is a full fingertip.
+On a phone the same six pages are a row of tabs, and every button is a full fingertip.
 
-<img src="screenshots/oversight-overview-phone.png" alt="The overview on a 390px phone: the headline, the counts wrapped onto two rows, Pause every agent as a full-width button, then Protection" width="30%"> <img src="screenshots/oversight-access-phone.png" alt="Who can reach what on a phone: the filter, kind chips that scroll, and one card per agent with a full-width Open" width="30%"> <img src="screenshots/oversight-findings-phone.png" alt="Findings on a phone: each finding a card with its level, what it is about and its buttons stacked" width="30%">
+<img src="screenshots/oversight-overview-phone.png" alt="The first page on a 390px phone: two things need you now, each a card with its buttons" width="30%"> <img src="screenshots/oversight-access-phone.png" alt="Who can do what on a 390px phone, one under the other" width="30%"> <img src="screenshots/oversight-findings-phone.png" alt="What needs you on a 390px phone" width="30%">
 
 ## For a log collector
 

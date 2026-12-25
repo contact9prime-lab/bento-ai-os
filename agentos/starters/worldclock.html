@@ -1,0 +1,16 @@
+<style>
+#z{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.c{--sky:#dbe8f5;--ink:#17222e;padding:16px 18px 18px;border-radius:18px;background:var(--sky);color:var(--ink);display:grid;gap:2px;position:relative;overflow:hidden;min-height:128px;align-content:end}
+.c.dawn{--sky:#f5d9c3}.c.dusk{--sky:#e6bfa8;--ink:#2c1a18}.c.night{--sky:#1b2440;--ink:#eef0fb}
+.c i{position:absolute;right:18px;top:16px;width:20px;height:20px;border-radius:50%;background:#f0b429}.c.night i{background:none;box-shadow:inset -6px -3px 0 0 #e8e6d6}.c.dawn i,.c.dusk i{background:#e4683c}
+.c b{font-size:34px;font-weight:300;letter-spacing:-.035em;line-height:1.1;font-variant-numeric:tabular-nums}.c span{font-weight:600}.c small{color:inherit;opacity:.72}
+</style>
+<div id="z"></div>
+<script>
+const Z=[['Mumbai','Asia/Kolkata'],['London','Europe/London'],['New York','America/New_York'],['San Francisco','America/Los_Angeles'],['Tokyo','Asia/Tokyo'],['Sydney','Australia/Sydney']],z=document.getElementById('z');
+const cells=Z.map(([n,tz])=>{const c=document.createElement('div'),i=document.createElement('i'),s=document.createElement('span'),b=document.createElement('b'),d=document.createElement('small');s.textContent=n;c.append(i,s,b,d);z.append(c);return {c,b,d,tz}});
+function tick(){const now=new Date();cells.forEach(({c,b,d,tz})=>{
+  const f=o=>now.toLocaleString('en-GB',{timeZone:tz,...o}),h=+f({hour:'2-digit',hour12:false}).slice(0,2);
+  c.className='c '+(h<6||h>=20?'night':h<8?'dawn':h>=18?'dusk':'');b.textContent=f({hour:'2-digit',minute:'2-digit'});d.textContent=f({weekday:'long'})})}
+tick();setInterval(tick,5000);
+</script>

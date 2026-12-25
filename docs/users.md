@@ -337,22 +337,22 @@ A second shared passphrase in front of per-person credentials would be worse tha
 none: one more secret, held in common by people who are otherwise isolated from
 each other, and "sign in" would mean two different things depending on where you
 were standing. `/api/remote/login` accepts the account password too, because a
-phone that added AgentOS to its home screen months ago has that URL cached and a
+phone that added Bento to its home screen months ago has that URL cached and a
 404 there reads as "remote access broke".
 
 What signing in gets somebody is their own **data**, kept private from the other
-accounts. Through AgentOS's own surfaces that boundary holds even at the shell: the
+accounts. Through Bento's own surfaces that boundary holds even at the shell: the
 agent's file tools refuse another account's home, and `run_command` and the
 Terminal run inside a per-account `bwrap` jail — rooted at that account's workspace, with
 every home blanked out, its own included — or refuse to run if no jail is available
 (no jail cannot mean no walls). An executor cannot `cat` another account's memory
-through AgentOS. The one exception is a folder an admin has deliberately shared
+through Bento. The one exception is a folder an admin has deliberately shared
 with them, which is the whole subject of [Safe
 folders](#safe-folders-the-agent-working-outside-its-own-home) above — and no
 share may be another account's home, so it never widens this.
 
 What that does **not** buy, and should not be claimed, is protection against an
-account that is actively hostile *and* has more than AgentOS gives it — a
+account that is actively hostile *and* has more than Bento gives it — a
 `bwrap`-escape exploit, or root / physical access to the disk. That is a
 deployment decision (a real per-user OS uid, or containers), laid out in
 `docs/design/tenant-isolation.md`. So: accounts are a real boundary for the tools
@@ -382,10 +382,10 @@ on the machine could open that one. Settings says so beside the choice.
 
 The lock this OS started with is the **host's**: `loginctl lock-session`, or sleeping
 the display on a Mac. In SUI that is the right lock and still the only correct one —
-AgentOS draws the desktop on the compositor's BACKGROUND layer with native windows
+Bento draws the desktop on the compositor's BACKGROUND layer with native windows
 above it, so nothing the page can do would cover a running Firefox. In a browser it
 is the wrong lock, or none at all: from a phone it locks the screen of the *server*,
-in a room the person may not be in, while their AgentOS desktop stays open in their
+in a room the person may not be in, while their Bento desktop stays open in their
 hand.
 
 So there is a second lock, offered exactly where the first cannot answer — a tab, a
@@ -484,7 +484,7 @@ the reason above), so every tab came back empty and the title read "no model".
 - **TUI** — `bento user`, plus `--user` / `AGENTOS_USER` on every data verb. No
   lock: see [Locking the screen](#locking-the-screen-which-is-not-signing-out).
 - **SUI** — the same page, so the same app. Two things are genuinely different and
-  are stated rather than hidden. Signing out returns this **AgentOS session** to
+  are stated rather than hidden. Signing out returns this **Bento session** to
   the sign-in page; it is not a Linux logout, and the compositor, the native
   windows and anything already running are unaffected. And "Lock desktop" is not
   offered at all, because native windows sit above the desktop where only the

@@ -58,6 +58,14 @@ async function regCall(path, body){
 /* A listing's icon is drawn only from the registry's own storage. */
 function regIconUrl(u){ return typeof u==='string' && u.startsWith('https://oaculfexvasryxvopbgw.supabase.co/storage/v1/object/public/media/') }
 
+/* Bento's own apps come with their picture (ui/assets/apps); everything else stands as its icon on a quiet ground. */
+var REG_SHOWN=['daily-planner','focus-sessions','habit-tracker','kanban-board','meeting-notes'];
+function regCover(it){
+  const pic=it.kind==='app'&&it.publisher===REG_OFFICIAL&&REG_SHOWN.includes(it.slug);
+  return `<div class="reg-cover k-${esc(String(it.kind).replace(/\W/g,''))}" aria-hidden="true">${pic?`<img src="/assets/apps/${esc(it.slug)}.webp" alt="" loading="lazy">`
+    :`<span>${regIconUrl(it.icon_url)?`<img src="${esc(it.icon_url)}" alt="" loading="lazy">`:esc(it.icon||REG_ICON[it.kind]||'·')}</span>`}</div>`;
+}
+
 /* ---- the account: sign in, a name, this machine ---- */
 async function regAcct(){
   const el = document.getElementById('reg-acct'); if(!el) return;
@@ -248,7 +256,7 @@ async function regSearch(){
   if(!REG.items.length){
     el.innerHTML = `<div class="reg-empty"><span aria-hidden="true">◇</span><b>${REG.q?'Nothing matches that':'Nothing here yet'}</b>
       <span>${REG.q?'Try another word, or look under All.':REG.src?'This registry lists nothing of this kind.':'Be the first: publish something below.'}</span></div>`; return }
-  el.innerHTML = REG.items.map((it,i)=>`<article class="reg-card">
+  el.innerHTML = REG.items.map((it,i)=>`<article class="reg-card">${regCover(it)}
       <div class="reg-card-top"><span class="reg-ico" aria-hidden="true">${regIconUrl(it.icon_url)?`<img src="${esc(it.icon_url)}" alt="" loading="lazy">`:esc(it.icon||REG_ICON[it.kind]||'·')}</span>
         <span class="reg-kind">${esc(REG_KIND_ONE[it.kind]||it.kind)}</span>
         ${it.publisher===REG_OFFICIAL?`<span class="reg-badge" title="Published by Bento, the makers of bentoboxos.com">✓ ${REG_OFFICIAL}</span>`:''}</div>

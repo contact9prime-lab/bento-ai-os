@@ -3880,7 +3880,7 @@ KIT_SKILLS: dict[str, dict] = {
                    "from the client. Five lines, plain words, no padding."},
 }
 
-#: MCP servers commonly used by teams of each kind. `preset` is a server in the MCP app's
+#: MCP servers commonly used by teams of each kind. `preset` is a server in the Store, under Connectors's
 #: own catalogue (set up there with one tap and a key), `curated` one of its sign-in
 #: servers (mcp_catalog.py); otherwise `search` is what the Store's search is opened on,
 #: because nothing here vouches for one package over another.

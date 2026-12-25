@@ -34,7 +34,7 @@ MAX_AUDIT = 5000
 MAX_LOGS = 2000
 
 HOW_TO_READ = (
-    "This is one execution in Bento Box AI (AgentOS). `conversation.messages` is what the "
+    "This is one execution in Bento Box AI. `conversation.messages` is what the "
     "person and the agent said, in order; an assistant message's `meta.steps` are the tools it "
     "used. `runs` is every run this started, as a tree (`parent_run`): a department task is a "
     "`flow` run whose children are `delegate` runs (its people), `review` runs (each boss "

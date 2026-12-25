@@ -120,9 +120,9 @@ def _resolve_running_instance(host: str, port: int, url: str, mode: str,
     if who == "foreign":
         # Never offer to stop this. We have no evidence it is ours.
         alt = _next_free_port(host, port + 1)
-        print(f"Something holds {host}:{port}, and it did not answer as AgentOS.\n"
+        print(f"Something holds {host}:{port}, and it did not answer as Bento.\n"
               f"  It may be another program that happens to use this port.\n"
-              f"  AgentOS will not stop a process it cannot identify.\n"
+              f"  Bento will not stop a process it cannot identify.\n"
               f"  what it is:   bento doctor"
               + (f"\n  free port:    bento serve --port {alt}" if alt else ""))
         raise SystemExit(3)
@@ -134,7 +134,7 @@ def _resolve_running_instance(host: str, port: int, url: str, mode: str,
              "none": "started by hand — nothing supervises it"}[st["manager"]]
 
     if mode == "fail":
-        print(f"AgentOS is already running on {url} ({owner}).\n"
+        print(f"Bento is already running on {url} ({owner}).\n"
               f"  open it:      {url}\n"
               f"  details:      bento service status\n"
               f"  restart it:   bento service restart\n"
@@ -149,7 +149,7 @@ def _resolve_running_instance(host: str, port: int, url: str, mode: str,
     if mode == "port":
         alt = _next_free_port(host, port + 1)
         if not alt:
-            print(f"AgentOS is running on {url} and no free port was found near it.")
+            print(f"Bento is running on {url} and no free port was found near it.")
             raise SystemExit(3)
         print(f"▲ already running on {port}; starting a second instance on {alt}")
         print(_second_instance_warning())
@@ -295,7 +295,7 @@ def serve(host: str, port: int, open_browser: bool, if_running: str = "ask"):
         host = remotemod.bind_host(cfg)          # the setting opts in; honour it
     if not remotemod.is_loopback(host) and not remotemod.enabled(cfg):
         print(f"Refusing to serve on {host}: remote access is off.\n"
-              f"  AgentOS has no login until you give it one, and the agent has a real\n"
+              f"  Bento has no login until you give it one, and the agent has a real\n"
               f"  shell — an open port here is an open shell.\n"
               f"  Turn it on:  agentos serve   (then Settings → Remote access)\n"
               f"  or headless: agentos remote --on --passphrase '<something long>'")
@@ -313,7 +313,7 @@ def serve(host: str, port: int, open_browser: bool, if_running: str = "ask"):
     # kernel had refused us, and the message pointed at an innocent bystander.
     kind, why = _bind_problem(host, port)
     if kind in ("denied", "no-such-address", "other"):
-        print(f"\n✗ AgentOS cannot listen on {host}:{port}.")
+        print(f"\n✗ Bento cannot listen on {host}:{port}.")
         print(why)
         sys.exit(4)
 
@@ -1186,7 +1186,7 @@ def _whatsapp_pair_cli(cfg: dict, unpair: bool = False):
             api("/api/whatsapp/link", method="DELETE")
             print("✓ unlinked — the device credentials and the paired chat are gone")
         except Exception as e:
-            print(f"could not reach the AgentOS server at {base}: {e}")
+            print(f"could not reach the Bento server at {base}: {e}")
             sys.exit(1)
         return
 
@@ -1211,7 +1211,7 @@ def _whatsapp_pair_cli(cfg: dict, unpair: bool = False):
     try:
         d = api("/api/whatsapp/link", method="POST")
     except Exception as e:
-        print(f"could not reach the AgentOS server at {base}: {e}")
+        print(f"could not reach the Bento server at {base}: {e}")
         print("is it running?  systemctl --user status agentos.service")
         sys.exit(1)
 
@@ -1338,7 +1338,7 @@ def doctor(fix: bool = False, session: bool = False):
 
     cfg = cfgmod.load_config()
     port = cfg.get("port", 8321)
-    print("AgentOS doctor" + ("  (--fix: auto-repair on)" if fix else "") + "\n")
+    print("Bento doctor" + ("  (--fix: auto-repair on)" if fix else "") + "\n")
 
     # --session answers one question — what can draw the desktop here — and it is
     # the only thing worth printing when that is what you are asking. Every probe
@@ -1362,11 +1362,11 @@ def doctor(fix: bool = False, session: bool = False):
         if e.code in (401, 403):
             ok(f"server responding on 127.0.0.1:{port} (locked by this machine's accounts)")
         else:
-            bad(f"port {port} answers HTTP {e.code} — something is there, but not a healthy AgentOS")
+            bad(f"port {port} answers HTTP {e.code} — something is there, but not a healthy Bento")
     except Exception:
         with socket.socket() as s:
             if s.connect_ex(("127.0.0.1", port)) == 0:
-                bad(f"port {port} is taken but does not answer like AgentOS — another app owns it")
+                bad(f"port {port} is taken but does not answer like Bento — another app owns it")
             else:
                 warn(f"no server on port {port} (start with: agentos serve)")
 
@@ -1604,12 +1604,12 @@ def doctor(fix: bool = False, session: bool = False):
         wl_entry = _P("/usr/share/wayland-sessions/agentos.desktop")
         x_entry = _P("/usr/share/xsessions/agentos.desktop")
         if wl_entry.exists():
-            ok("AgentOS Wayland session installed (pick it at the login screen)")
+            ok("Bento Wayland session installed (pick it at the login screen)")
         elif x_entry.exists():
-            warn("only the legacy X11 AgentOS session is installed — "
+            warn("only the legacy X11 Bento session is installed — "
                  "`agentos install-session` adds the Wayland one")
         else:
-            warn("AgentOS is not installed as a login session — `agentos install-session`")
+            warn("Bento is not installed as a login session — `agentos install-session`")
 
         if shutil.which("sway"):
             if compmod.available():
@@ -1622,11 +1622,11 @@ def doctor(fix: bool = False, session: bool = False):
             elif effective == runmode.DE:
                 bad("in DE mode but $SWAYSOCK is not set — window management is dead")
             else:
-                ok("sway installed (compositor for the AgentOS session)")
+                ok("sway installed (compositor for the Bento session)")
         elif wl_entry.exists() or effective == runmode.DE:
-            bad("sway is not installed but the AgentOS session expects it — apt install sway")
+            bad("sway is not installed but the Bento session expects it — apt install sway")
         else:
-            warn("sway not installed — needed only for the AgentOS Wayland session")
+            warn("sway not installed — needed only for the Bento Wayland session")
 
         # How the desktop gets DRAWN, which decides whether it is a real desktop
         # surface or a window pretending to be one.
@@ -1680,15 +1680,15 @@ def doctor(fix: bool = False, session: bool = False):
             if _sess.SWAY_CONF.is_file() and _sess.config_is_stale():
                 if fix:
                     _changed, _how = _sess.refresh_config()
-                    fixed(f"compositor config was from an older AgentOS — {_how}")
+                    fixed(f"compositor config was from an older Bento — {_how}")
                 else:
-                    bad("the installed compositor config is older than this AgentOS. "
+                    bad("the installed compositor config is older than this Bento. "
                         "Window rules shipped since you installed the session are not "
                         "active — that is what 'no window controls' and 'apps always on "
                         "top' look like")
                     todo("agentos doctor --fix   (or `agentos install-session` again)")
             elif _sess.SWAY_CONF.is_file():
-                ok("compositor config matches this version of AgentOS")
+                ok("compositor config matches this version of Bento")
         except Exception:
             pass
 
@@ -1873,7 +1873,7 @@ def _openclaw_cli(args):
             if g.get("remedy"):
                 print(f"             → {g['remedy']}")
         if (pv.get("native") or {}).get("buildable"):
-            print(f"\n  Instead of living with that, AgentOS can rebuild this out of its own "
+            print(f"\n  Instead of living with that, Bento can rebuild this out of its own "
                   f"parts —\n  MCP servers, flows and skills, all behind the permission "
                   f"engine:\n    bento openclaw native {pv['id']}")
         return True
@@ -1894,7 +1894,7 @@ def _openclaw_cli(args):
         b = pv["native"]
         if not b.get("buildable"):
             print(f"✗ '{pv.get('id') or args.target}' declares nothing in its manifest "
-                  f"that a native build could be derived from. AgentOS will not guess what "
+                  f"that a native build could be derived from. Bento will not guess what "
                   f"it does.")
             sys.exit(1)
         prompt = ocnative.brief_prompt(b)
@@ -1910,7 +1910,7 @@ def _openclaw_cli(args):
         print(f"\n  A native build reads {ocnative.PORT_READS}")
         if lp["needs_ack"] and not args.accept_licence:
             print(f"\n✗ {lp['ask']}")
-            print("  AgentOS cannot answer that for you — it is not legal advice and this "
+            print("  Bento cannot answer that for you — it is not legal advice and this "
                   "is not a lawyer.\n  If you have considered it and want to go ahead, "
                   f"re-run with --accept-licence:\n    bento openclaw native {args.target} "
                   f"--yes --accept-licence")
@@ -1992,7 +1992,7 @@ def _openclaw_cli(args):
             print(f"{flag} {r['id']}" + (f"@{r['version']}" if r["version"] else "")
                   + ("  bundled" if r["bundled"] else "")
                   + (f"  {r['source']}" if r["source"] else ""))
-        print("\n● enabled  ○ disabled  ⛔ held by AgentOS   ·   "
+        print("\n● enabled  ○ disabled  ⛔ held by Bento   ·   "
               "`bento openclaw show <id>` for the scan")
         return
 
@@ -2011,7 +2011,7 @@ def _openclaw_cli(args):
         if res.get("error"):
             print(f"\n✗ {res['error']}")
             sys.exit(1)
-        print(f"\nAgentOS: {res['checked']} plugin(s) checked.")
+        print(f"\nBento: {res['checked']} plugin(s) checked.")
         if not res["disabled"]:
             print("  every enabled plugin still has the permission it was given.")
         for d2 in res["disabled"]:
@@ -2064,11 +2064,11 @@ def _openclaw_cli(args):
             # forward, because a disclaimer whose only button is "proceed" is not a
             # choice — it is a formality people learn to click through.
             print("\nEnabling writes those permissions and lets it run inside OpenClaw, "
-                  "where AgentOS can no longer refuse individual calls.")
+                  "where Bento can no longer refuse individual calls.")
             print("  · accept that and go ahead:   "
                   f"bento openclaw enable {pid} --yes")
             if (pv.get("native") or {}).get("buildable"):
-                print("  · or have AgentOS rebuild it out of its own parts, behind the "
+                print("  · or have Bento rebuild it out of its own parts, behind the "
                       f"permission engine:\n      bento openclaw native {pid} --yes")
             sys.exit(1)
         res = ocp.enable_plugin(store, cfg, pid)
@@ -2226,7 +2226,7 @@ def _quarantine_cli(args):
                       f"— the limit is {ev.get('allowed')}")
         print("\n  bento quarantine release <id> --mode once|forever|deleted")
     except Exception as e:
-        print(f"could not reach the AgentOS server at {base}: {e}")
+        print(f"could not reach the Bento server at {base}: {e}")
         print("is it running?  systemctl --user status agentos.service")
         sys.exit(1)
 
@@ -2362,7 +2362,7 @@ def _mcp_cli(args):
         out = api(f"/api/mcp/oauth/{name}/connect", method="POST")
         if out.get("url"):
             print("\nOpen this to sign in — any browser, on any machine that can reach"
-                  "\nthis one. AgentOS is waiting for you to finish:\n")
+                  "\nthis one. Bento is waiting for you to finish:\n")
             print("  " + out["url"] + "\n")
             print("Then: bento mcp list")
         elif out.get("authorized"):
@@ -2370,7 +2370,7 @@ def _mcp_cli(args):
         else:
             print(f"{name} did not ask for a sign-in — check `bento mcp list` for its error.")
     except Exception as e:
-        print(f"could not reach the AgentOS server at {base}: {e}")
+        print(f"could not reach the Bento server at {base}: {e}")
         print("is it running?  systemctl --user status agentos.service")
         sys.exit(1)
 
@@ -2749,7 +2749,7 @@ def _remote_desktop_cli(args):
         except urllib.error.HTTPError as e:
             return {"error": json.loads(e.read() or b"{}").get("error", str(e))}
         except Exception as e:                                    # noqa: BLE001
-            return {"error": f"{e} — is AgentOS running? (agentos serve)"}
+            return {"error": f"{e} — is Bento running? (agentos serve)"}
 
     if args.on or args.off:
         if args.on and not (have["wayvnc"] and have["novnc"]):
@@ -2775,7 +2775,7 @@ def _remote_desktop_cli(args):
         print("  open on your phone:")
         for a in (remotemod.lan_addresses(port) or [f"http://127.0.0.1:{port}"]):
             print(f"    {a.rstrip('/')}/remote-desktop")
-        print("  (sign in with your AgentOS passphrase; the VNC port stays on 127.0.0.1)")
+        print("  (sign in with your Bento passphrase; the VNC port stays on 127.0.0.1)")
 
 
 _HUB_ACTIONS = ("whoami", "login", "logout", "handle", "register", "revoke", "browse",
@@ -3122,7 +3122,7 @@ def _hub_cli(args):
                     "agent": f"bento agent fork {out}",
                     "skill": "Store → Registry in the desktop (it never replaces a skill you have)",
                     "soul": "Profile → Soul in the desktop, read it before you adopt it",
-                    "tool": "MCP Servers in the desktop (it arrives switched off)",
+                    "tool": "Store → Connectors on the desktop (it arrives switched off)",
                     "dataset": "Store → Registry in the desktop (read its claims and licence, then Add it to Train)",
                     "company": "", "scene": ""}[kind]
             if kind == "company":
@@ -3893,7 +3893,7 @@ def _flow_cli(args):
         except urllib.error.HTTPError as e:
             return {"error": json.loads(e.read() or b"{}").get("error", str(e))}
         except Exception as e:                                    # noqa: BLE001
-            return {"error": f"{e} — is AgentOS running? (agentos serve)"}
+            return {"error": f"{e} — is Bento running? (agentos serve)"}
 
     act = args.action
     if act == "list":
@@ -4476,7 +4476,7 @@ def _job_cli(args):
             print(f"✗ {json.loads(e.read() or b'{}').get('error', e)}")
             sys.exit(1)
         except OSError:
-            print("✗ AgentOS is not running here — start it with `bento serve`")
+            print("✗ Bento is not running here — start it with `bento serve`")
             sys.exit(1)
         print(f"▶ {args.name} started · run {res['run_id']}\n  bento flow show {res['run_id']}")
         return
@@ -6402,7 +6402,7 @@ def _account_cli(args, aid: str):
             res = _api_call(port, f"/api/accounts/oauth/{provider}/start", method="POST",
                             body={"uses": uses})
         except OSError:
-            print("✗ AgentOS is not running here — the sign-in comes back to the server, "
+            print("✗ Bento is not running here — the sign-in comes back to the server, "
                   "so start it with `bento serve` first")
             sys.exit(1)
         if res.get("error"):
@@ -6507,7 +6507,7 @@ def _reset_cli(args):
     from . import config as _cfgmod
     port = getattr(args, "port", 0) or _cfgmod.load_config().get("port", 8321)
     if _server_answers(port):
-        print(f"✗ AgentOS is running on port {port}. Stop it first, then reset:\n"
+        print(f"✗ Bento is running on port {port}. Stop it first, then reset:\n"
               f"    bento service stop      (or Ctrl+C where `bento serve` is running)\n"
               f"  From the desktop instead: Settings → System → Danger zone → Factory reset.",
               file=sys.stderr)
@@ -6956,7 +6956,7 @@ def _restore_cli(args):
     from . import config as _cfgmod
     port = getattr(args, "port", 0) or _cfgmod.load_config().get("port", 8321)
     if _server_answers(port):
-        print(f"✗ AgentOS is running on port {port}. Stop it first, then restore:\n"
+        print(f"✗ Bento is running on port {port}. Stop it first, then restore:\n"
               f"    bento service stop      (or Ctrl+C where `bento serve` is running)\n"
               f"  From the desktop instead: Settings → System → Backup → Restore.",
               file=sys.stderr)
@@ -7127,7 +7127,7 @@ def _company_cli(args):
         # a machine with accounts refuses a terminal with no sign-in; writing the files
         # under the running server instead is lost at its next save, so say where to go
         if d.get("login"):
-            print("✗ AgentOS is running and this machine has accounts, so the change has to "
+            print("✗ Bento is running and this machine has accounts, so the change has to "
                   "come from a signed-in screen: the Office's ▦ Company panel, or /companies "
                   "on Telegram. Nothing was changed.")
         else:
@@ -7410,7 +7410,7 @@ def _company_cli(args):
             print("\n  bento company start ID")
             return
         if not _server_answers(port):
-            print("✗ AgentOS is not running here. A department's work runs in the server: "
+            print("✗ Bento is not running here. A department's work runs in the server: "
                   "start it with `bento serve`.")
             sys.exit(1)
         d = _api_call(port, f"/api/company/todo/{rest[0]}/start", "POST", {"surface": "cli"})
@@ -7790,7 +7790,7 @@ def _company_cli(args):
         if not getattr(args, "yes", False):
             print(f"\n  give it to {dept['name']}: bento company kit \"{dept['name']}\" "
                   + " ".join(f"{k}={v}" for k, v in offer["answers"].items()) + " --yes")
-            print("  servers are never installed by a kit: set each one up in the MCP app with its own key.")
+            print("  servers are never installed by a kit: set each one up in the Store, under Connectors with its own key.")
             return
         kit = {"tools": offer["tools"], "skills": [s["id"] for s in offer["skills"]],
                "mcp": [m["id"] for m in offer["mcp"]]}
@@ -7806,7 +7806,7 @@ def _company_cli(args):
               f"{len(d.get('agents') or [])} agents; {len(d.get('skills_made') or [])} new skills.")
         for m in (d.get("kit") or {}).get("mcp") or []:
             if not m.get("added"):
-                print(f"  set up {m['name']} in the MCP app ({m['why']})")
+                print(f"  set up {m['name']} in the Store, under Connectors ({m['why']})")
         return
     if a == "code":
         # bento company code                     who can run Python
@@ -7914,7 +7914,7 @@ def _company_cli(args):
             print("bento company check RUN   (the run id from `bento company`)")
             sys.exit(2)
         if not _server_answers(port):
-            print("✗ AgentOS is not running here. The auditor works in the server: "
+            print("✗ Bento is not running here. The auditor works in the server: "
                   "start it with `bento serve`.")
             sys.exit(1)
         d = _api_call(port, "/api/company/audit", "POST", {"run_id": rest[0]})
@@ -8025,7 +8025,7 @@ def _company_cli(args):
             print('bento company task DEPARTMENT "what to do"')
             sys.exit(2)
         if not _server_answers(port):
-            print("✗ AgentOS is not running here. A department's work runs in the server: "
+            print("✗ Bento is not running here. A department's work runs in the server: "
                   "start it with `bento serve`.")
             sys.exit(1)
         d = _api_call(port, "/api/company/task", "POST",
@@ -12466,7 +12466,7 @@ def _brief_cli(args):
                 print(f"→ {args.choice}. Kept with your goal; `bento goals` shows it.")
                 return
             if not run_id:
-                print("✗ AgentOS is not running here — a decision starts the agent, so start it with `bento serve`")
+                print("✗ Bento is not running here — a decision starts the agent, so start it with `bento serve`")
                 sys.exit(1)
             # A mission waiting for this answer: the answer is kept, and the server
             # carries the run on when it next starts (fabric.sweep_parked).
@@ -12477,7 +12477,7 @@ def _brief_cli(args):
                 print(f"✗ {got['why']}")
                 sys.exit(1)
             briefmod.act(store, args.id, "decide", args.choice)
-            print(f"→ {args.choice}. AgentOS is not running, so the mission carries on "
+            print(f"→ {args.choice}. Bento is not running, so the mission carries on "
                   f"when it starts (`bento serve`).")
             return
         if res.get("resumed"):
@@ -12520,7 +12520,7 @@ def _bind_problem(host: str, port: int) -> tuple[str, str]:
     except PermissionError:
         lines = [f"  The OS refused to let this process bind port {port}."]
         if port < 1024:
-            lines.append("  Ports below 1024 are privileged, and AgentOS runs as you,"
+            lines.append("  Ports below 1024 are privileged, and Bento runs as you,"
                          " not as root.")
         lines.append("  Ways out, cheapest first:")
         if sys.platform.startswith("linux"):
@@ -12529,13 +12529,13 @@ def _bind_problem(host: str, port: int) -> tuple[str, str]:
                 f"        echo 'net.ipv4.ip_unprivileged_port_start={port}' | "
                 f"sudo tee /etc/sysctl.d/50-agentos.conf",
                 f"        sudo sysctl --system",
-                f"    · or redirect {port} to an unprivileged port and leave AgentOS there:",
+                f"    · or redirect {port} to an unprivileged port and leave Bento there:",
                 f"        sudo nft add rule inet nat prerouting tcp dport {port} redirect to :8321",
                 f"    · or put nginx/caddy in front of it",
             ]
         else:
             lines += [
-                f"    · redirect {port} to an unprivileged port and leave AgentOS there",
+                f"    · redirect {port} to an unprivileged port and leave Bento there",
                 f"    · or put a reverse proxy in front of it",
             ]
         lines.append("  Running the server as root is not advised: the agent has a"
@@ -12754,7 +12754,7 @@ def _set_port(cfg: dict, port: int) -> None:
     # it out from a unit in a restart loop.
     kind, why = _bind_problem(remotemod.bind_host(cfg), port)
     if kind == "denied":
-        print(f"! saved, but this machine will not let AgentOS listen on {port} "
+        print(f"! saved, but this machine will not let Bento listen on {port} "
               f"as things stand:")
         print(why)
 
@@ -12880,7 +12880,7 @@ def _remote_cli(args):
     for a in st["addresses"]:
         print(f"  reach:   {a}")
     if st["enabled"]:
-        print("  restart AgentOS for a bind change to take effect.")
+        print("  restart Bento for a bind change to take effect.")
     elif args.off:
         print("  a running server keeps its address until it restarts: bento service restart")
     if st["allowed_hosts"]:
@@ -13092,7 +13092,7 @@ def _log_cli(args) -> int:
     path = desktop.server_log()
 
     if not args.errors_only:
-        print("AgentOS logs")
+        print("Bento logs")
         print(f"  service:   {mgr}")
         print(f"  file:      {path}{'' if path.exists() else '   (not written yet)'}")
         print(f"  port:      {port}", end="")
@@ -13114,7 +13114,7 @@ def _log_cli(args) -> int:
     # a bridge that could not start: all recorded here, by the process that is
     # still running fine as far as the OS is concerned.
     print()
-    print("── what AgentOS recorded " + "─" * 37)
+    print("── what Bento recorded " + "─" * 37)
     try:
         from .memory import Store
         store = Store(cfgmod.DB_PATH)
@@ -13570,7 +13570,7 @@ def _service_cli(args) -> int:
             "startup": "Windows Startup entry",
             "none": "not installed as a service",
         }[st["manager"]]
-        print(f"AgentOS background server")
+        print(f"Bento background server")
         print(f"  {mark} {st['detail']}")
         print(f"  supervisor:  {where}"
               + (f"  (pid {st['pid']})" if st["pid"] else ""))
@@ -13695,9 +13695,9 @@ def _restart_cli(args) -> int:
         # else holding it is a different problem from nothing holding it, and
         # "start it with X" would be wrong advice for the first.
         if _port_free("127.0.0.1", port):
-            print(f"AgentOS is not running on {base}.\n  start it:  bento serve")
+            print(f"Bento is not running on {base}.\n  start it:  bento serve")
         else:
-            print(f"Something holds {base} but it is not answering as AgentOS.\n"
+            print(f"Something holds {base} but it is not answering as Bento.\n"
                   f"  check it:  bento doctor")
         return 1
 
@@ -13902,7 +13902,7 @@ def _grants_why(args):
         print("say who and which tool: bento grants why subagent:researcher run_command 'git push'")
         sys.exit(2)
     if not _server_answers(port):
-        print("✗ AgentOS is not running here, and the gate lives in the server. Start it with `bento serve`.")
+        print("✗ Bento is not running here, and the gate lives in the server. Start it with `bento serve`.")
         sys.exit(1)
     kind, _, pid = args.who.partition(":")
     r = _api_call(port, "/api/policy/trace", "POST",
@@ -13947,7 +13947,7 @@ def _fetch_allow_cli(args):
     if args.allow or args.disallow:
         sec[netguard.CONFIG_KEY] = have
         cfgmod.save_config(cfg)
-        print("Saved. Restart AgentOS if it is running, so it keeps this list.")
+        print("Saved. Restart Bento if it is running, so it keeps this list.")
     print("\n".join(have) if have else "No local addresses are allowed. Fetches reach public addresses only.")
 
 
@@ -14453,7 +14453,7 @@ def main():
     p_restore.add_argument("--passphrase-file", default="")
     p_restore.add_argument("--port", type=int, default=0, help="the server's port, if not the configured one")
 
-    p_serve = verb("serve", help="start the AgentOS server + UI (default)")
+    p_serve = verb("serve", help="start the Bento server + UI (default)")
     p_serve.add_argument("--host", default="127.0.0.1")
     p_serve.add_argument("--port", type=int, default=0)
     p_serve.add_argument("--no-browser", action="store_true")
@@ -14465,7 +14465,7 @@ def main():
                          help="one is already running: ask (default), open it, use "
                               "another port, restart it, or fail")
 
-    verb("tui", help="terminal UI — the AgentOS agent in your terminal (great over SSH)")
+    verb("tui", help="terminal UI — the Bento agent in your terminal (great over SSH)")
 
     p_ask = verb("ask", help="one-shot agent run in the terminal")
     p_ask.add_argument("prompt", nargs="+")
@@ -14545,7 +14545,7 @@ def main():
     p_del.add_argument("--model", default=None, help="model for the executor; omit to use its own default")
     p_del.add_argument("--budget", type=float, default=None, help="hard spend ceiling in USD")
 
-    verb("app", help="open AgentOS as a desktop app window")
+    verb("app", help="open Bento as a desktop app window")
     p_doctor = verb("doctor", help="check the environment: port conflicts, duplicate instances, Ollama/VRAM, DB health")
     p_doctor.add_argument("--fix", action="store_true", help="auto-repair what's safe; print sudo steps for the rest")
     p_doctor.add_argument("--session", action="store_true",
@@ -14555,7 +14555,7 @@ def main():
     p_install.add_argument("--no-service", action="store_true",
                            help="launcher only; skip the background boot service")
     p_install.add_argument("--no-login", action="store_true",
-                           help="don't open AgentOS automatically at login")
+                           help="don't open Bento automatically at login")
     verb("uninstall", help="remove launcher + boot service")
     # The background server, from the terminal. This is the half of `install` that
     # was missing: `bento install` put a systemd unit / LaunchAgent on the machine
@@ -14588,7 +14588,7 @@ def main():
                        help="bump: patch|minor|major (or --to) · check: the base, e.g. origin/master")
     p_ver.add_argument("--to", default="", help="bump to exactly this version")
     p_upd = verb("update",
-                           help="check for a newer AgentOS, and pull it with --apply")
+                           help="check for a newer Bento, and pull it with --apply")
     p_upd.add_argument("--apply", action="store_true",
                        help="actually install it: fast-forward, sync deps, check it "
                             "(--tests), restart")
@@ -14634,12 +14634,12 @@ def main():
     p_svc.add_argument("--follow", "-f", action="store_true",
                        help="logs: keep streaming")
     p_svc.add_argument("--no-login", action="store_true",
-                       help="install: don't also open the AgentOS window at login")
+                       help="install: don't also open the Bento window at login")
     p_restart = verb("restart",
-                               help="restart the running AgentOS server (to load code changes)")
+                               help="restart the running Bento server (to load code changes)")
     p_restart.add_argument("--port", type=int, default=0,
                            help="port the server is on (default: the configured one)")
-    p_auto = verb("autostart", help="open AgentOS at login (on) or stop (--off)")
+    p_auto = verb("autostart", help="open Bento at login (on) or stop (--off)")
     p_auto.add_argument("--off", action="store_true", help="disable login autostart")
     # The installer is the one entry point that has to work BEFORE anything is
     # set up — on a machine where the session packages are missing and the
@@ -14647,30 +14647,30 @@ def main():
     # screen in `agentos tui`, which needs Textual and a live server.
     p_inst = verb("installer",
                             help="terminal installer — detect this OS and install what "
-                                 "AgentOS needs (re-runnable; shows what is missing)")
+                                 "Bento needs (re-runnable; shows what is missing)")
     p_inst.add_argument("--session", action="store_true",
                         help="only what the login session needs")
     p_inst.add_argument("--yes", action="store_true",
                         help="install everything offered without asking (still prints "
                              "every package and licence first)")
     p_sess = verb("install-session",
-                            help="add AgentOS as a login session (Linux only) — pick it at the login screen, "
+                            help="add Bento as a login session (Linux only) — pick it at the login screen, "
                                  "or --autologin to boot straight into it")
     p_sess.add_argument("--wayland", action="store_true",
                         help="the sway-based Wayland session (default)")
     p_sess.add_argument("--x11", action="store_true",
                         help="the older X11 kiosk session instead")
     p_sess.add_argument("--autologin", action="store_true",
-                        help="boot tty1 straight into AgentOS, no login screen (reversible; prints the escape hatch)")
+                        help="boot tty1 straight into Bento, no login screen (reversible; prints the escape hatch)")
     p_sess.add_argument("--force", action="store_true",
                         help="allow --autologin over SSH")
-    p_sess.add_argument("--remove", action="store_true", help="remove the AgentOS session")
+    p_sess.add_argument("--remove", action="store_true", help="remove the Bento session")
     p_log = verb("log", aliases=["logs"],
-                           help="the process log and everything AgentOS recorded as an error")
+                           help="the process log and everything Bento recorded as an error")
     p_log.add_argument("-n", "--lines", type=int, default=60, help="how many lines (default 60)")
     p_log.add_argument("-f", "--follow", action="store_true", help="keep streaming")
     p_log.add_argument("--errors", dest="errors_only", action="store_true",
-                       help="only what AgentOS recorded as an error")
+                       help="only what Bento recorded as an error")
     p_fold = verb("folders",
                             help="show or change the folders the agent may work in, and who may work there")
     p_fold.add_argument("action", nargs="?", default="", choices=["", "list", "add", "remove"],
@@ -14703,7 +14703,7 @@ def main():
                              "(repeatable; `agentos channels <id>` lists the fields it needs)")
 
     p_tun = verb("tunnel", help="show how to reach this machine from elsewhere (Tailscale / tunnel), or publish it")
-    p_tun.add_argument("--on", action="store_true", help="publish AgentOS")
+    p_tun.add_argument("--on", action="store_true", help="publish Bento")
     p_tun.add_argument("--off", action="store_true", help="stop publishing")
     p_tun.add_argument("--public", action="store_true",
                        help="publish to the whole internet, not just your own devices")

@@ -16,7 +16,7 @@ the server's exception handler stays one line. Every answer carries:
 - ``kind``     a short machine word (``no_brain``, ``unreachable``, ``auth``…);
 - ``action``   the door the UI offers, or ``''`` when there is nothing to open
                (``brain`` opens the setup step, ``providers`` the AI providers
-               pane, ``models`` the Model Manager).
+               pane, ``models`` the models on this computer, in Settings).
 
 The exception's name and text still go to Logs, where somebody debugging wants
 them. They do not go in the reply.
@@ -114,7 +114,7 @@ def explain(exc: BaseException, model: str, cfg: dict | None = None) -> dict:
                 "kind": "rate", "action": ""}
 
     if provider == "ollama" and ("404" in low or "not found" in low):
-        return {"message": f"{short or model} is not on this machine yet — pull it in Model Manager.",
+        return {"message": f"{short or model} is not on this machine yet — download it in Settings → AI providers → This computer.",
                 "kind": "missing", "action": "models"}
 
     if "402" in low or "insufficient" in low or "credit" in low or "billing" in low:

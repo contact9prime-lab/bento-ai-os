@@ -18,6 +18,7 @@ from . import together
 
 # what a sink is, in words (a mission may deliver to several)
 SINK_WORDS = {
+    "origin": "back to whoever asked",
     "report": "left in Reports",
     "notify": "a notification on this machine",
     "telegram": "a message on Telegram",

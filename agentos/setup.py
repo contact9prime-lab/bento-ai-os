@@ -149,7 +149,7 @@ def _offer_local_runtime() -> bool:
     if not entry or entry["installed"]:
         return False
     print("\n  No local model runtime found on this machine.")
-    print("  Without one, AgentOS needs a cloud API key to think at all.")
+    print("  Without one, Bento needs a cloud API key to think at all.")
     print(f"  {entry['title']} — {entry['unlocks']}")
     if not entry["available"]:
         print(f"  Cannot install it here: {entry['reason']}")
@@ -173,7 +173,7 @@ def run_cli_wizard() -> None:
     from . import localeinfo
     from . import providers
     cfg = cfgmod.load_config()
-    print("\n▲ AgentOS first-time setup — five quick questions.\n")
+    print("\n▲ Bento first-time setup — five quick questions.\n")
 
     name = _ask("1/5  Name your agent", cfg.get("agent_name") or "Bento")
 
@@ -230,7 +230,7 @@ def run_cli_wizard() -> None:
     print("       1. paranoid (ask for all but reading)  2. balanced (ask for risky)  3. full (never ask)")
     autonomy = {"1": "paranoid", "2": "balanced", "3": "full"}.get(_ask("Choice", "2"), "balanced")
 
-    auto = _ask("4/5  Start AgentOS automatically at boot/login? (y/n)", "y").lower().startswith("y")
+    auto = _ask("4/5  Start Bento automatically at boot/login? (y/n)", "y").lower().startswith("y")
 
     # voice parity with the UI wizard; the wallpaper question is desktop-only and skipped here
     voice = _ask("5/5  Speak replies aloud in the desktop UI? (y/n)", "n").lower().startswith("y")

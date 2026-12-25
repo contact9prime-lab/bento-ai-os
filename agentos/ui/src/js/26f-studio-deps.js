@@ -11,7 +11,7 @@
 
 function studioDepFix(aid, p){
   if(p.state === 'signin' && typeof mcpSignIn === 'function') return ['Sign in', ()=>mcpSignIn(p.name, typeof mcpSignInTab==='function'?mcpSignInTab():null)];
-  if(p.state !== 'ok') return [p.state==='missing'?'Find it':'Open MCP Servers', ()=>studioDepFind(p.name)];
+  if(p.state !== 'ok') return [p.state==='missing'?'Find it':'Open Connectors', ()=>studioDepFind(p.name)];
   if(!p.granted) return ['Review permissions', ()=>studioDepGrant(aid)];
   return null;
 }
@@ -21,7 +21,7 @@ function studioDepFind(name){
   openApp('mcp');
   let n = 0;
   const t = ()=>{
-    const w = winsOf('mcp')[0], i = w && w.el.querySelector('input[type=search],.psearch input,input[placeholder*="earch"]');
+    const w = winsOf('store')[0], i = w && w.el.querySelector('input[type=search],.psearch input,input[placeholder*="earch"]');
     if(!i){ if(++n < 20) setTimeout(t, 150); return }
     i.value = name; i.dispatchEvent(new Event('input', {bubbles:true})); i.focus();
   };

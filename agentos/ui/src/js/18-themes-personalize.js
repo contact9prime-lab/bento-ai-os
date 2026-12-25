@@ -1,51 +1,6 @@
 /* ================= themes app ================= */
-async function renderThemes(body){
-  await loadThemes();
-  if(typeof pTipBind==='function')pTipBind();   // the ⓘ tips below work before Settings has ever opened
-  const swatch=t=>{const v=t.v||t.vars||{};
-    return `<span style="display:flex;gap:3px">${['bg2','acc','acc2','txt'].map(k=>`<i style="width:14px;height:14px;border-radius:4px;background:${v[k]||'#333'};border:1px solid rgba(255,255,255,.15)"></i>`).join('')}</span>`;};
-  const cards=Object.entries(allThemes()).map(([k,t])=>`<div class="catcard" style="cursor:pointer" onclick="applyTheme('${jsq(k)}');refreshApp('themes')">
-      <span class="cn">${esc(t.label||t.name||k)} ${CURRENT_THEME===k?'✓':''}</span>
-      <div style="margin:6px 0 4px">${swatch(t)}</div>
-      <span class="cd">${t.mode||'dark'}${t.font?' · '+esc(t.font.family||'custom font'):''}${t.css?' · custom CSS':''}${t.shell?' · full shell':''}</span>
-      ${t.custom?`<button class="endbtn" style="position:absolute;top:8px;right:8px;padding:1px 7px" onclick="event.stopPropagation();themeDel('${jsq(k)}')">✕</button>`:''}
-    </div>`).join('');
-  body.innerHTML=`<div class="pad">
-    <p class="mut" style="margin-bottom:10px">Themes restyle the whole desktop. Click one to apply it. ${pInfo('Colours, fonts, windows, menu bar, dock, icons and widgets all change. A theme can even bring a completely new interface built by AI.')}</p>
-    <div class="cat">${cards}</div>
-    <div class="row" style="margin-top:14px">
-      <button class="save" style="margin:0" onclick="themeBuilder()">Build a theme</button>
-    </div>
-    <label style="margin-top:16px">Effects</label>
-    <p class="mut">Glass looks good but is costly to draw, more so with every open window.
-      ${glassLevel()==='full'?'This machine keeps up.':'<b>Turned down on this machine</b> to keep windows smooth.'}</p>
-    <div class="gq-row">${[
-      ['auto','Automatic','Checks this machine and turns glass down only if it can\'t keep up'],
-      ['full','Full glass','Every surface blurs, as the theme designed it'],
-      ['reduced','Reduced','Only the focused window blurs, so the cost stays the same however many are open'],
-      ['off','Off','No blur anywhere and panels go solid. Best on a Raspberry Pi or a VM'],
-    ].map(([k,label,tip])=>`<button class="endbtn${GLASS.pref===k?' on':''}" title="${esc(tip)}"
-        onclick="setGlass('${jsq(k)}')">${GLASS.pref===k?'✓ ':''}${esc(label)}</button>`).join('')}</div>
-    <p class="mut" style="margin-top:6px">${esc(({auto:'Automatic',full:'Full glass',reduced:'Reduced',off:'Off'})[GLASS.pref]||'')}:
-      ${esc(({auto:'currently drawing at "'+glassLevel()+'"',full:'every surface blurs, as the theme designed it',
-        reduced:'only the focused window blurs',
-        off:'no blur anywhere, panels go solid'})[GLASS.pref]||'')}.</p>
-    <label style="margin-top:16px">Design a theme with AI</label>
-    <div class="row"><input id="th-ai" placeholder="e.g. a warm sunset theme with glass windows, or matrix terminal green">
-      <button class="save" style="margin:0;flex:0 0 90px" onclick="themeAI()">Design</button></div>
-    <p class="mut" style="margin:6px 0 0">${esc(agentName())} designs a full theme and applies it live.</p>
-    <label style="margin-top:16px">Import / export</label>
-    <div class="row">
-      <button class="endbtn" onclick="themeExport()">⤓ Export current theme (JSON)</button>
-      <button class="endbtn" onclick="document.getElementById('th-imp').style.display='block'">⤒ Import…</button>
-    </div>
-    <textarea id="th-imp" placeholder='Paste a theme JSON: { "name":"My Theme","mode":"dark","v":{…},"css":"…","font":{"url":"…","family":"…"} }' rows="5" style="display:none;margin-top:8px;font-family:var(--mono);font-size:12px"></textarea>
-    <button class="save" id="th-imp-btn" style="display:none" onclick="themeImport()">Save & apply imported theme</button>
-  </div>`;
-  const ta=$('#th-imp');ta&&ta.addEventListener('input',()=>{$('#th-imp-btn').style.display=ta.value.trim()?'block':'none'});
-}
-function themeAI(){
-  const p=$('#th-ai').value.trim();if(!p)return toast('describe the theme');
+function themeAI(p){
+  p=String(p||'').trim();if(!p)return toast('Say what it should feel like',{kind:'warn'});
   const t=allThemes()[CURRENT_THEME]||{};
   const cur=`Currently applied theme: "${t.label||t.name||CURRENT_THEME}"${t.custom?' (custom — refine it in place)':' (built-in)'}, mode ${t.mode||'dark'}, vars ${JSON.stringify(t.v||t.vars||{})}${t.css?', has custom css':''}${t.shell?', has a full replacement shell':''}.`;
   openApp('chat');
@@ -62,12 +17,13 @@ function themeExport(){
   const blob=new Blob([JSON.stringify(out,null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=out.name.replace(/\s+/g,'-')+'.theme.json';a.click();
 }
-async function themeImport(){
-  try{const t=JSON.parse($('#th-imp').value);if(!t.name)return toast('theme needs a "name"');
+async function themeImport(text){
+  try{const t=JSON.parse(text);if(!t.name)return toast('That theme has no name in it',{kind:'warn'});
     await themeSave(t,true);await loadThemes();applyTheme(t.name);const fn=themeFontNote(t.font&&t.font.url);toast(fn?'! imported '+t.name+'. '+fn:'imported '+t.name);refreshApp('themes');
-  }catch(e){toast('invalid JSON: '+e.message)}
+  }catch(e){toast('That isn’t a theme: '+e.message,{kind:'err'})}
 }
 async function themeDel(name){
+  if(!await osConfirm('Remove '+name+'?','The desktop goes back to the usual look if it’s the one you’re using.',{danger:true,confirmText:'Remove'}))return;
   await fetch('/api/themes/'+encodeURIComponent(name),{method:'DELETE'});
   if(CURRENT_THEME===name)applyTheme(DEFAULT_THEME);
   await loadThemes();refreshApp('themes');

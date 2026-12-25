@@ -294,7 +294,7 @@ async function sysRemote(el){
         Serve this desktop to your phone or another machine on your network.
         <b>Everything you can do here, whoever signs in can do too</b> — including the
         Terminal and the agent's shell — so it stays off until there is a lock on it.
-        Using AgentOS on this machine is unaffected either way.</p>
+        Using Bento on this machine is unaffected either way.</p>
 
       ${/* Accounts ARE the lock. Offering a second, shared passphrase in front of
             per-person credentials would make "sign in" mean two different things
@@ -353,8 +353,8 @@ async function sysRemote(el){
     ${!(TUNNEL.reachable||[]).some(a=>a.via!=='This network')?`
       <div class="rm-offer">
         <b>Only reachable on this network.</b>
-        To open AgentOS from anywhere — a phone on mobile data, a laptop elsewhere —
-        this machine needs an address of its own. AgentOS can set one up.
+        To open Bento from anywhere — a phone on mobile data, a laptop elsewhere —
+        this machine needs an address of its own. Bento can set one up.
       </div>`:''}
     ${(TUNNEL.providers||[]).filter(p=>p.available||p.install).map(p=>`
       <p class="mut" style="margin-top:8px;line-height:1.6">

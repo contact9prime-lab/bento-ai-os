@@ -272,14 +272,33 @@ function jobGo(view){JOBS.view=view;JOBS.answers=null;JOBS.pick='';JOBS.want=nul
 
 /* Your missions, then your agent on a schedule: one list, one word (docs/design/blocks.md) */
 function jobListView(body){
-  const s=JOBS.summary||{};
-  jobPaint(body,jobTop(kBtn('New mission',()=>jobGo('new'),{kind:'primary',icon:'plus'})),
+  jobPaint(body,jobListHead(),
     jobReady(),
-    JOBS.installed.length?kGrid(150,kStat(s.enabled+' of '+s.missions,'missions on'),kStat(s.runs_7d||0,'runs this week',()=>jobSetTab('history')),
-      kStat(s.ok_7d||0,'delivered this week'),kStat(s.failed_7d||0,'failed this week',()=>{JOBS.histShow='failed';jobSetTab('history')})):null,
     pursuitList(),
     jobGroups(JOBS.installed.filter(j=>!pursuitOf(j.name))),
     jobSchedules(JOBS.tasks||[]));
+}
+/* The page opens with how things stand and who is on them: a room for each mission, whoever works on it inside,
+   lit while it runs. The week's runs are facts under it, not a row of counters. */
+function jobShortName(j){const t=j.title||j.name;return j.kind==='desk'?t.split(':')[0]:t}
+var JOB_ROOM_TINTS=['#c2410c','#0f766e','#6d5bd0','#1d4ed8','#be185d','#4d7c0f'];
+function jobListHead(){
+  const s=JOBS.summary||{},goals=((PURSUIT.d||{}).pursuits||[]).filter(p=>!['ended','reached'].includes(p.state)),all=JOBS.installed;
+  const wait=all.filter(j=>j.waiting&&!pursuitOf(j.name)).length+goals.filter(p=>(p.waiting||[]).length).length,run=all.filter(j=>j.running),on=all.filter(j=>j.enabled||goals.some(p=>p.flow===j.name&&p.state==='active'));
+  const next=on.filter(j=>j.next_run).sort((a,b)=>a.next_run-b.next_run)[0],n=k=>kNumWord(k),many=k=>k===1?' mission':' missions';
+  const lead=goals.find(p=>p.state==='active')||goals[0],one=wait+run.length?null:lead;
+  const say=wait?n(wait)+many(wait)+(wait===1?' waits':' wait')+' for you.':run.length===1?(run[0].title||run[0].name)+' is running now.':run.length?n(run.length)+many(run.length)+' are running now.'
+    :one&&one.state==='active'?one.title+(one.standing&&one.standing.frac!=null?' is '+Math.round(one.standing.frac*100)+'% there.':' is under way.')
+    :on.length?n(on.length)+many(on.length)+(on.length===1?' is':' are')+' on.':one?one.title+' is paused.':all.length?'Every mission is switched off.':'Give Bento a job of its own.';
+  const mine=all.filter(j=>j.company_open),show=[...run,...on,...mine.filter(j=>j.kind!=='desk'),...mine,...all].filter((j,i,l)=>l.indexOf(j)===i&&(j.people||[]).length).slice(0,6);
+  const rooms=show.map((j,i)=>({name:jobShortName(j),tint:JOB_ROOM_TINTS[i%6],people:j.people.map(p=>({src:avatarSrc(p),busy:j.running}))}));
+  return [kHead({say:true,eyebrow:'Missions',title:say,
+      sub:next&&!run.length?'Next is '+(next.title||next.name)+', '+jobHistWhen(next.next_run)+'.':JOB_TAB_WORDS.run,
+      pic:one?pursuitPic(one):rooms.length?kRooms(rooms):null,
+      actions:[kBtn('New mission',()=>jobGo('new'),{kind:'primary',icon:'plus'})],
+      facts:s.runs_7d?[kBtn(kCount(s.runs_7d,'run','runs')+' this week',()=>jobSetTab('history'),{size:'sm',kind:'quiet'}),
+        s.failed_7d?kBtn(s.failed_7d+' failed',()=>{JOBS.histShow='failed';jobSetTab('history')},{size:'sm',kind:'quiet',icon:'k_alert'}):null].filter(Boolean):null}),
+    kTabs(JOB_TABS.map(id=>({id,label:JOB_TAB_NAMES[id],n:id==='run'&&all.length?all.length:null})),JOBS.tab,jobSetTab)];
 }
 /* Grouped by the company each belongs to (company.of_flow), the open one first. */
 function jobGroups(rows){
@@ -304,7 +323,7 @@ function jobState(j){
 function jobCard(j){
   const last=j.last||{};
   const said=last.status?(last.said||'Ran with nothing to say.'):'Hasn\u2019t run yet.';
-  return kCard({on:()=>jobStudio(j.name),mark:{icon:JOB_ICON[j.recipe]||(j.kind==='desk'?'team':'zap'),tint:JOB_TINT},title:j.title||j.name,
+  return kCard({on:()=>jobStudio(j.name),side:(j.people||[]).length?kFaces(j.people.map(p=>avatarSrc(p)),4):null,mark:{icon:JOB_ICON[j.recipe]||(j.kind==='desk'?'team':'zap'),tint:JOB_TINT},title:j.title||j.name,
     sub:j.enabled?'Next: '+j.next:'Switched off',body:said,label:'Open '+(j.title||j.name),
     foot:[jobState(j),last.at?jobAgo(last.at):null,j.kind==='desk'?'A department\u2019s desk':j.kind==='builtin'?'Comes with Bento':null].filter(Boolean)});
 }

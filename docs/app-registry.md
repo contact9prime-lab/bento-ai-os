@@ -16,7 +16,7 @@ after the fact. GitHub and jsDelivr both serve those bytes free.
 ## Publishing (author — no infrastructure, ~2 minutes)
 
 ```bash
-bento registry package "My App"           # export via your running AgentOS
+bento registry package "My App"           # export via your running Bento
 bento registry scan my-app.agentapp.json --ai
 bento registry sign my-app.agentapp.json  # your own key: bento registry keygen
 # put it in YOUR repo at the well-known path, and tag the repo:
@@ -26,7 +26,7 @@ gh repo edit --add-topic bento-app        # ← this line IS the listing
 
 `bento registry publish "My App"` prints exactly this.
 
-## Installing (any AgentOS)
+## Installing (any Bento)
 
 Store → Add your own → type `owner/repo` (or `owner/repo@commit` to pin a release
 forever), or search the commons box on the same tab — it queries the
@@ -85,12 +85,12 @@ history/rollback/review are Git's, not ours.
 
 ```mermaid
 flowchart LR
-    A[your AgentOS] -- "bento registry package" --> P[my-app.agentapp.json]
+    A[your Bento] -- "bento registry package" --> P[my-app.agentapp.json]
     P -- "bento registry scan --ai" --> P2[+ security verdict IN the manifest]
     P2 -- fork + PR --> R[(bento-app-registry)]
     R -- CI re-validates: checksum, scan, honesty --> R
     R -- maintainer signs (Ed25519 over the checksum) --> V[verified package]
-    V -- raw URL --> S[any AgentOS: Store → Add your own]
+    V -- raw URL --> S[any Bento: Store → Add your own]
     S -- consent screen: permissions + verdict + Verified --> I[installed]
 ```
 

@@ -126,7 +126,7 @@ def plan(m: dict) -> dict:
         # named by the app and not set up where it was made: it can't be added for you
         return {"name": name, "conf": None, "enabled": False, "kind": "named", "signin": False,
                 "words": (f"{title}: the app calls it, but it wasn't set up where the app was made. "
-                          f"Find it in MCP Servers' catalogue or search, connect it, then grant it to the app.{use}")}
+                          f"Find it in the Store, under Connectors, connect it, then grant it to the app.{use}")}
     conf = {k: m[k] for k in ("transport", "command", "args", "url") if m.get(k)}
     if m.get("auth") == "oauth":
         conf["auth"] = "oauth"
@@ -137,19 +137,19 @@ def plan(m: dict) -> dict:
     conf["enabled"] = False
     if kind == "signin":
         words = (f"{title}: a sign-in server at {_host(m.get('url') or '') or 'an address'} Bento doesn't know. "
-                 f"It's added off; check the address in MCP Servers, then switch it on and sign in.{use}")
+                 f"It's added off; check the address in the Store, under Connectors, then switch it on and sign in.{use}")
     elif kind == "program":
         cmd = " ".join([str(m.get("command") or "")] + [str(a) for a in (m.get("args") or [])])[:160]
         words = (f"{title}: a program on this machine ({cmd}). It's added off and nothing runs until "
-                 f"you read the command and switch it on in MCP Servers.{use}")
+                 f"you read the command and switch it on in the Store, under Connectors.{use}")
     elif kind == "key":
-        words = f"{title}: needs your own key. It's added off; put your key in MCP Servers, then switch it on.{use}"
+        words = f"{title}: needs your own key. It's added off; put your key in the Store, under Connectors, then switch it on.{use}"
     elif kind == "private":
         conf.pop("url", None)
         words = (f"{title}: its address is personal to each account, so it didn't travel. It's added off; "
-                 f"type your own address in MCP Servers.{use}")
+                 f"type your own address in the Store, under Connectors.{use}")
     else:
-        words = f"{title}: an open address ({_host(m.get('url') or '')}). It's added off; switch it on in MCP Servers.{use}"
+        words = f"{title}: an open address ({_host(m.get('url') or '')}). It's added off; switch it on in the Store, under Connectors.{use}"
     return {"name": name, "conf": conf, "enabled": False, "kind": kind, "words": words, "signin": False}
 
 
@@ -159,7 +159,7 @@ def missing_words(names: list[str]) -> str:
     if not names:
         return ""
     return ("This app needs the MCP server " + ", ".join(names) +
-            ", which isn't connected here. Add it in MCP Servers (the app's package lists how), then try again.")
+            ", which isn't connected here. Add it in the Store, under Connectors (the app's package lists how), then try again.")
 
 
 # ---------------------------------------------------------------------------

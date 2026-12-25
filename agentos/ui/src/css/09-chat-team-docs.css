@@ -152,29 +152,6 @@ body.immersive .convmis{font-size:var(--fs-sm);font-weight:600;background:none;b
 .body th{background:var(--bg3);font-weight:600}
 .body blockquote{margin:0 0 12px;padding:7px 12px;border-left:3px solid var(--acc,#5eead4);background:var(--bg2);border-radius:0 var(--r-md) var(--r-md) 0;color:var(--dim)}
 /* ---- Docs app typography ---- */
-.docbody{font-size:var(--fs-md);line-height:1.65;color:var(--txt)}
-.docbody>*{max-width:780px}
-.docbody h1{font-size:var(--fs-2xl);margin:4px 0 14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
-.docbody h2{font-size:var(--fs-lg);margin:26px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
-.docbody h3{font-size:var(--fs-base);margin:20px 0 8px}
-.docbody h4{font-size:var(--fs-md);margin:16px 0 6px;color:var(--dim)}
-.docbody p{margin:0 0 10px}
-.docbody ul,.docbody ol{margin:0 0 12px 22px;padding:0}
-.docbody li{margin:3px 0}
-.docbody code{font-family:var(--mono);font-size:.87em;background:var(--bg3);border:1px solid var(--line);border-radius:var(--r-sm);padding:1px 5px}
-.docbody pre{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r-md);padding:12px 14px;overflow-x:auto;margin:0 0 14px}
-.docbody pre code{background:none;border:none;padding:0;font-size:var(--fs-sm);line-height:1.55;display:block}
-.docbody table{border-collapse:collapse;margin:0 0 14px;width:100%;max-width:780px;font-size:var(--fs-md)}
-.docbody th,.docbody td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
-.docbody th{background:var(--bg3);font-weight:600}
-.docbody tr:nth-child(even) td{background:var(--bg2)}
-.docbody blockquote{margin:0 0 12px;padding:8px 14px;border-left:3px solid var(--acc,#5eead4);background:var(--bg2);border-radius:0 var(--r-md) var(--r-md) 0;color:var(--dim)}
-.docbody hr{border:none;border-top:1px solid var(--line);margin:20px 0}
-.docbody a{color:var(--acc,#5eead4);text-decoration:none}
-.docbody a:hover{text-decoration:underline}
-.doc-nav{flex:0 0 230px;overflow:auto;border-right:1px solid var(--line);padding:10px}
-.doc-nav .item{border-radius:var(--r-md);margin-bottom:2px}
-.doc-nav .item:hover{background:var(--bg3)}
 .body a{color:var(--acc2)}
 .body strong{color:#fff}
 
@@ -346,17 +323,6 @@ select.modelchip option{background:var(--bg2);color:var(--txt)}
 /* ---- Docs: ask the manual ----
    The box sits above the page rather than in a side panel, because the answer
    and the page it cites are the same subject and should be read together. */
-.doc-ask{display:flex;gap:8px;padding:12px 24px 0;flex:none}
-.doc-ask input{flex:1;min-width:0;background:var(--bg2);border:1px solid var(--line);
-  border-radius:var(--r-md);padding:9px 12px;color:inherit;font-size:var(--fs-md)}
-.doc-ask input:focus{outline:none;border-color:var(--acc)}
-.doc-ask button{flex:none;padding:9px 16px;border-radius:var(--r-md);
-  background:var(--acc);color:#04201c;font-weight:600}
-.doc-ans{display:none;margin:10px 24px 0;padding:12px 14px;flex:none;max-height:38%;overflow:auto;
-  border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:var(--r-md);
-  background:var(--bg2)}
-.doc-ans.on{display:block}
-.doc-ans .mf-user{margin-bottom:8px}
 /* the door on a failed turn: what to do about it, next to what went wrong */
 .errmsg{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .errmsg .err-door{flex:none;padding:5px 12px;border-radius:var(--r-full);font-size:var(--fs-sm);font-weight:600;

@@ -35,12 +35,12 @@ lists only the models that executor can actually run:
 | llama.cpp / LM Studio / vLLM | the `custom` OpenAI-compatible base URL | whatever you pinned |
 | Claude Code | Anthropic's CLI answers the turn, on your subscription | `opus`, `sonnet`, `haiku`, or its own default |
 | Gemini CLI / Codex | another installed agent answers the turn | its own configuration |
-| Hermes / OpenClaw | detected only: AgentOS cannot drive them yet, and a turn to one is refused in a sentence | — |
+| Hermes / OpenClaw | detected only: Bento cannot drive them yet, and a turn to one is refused in a sentence | — |
 
 Picking a provider writes `engine: "aria"` and `default_model`; picking an agent
 writes `engine` and that executor's own `model`. Each remembers its own model, so
 switching away and back does not lose the choice. An executor that is not
-installed is still listed, with the reason and — where AgentOS knows a truthful
+installed is still listed, with the reason and — where Bento knows a truthful
 command — the exact install command in Settings → Executors.
 
 ## `config.json` keys
@@ -187,7 +187,7 @@ dropped looks exactly like a folder the agent is refusing to use.
 ```
 
 Patterns use `*` wildcards and are matched against `<tool> <command-or-args>`. **Deny wins** over
-allow, and hard-blocked destructive commands stay blocked regardless. Manage these in **Permissions → Rules**, or click **"Always allow"** on any approval prompt.
+allow, and hard-blocked destructive commands stay blocked regardless. Manage these in **Permissions → Rules → Word patterns**, or click **"Always allow"** on any approval prompt.
 
 ---
 

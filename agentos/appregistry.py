@@ -379,7 +379,7 @@ def scan_block(html: str, scanner: str = "static/1", extra: list[dict] | None = 
             "verdict": verdict_of(findings), "findings": findings}
 
 
-AI_SCAN_PROMPT = """You are auditing a single-file HTML app that will run inside AgentOS's \
+AI_SCAN_PROMPT = """You are auditing a single-file HTML app that will run inside Bento's \
 sandboxed app iframe (opaque origin, no cookies, tool access only through appTool/appData \
 with per-app permissions). Report ONLY genuine security concerns: data exfiltration, \
 permission overreach relative to the app's stated purpose, obfuscated code, sandbox-escape \

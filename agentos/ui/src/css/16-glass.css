@@ -31,5 +31,3 @@ body.glass-off *,body.glass-off *::before,body.glass-off *::after{
 body.glass-off .win{background:var(--bg)!important}
 
 /* the picker in Themes → Effects */
-.gq-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-.gq-row .endbtn.on{border-color:var(--acc);color:var(--txt)}

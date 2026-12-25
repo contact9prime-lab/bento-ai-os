@@ -22,7 +22,7 @@ async function renderStore(body){
   const draw=(...kids)=>{const r=kRoot(kPage({},kTabs(STORE_TABS.map(([id,label])=>({id,label})),tab,storeSetTab),kids));
     r.dataset.store=tab;body.replaceChildren(r);r.scrollTop=top;if(keep)keep(body)};
   if(tab==='registry'){const box=kEl('div');
-    draw(kHead({title:'Bento Registry',sub:'Apps, agents, companies and more that people share. Everything is checked again on this machine before it runs.'}),box);return renderStoreRegistry(box)}
+    draw(kHead({say:true,title:'Made by people, ready for you',sub:'Apps, agents and whole companies on the Bento Registry. Each one is checked again on this machine before it runs.'}),box);return renderStoreRegistry(box)}
   if(!old||old.dataset.store!==tab)draw(kText('Loading…'));
   try{const kids=await ({extensions:storeConnectors,skills:storeSkills,apps:storeStarters,import:storeOwn}[tab])();
     if(STORE_TAB===tab&&body.isConnected){draw(kids);if(tab==='import')storeFedSearch('');if(tab==='extensions')storeDiscoverPaint()}}
@@ -31,15 +31,18 @@ async function renderStore(body){
 /* A thing on offer: its name, one line, what it needs, and one button at the foot. */
 function storeCard(o){
   const go=o.have?kChip(o.haveWord||'Added','ok'):kBtn(o.button,async()=>{go.disabled=true;try{await o.on()}finally{go.disabled=false}},{size:'sm'});
-  return kCard({title:o.title,mark:o.icon?{icon:o.icon,tint:o.tint,size:'sm'}:null,body:o.body,foot:[...(o.needs?[kChip(o.needs)]:[]),...(o.more||[]),go]});
+  return kCard({title:o.title,pic:o.pic,mark:o.icon?{icon:o.icon,tint:o.tint,size:'sm'}:null,body:o.body,foot:[...(o.needs?[kChip(o.needs)]:[]),...(o.more||[]),go]});
 }
 
 /* ---- Starter apps ---- */
 async function storeStarters(){
-  const d=await apiJSON('/api/store/templates');
-  return [kHead({title:'Starter apps',sub:'Small apps that open right away. Change them in App Studio whenever you like.',
+  const [d,m]=await Promise.all([apiJSON('/api/store/templates'),apiJSON('/api/store/samples')]);
+  return [kHead({say:true,title:'Start with one that works',sub:'Made by Bento. Open one now and change it in App Studio whenever you like.',
       actions:[kBtn('Build one with '+agentName(),()=>{openApp('studio');if(typeof studioGoHome==='function')studioGoHome()},{kind:'primary',icon:'sparkles'})]}),
-    kGrid(240,d.templates.map(t=>storeCard({title:t.name,body:t.desc,icon:'k_layout',tint:'#6d5bd0',have:t.installed,button:'Get',on:()=>storeInstall(t.id)})))];
+    kGrid(290,m.samples.map(a=>storeCard({title:a.name,body:a.desc,pic:kAppPic({name:a.name,src:'/assets/apps/'+a.slug+'.webp'}),have:a.installed,button:'Get',
+      on:async()=>{const p=await apiJSON('/api/store/samples/'+a.slug);await storeImportStage({package:p.package})}}))),
+    kSec({title:'Small ones',sub:'One thing each, open right away.'},kGrid(210,d.templates.map(t=>storeCard({title:t.name,body:t.desc,
+      pic:kAppPic({name:t.name,src:'/assets/apps/starter-'+t.id+'.webp'}),have:t.installed,button:'Get',on:()=>storeInstall(t.id)}))))];
 }
 async function storeInstall(id){
   const r=await fetch('/api/store/install',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});
@@ -51,17 +54,22 @@ async function storeInstall(id){
 /* ---- Connectors: the ones Bento knows, and a search over everything published ---- */
 var STORE_GROUP=['Work right away','Web and search','For developers','Apps you already use'];
 async function storeConnectors(){
-  const md=await apiJSON('/api/mcp');
+  const [md,cur,reg]=await Promise.all([apiJSON('/api/mcp'),apiJSON('/api/mcp/catalog').catch(()=>({})),apiJSON('/api/mcp/registry').catch(()=>({}))]);
   MCPCFG={};   // keep the full current config so adding one doesn't wipe the rest
   md.servers.forEach(s=>{MCPCFG[s.name]=mcpSnap(s)});
+  const manual={};(reg.registry||[]).forEach(x=>{manual[x.name]=x.doc_file});
   const have=new Set(md.servers.map(s=>s.name)),find=kSearch('What do you want to connect? Weather, GitHub, a calendar…',STORE_DISC.q,storeDiscoverSoon);
   find.querySelector('input').id='disc-q';
   const box=kStack();box.dataset.found='1';box.hidden=!STORE_DISC.q;
-  const known=kStack(MCP_GROUPS.map((g,gi)=>kSec({title:STORE_GROUP[gi]||g},kGrid(240,MCP_CATALOG.filter(e=>e.g===gi).map(e=>storeCard({
-    title:e.n,body:e.d,needs:storeNeeds(e),have:have.has(e.k),haveWord:'Connected',button:'Connect',on:async()=>{await mcpPreset(e.k);refreshApp('store')}}))))));
+  const signin=cur.catalog||[],known=kStack(
+    storeYours(md,manual),
+    signin.length?kSec({title:'Sign in and it works',sub:'Nothing to copy or paste. Each opens its own sign-in page.'},kGrid(240,signin.map(e=>storeCard({title:e.title,body:e.description,
+      have:e.installed,haveWord:'Added',button:'Sign in',on:()=>mcpConnectCurated(e.registry_name)})))):null,
+    ...[3,0,1,2].filter(gi=>MCP_GROUPS[gi]).map(gi=>kSec({title:STORE_GROUP[gi]||MCP_GROUPS[gi]},kGrid(240,MCP_CATALOG.filter(e=>e.g===gi).map(e=>storeCard({
+      title:e.n,body:e.d,needs:storeNeeds(e),have:have.has(e.k),haveWord:'Connected',button:'Connect',on:async()=>{await mcpPreset(e.k);refreshApp('store')}}))))),
+    storeClaude(),storeByHand());
   known.dataset.known='1';known.hidden=!!STORE_DISC.q;
-  return [kHead({title:'Connectors',sub:'Services your agent can use for you. Connect one and it’s ready in every chat.',
-      actions:[kBtn('What’s connected',()=>openApp('mcp'),{kind:'quiet'})]}),find,box,known];
+  return [storeConnHead(md),find,box,known];
 }
 /* what a catalogue entry wants before it works, in plain words (its own note is developer shorthand) */
 function storeNeeds(e){return e.oauth?'Asks you to sign in':e.opt?'A key helps':e.env||e.bearer?'Needs a key':''}
@@ -145,10 +153,12 @@ function storeAgentSetup(i){
 async function storeSkills(){
   const d=await apiJSON('/api/skills'),have=e=>d.skills.some(x=>(x.source||'')===e.src);
   const src=kInput({placeholder:'https://github.com/someone/a-skill.git, or a link to a .md file',label:'Where the skill is',enter:()=>storeInstallSkill(src)});
-  return [kHead({title:'Skills',sub:'Know-how your agent follows when the job calls for it.'}),
-    kGrid(260,SKILLS_CATALOG.map(e=>storeCard({title:e.n,body:e.d,needs:e.lic,have:have(e),button:'Add',on:()=>installSkillFrom(e.src,e.n)}))),
-    kSec({title:'From somewhere else',sub:'You see what it says before your agent uses it.'},kCard({},kField('A repository or a link',src),kBar({end:true},kBtn('Add it',()=>storeInstallSkill(src))))),
-    d.skills.length?kSec({title:'On this machine',sub:d.skills.length===1?'One skill.':d.skills.length+' skills.'},kList(d.skills.map(s=>({title:s.name,sub:s.description||''})))):null];
+  const n=d.skills.length;
+  return [kHead({say:true,title:n?agentName()+' knows '+kNumWord(n).toLowerCase()+(n===1?' way':' ways')+' of working.':'Teach '+agentName()+' a way of working',sub:'A skill is know-how it follows when the job calls for it.',
+      actions:[kBtn('Write one',()=>skillSheet(null),{icon:'k_edit'})]}),
+    n?kSec({title:'What it knows'},kList(d.skills.map(s=>({title:s.name,sub:s.description||'',on:()=>skillSheet(s)})))):null,
+    kSec({title:'Add one',sub:'Free to use, from people who share them.'},kGrid(260,SKILLS_CATALOG.map(e=>storeCard({title:e.n,body:e.d,needs:e.lic,have:have(e),button:'Add',on:()=>installSkillFrom(e.src,e.n)})))),
+    kSec({title:'From somewhere else',sub:'You see what it says before your agent uses it.'},kCard({},kField('A repository or a link',src),kBar({end:true},kBtn('Add it',()=>storeInstallSkill(src)))))];
 }
 async function storeInstallSkill(field){
   const src=field.value.trim();if(!src)return field.focus();
@@ -166,7 +176,7 @@ async function storeOwn(){
   const file=kInput({type:'file',label:'An app package'});file.accept='.json,.agentapp.json';
   const q=kSearch('Search apps in their authors’ own repositories','',v=>{clearTimeout(STORE_DISC.fedWait);STORE_DISC.fedWait=setTimeout(()=>storeFedSearch(v.trim()),400)});
   const fed=kStack(kText('Looking…'));fed.dataset.fed='1';
-  return [kHead({title:'Add your own',sub:'An app somebody sent you, or one from their repository. You see what it may do before it runs.'}),
+  return [kHead({say:true,title:'Add an app of your own',sub:'An app somebody sent you, or one from their repository. You see what it may do before it runs.'}),
     kSplit('1fr',
       kCard({title:'From a repository or an address'},kField('Address',at,'Add @ and a commit to keep exactly that version.'),kBar({end:true},kBtn('Look at it',get,{kind:'primary'}))),
       kCard({title:'From a file'},kField('Package',file,'A changed package is refused, and secrets are never inside one.'),kBar({end:true},kBtn('Look at it',()=>storeImportFile(file))))),

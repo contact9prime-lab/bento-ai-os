@@ -50,7 +50,18 @@ function kLink(label,href){const a=kEl('a','k-link',label);a.href=href;a.target=
 function kMark(icon,tint,size){const m=kEl('span','k-mark'+(size?' '+size:''));kTint(m,tint);m.append(kIc(icon||'sparkles'));m.setAttribute('aria-hidden','true');return m}
 
 /* one of the person's own apps: the icon the dock draws for it (01-app-icons.js) */
-function kAppMark(icon,name,seed){const m=kEl('span','k-appmark');m.append(iconTileEl(icon,name,seed,40));m.setAttribute('aria-hidden','true');return m}
+function kAppMark(icon,name,seed,px){const m=kEl('span','k-appmark');m.append(iconTileEl(icon,name,seed,px||40));m.setAttribute('aria-hidden','true');return m}
+
+/* An app, shown: its own mark on its ground, and over it what it looks like once there is a picture. `src` is a shipped
+   one; without it the server takes one (apppic.py) and `app_pic` brings it here (09-websocket.js). */
+function kAppPic(a){
+  const p=kEl('span','k-apppic'),m=kAppMark(a.icon,a.name,a.id||a.name);kTint(p,a.tint);p.append(m);
+  const put=()=>{const i=kEl('img','k-photo');i.alt='';i.decoding='async';i.onload=()=>{p.classList.add('on')};i.onerror=()=>i.remove();
+    p.querySelectorAll('img.k-photo').forEach(x=>x.remove());p.append(i);i.src=a.src||'/api/apps/'+encodeURIComponent(a.id)+'/picture?v='+encodeURIComponent(a.v||'')+(p._n=(p._n||0)+1)};
+  if(a.id&&!a.src){p.dataset.appPic=a.id;p._put=put}
+  put();return p;
+}
+function kAppPicNew(id){document.querySelectorAll('[data-app-pic]').forEach(p=>{if(p.dataset.appPic===id&&p._put)p._put()})}
 
 function kHead(o){
   // a picture of the thing itself takes the place of its mark and its wash: the words beside it, larger
@@ -134,7 +145,8 @@ function kCard(o,...kids){
 function kGrid(min,...kids){const g=kEl('div','k-grid');if(min)g.style.setProperty('--min',min+'px');return kKids(g,kids)}
 function kSplit(side,...kids){const g=kEl('div','k-split');if(side)g.style.setProperty('--side',side);return kKids(g,kids)}
 function kStack(...kids){return kKids(kEl('div','k-stack'),kids)}
-function kBar(o,...kids){o=o||{};return kKids(kEl('div','k-bar'+(o.end?' end':'')),kids)}
+/* fill: a field and its button on one line at every width, the field taking what is left */
+function kBar(o,...kids){o=o||{};return kKids(kEl('div','k-bar'+(o.end?' end':'')+(o.fill?' fill':'')),kids)}
 
 function kRow(o){
   const r=kEl(o.on?'button':'div','k-row');
@@ -189,7 +201,7 @@ function kKeep(root){
   sig().forEach(([k,i])=>{const at=document.activeElement===i;if(!i.dataset.typed&&!at)return;
     let from=null,to=null;if(at)try{from=i.selectionStart;to=i.selectionEnd}catch(e){}
     kept.set(k,{typed:!!i.dataset.typed,value:i.value,at,from,to})});
-  const opened=()=>[...root.querySelectorAll('details')].map(d=>[((d.querySelector('summary')||{}).textContent||'').slice(0,160),d]),was=new Set(opened().filter(([,d])=>d.open).map(([k])=>k));
+  const opened=()=>{const n={};return [...root.querySelectorAll('details')].map(d=>{const k=((d.querySelector('summary')||{}).textContent||'').slice(0,160);n[k]=(n[k]||0)+1;return [k+'#'+n[k],d]})},was=new Set(opened().filter(([,d])=>d.open).map(([k])=>k));
   return ()=>{opened().forEach(([k,d])=>{if(was.has(k))d.open=true});if(kept.size)sig().forEach(([k,i])=>{const o=kept.get(k);if(!o)return;
     if(o.typed&&i.value!==o.value){i.value=o.value;i.dispatchEvent(new Event('input'))}else if(o.typed)i.dataset.typed='1';
     if(o.at){i.focus({preventScroll:true});if(o.from!=null)try{i.setSelectionRange(o.from,o.to)}catch(e){}}})};
@@ -210,6 +222,7 @@ function kSeg(items,value,on){
   const s=kEl('div','k-seg');s.setAttribute('role','radiogroup');
   items.forEach(it=>{const b=kEl('button',it.value===value?'on':'',it.label);b.type='button';
     b.setAttribute('role','radio');b.setAttribute('aria-checked',it.value===value?'true':'false');b.onclick=()=>on(it.value);s.append(b)});
+  requestAnimationFrame(()=>{const b=s.querySelector('.on');if(b&&b.getBoundingClientRect().right>s.getBoundingClientRect().right-4)s.scrollLeft=b.offsetLeft-s.offsetLeft-24});   // the chosen one is never cut off
   return s;
 }
 /* a choice shown as cards: picking one is the whole question (a kind of project, an autonomy level) */
@@ -338,7 +351,7 @@ function kSearch(placeholder,value,on){
    Returns {el, close}; Esc and a tap outside close it, and `onClose` hears that. */
 function kSheet(o,...kids){
   const scr=kEl('div','k k-scrim'),sh=kEl('div','k-sheet');
-  sh.setAttribute('role','dialog');sh.setAttribute('aria-modal','true');
+  sh.setAttribute('role','dialog');sh.setAttribute('aria-modal','true');sh.tabIndex=-1;
   if(o.title)sh.setAttribute('aria-label',o.title);
   const head=kEl('div','k-sheet-h'),txt=kEl('div');
   txt.append(kEl('h2','k-sec-t',o.title||''));
@@ -355,7 +368,7 @@ function kSheet(o,...kids){
   scr.addEventListener('mousedown',e=>{if(e.target===scr)close()});
   scr.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
   document.body.append(scr);
-  setTimeout(()=>{const f=sh.querySelector('.k-in,.k-btn.primary');if(f)f.focus()},0);
+  setTimeout(()=>{const f=sh.querySelector('.k-in,.k-btn.primary');(f||sh).focus()},0);
   return {el:sh,close};
 }
 
@@ -397,6 +410,205 @@ function kLinks(word,links){return kKids(kEl('div','k-links',word),links)}
 /* words somebody wrote (a brief, an answer), kept as they wrote them */
 function kWords(text,plain){return kEl('div','k-words'+(plain?' plain':''),text)}
 
+/* a long text somebody wrote in Markdown (a guide, a soul), set to be read. Text nodes only: anything it says in
+   HTML is shown as the words inside it. o.on(address) opens a link inside the app; o.pic(address) says where a
+   picture is, and one that isn't there is left out with its caption. kDocParts() is the list for "On this page". */
+function kDoc(src,o){
+  o=o||{};
+  const root=kEl('article','k-doc'),L=kDocPlain(src).split('\n');let i=0,n=0;
+  const special=l=>/^\s*(#{1,4}\s|```|>|\|.*\||([-*+]|\d+[.)])\s+|!\[)/.test(l)||/^ {0,3}([-*_])(\s*\1){2,}\s*$/.test(l);
+  while(i<L.length){
+    const l=L[i];let m;
+    if(!l.trim()){i++;continue}
+    if((m=l.match(/^\s*```/))){const c=[];i++;while(i<L.length&&!/^\s*```/.test(L[i]))c.push(L[i++]);i++;root.append(kEl('pre','k-code',c.join('\n')));continue}
+    if((m=l.match(/^\s*(#{1,4})\s+(.*?)\s*#*$/))){const h=kDocWords(kEl('h'+m[1].length),m[2],o);h.id='kd-'+(n++);root.append(h);i++;continue}
+    if(/^ {0,3}([-*_])(\s*\1){2,}\s*$/.test(l)){root.append(kEl('hr','k-sep'));i++;continue}
+    if((m=l.match(/^\s*!\[([^\]]*)\]\(([^)\s]+)[^)]*\)\s*$/))){const f=kDocPic(m[2],m[1],o);if(f)root.append(f);i++;continue}
+    if(/^\s*\|.*\|\s*$/.test(l)){
+      const rows=[];while(i<L.length&&/^\s*\|.*\|\s*$/.test(L[i]))rows.push(L[i++].trim().slice(1,-1).split(/(?<!\\)\|/).map(c=>c.trim().replace(/\\\|/g,'|')));
+      const t=kEl('table'),head=rows[1]&&rows[1].every(c=>/^:?-+:?$/.test(c));
+      rows.forEach((r,k)=>{if(head&&k===1)return;const tr=kEl('tr');r.forEach(c=>tr.append(kDocWords(kEl(head&&!k?'th':'td'),c,o)));t.append(tr)});
+      const w=kEl('div','k-doc-table');w.append(t);root.append(w);continue}
+    if(/^\s*>/.test(l)){const q=[];while(i<L.length&&/^\s*>/.test(L[i]))q.push(L[i++].replace(/^\s*> ?/,''));const b=kEl('blockquote');b.append(...kDoc(q.join('\n'),o).childNodes);root.append(b);continue}
+    if(/^\s*([-*+]|\d+[.)])\s+/.test(l)){
+      const at=[];                                        // the lists open now, by how far each is indented
+      while(i<L.length&&L[i].trim()){
+        const x=L[i].match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/);
+        if(x){const d=x[1].length;while(at.length&&at[at.length-1].d>d)at.pop();
+          if(!at.length||at[at.length-1].d<d){const e=kEl(/\d/.test(x[2])?'ol':'ul');if(/\d/.test(x[2]))e.start=parseInt(x[2],10);(at.length&&at[at.length-1].li||root).append(e);at.push({d,e,li:null})}
+          const li=kEl('li');li._t=x[3];at[at.length-1].e.append(li);at[at.length-1].li=li;i++;continue}
+        if(special(L[i])&&!/^\s{2,}/.test(L[i]))break;
+        const li=at.length&&at[at.length-1].li;if(!li)break;li._t+=' '+L[i].trim();i++}
+      root.querySelectorAll('li').forEach(li=>{if(li._t===undefined)return;const kids=[...li.childNodes];kDocWords(li,li._t,o);li.append(...kids);delete li._t});
+      continue}
+    const p=[l.trim()];i++;while(i<L.length&&L[i].trim()&&!special(L[i]))p.push(L[i++].trim());
+    root.append(kDocWords(kEl('p'),p.join(' '),o));
+  }
+  return root;
+}
+/* the little HTML the guides carry, as the Markdown it stands for: a link, a picture, a line break */
+function kDocPlain(s){
+  const keep=[];s=String(s||'').replace(/```[\s\S]*?(```|$)|`[^`\n]+`/g,m=>{keep.push(m);return '\u0001'+(keep.length-1)+'\u0001'});
+  s=s.replace(/<!--[\s\S]*?-->/g,'').replace(/<br\s*\/?>/gi,'\n').replace(/&nbsp;/g,' ')
+    .replace(/<img\b[^>]*>/gi,m=>{const g=k=>(m.match(new RegExp('\\b'+k+'\\s*=\\s*"([^"]*)"','i'))||[])[1]||'';return '\n\n!['+g('alt').replace(/[\[\]]/g,'')+']('+g('src')+')\n\n'})
+    .replace(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi,(m,h,t)=>'['+t.trim()+']('+h+')')
+    .replace(/<\/?(p|sub|sup|div|picture|source|details|summary|kbd|b|i|em|strong|table|tr|td|th|tbody|thead|span|center|h[1-6])\b[^>]*>/gi,'');
+  return s.replace(/\u0001(\d+)\u0001/g,(m,k)=>keep[+k]);
+}
+function kDocWords(e,text,o){
+  const rx=/`([^`]+)`|!\[([^\]]*)\]\(([^)\s]+)[^)]*\)|\[((?:[^\[\]]|\[[^\]]*\])+)\]\(([^)\s]+)[^)]*\)|\*\*([\s\S]+?)\*\*|(?<![\w*])\*([^*\n]+)\*(?![\w*])|(https?:\/\/[^\s<>()"']+[^\s<>()"'.,;:!?])/g;
+  let at=0,m;
+  while((m=rx.exec(text))){
+    if(m.index>at)e.append(text.slice(at,m.index));at=rx.lastIndex;
+    if(m[1]!==undefined)e.append(kEl('code','',m[1]));
+    else if(m[3]!==undefined){const f=kDocPic(m[3],m[2],o);if(f)e.append(f)}
+    else if(m[5]!==undefined||m[8]!==undefined){const h=m[5]||m[8],out=/^https?:\/\//i.test(h);
+      if(out){const a=kLink('',h);if(m[4])kDocWords(a,m[4],{});else a.textContent=h;e.append(a)}
+      else if(o.on){const b=kInLink('',()=>o.on(h));kDocWords(b,m[4],{});e.append(b)}
+      else kDocWords(e,m[4],{})}
+    else e.append(kDocWords(kEl(m[6]!==undefined?'strong':'em'),m[6]!==undefined?m[6]:m[7],o));
+  }
+  if(at<text.length)e.append(text.slice(at));return e;
+}
+function kDocPic(addr,alt,o){
+  const src=o&&o.pic&&o.pic(addr);if(!src)return null;
+  const f=kEl('figure'),i=kEl('img');i.alt=alt||'';i.loading='lazy';i.onerror=()=>f.remove();i.src=src;f.append(i);if(alt)f.append(kEl('figcaption','',alt));return f;
+}
+/* where the parts of a kDoc are, to go to: its second-level headings */
+function kDocParts(doc){
+  const hs=[...doc.querySelectorAll('h2')];if(hs.length<3)return null;
+  const n=kEl('nav','k-nav k-doc-parts');n.setAttribute('aria-label','On this page');n.append(kEl('div','k-eyebrow','On this page'));
+  hs.forEach(h=>{const b=kEl('button','k-nav-i');b.type='button';b.append(kEl('b','',h.textContent));b.onclick=()=>h.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});n.append(b)});
+  return n;
+}
+/* a real picture of a thing on its card: what it looks like. One that isn't there takes itself away. */
+function kPhoto(src,alt){const i=kEl('img','k-photo');i.loading='lazy';i.alt=alt||'';i.onerror=()=>{const p=i.parentElement;if(p&&p.classList.contains('k-pic'))p.remove();else i.remove()};i.src=src;return i}
+
+/* A theme, seen as a small desktop in its own colours: v is the theme's tokens. */
+function kThemePic(v){
+  const d=kEl('div','k-tpic'),w=kEl('div','k-tpic-w');d.setAttribute('aria-hidden','true');
+  [['a','bg'],['b','bg2'],['c','bg3'],['l','line'],['t','txt'],['m','dim'],['p','acc'],['q','acc2']].forEach(([k,n])=>{if(v[n])d.style.setProperty('--tp-'+k,v[n])});
+  w.append(kEl('b'),kEl('i'),kEl('i'),kEl('u'));d.append(kEl('span'),w,kEl('em'));return d;
+}
+
+/* What is inside a file, seen small on its card: the picture itself, the first page of something Bento made (sandboxed,
+   as everywhere), the opening words of a text, or its kind. o: {src, text, page, kind}. */
+function kPeek(o){
+  if(o.src)return kPhoto(o.src,'');
+  const p=kEl('div','k-peek'+(o.text?'':' none'));p.setAttribute('aria-hidden','true');
+  if(o.page){const f=kEl('iframe');f.setAttribute('sandbox','');f.setAttribute('referrerpolicy','no-referrer');f.loading='lazy';f.tabIndex=-1;f.src=o.page;p.append(f)}
+  else p.append(kEl('div','k-peek-t',o.text||String(o.kind||'file').toUpperCase()));
+  return p;
+}
+
+/* a picture, a video or a sound at its full size */
+function kPlayer(kind,src){
+  if(kind==='image'){const i=kEl('img','k-shown');i.src=src;i.alt='';return i}
+  const v=kEl(kind==='audio'?'audio':'video',kind==='audio'?'':'k-video');v.src=src;v.controls=true;v.preload='metadata';return v;
+}
+
+/* A team, seen from above as a bento box: a compartment for each department in its own colour, its people sitting in it.
+   rooms: [{name, tint, people:[{src, busy}], note}]. `small` for a card. */
+function kRooms(rooms,small){
+  const b=kEl('div','k-rooms'+(small?' sm':''));b.setAttribute('aria-hidden','true');
+  const n=rooms.length;b.style.setProperty('--b',n===4?'40%':n<4?'26%':n<7?'28%':'21%');      // two by two, three and two: a box, never one long row
+  rooms.forEach(r=>{const d=kEl('div','k-room'),w=kEl('div','k-room-w'),ps=(r.people||[]).slice(0,small?5:8);kTint(d,r.tint);d.style.setProperty('--g',Math.max(2,ps.length+1));
+    ps.forEach(p=>{const i=kEl('img',p.busy?'now':'');i.src=p.src;i.alt='';i.loading='lazy';w.append(i)});
+    if((r.people||[]).length>ps.length)w.append(kEl('span','','+'+(r.people.length-ps.length)));
+    d.append(kEl('div','k-room-n',r.name),w);if(r.note&&!small)d.append(kEl('div','k-room-s',r.note));b.append(d)});
+  return b;
+}
+/* a small number as a word, for a sentence: "two things", "14 things" */
+function kSpell(n){return ['no','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'][n]||Number(n).toLocaleString()}
+/* the day a moment (in seconds) was on, as somebody would say it */
+function kDayName(ts){const d=new Date(ts*1000),n=new Date(),off=Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);
+  return off===0?'Today':off===1?'Yesterday':d.toLocaleDateString(undefined,off>1&&off<7?{weekday:'long'}:{weekday:'short',day:'numeric',month:'long'})}
+/* something told day by day: {title, sub, kids}, the day beside what happened in it (above it on a phone) */
+function kDays(days){
+  return kKids(kEl('div','k-days'),days.map(d=>{const s=kEl('section','k-day'),h=kEl('div','k-day-h');
+    h.append(kEl('h2','k-sec-t',d.title));if(d.sub)h.append(kEl('p','k-sec-s',d.sub));
+    return kKids(s,[h,kKids(kEl('div','k-day-b'),d.kids)])}));
+}
+/* one measure over a row of days (or any even steps): thin bars in one colour, a line that reads out the one
+   you point at, the largest named, and the same numbers as a list. items: [{label, n, words}], `label` under
+   the bar where there is room, `words` the whole of it; o: {fmt, say, height} */
+function kBars(items,o){
+  o=o||{};
+  const f=o.fmt||(x=>x.toLocaleString()),max=Math.max(...items.map(x=>x.n),0),w=kEl('div','k-bars'),read=kEl('p','k-bars-r',o.say||''),p=kEl('div','k-bars-p');
+  let step=1;if(max>0){const e=Math.pow(10,Math.floor(Math.log10(max/3)));step=[1,2,2.5,5,10].map(x=>x*e).find(x=>x*3>=max*.999)||e*10}
+  const top=max>0?step*Math.ceil(max/step-.001):1,best=items.findIndex(x=>x.n===max&&max>0),every=items.length<=7?1:Math.ceil(items.length/5);
+  if(o.height)p.style.setProperty('--h',o.height+'px');
+  if(max>0)for(let t=step;t<=top*1.001;t+=step){const g=kEl('span','k-bars-g',f(t));g.style.setProperty('--v',t/top*100+'%');p.append(g)}
+  const row=kEl('div','k-bars-c');
+  items.forEach((x,i)=>{
+    const b=kEl('div','k-bars-i'),bar=kEl('i');b.tabIndex=0;b.title=x.words;b.setAttribute('role','img');b.setAttribute('aria-label',x.words);
+    b.style.setProperty('--v',x.n/top*100+'%');if(x.n>0)b.append(bar);
+    if(i===best)bar.append(kEl('b','',f(x.n)));
+    if((items.length-1-i)%every===0)b.append(kEl('span','',x.label));
+    b.onpointerenter=b.onfocus=()=>{read.textContent=x.words};b.onpointerleave=b.onblur=()=>{read.textContent=o.say||''};
+    row.append(b)});
+  p.append(row);
+  return kKids(w,[read,p,kFold('The numbers',{},kLines(items.slice().reverse().map(x=>x.words)))]);
+}
+/* who a page is about, standing: whole characters from the one painter, each with a name. For kHead's `pic` */
+function kFigures(who){
+  return kKids(kEl('div','k-figs'),who.map(x=>{const f=kEl('figure'),i=kEl('img');i.src=x.src;i.alt='';f.append(i,kEl('figcaption','',x.name));return f}));
+}
+/* who reaches what: two columns of names with a line for each pair. `left` and `right` are [{id,label,n,lead|icon}],
+   `links` [{a,b,n,tone: allow|deny|both,title}]. The one picked keeps its lines, the rest step back. On a narrow
+   page there's no room for lines: the right column becomes a row above, and the words beside it say it all. */
+function kReach(o){
+  const w=kEl('div','k-reach'),ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),at={};
+  w.setAttribute('role','group');if(o.label)w.setAttribute('aria-label',o.label);
+  const col=(items,cls)=>kKids(kEl('div','k-reach-c'+cls),items.map(it=>{
+    const b=kEl('button','k-reach-n'+(it.id===o.value?' on':''));b.type='button';b.setAttribute('aria-pressed',it.id===o.value?'true':'false');
+    b.append(it.lead||kIc(it.icon),kEl('b','',it.label),kEl('span','',it.n));b.onclick=()=>o.on(it.id);at[it.id]=b;return b}));
+  const lines=kEl('div','k-reach-l');svg.setAttribute('aria-hidden','true');lines.append(svg);
+  w.append(col(o.left,''),lines,col(o.right,' end'));
+  const draw=()=>{
+    const r=svg.getBoundingClientRect();if(!r.width)return svg.replaceChildren();
+    const y=id=>{const q=at[id].getBoundingClientRect();return q.top+q.height/2-r.top},W=r.width;
+    svg.setAttribute('viewBox','0 0 '+W+' '+r.height);
+    const mine=l=>l.a===o.value||l.b===o.value;
+    svg.replaceChildren(...[...o.links].sort((p,q)=>mine(p)-mine(q)).filter(l=>at[l.a]&&at[l.b]).map(l=>{
+      const p=document.createElementNS(ns,'path'),t=document.createElementNS(ns,'title'),a=y(l.a),b=y(l.b);
+      p.setAttribute('class',l.tone+(mine(l)?' on':''));p.setAttribute('stroke-width',Math.min(1.2+Math.log2(l.n+1)*.6,3.6).toFixed(1));
+      p.setAttribute('d','M0,'+a.toFixed(1)+' C'+W*.5+','+a.toFixed(1)+' '+W*.5+','+b.toFixed(1)+' '+W+','+b.toFixed(1));
+      t.textContent=l.title||'';p.append(t);return p}));
+  };
+  if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(()=>{if(w.isConnected)draw();else ro.disconnect()});ro.observe(w)}
+  requestAnimationFrame(draw);return w;
+}
+
+/* a fixed order something goes down until one of them answers: each {title, sub, state: done|now|off, side, hint,
+   tone}. Close together, because it's read as one list; the one that answered is lit in the colour of its answer */
+function kGate(steps){
+  const l=kEl('ol','k-gate');
+  steps.forEach((s,i)=>{const li=kEl('li',(s.state||'')+(s.tone?' '+s.tone:'')),n=kEl('span','k-gate-n'),t=kEl('div','k-row-txt');
+    if(s.state==='done')n.append(kIc('check'));else n.textContent=String(i+1);
+    t.append(kEl('b','',s.title),kEl('span','',s.sub));li.append(n,t);
+    if(s.side){const x=s.tone?kChip(s.side,s.tone):kEl('span','k-gate-c',s.side);if(s.hint)x.title=s.hint;li.append(x)}
+    if(s.state==='now')li.setAttribute('aria-current','step');l.append(li)});
+  return l;
+}
+
+/* a number a day, split into two or three named parts. Every day says its own numbers when it's pointed at,
+   tapped or reached with the keyboard, the names are a legend in words, and the same numbers are a list
+   below. `parts` run from the quiet one at the bottom to the one that matters most at the top */
+function kDayBars(o){
+  const w=kEl('figure','k-dbar'),bars=kEl('div','k-dbar-b'),read=kEl('p','k-dbar-r'),key=kEl('div','k-dbar-k'),sum=d=>d.n.reduce((a,b)=>a+b,0),peak=Math.max(1,...o.days.map(sum));
+  const say=d=>d.label+': '+o.parts.map((p,i)=>d.n[i]+' '+p.toLowerCase()).join(', '),rest='The most in a day was '+peak+'. Tap or point at a day to read it.';
+  o.parts.forEach((p,i)=>{const k=kEl('span','',p);k.dataset.part=i;key.append(k)});
+  read.textContent=rest;read.setAttribute('aria-live','polite');bars.setAttribute('role','group');bars.setAttribute('aria-label',o.label||'');
+  o.days.forEach((d,j)=>{
+    const c=kEl('div','k-dbd'),box=kEl('span','k-dbd-s'),st=kEl('span');box.append(st);c.tabIndex=0;c.setAttribute('role','img');c.title=say(d);c.setAttribute('aria-label',say(d));
+    st.style.setProperty('--h',(100*sum(d)/peak).toFixed(1)+'%');
+    d.n.map((n,i)=>[n,i]).reverse().forEach(([n,i])=>{if(!n)return;const x=kEl('i');x.dataset.part=i;x.style.setProperty('--n',n);st.append(x)});
+    const l=kEl('span','k-dbd-l',d.label);if((o.days.length-1-j)%3)l.dataset.quiet='1';
+    c.append(box,l);const on=()=>{read.textContent=say(d)};c.onmouseenter=c.onfocus=c.onclick=on;c.onmouseleave=c.onblur=()=>{read.textContent=rest};bars.append(c)});
+  return kKids(w,[key,bars,read,kFold('The same numbers as a list',{},kLines([...o.days].reverse().map(d=>say(d)+'.')))]);
+}
+
 /* every component on one page, made by the builders above: the picture in docs/design/guidelines.md
    and a place to look at a change to the kit on every theme (packaging/dev/projects/run.py shoots it) */
 function kGallery(){
@@ -405,6 +617,8 @@ function kGallery(){
     kHead({eyebrow:'Design kit',title:'Every component',sub:'What an app on the kit is built from. One primary action per view, colour that means something, short words.',
       mark:{icon:'k_layout'},tint:'#6d5bd0',actions:[kBtn('Primary',noop,{kind:'primary',icon:'plus'}),kBtn('Secondary',noop)],
       facts:['A fact','Another fact',kChip('Working','ok'),kChip('Needs you','warn')]}),
+    kHead({eyebrow:'With who it is about',title:'I know '+kSpell(6)+' things about you.',sub:'Whole characters from the one painter.',
+      pic:kFigures([{src:avatarSrc('@me',{crop:''}),name:'You'},{src:avatarSrc('@agent',{crop:''}),name:'Bento'}])}),
     kTabs([{id:'a',label:'Overview'},{id:'b',label:'People',n:4},{id:'c',label:'Settings'}],'a',noop),
     kStepper(['What','Name and goal','Who','Files','Make it'],2,noop),
     kBar({},kSearch('Search the graph','',noop),kBtn('Edit',noop,{icon:'k_edit'}),kBtn('Delete',noop,{kind:'danger',icon:'k_trash'}),
@@ -429,11 +643,18 @@ function kGallery(){
     kCourse({n:19,to:40,from:12,unit:'students',start:0,now:26*86400,end:'28 Feb',points:[[0,12],[7,13],[13,15],[19,16],[26,19]].map(([d,n])=>({at:d*86400,n})),
       band:[[0,12,12],[26,20,24],[60,29,34],[89,38,40]].map(([d,low,high])=>({at:d*86400,low,high})),words:['students now. Expected 20 to 24 by today.','Class list, 2 hours ago']}),
     kLoop([{id:'a',label:'Prepare',sub:'6 questions answered',state:'done'},{id:'b',label:'What\u2019s next',sub:'Write to five offices',state:'done'},{id:'c',label:'Act',sub:'Growth is on it',state:'now'},{id:'d',label:'Look back',sub:'Nothing judged yet'}],noop),
+    kBars([420,0,380,610,905,300,540].map((n,i)=>({label:'Mon Tue Wed Thu Fri Sat Sun'.split(' ')[i],n,words:'Mon Tue Wed Thu Fri Sat Sun'.split(' ')[i]+': '+n+' steps'})),{say:'Point at a day to read it.'}),
+    kDays([{title:'Today',sub:'Two things',kids:[kLog([{when:'14:20',lead:kMark('k_book','#6d5bd0','sm'),text:'Learned that Dana reorders in June.',more:['From a chat.']},{when:'09:05',lead:kMark('image','#0284c7','sm'),text:'Made a picture of the shelf.'}])]},
+      {title:'Yesterday',sub:'One thing',kids:[kLog([{when:'18:40',lead:kMark('k_flag','#16a34a','sm'),text:'The weekly report ran.'}])]}]),
     kLog([{when:'2 h ago',text:'Dropped the paid ad.',more:['Why: the last one brought nobody.']},{when:'yesterday',text:'You changed it: weekday evenings only.',tone:'you'}]),
     kSec({title:'A flow',sub:'What happens, top to bottom. A part you can press opens beside it.'},kFlow([
       {title:'Starts',lines:['every weekday at 08:00'],state:'done'},
       {title:'What it is told',lines:['Read the page and say what changed.'],on:noop,selected:true,state:'now'},
       {title:'Delivers',lines:['to your Brief']}])),
+    kDayBars({label:'Decisions a day',parts:['Allowed','Asked you','Refused'],days:[['Mon',9,1,0],['Tue',14,2,1],['Wed',6,0,0],['Thu',18,3,4],['Fri',11,1,0]].map(([label,...n])=>({label,n}))}),
+    kSplit('1fr',kGate([{title:'Is it stopped?',sub:'Somebody pressed pause.',state:'done'},{title:'Your rules',sub:'What you allowed or refused.',state:'now',tone:'ok',side:'Allowed'},{title:'Anything else',sub:'You\u2019re asked.',state:'off'}]),
+      kReach({label:'Who reaches what',value:'a',on:noop,left:[{id:'a',label:'Researcher',icon:'agent',n:3},{id:'b',label:'Habit tracker',icon:'grid',n:2}],right:[{id:'x',label:'Files',icon:'folder',n:2},{id:'y',label:'Web',icon:'globe',n:3}],
+        links:[{a:'a',b:'x',n:1,tone:'allow'},{a:'a',b:'y',n:2,tone:'deny'},{a:'b',b:'x',n:1,tone:'allow'},{a:'b',b:'y',n:1,tone:'allow'}]})),
     kSplit('1fr',
       kSec({title:'A list'},kList([
         kRow({lead:kMark('k_puzzle','#16a34a','sm'),title:'Supabase',sub:'The database and sign-in',meta:[kChip('Connected · 2 tools','ok')]}),
@@ -484,11 +705,24 @@ function kAsk(o,acts){
   const a=kEl('div','k-ask'+(o.tall?' tall':'')),t=kEl('div','k-ask-t');t.append(kEl('b','',o.title));if(o.sub)t.append(kEl('span','',o.sub));
   a.append(t,kKids(kEl('div','k-bar'),acts));return a;
 }
-/* what happened, newest first: {when, text, tone, more}. A row with `more` opens */
+/* what happened, newest first: {when, text, tone, more}. A row with `more` opens; `more` may be a function,
+   asked for what is under the line the first time it is opened. `lead` is a face or a small mark before the
+   words, `pic` a picture of what was made, `open`/`onOpen` for a list that is drawn again while it is read */
 function kLog(rows){
   const l=kEl('ol','k-log');
-  rows.forEach(r=>{const li=kEl('li',r.tone||'');li.append(kEl('span','k-log-w',r.when));
-    if((r.more||[]).length){const d=kEl('details');d.append(kEl('summary','',r.text),kLines(r.more));if(r.act)d.append(r.act);li.append(d)}else{const d=kEl('div','',r.text);if(r.act)d.append(r.act);li.append(d)}l.append(li)});
+  rows.forEach(r=>{const li=kEl('li',(r.tone||'')+(r.lead?' lead':''));li.append(kEl('span','k-log-w',r.when));
+    if(r.lead)li.append(r.lead);
+    const late=typeof r.more==='function';let d;
+    if(late||(r.more||[]).length){
+      d=kEl('details');d.append(kEl('summary','',r.text));
+      const fill=()=>{if(!d.fill){d.fill=1;d.append(kLines([].concat(late?r.more():r.more)))}};
+      if(!late||r.open)fill();
+      if(r.open)d.open=true;
+      d.ontoggle=()=>{if(d.open)fill();if(r.onOpen)r.onOpen(d.open)};
+    }else d=kEl('div','',r.text);
+    if(r.act)d.append(r.act);
+    if(r.pic){const p=kEl('div','k-pic');p.append(r.pic);d=kKids(kEl('div'),[d,p])}
+    li.append(d);l.append(li)});
   return l;
 }
 /* a number on its way somewhere: how it stands in large type, and beside it what was expected (a

@@ -1628,6 +1628,7 @@ def installed(store, now: float | None = None, every: bool = False,
                               else "builtin" if f.get("builtin") else "flow")
             out[-1]["company"] = (co or {}).get("name") or ""
             out[-1]["company_open"] = bool((co or {}).get("active")) if co else False
+            out[-1]["people"] = [r["subagent"] for r in f.get("roster") or [] if r.get("subagent")]
             if not rid:
                 out[-1]["title"] = f.get("description") or ""
     return out

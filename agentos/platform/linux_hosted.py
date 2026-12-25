@@ -122,7 +122,7 @@ class LinuxHosted(Platform):
         # point of the DE work.
         if self._session_is_wayland():
             why = ("Wayland stops applications from controlling each other's windows. "
-                   "Log into the AgentOS session to manage native windows here.")
+                   "Log into the Bento session to manage native windows here.")
             caps[C.WINDOWS_LIST] = Capability(C.WINDOWS_LIST, True, False, why)
             caps[C.WINDOWS_MANAGE] = Capability(C.WINDOWS_MANAGE, True, False, why)
         elif has("wmctrl"):
@@ -167,7 +167,7 @@ class LinuxHosted(Platform):
 
         # Owned by the host desktop while we are its guest. Not a missing
         # package — a deliberate boundary, so say so plainly.
-        guest = "Your desktop environment owns this. Open its settings, or run the AgentOS session."
+        guest = "Your desktop environment owns this. Open its settings, or run the Bento session."
         for cap_id in (C.NET_WIFI_SCAN, C.NET_WIFI_JOIN, C.NET_AIRPLANE, C.BT_STATUS,
                        C.BT_MANAGE, C.BRIGHTNESS_GET, C.BRIGHTNESS_SET, C.POWER_PROFILE,
                        C.DISPLAY_LIST, C.DISPLAY_CONFIGURE, C.WORKSPACES,
@@ -180,7 +180,7 @@ class LinuxHosted(Platform):
         caps[C.NOTIFY_DAEMON] = Capability(
             C.NOTIFY_DAEMON, True, False,
             "Your desktop environment is the notification daemon. "
-            "Run the AgentOS session to collect app notifications here.")
+            "Run the Bento session to collect app notifications here.")
         return caps
 
     # --- native applications ----------------------------------------------
@@ -336,7 +336,7 @@ class LinuxHosted(Platform):
             if desk == "-1":               # panels / sticky / docks
                 continue
             cls = (wmclass or "").lower()
-            if "agentos" in cls or title.strip() == "AgentOS":   # don't list ourselves
+            if "agentos" in cls or title.strip() in ("AgentOS", "Bento Box AI"):   # don't list ourselves
                 continue
             wins.append({"id": winid, "pid": int(pid) if pid.isdigit() else 0,
                          "app": wmclass.split(".")[-1] if wmclass else "", "title": title})

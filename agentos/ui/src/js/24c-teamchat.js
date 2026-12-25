@@ -34,9 +34,8 @@ async function renderTeamChat(body){
   try{d=await fetch('/api/team/chat').then(r=>r.json())}catch(e){}
   TEAMCHAT.threads=d.threads||[];TEAMCHAT.me=d.me||null;
   if(!TEAMCHAT.threads.length){
-    body.innerHTML=`<div class="pad tc-empty"><p><b>Nobody to write to yet.</b></p>
-      <p class="mut">Team Chat is for the people on your linked teams — another Bento, or another account on this machine. Link one first; it takes an address and one tap on the other side.</p>
-      <button class="pact" onclick="openLinkedTeams()">Link a team</button></div>`;
+    body.replaceChildren(kRoot(kPage({},kHead({say:true,eyebrow:'Team Chat',title:'Nobody to write to yet.',sub:'This is for the people on teams you link with: another Bento, or another account here.',
+      actions:[kBtn('Link a team',openLinkedTeams,{kind:'primary',icon:'plus'})]}))));
     return;
   }
   if(!TEAMCHAT.cur||!TEAMCHAT.threads.some(t=>t.label===TEAMCHAT.cur))

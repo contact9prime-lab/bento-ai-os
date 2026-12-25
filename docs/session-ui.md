@@ -1,12 +1,12 @@
-# AgentOS as your desktop (the session UI)
+# Bento as your desktop (the session UI)
 
-There are three ways to run AgentOS, and they are the same program:
+There are three ways to run Bento, and they are the same program:
 
 | | |
 |---|---|
 | **In a browser** | a window on macOS, Windows or Linux. Nothing extra to install. |
 | **In a terminal** | `agentos tui` — for a server or a headless Pi. |
-| **As your Linux session** | AgentOS *is* the desktop. This page. |
+| **As your Linux session** | Bento *is* the desktop. This page. |
 
 ---
 
@@ -29,15 +29,15 @@ definition. So the desktop goes there:
 
 ```
 ┌──────────────────────────────────────────────┐
-│  AgentOS menu bar        ← reserved band     │  no app can cover this
+│  Bento menu bar        ← reserved band     │  no app can cover this
 ├──────────────────────────────────────────────┤
 │                                              │
 │   native app windows                         │  ← ordinary windows,
 │   ┌───────────────┐                          │    above the desktop
-│   │ LibreOffice   │   AgentOS windows        │    because that is what
+│   │ LibreOffice   │   Bento windows        │    because that is what
 │   └───────────────┘                          │    "above" means here
 │                                              │
-│   the AgentOS desktop  ← BACKGROUND layer    │
+│   the Bento desktop  ← BACKGROUND layer    │
 ├──────────────────────────────────────────────┤
 │  prompt bar + dock       ← reserved band     │  no app can cover this
 └──────────────────────────────────────────────┘
@@ -48,7 +48,7 @@ reserved bands, exactly as it stops above the panel in GNOME or KDE — because 
 is the same mechanism (layer-shell *exclusive zones*).
 
 Measured on a 1600×900 screen: a full-screen native window occupies y=30 to
-y=770. The 30px above it is the AgentOS menu bar; the 130px below is the prompt
+y=770. The 30px above it is the Bento menu bar; the 130px below is the prompt
 bar and dock. Both stay visible and clickable.
 
 ---
@@ -61,13 +61,13 @@ agentos installer          # detects your distro, lists what's missing, installs
 
 It groups what it finds — *required* (no session without it), *recommended*,
 *optional* — shows each package's licence and the exact command before asking,
-and offers to add AgentOS to the login screen at the end. It is re-runnable:
+and offers to add Bento to the login screen at the end. It is re-runnable:
 on a finished machine it is a list of ticks, on a broken one it names the
 missing piece. Nothing installs without a keystroke agreeing to that specific
 set, and with no terminal to ask on it installs nothing at all (`--yes` is the
 deliberate unattended path).
 
-Then log out and pick **AgentOS** at the login screen. Your existing desktop is
+Then log out and pick **Bento** at the login screen. Your existing desktop is
 untouched — switching back is logging out and picking Ubuntu again.
 
 By hand, if you prefer — on Debian/Ubuntu:
@@ -88,9 +88,9 @@ building its first strut, and the session ends in a black screen at login.
 `agentos install-session` tells you which of the two desktops you are going to
 get before it writes anything. `agentos doctor` says the same at any time.
 
-**Why these are separate installs.** AgentOS ships and redistributes none of them.
+**Why these are separate installs.** Bento ships and redistributes none of them.
 gtk-layer-shell is MIT, but GTK, PyGObject and WebKitGTK are LGPL, and the rule
-here is that what AgentOS *depends* on stays permissive. So they are asked for —
+here is that what Bento *depends* on stays permissive. So they are asked for —
 in the installer, in `install-session`, and in **System Settings → Components** —
 with the licences in view. See [security & licensing](security.md).
 
@@ -105,10 +105,10 @@ you are on.
 
 **Native apps are normal windows.** Launch LibreOffice or a terminal from the
 deck's *System apps* group; it appears above the desktop, with a title bar, in
-the AgentOS taskbar, and the menu bar follows its focus.
+the Bento taskbar, and the menu bar follows its focus.
 
 **Window management, all of it.** Move, resize, minimise (the compositor has no
-minimise of its own — AgentOS parks the window and keeps it in the taskbar),
+minimise of its own — Bento parks the window and keeps it in the taskbar),
 maximise, full screen, move between desktops, and snap:
 
 | | |
@@ -130,7 +130,7 @@ the menu bar and the dock rather than underneath them.
 **Installing applications.** *Applications → Get apps…* searches the machine's
 own catalogue — `appstreamcli` for real applications with summaries, flatpak,
 or apt — and installs with the command shown to you first. Flatpak is preferred
-where available because `--user` needs no password at all. AgentOS mirrors
+where available because `--user` needs no password at all. Bento mirrors
 nothing and bundles nothing; it asks the package manager you already have.
 
 Installing is **only allowed from the machine itself**, even with a valid remote
@@ -159,7 +159,7 @@ rather than pretending: it is a known limitation, not a design.
 |---|---|
 | `agentos doctor` | says which desktop you are on, what is missing, and the exact line to fix it |
 | Desktop in a Chromium window | the layer-shell stack is not installed — see *Turning it on* |
-| Apps have no title bar or controls | the compositor config predates your AgentOS build; `agentos doctor --fix` |
+| Apps have no title bar or controls | the compositor config predates your Bento build; `agentos doctor --fix` |
 | `Ctrl`+`Alt`+`Delete` | the session menu. It is **bound on purpose**: left unbound, the kernel's own handler answers it and `ctrl-alt-del.target` is an alias for `reboot.target`, so the machine reboots instantly with nothing saved and nothing asked. If the desktop is not responding, the compositor puts the same choices on screen itself |
 | `Ctrl`+`Alt`+`Backspace` | ends the session immediately, without asking — the emergency hatch, for when nothing can ask |
 | `Ctrl`+`Alt`+`F3` | a raw terminal, always, from the kernel — the escape hatch |

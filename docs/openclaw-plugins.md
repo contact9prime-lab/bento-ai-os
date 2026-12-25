@@ -1,12 +1,12 @@
 # OpenClaw plugins
 
-AgentOS can hand a turn to OpenClaw — that is what an *executor* is, and it has
+Bento can hand a turn to OpenClaw — that is what an *executor* is, and it has
 worked for a while (see [Models & brains](models.md)). What it could not do was
 **extend** it.
 
 OpenClaw's extension surface is plugins: tools, model providers, messaging
 channels, hooks and MCP servers, installed with `openclaw plugins install`. That
-command is a sentence you type into a terminal, and until now AgentOS never saw
+command is a sentence you type into a terminal, and until now Bento never saw
 it. So a machine could be carefully governed on every other axis — apps behind a
 scan and a consent screen, MCP servers behind grants, flows behind quarantine —
 and still be extended by third-party code through a door with no lock on it.
@@ -33,11 +33,11 @@ set of permissions however you arrive.
 This is the first thing to get straight, because each path has its **own** limit
 and it is easy to carry one path's caveat onto another.
 
-| | Who runs the code | What AgentOS can enforce | The limit |
+| | Who runs the code | What Bento can enforce | The limit |
 |---|---|---|---|
 | **1. Leave it in OpenClaw** `ocplugins.py` | OpenClaw's own gateway process | the lifecycle (install/enable/update/uninstall) and enablement | **cannot refuse an individual call** — the code is in another process |
-| **2. Host it here** `ochost.py` | a Node process AgentOS starts | **every tool call** — PDP, ledger, rate meter, quarantine | its own filesystem and subprocess are closed by Node; **its network is not**, without an OS jail |
-| **3. Port it natively** `ocnative.py` | nothing foreign — MCP servers, flows and skills AgentOS already runs | **everything**, exactly as for any other MCP tool or flow | not everything is portable, and what is not is **named** rather than approximated |
+| **2. Host it here** `ochost.py` | a Node process Bento starts | **every tool call** — PDP, ledger, rate meter, quarantine | its own filesystem and subprocess are closed by Node; **its network is not**, without an OS jail |
+| **3. Port it natively** `ocnative.py` | nothing foreign — MCP servers, flows and skills Bento already runs | **everything**, exactly as for any other MCP tool or flow | not everything is portable, and what is not is **named** rather than approximated |
 
 **The two limits in rows 1 and 2 do not apply to row 3.** That is the whole
 reason the port exists. A ported plugin is not a plugin any more — it is an MCP
@@ -78,22 +78,22 @@ do it.** Only `install`, `enable`, `update`, `uninstall`, `hold`, `doctor`,
 
 ---
 
-## Path 1 in detail: what AgentOS adds, and what it cannot
+## Path 1 in detail: what Bento adds, and what it cannot
 
 Everything in this section is about **leaving the plugin in OpenClaw's gateway**.
 Paths 2 and 3 above have different answers; do not carry this one onto them.
 
-**AgentOS gates the lifecycle.** Install, enable, update and uninstall each go
+**Bento gates the lifecycle.** Install, enable, update and uninstall each go
 past the policy decision point and leave a row in the ledger saying who did it.
 `plugin.install` and `plugin.enable` are their own actions — not another
 `tool.use` string — so "may install a plugin" and "may read a file" are separate
 grants, and an app or a subagent may do neither, ever.
 
-**AgentOS enforces enablement afterwards.** A plugin whose permission you revoke,
+**Bento enforces enablement afterwards.** A plugin whose permission you revoke,
 or that gets quarantined, is disabled through the one lever OpenClaw documents as
 absolute: `plugins.deny` wins over allow and over per-plugin enablement.
 
-**AgentOS cannot gate an individual call the plugin makes.** Once enabled, a
+**Bento cannot gate an individual call the plugin makes.** Once enabled, a
 plugin runs inside OpenClaw's own process. Its tool calls do not pass through
 this policy engine the way an app's do, and nothing here can refuse one. If that
 matters for a particular plugin, the answer is not to enable it.
@@ -106,7 +106,7 @@ That is the whole boundary, stated once. Everything below is built on it.
 
 This is the load-bearing decision and it is worth understanding.
 
-To scan a package *before* it exists on disk, AgentOS would have to re-implement
+To scan a package *before* it exists on disk, Bento would have to re-implement
 OpenClaw's resolver for npm, ClawHub, git, archives and marketplaces — five ways
 to be subtly wrong about which bytes are about to arrive. So the bytes arrive
 first, **disabled**, and the scan reads the real `openclaw.plugin.json` that
@@ -151,13 +151,13 @@ everywhere else in this OS.
 
 ## Where it came from
 
-AgentOS mirrors OpenClaw's own judgement rather than inventing a second one:
+Bento mirrors OpenClaw's own judgement rather than inventing a second one:
 **ClawHub and the official `@openclaw/*` catalogue are trusted sources**;
 arbitrary npm, `npm-pack:`, `git:`, a local path and marketplace installs are
 not, and OpenClaw itself warns and asks before continuing.
 
 Non-interactively, OpenClaw requires `--force` for one of those — which is the
-person saying they looked at the source and vouch for it. AgentOS therefore
+person saying they looked at the source and vouch for it. Bento therefore
 never passes `--force` on its own. `bento openclaw install` wants `--yes`, the
 GUI asks, and the agent's tool cannot supply it at all.
 
@@ -186,11 +186,11 @@ are taken back, with the reason recorded. Getting *quieter* is not drift and is
 left alone — a hold that fires on every update is a hold people learn to click
 through.
 
-The pinned verdict matters more than it first looks. AgentOS does not own the
+The pinned verdict matters more than it first looks. Bento does not own the
 `openclaw` CLI: someone can run `openclaw plugins update` in a terminal, or edit
 a linked plugin's own source, and none of that passes this consent screen. So the
 baseline is what you agreed to, not a reading taken a moment before an update
-AgentOS happened to run — and `bento openclaw doctor` re-reads the bytes and
+Bento happened to run — and `bento openclaw doctor` re-reads the bytes and
 catches it either way.
 
 Pins are personal. They live under the `registry` config key, which is one of the
@@ -211,7 +211,7 @@ Enabling writes real `grants` rows — the ones the Permissions app lists — wi
 | `mcp.use` | `mcp:<name>` | each MCP server it contributes |
 | `model.use` | `model:<provider>/*` | each provider it owns |
 
-The first row is not decoration. **Revoke it and AgentOS disables the plugin** —
+The first row is not decoration. **Revoke it and Bento disables the plugin** —
 `bento openclaw doctor` (and the GUI's *Check them*) reads it back and turns off
 anything whose permission is gone. That is the binding that makes the Permissions
 app a real control over something running in another process.
@@ -245,7 +245,7 @@ bento quarantine release <id> --mode once
 
 ## When OpenClaw is not installed
 
-Every surface says so in a sentence and stops. AgentOS **does not ship an
+Every surface says so in a sentence and stops. Bento **does not ship an
 OpenClaw installer** — it detects and uses the CLI if you have it, and a button
 that ran a command we invented would be worse than no button. Install OpenClaw
 yourself and this comes to life.
@@ -260,7 +260,7 @@ not this instant. Every surface says so where you do it.
 
 **`plugins list` is a registry read, not a probe of a running gateway.** It is
 the right answer to "is this installed and enabled?" and the wrong one to "is
-this loaded right now?" — `openclaw health` answers the second, and AgentOS does
+this loaded right now?" — `openclaw health` answers the second, and Bento does
 not pretend to.
 
 ---
@@ -271,14 +271,14 @@ Every install and enable screen — CLI, desktop, and the agent — first says *
 not work here**, from one computation, so the sentences never differ by surface:
 
 ```
-⚠ 4 things about this plugin will not work here. AgentOS could rebuild 4 of the
+⚠ 4 things about this plugin will not work here. Bento could rebuild 4 of the
   things it declares out of its own parts instead.
-  [high  ] AgentOS cannot refuse what this plugin does
+  [high  ] Bento cannot refuse what this plugin does
            left in OpenClaw's gateway it runs in OpenClaw's process, so its calls
            never reach this OS's permission engine.
            → build it natively instead, and every call goes through the PDP
   [medium] it wants host-trusted pre-tool policies
-           AgentOS's PDP IS that tier and is not delegable to a plugin.
+           Bento's PDP IS that tier and is not delegable to a plugin.
 ```
 
 Then it offers the other road. A disclaimer whose only button is *Proceed* is a
@@ -286,7 +286,7 @@ formality people learn to click through, so there are always two:
 
 ```
 bento openclaw enable <id> --yes     # accept the caveats
-bento openclaw native <id> --yes     # have AgentOS rebuild it out of its own parts
+bento openclaw native <id> --yes     # have Bento rebuild it out of its own parts
 ```
 
 ### What "natively" means
@@ -295,9 +295,9 @@ The plugin's manifest is a specification — it names the tools it provides, the
 servers it starts, the events it wants and the config it needs. That is enough to
 brief the agent to build the same capability from primitives this OS already governs:
 
-| The plugin declares | AgentOS builds |
+| The plugin declares | Bento builds |
 |---|---|
-| `mcpServers` | the same MCP servers, in AgentOS's own config — these port across **unchanged**, and are already gated per call |
+| `mcpServers` | the same MCP servers, in Bento's own config — these port across **unchanged**, and are already gated per call |
 | `contracts.tools` | an MCP server, or a flow whose mission does the job |
 | `cliCommands` | a flow, runnable by name |
 | `activation.onHooks` | a flow trigger — cron, message, webhook, os_event |
@@ -311,7 +311,7 @@ unportable; it is never quietly mapped onto the nearest thing that compiles.
 
 - **The brief is derived, never invented.** Everything in it traces to something the
   manifest declares. A manifest that declares nothing produces no brief and says so —
-  AgentOS will not guess what a plugin called `voice-call` probably does.
+  Bento will not guess what a plugin called `voice-call` probably does.
 - **A port is a proposal.** Every flow, skill and MCP entry it writes lands
   **disabled**. Enabling is still the act of granting.
 - **The agent checks its own work**, against the same brief it was built from:
@@ -364,7 +364,7 @@ to have built, live with, or keep the original for:
 
 ## Licences: the same one means two different things here
 
-AgentOS already refuses to ship anything non-permissive and states the licence of
+Bento already refuses to ship anything non-permissive and states the licence of
 everything it merely offers ([Licensing](licensing.md)). A plugin raises that
 question twice, and the honest answers differ:
 
@@ -379,14 +379,14 @@ anything is built:
 ```
 Licence: AGPL-3.0 (from package.json)
 Strong copyleft. If the port ends up a derivative of that source, its terms
-would attach to what AgentOS writes — which, for AGPL, can extend to software
+would attach to what Bento writes — which, for AGPL, can extend to software
 you only ever run as a service.
 
 ✗ This plugin declares AGPL-3.0. A native build reads what it DECLARES — the
   names of its tools, MCP servers, events and settings — and writes new code to
   do that job; it does not copy its source. Whether the result is a derivative
-  work is a judgement about your situation that AgentOS cannot make for you.
-  AgentOS cannot answer that for you — it is not legal advice.
+  work is a judgement about your situation that Bento cannot make for you.
+  Bento cannot answer that for you — it is not legal advice.
     bento openclaw native <id> --yes --accept-licence
 ```
 
@@ -395,7 +395,7 @@ A permissive licence never stops anybody. `MIT OR GPL-3.0` is read as permissive
 both). **No declared licence is not "probably fine"** — with no grant, the
 default is that you have no rights to copy or adapt it, so it asks too.
 
-AgentOS states what the licence is and what the port would read. It does not give
+Bento states what the licence is and what the port would read. It does not give
 legal advice, and it says so.
 
 ---
@@ -414,7 +414,7 @@ legal advice, and it says so.
 | `bento openclaw uninstall <id>` | remove it and revoke everything it held |
 | `bento openclaw hold <id> --reason …` | stop it now |
 | `bento openclaw doctor` | OpenClaw's own check, plus: does its enablement still match what was granted here? |
-| `bento openclaw native <id> [--yes] [--print-brief]` | rebuild what it declares out of AgentOS's own parts, behind the PDP |
+| `bento openclaw native <id> [--yes] [--print-brief]` | rebuild what it declares out of Bento's own parts, behind the PDP |
 | `bento openclaw verify <id>` | check a native build against the brief it was built from |
 | `bento openclaw report <id>` | ported, outstanding, not portable and what each gap costs, ending in a proposal |
 

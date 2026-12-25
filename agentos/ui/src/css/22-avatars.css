@@ -7,7 +7,6 @@ img.av{image-rendering:pixelated;image-rendering:crisp-edges;display:inline-bloc
   vertical-align:middle;border-radius:8px;background:color-mix(in srgb,var(--txt) 7%,transparent)}
 .msg .who img.av-who{width:26px;height:26px;margin-right:8px;vertical-align:-8px;border-radius:8px}
 .tool .head img.av-tool{width:20px;height:20px;margin-right:6px;border-radius:6px;vertical-align:-5px}
-img.av-log{width:22px;height:22px;margin-right:7px;border-radius:6px;vertical-align:-6px}
 .approval .atitle img.av-ap{width:26px;height:26px;margin-right:8px;border-radius:8px;vertical-align:-8px}
 .hm-now img.av-home{width:22px;height:22px;margin-right:8px;border-radius:6px;vertical-align:-6px}
 img.av-set{width:30px;height:30px;border-radius:8px;margin-right:8px}
@@ -250,7 +249,6 @@ body.dev-touch .tlk-stand-add input{min-height:var(--tap)}
 .tc-compose{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line);align-items:flex-end}
 .tc-compose textarea{flex:1;resize:none;min-height:40px}
 .tc-note{padding:0 14px 8px;margin:0;font-size:var(--fs-xs)}
-.tc-empty{max-width:440px}
 /* a phone shows one pane at a time: the list, or the thread with a back button */
 .tc.phone{grid-template-columns:1fr}
 .tc.phone .tc-main{display:none}.tc.phone.in-thread .tc-list{display:none}.tc.phone.in-thread .tc-main{display:flex}
