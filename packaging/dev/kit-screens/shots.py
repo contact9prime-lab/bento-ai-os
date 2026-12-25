@@ -172,6 +172,8 @@ SCREENS += [("project-one", "()=>{openApp('projects');setTimeout(()=>projOpen(PR
 SCREENS += [("logs-wrong", "()=>{openApp('logs');const w=winsOf('logs')[0];w.kind='error';refreshApp('logs')}", "logs"), ("logs-open", "()=>{openApp('logs');setTimeout(()=>[...document.querySelectorAll('[data-logs] .k-log summary')].slice(3,5).forEach(x=>x.click()),700)}", "logs"),
             ("tokens-month", "()=>{USAGE.days=30;openApp('tokens');refreshApp('tokens')}", "tokens"), ("profile-soul-edit", "()=>{PROFILE_TAB='soul';openApp('profile');refreshApp('profile');setTimeout(()=>[...document.querySelectorAll('[data-profile] .k-btn')].find(b=>b.textContent==='Edit').click(),500)}", "profile"),
             ("profile-correct", "()=>{SOULED.on=false;PROFILE_TAB='overview';openApp('profile');refreshApp('profile');setTimeout(()=>document.querySelectorAll('[data-mem]')[1].click(),800)}", "profile")]
+SCREENS += [("perm-" + t, f"()=>permGo('{t}')", "permissions") for t in "home map approvals grants rules attach review quarantine ledger flow".split()]
+SCREENS += [("over-" + t, f"()=>{{OVERSIGHT.tab='{t}';openApp('oversight');ovPaint()}}", "oversight") for t in "overview access findings exposure connections activity reports".split()]
 SCREENS += [("brief-" + t, f"()=>{{openApp('brief');try{{briefTab('{t}')}}catch(e){{}}}}", "brief") for t in ("today",)]
 
 MEASURE = """(phone)=>{const w=[...WM.wins.values()].filter(x=>!x.minimized).pop();if(!w)return['no window'];const root=w.el.querySelector('.wbody')||w.el,out=[];
@@ -274,6 +276,8 @@ def shoot(size):
            "AGENTOS_BROWSER_DIR": str(home / "br")}
     if subprocess.run([sys.executable, "-c", SEED], env=env, cwd=ROOT).returncode:
         sys.exit("the home could not be filled")
+    if not ONLY or any("perm" in o or "over" in o for o in ONLY):
+        subprocess.run([sys.executable, str(Path(__file__).with_name("seed_permissions.py"))], env={**env, "PYTHONPATH": f"{ROOT}:{env.get('PYTHONPATH', '')}"}, cwd=ROOT, check=True)
     procs = [subprocess.Popen([sys.executable, str(ROOT / "packaging/dev/registry-reel/hub.py"), str(hub)], cwd=ROOT, env=env, stdout=open(out / "hub.log", "w"), stderr=subprocess.STDOUT),
              subprocess.Popen([sys.executable, "-m", "agentos", "serve", "--port", str(port), "--no-browser", "--if-running", "fail"], cwd=ROOT, env=env, stdout=open(out / "server.log", "w"), stderr=subprocess.STDOUT)]
     try:

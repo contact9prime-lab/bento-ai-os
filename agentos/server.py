@@ -14806,9 +14806,11 @@ async def api_policy_options():
     except Exception:
         models = [cfg.get("default_model", "")]
     ws = cfg.get("workspace", "")
+    from .approvalcard import GOALS
     from .policy import SURFACES
     return {"principals": principals,
             "surfaces": list(SURFACES),
+            "words": GOALS,                 # what each tool does, as an approval card says it
             "actions": ["tool.use", "mcp.use", "skill.use", "model.use", "net.fetch",
                         "fs.read", "fs.write", "memory.read", "memory.write",
                         "kg.read", "kg.write", "agent.invoke",

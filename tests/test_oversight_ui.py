@@ -88,8 +88,8 @@ def test_every_door_oversight_names_goes_somewhere_real():
     settings = _js("11-settings.js")
     real_tabs = set(re.findall(r"^\s*\['([a-z]+)','", settings[settings.index("const SETTINGS_TABS=["):settings.index("var SETTAB_ALIAS")], re.M))
     setsubs = _js("11l-setsubs.js")
-    perm_tabs = _js("20-permissions.js")
-    perm_tabs = perm_tabs[perm_tabs.index("function permBody("):perm_tabs.index("function permPrincipals(")]
+    perm_tabs = _js("20a-permviews.js")
+    perm_tabs = perm_tabs[perm_tabs.index("var PERM_VIEWS="):perm_tabs.index("function permBox(")]
     sys_tabs = _js("23-syssettings.js").split("const SYS_TABS=")[1].split("]")[0]
 
     for door in sorted(_doors()):
@@ -128,7 +128,7 @@ def test_a_door_that_names_nothing_is_refused_not_guessed():
     src = _js("27c-oversight.js")
     go = src[src.index("function ovGo(door){"):src.index("function ovWin(")]
     assert go.count("return false") >= 4, "an unknown app, tab or pane goes nowhere"
-    assert "if(!ovGo(b.dataset.d))toast(" in src, "and the person is told"
+    assert "if(!ovGo(door))toast(" in src and "if(!ovGo(r.door))toast(" in src, "and the person is told"
     # a fix that revokes rules has no route: it is a door into Permissions, never a call
     assert "fix.do==='revoke'" in src and "/api/oversight/revoke" not in src and "/api/grants" not in src
 
@@ -141,22 +141,21 @@ def test_the_file_keeps_the_bundle_rules():
     assert 'onclick="' not in src and "onchange=\"" not in src, "clicks are read from data-*, nothing of the server's is in a handler"
     assert "apiJSON(" in src and ".json()" not in src, "a 404 from an older server is a sentence"
     css = (CSS / "47-oversight.css").read_text()
-    assert "@container ov (max-width:600px)" in css and ".ov{height:100%;container-type:inline-size" in css
     assert not re.search(r"#[0-9a-fA-F]{6}\b(?![^{}]*\))", re.sub(r"var\(--[a-z0-9-]+,#[0-9a-fA-F]{3,6}\)", "", css)), \
         "colours are the theme's tokens"
 
 
 def test_agents_paused_is_said_on_the_desktop_without_a_poll():
-    src = _js("27c-oversight.js")
+    src = _js("27c-oversight.js") + _js("27ca-pausepill.js")
     pill = src[src.index("function ovPill("):src.index("async function ovResume(")]
     assert "textContent='Agents are paused'" in pill and "textContent='Resume'" in pill
-    pulse = src[src.index("function oversightPulse("):src.index("function ovPausedSet(")]
+    pulse = src[src.index("function oversightPulse("):src.index("async function renderOversight(")]
     assert "'paused' in ev" in pulse and "OVERSIGHT.told[f.id]" in pulse, "the event sets it, and a finding is said once"
     # /api/platform may carry it at start; a server that leaves the field out changes nothing
     assert "'agents_paused' in PLATFORM" in _js("22-quicksettings.js")
     assert "fetch(" not in pill and "setTimeout(ovLoad" not in pill
     css = (CSS / "47-oversight.css").read_text()
-    assert "#ov-paused{position:fixed" in css and "body:has(.win.active .ov) #ov-paused{display:none}" in css
+    assert "#ov-paused{position:fixed" in css and "body:has(.win.active [data-oversight]) #ov-paused{display:none}" in css
 
 
 HOSTILE = '<img src=x onerror=alert(1)>"\'</script><b>'
@@ -190,61 +189,105 @@ def _snapshot() -> dict:
             "settings": {"report": "weekly", "hour": 8, "weekday": 0, "notify": "high", "auto_hold": True}}
 
 
-def test_nothing_the_server_says_becomes_markup():
-    """The five places, drawn in Node from a snapshot whose every string is an attack."""
+# A page with no browser: an element keeps its words as words, and there is no way to give it markup.
+DOM = """
+  class Node{constructor(t){this.tag=t;this.kids=[];this.attrs={};this.dataset={};this.own='';this.style={setProperty(){}};
+      this.classList={add(){},contains(){return false}}}
+    append(...x){x.forEach(k=>this.kids.push(k))} appendChild(k){this.kids.push(k);return k} replaceChildren(...x){this.kids=x}
+    set textContent(v){this.kids=[];this.own=String(v)} get textContent(){return this.own+this.kids.map(k=>k instanceof Node?k.textContent:String(k)).join(' ')}
+    setAttribute(k,v){this.attrs[k]=v} addEventListener(){} querySelector(){return null} querySelectorAll(){return []} remove(){} focus(){}
+    get childNodes(){return this.kids} get isConnected(){return false}
+    set innerHTML(v){if(!/^<svg/.test(v)&&v!=='')throw new Error('markup: '+v);} }
+  const document={createElement:t=>new Node(t),createElementNS:(n,t)=>new Node(t),createTextNode:t=>{const n=new Node('#');n.own=String(t);return n},body:new Node('body')};
+  const localStorage={getItem(){return null}};function requestAnimationFrame(){}
+  const SHEETS=document.body.kids;
+"""
+
+
+def _draw(expr: str, d: dict, extra: dict | None = None) -> dict:
     node = shutil.which("node")
     if not node:
         pytest.skip("node is not installed")
     core = _js("00-core.js")
     esc = core[core.index("var ESC_MAP="):core.index("function jsq(")]
+    prog = DOM + esc + _js("00d-icons.js") + _js("00l-kit.js") + _js("20c-permmap.js") + _js("27c-oversight.js") + _js("27d-netwatch.js") + """
+      var USERS={me:{id:''}},PERM={opts:{},apps:[]};function agentName(){return 'Bento'}function avatarSrc(k){return '/face'}
+      const d=JSON.parse(process.argv[1]),x=JSON.parse(process.argv[2]);OVERSIGHT.d=d;OVERSIGHT.scope=d.scope;
+      const every=n=>n instanceof Node?[n,...n.kids.flatMap(every)]:Array.isArray(n)?n.flatMap(every):[];
+      const text=n=>every(n).filter(e=>e.own).map(e=>e.own).join('\\n');
+    """ + expr
+    r = subprocess.run([node, "-e", prog, json.dumps(d), json.dumps(extra or {})], capture_output=True, text=True, timeout=30)
+    assert r.returncode == 0, r.stderr[-900:]
+    return json.loads(r.stdout)
+
+
+def test_nothing_the_server_says_becomes_markup():
+    """Every page and every sheet, drawn from a snapshot whose every string is an attack."""
     h = HOSTILE
     report = {"name": h, "at": 1.0, "line": h, "counts": {"critical": 1},
               "changes": {"first": False, "since": 1.0,
-                          "new_findings": [{"level": "high", "title": h, "words": h}], "resolved": [{"level": h, "title": h, "words": h}],
+                          "new_findings": [{"id": "sys:x", "level": "high", "title": h, "words": h}], "resolved": [{"level": h, "title": h, "words": h}],
                           "new_principals": [{"what": h, "name": h, "words": h, "key": h}], "gone_principals": [{"kind": h, "key": h}],
                           "systems": [{"name": h, "was": h, "now": "ok", "line": h}]}}
-    prog = esc + _js("27c-oversight.js") + """
-      var USERS={me:{id:''}};
-      function pInfo(t){return '<i>'+esc(t)+'</i>'}
-      const d=JSON.parse(process.argv[1]);
-      OVERSIGHT.d=d;OVERSIGHT.scope='everyone';OVERSIGHT.fold=true;
+    snap = _snapshot()
+    snap["connections"] = {"mode": "ask", "words": h, "limits": h, "watching": True, "modes": [{"id": "ask", "words": h}], "asks": [h], "waiting": 1,
+                           "counted": [{"words": h, "n": 2}],
+                           "connections": [{"id": h, "state": "shown", "name": h, "ip": h, "who": h, "where": h, "port": 443, "proto": "tcp", "for": h,
+                                            "program": h, "comm": h, "rule": h, "times": 2, "first": 1, "kind": "cli", "scopes": [{"id": h, "label": h}]}]}
+    out = _draw("""
       OVERSIGHT.reports=[{name:d.line,at:1,state:d.line,line:d.line,how:d.line,new:1,resolved:1}];
-      OVERSIGHT.rep=JSON.parse(process.argv[2]);
-      const asks=[null,{t:'pause',machine:true},{t:'hold',k:'subagent:s1',o:d.line,f:''},{t:'hold',k:'app:a1',o:d.line,f:d.line},{t:'ack',f:d.line,o:d.line}];
-      let out='';
-      for(const a of asks){OVERSIGHT.ask=a;
-        out+=ovPausedHTML(d)+ovOverview(d)+ovAccess(d)+ovFindings(d)+ovActivity(d)+ovReports(d);
-        out+=ovOverview({...d,paused:null,scope:'mine'});}
-      process.stdout.write(out);
-    """
-    r = subprocess.run([node, "-e", prog, json.dumps(_snapshot()), json.dumps(report)], capture_output=True, text=True, timeout=30)
-    assert r.returncode == 0, r.stderr[-800:]
-    html = r.stdout
-    assert len(html) > 20000 and "Who can reach what" in html and "Works with nobody there" in html
-    assert "&lt;img src=x onerror=alert(1)&gt;" in html, "the words are shown, as words"
-    for bad in ("<img", "</script>", "onerror=alert(1)>", '"\'<'):
-        assert bad not in html, f"{bad!r} reached the page as markup"
-    # an attribute never ends early: no attribute value holds a raw quote from the server
-    assert not re.search(r'="[^"]*<b>', html)
-    # the hold and the acknowledgement forms were really drawn (each ask state renders its input)
-    assert html.count('id="ov-reason"') >= 4
+      const pages=[ovPausedAsk(d),ovOverview(d),ovOverview({...d,paused:null,scope:'mine'}),ovAccess(d),ovActivity(d),ovReports(d),ovConnections(d)];
+      OVERSIGHT.rep=x;pages.push(ovReports(d));
+      d.principals.forEach(r=>ovWho(r,true));ovHoldAsk('app:a1',d.line,d.line);ovAckAsk(d.findings[0],d.line);nwMore(d.connections.connections[0]);
+      const all=every([pages,SHEETS]);
+      console.log(JSON.stringify({text:text([pages,SHEETS]),tags:[...new Set(all.map(e=>e.tag))],refs:all.filter(e=>e.href&&/report|export/.test(e.href)).map(e=>e.href),sheets:SHEETS.length}));
+    """, snap, report)
+    assert out["text"].count(h) > 40, "the words are shown, as words"
+    assert out["sheets"] == 5 and "img" in out["tags"] and "script" not in out["tags"] and "b>" not in out["tags"]
+    for ref in out["refs"]:
+        assert ref.startswith("/api/oversight/") and "<" not in ref and '"' not in ref
+
+
+def test_what_needs_you_comes_first_and_each_thing_can_be_acted_on():
+    d = _snapshot()
+    out = _draw("""
+      const p=ovOverview({...d,paused:null});const f=every(p).filter(e=>e.dataset.finding!==undefined);
+      const btn=n=>every(n).filter(e=>e.tag==='button').map(e=>e.textContent.trim());
+      console.log(JSON.stringify({title:every(p).find(e=>e.tag==='h1').own,acts:f.map(btn),all:text(p),pause:btn(p).slice(0,2)}));
+    """, d | {"line": "2 things need you now."})
+    assert out["title"] == "2 things need you now." and out["pause"][0] == "Pause every agent"
+    acts = out["acts"]
+    assert "Hold it" in acts[0] and "Release it" in acts[1], "the thing to do is on the finding itself"
+    assert "Everything Bento watches" in out["all"]
+
+
+def test_a_group_that_is_fine_is_one_line():
+    sysrow = lambda n, st: {"id": n, "name": n, "group": "Protection", "state": st, "line": "x", "door": "", "fix": ""}  # noqa: E731
+    out = _draw("""
+      const say=rows=>text(ovGroup('Protection','shield',rows));
+      console.log(JSON.stringify([say(x.fine),say(x.look),ovGroup('Protection','shield',[])]));
+    """, _snapshot(), {"fine": [sysrow("Ledger", "ok"), sysrow("Sandbox", "ok")], "look": [sysrow("Ledger", "ok"), sysrow("Sandbox", "bad"), sysrow("Disk", "note")]})
+    assert "Ledger and Sandbox are fine." in out[0] and "Fine" in out[0]
+    assert "Sandbox needs a look. Ledger is fine. Worth knowing: Disk." in out[1] and "Needs a look" in out[1]
+    assert out[2] is None
 
 
 def test_a_state_and_a_level_are_never_colour_alone():
     src = _js("27c-oversight.js")
-    for fn in ("ovState", "ovLevel"):
+    for fn, table in (("ovState", "OV_STATE"), ("ovLevel", "OV_LEVEL")):
         body = src[src.index(f"function {fn}("):]
-        body = body[:body.index("\n")]
-        assert "ovIc(k)" in body and "<b>${" in body, f"{fn}: an icon and the word"
+        assert f"kChip({table}[k]," in body[:body.index("\n")], f"{fn}: the word is in it"
     for word in ("OK", "Warning", "Problem", "Off", "Unknown", "Critical", "High", "Medium", "Low", "Info"):
         assert f"'{word}'" in src
-    # the chart: a legend in words, each bar's numbers on hover or focus, and a table of them
-    chart = src[src.index("function ovChart("):src.index("function ovActivity(")]
-    assert 'class="ov-legend"' in chart and "data-tip=" in chart and 'tabindex="0"' in chart
-    assert '<table class="ov-vh">' in chart and 'role="img" aria-label=' in chart
+    # the chart: a legend in words, each day's numbers to a pointer, a finger and a keyboard, and a list of them
+    kit = _js("00l-kit.js")
+    chart = kit[kit.index("function kDayBars("):]
+    chart = chart[:chart.index("\n}\n")]
+    assert "k-dbar-k" in chart and "c.onmouseenter=c.onfocus=c.onclick" in chart and "setAttribute('aria-label',say(d))" in chart
+    assert "The same numbers as a list" in chart and "parts:['Allowed','Asked you','Refused']" in src
 
 
 def test_the_shipped_bundle_carries_it():
     html = (ROOT / "agentos" / "ui" / "index.html").read_text()
-    for needle in ("function oversightPulse(", "function ovGo(", "#ov-paused{position:fixed", "@container ov (max-width:600px)"):
+    for needle in ("function oversightPulse(", "function ovGo(", "#ov-paused{position:fixed", "function kDayBars("):
         assert needle in html, needle

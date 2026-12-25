@@ -50,7 +50,7 @@ function kLink(label,href){const a=kEl('a','k-link',label);a.href=href;a.target=
 function kMark(icon,tint,size){const m=kEl('span','k-mark'+(size?' '+size:''));kTint(m,tint);m.append(kIc(icon||'sparkles'));m.setAttribute('aria-hidden','true');return m}
 
 /* one of the person's own apps: the icon the dock draws for it (01-app-icons.js) */
-function kAppMark(icon,name,seed){const m=kEl('span','k-appmark');m.append(iconTileEl(icon,name,seed,40));m.setAttribute('aria-hidden','true');return m}
+function kAppMark(icon,name,seed,px){const m=kEl('span','k-appmark');m.append(iconTileEl(icon,name,seed,px||40));m.setAttribute('aria-hidden','true');return m}
 
 /* An app, shown: its own mark on its ground, and over it what it looks like once there is a picture. `src` is a shipped
    one; without it the server takes one (apppic.py) and `app_pic` brings it here (09-websocket.js). */
@@ -201,7 +201,7 @@ function kKeep(root){
   sig().forEach(([k,i])=>{const at=document.activeElement===i;if(!i.dataset.typed&&!at)return;
     let from=null,to=null;if(at)try{from=i.selectionStart;to=i.selectionEnd}catch(e){}
     kept.set(k,{typed:!!i.dataset.typed,value:i.value,at,from,to})});
-  const opened=()=>[...root.querySelectorAll('details')].map(d=>[((d.querySelector('summary')||{}).textContent||'').slice(0,160),d]),was=new Set(opened().filter(([,d])=>d.open).map(([k])=>k));
+  const opened=()=>{const n={};return [...root.querySelectorAll('details')].map(d=>{const k=((d.querySelector('summary')||{}).textContent||'').slice(0,160);n[k]=(n[k]||0)+1;return [k+'#'+n[k],d]})},was=new Set(opened().filter(([,d])=>d.open).map(([k])=>k));
   return ()=>{opened().forEach(([k,d])=>{if(was.has(k))d.open=true});if(kept.size)sig().forEach(([k,i])=>{const o=kept.get(k);if(!o)return;
     if(o.typed&&i.value!==o.value){i.value=o.value;i.dispatchEvent(new Event('input'))}else if(o.typed)i.dataset.typed='1';
     if(o.at){i.focus({preventScroll:true});if(o.from!=null)try{i.setSelectionRange(o.from,o.to)}catch(e){}}})};
@@ -222,6 +222,7 @@ function kSeg(items,value,on){
   const s=kEl('div','k-seg');s.setAttribute('role','radiogroup');
   items.forEach(it=>{const b=kEl('button',it.value===value?'on':'',it.label);b.type='button';
     b.setAttribute('role','radio');b.setAttribute('aria-checked',it.value===value?'true':'false');b.onclick=()=>on(it.value);s.append(b)});
+  requestAnimationFrame(()=>{const b=s.querySelector('.on');if(b&&b.getBoundingClientRect().right>s.getBoundingClientRect().right-4)s.scrollLeft=b.offsetLeft-s.offsetLeft-24});   // the chosen one is never cut off
   return s;
 }
 /* a choice shown as cards: picking one is the whole question (a kind of project, an autonomy level) */
@@ -350,7 +351,7 @@ function kSearch(placeholder,value,on){
    Returns {el, close}; Esc and a tap outside close it, and `onClose` hears that. */
 function kSheet(o,...kids){
   const scr=kEl('div','k k-scrim'),sh=kEl('div','k-sheet');
-  sh.setAttribute('role','dialog');sh.setAttribute('aria-modal','true');
+  sh.setAttribute('role','dialog');sh.setAttribute('aria-modal','true');sh.tabIndex=-1;
   if(o.title)sh.setAttribute('aria-label',o.title);
   const head=kEl('div','k-sheet-h'),txt=kEl('div');
   txt.append(kEl('h2','k-sec-t',o.title||''));
@@ -367,7 +368,7 @@ function kSheet(o,...kids){
   scr.addEventListener('mousedown',e=>{if(e.target===scr)close()});
   scr.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
   document.body.append(scr);
-  setTimeout(()=>{const f=sh.querySelector('.k-in,.k-btn.primary');if(f)f.focus()},0);
+  setTimeout(()=>{const f=sh.querySelector('.k-in,.k-btn.primary');(f||sh).focus()},0);
   return {el:sh,close};
 }
 
@@ -553,6 +554,60 @@ function kBars(items,o){
 function kFigures(who){
   return kKids(kEl('div','k-figs'),who.map(x=>{const f=kEl('figure'),i=kEl('img');i.src=x.src;i.alt='';f.append(i,kEl('figcaption','',x.name));return f}));
 }
+/* who reaches what: two columns of names with a line for each pair. `left` and `right` are [{id,label,n,lead|icon}],
+   `links` [{a,b,n,tone: allow|deny|both,title}]. The one picked keeps its lines, the rest step back. On a narrow
+   page there's no room for lines: the right column becomes a row above, and the words beside it say it all. */
+function kReach(o){
+  const w=kEl('div','k-reach'),ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),at={};
+  w.setAttribute('role','group');if(o.label)w.setAttribute('aria-label',o.label);
+  const col=(items,cls)=>kKids(kEl('div','k-reach-c'+cls),items.map(it=>{
+    const b=kEl('button','k-reach-n'+(it.id===o.value?' on':''));b.type='button';b.setAttribute('aria-pressed',it.id===o.value?'true':'false');
+    b.append(it.lead||kIc(it.icon),kEl('b','',it.label),kEl('span','',it.n));b.onclick=()=>o.on(it.id);at[it.id]=b;return b}));
+  const lines=kEl('div','k-reach-l');svg.setAttribute('aria-hidden','true');lines.append(svg);
+  w.append(col(o.left,''),lines,col(o.right,' end'));
+  const draw=()=>{
+    const r=svg.getBoundingClientRect();if(!r.width)return svg.replaceChildren();
+    const y=id=>{const q=at[id].getBoundingClientRect();return q.top+q.height/2-r.top},W=r.width;
+    svg.setAttribute('viewBox','0 0 '+W+' '+r.height);
+    const mine=l=>l.a===o.value||l.b===o.value;
+    svg.replaceChildren(...[...o.links].sort((p,q)=>mine(p)-mine(q)).filter(l=>at[l.a]&&at[l.b]).map(l=>{
+      const p=document.createElementNS(ns,'path'),t=document.createElementNS(ns,'title'),a=y(l.a),b=y(l.b);
+      p.setAttribute('class',l.tone+(mine(l)?' on':''));p.setAttribute('stroke-width',Math.min(1.2+Math.log2(l.n+1)*.6,3.6).toFixed(1));
+      p.setAttribute('d','M0,'+a.toFixed(1)+' C'+W*.5+','+a.toFixed(1)+' '+W*.5+','+b.toFixed(1)+' '+W+','+b.toFixed(1));
+      t.textContent=l.title||'';p.append(t);return p}));
+  };
+  if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(()=>{if(w.isConnected)draw();else ro.disconnect()});ro.observe(w)}
+  requestAnimationFrame(draw);return w;
+}
+
+/* a fixed order something goes down until one of them answers: each {title, sub, state: done|now|off, side, hint,
+   tone}. Close together, because it's read as one list; the one that answered is lit in the colour of its answer */
+function kGate(steps){
+  const l=kEl('ol','k-gate');
+  steps.forEach((s,i)=>{const li=kEl('li',(s.state||'')+(s.tone?' '+s.tone:'')),n=kEl('span','k-gate-n'),t=kEl('div','k-row-txt');
+    if(s.state==='done')n.append(kIc('check'));else n.textContent=String(i+1);
+    t.append(kEl('b','',s.title),kEl('span','',s.sub));li.append(n,t);
+    if(s.side){const x=s.tone?kChip(s.side,s.tone):kEl('span','k-gate-c',s.side);if(s.hint)x.title=s.hint;li.append(x)}
+    if(s.state==='now')li.setAttribute('aria-current','step');l.append(li)});
+  return l;
+}
+
+/* a number a day, split into two or three named parts. Every day says its own numbers when it's pointed at,
+   tapped or reached with the keyboard, the names are a legend in words, and the same numbers are a list
+   below. `parts` run from the quiet one at the bottom to the one that matters most at the top */
+function kDayBars(o){
+  const w=kEl('figure','k-dbar'),bars=kEl('div','k-dbar-b'),read=kEl('p','k-dbar-r'),key=kEl('div','k-dbar-k'),sum=d=>d.n.reduce((a,b)=>a+b,0),peak=Math.max(1,...o.days.map(sum));
+  const say=d=>d.label+': '+o.parts.map((p,i)=>d.n[i]+' '+p.toLowerCase()).join(', '),rest='The most in a day was '+peak+'. Tap or point at a day to read it.';
+  o.parts.forEach((p,i)=>{const k=kEl('span','',p);k.dataset.part=i;key.append(k)});
+  read.textContent=rest;read.setAttribute('aria-live','polite');bars.setAttribute('role','group');bars.setAttribute('aria-label',o.label||'');
+  o.days.forEach((d,j)=>{
+    const c=kEl('div','k-dbd'),box=kEl('span','k-dbd-s'),st=kEl('span');box.append(st);c.tabIndex=0;c.setAttribute('role','img');c.title=say(d);c.setAttribute('aria-label',say(d));
+    st.style.setProperty('--h',(100*sum(d)/peak).toFixed(1)+'%');
+    d.n.map((n,i)=>[n,i]).reverse().forEach(([n,i])=>{if(!n)return;const x=kEl('i');x.dataset.part=i;x.style.setProperty('--n',n);st.append(x)});
+    const l=kEl('span','k-dbd-l',d.label);if((o.days.length-1-j)%3)l.dataset.quiet='1';
+    c.append(box,l);const on=()=>{read.textContent=say(d)};c.onmouseenter=c.onfocus=c.onclick=on;c.onmouseleave=c.onblur=()=>{read.textContent=rest};bars.append(c)});
+  return kKids(w,[key,bars,read,kFold('The same numbers as a list',{},kLines([...o.days].reverse().map(d=>say(d)+'.')))]);
+}
 
 /* every component on one page, made by the builders above: the picture in docs/design/guidelines.md
    and a place to look at a change to the kit on every theme (packaging/dev/projects/run.py shoots it) */
@@ -596,6 +651,10 @@ function kGallery(){
       {title:'Starts',lines:['every weekday at 08:00'],state:'done'},
       {title:'What it is told',lines:['Read the page and say what changed.'],on:noop,selected:true,state:'now'},
       {title:'Delivers',lines:['to your Brief']}])),
+    kDayBars({label:'Decisions a day',parts:['Allowed','Asked you','Refused'],days:[['Mon',9,1,0],['Tue',14,2,1],['Wed',6,0,0],['Thu',18,3,4],['Fri',11,1,0]].map(([label,...n])=>({label,n}))}),
+    kSplit('1fr',kGate([{title:'Is it stopped?',sub:'Somebody pressed pause.',state:'done'},{title:'Your rules',sub:'What you allowed or refused.',state:'now',tone:'ok',side:'Allowed'},{title:'Anything else',sub:'You\u2019re asked.',state:'off'}]),
+      kReach({label:'Who reaches what',value:'a',on:noop,left:[{id:'a',label:'Researcher',icon:'agent',n:3},{id:'b',label:'Habit tracker',icon:'grid',n:2}],right:[{id:'x',label:'Files',icon:'folder',n:2},{id:'y',label:'Web',icon:'globe',n:3}],
+        links:[{a:'a',b:'x',n:1,tone:'allow'},{a:'a',b:'y',n:2,tone:'deny'},{a:'b',b:'x',n:1,tone:'allow'},{a:'b',b:'y',n:1,tone:'allow'}]})),
     kSplit('1fr',
       kSec({title:'A list'},kList([
         kRow({lead:kMark('k_puzzle','#16a34a','sm'),title:'Supabase',sub:'The database and sign-in',meta:[kChip('Connected · 2 tools','ok')]}),

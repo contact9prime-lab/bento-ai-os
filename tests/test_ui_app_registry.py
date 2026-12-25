@@ -98,7 +98,7 @@ def test_quarantine_is_reachable_on_its_own():
 def test_quarantine_has_one_renderer():
     """Two copies of the list would drift, and the drift would be in the screen that
     explains why the OS stopped something."""
-    text = _read("20-permissions.js")
+    text = _read("20a-permviews.js")
     assert text.count("function permQuarantine(") == 1
     assert "function renderQuarantine(" not in _all_js(), "the standalone window is gone"
 

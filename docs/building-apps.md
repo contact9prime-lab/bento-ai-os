@@ -584,7 +584,7 @@ The app is who's asking, every time, and the permission system decides:
 | any of these, on a given brain | `model.use model:<brain>` (open unless you deny it) | |
 
 A permission the app doesn't hold asks you on the usual card, which names the app and offers
-Remember. Each decision is a row in Permissions → Ledger under the app's name, and what its AI
+Remember. Each decision is a row in Permissions → What happened under the app's name, and what its AI
 spends is in Usage under the app. To stop one app reaching one brain, add a deny for
 `model.use model:claude-code` (or the model's name) to that app in Permissions.
 

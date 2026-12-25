@@ -47,6 +47,16 @@ KIT_APPS = {
     "12b-timeline.js": "tlmark",
     "16c-logs.js": "loglist",
     "19c-usage.js": "usg-",
+    # Permissions: its pages, how a request is decided, who may do what, the ledger and its repair.
+    # The consent screen is in 20-permissions.js and still writes its own markup
+    "20a-permviews.js": "pa-",
+    "20b-permflow.js": "pf-",
+    "20c-permmap.js": "pm-",
+    "19a-audit.js": "aud-",
+    "19b-ledgerfix.js": "lf-",
+    # Oversight: its pages, and where programs connect. The pill on the desktop (27ca) is not the app
+    "27c-oversight.js": "ov-",
+    "27d-netwatch.js": "nw-",
 }
 
 
