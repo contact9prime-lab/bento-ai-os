@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.123.1 — 2026-12-25
+
+Only the tools that film the daily videos changed: the game is 3D, and a film can have a narrator with words that appear as they're said. Nothing in Bento itself is different.
+
 ## 0.123.0 — 2026-12-25
 
 **Missions that say what they're doing, and stop asking about every calculation**

@@ -117,8 +117,7 @@ def sound(path, secs, pops, taps, keys, lift, hush=(0, 0)):
         w.writeframes(x.tobytes())
 
 
-def assemble(out, shots, name, pops=(), taps=(), keys=None, hush=None, next_line="", line="They ask<br>before they act.", music=None):
-    """music(path, seconds, start of each shot) writes the sound instead of the usual tune."""
+def assemble(out, shots, name, pops=(), taps=(), keys=None, hush=None, next_line="", line="They ask<br>before they act."):
     start, at = {}, 0.0
     for n, secs in shots:
         start[n] = at
@@ -132,12 +131,9 @@ def assemble(out, shots, name, pops=(), taps=(), keys=None, hush=None, next_line
     last = shots[-1][1]
     lines += [f"file '{out / 'end.jpg'}'\nduration {last}", f"file '{out / 'end.jpg'}'"]
     (out / "frames.txt").write_text("\n".join(lines))
-    if music:
-        music(out / "sound.wav", at, start)
-    else:
-        sound(out / "sound.wav", at, [start[n] + t for n, t in pops], [start[n] + t for n, t in taps],
-              keys and (start[keys[0]] + keys[1], keys[2]), start.get("run", 0),
-              [start[n] + t for n, t in hush] if hush else (0, 0))
+    sound(out / "sound.wav", at, [start[n] + t for n, t in pops], [start[n] + t for n, t in taps],
+          keys and (start[keys[0]] + keys[1], keys[2]), start.get("run", 0),
+          [start[n] + t for n, t in hush] if hush else (0, 0))
     mp4 = out / f"{name}.mp4"
     subprocess.run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(out / "frames.txt"),
                     "-i", str(out / "sound.wav"), "-filter_complex",
