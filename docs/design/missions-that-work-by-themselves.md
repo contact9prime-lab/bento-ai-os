@@ -1,6 +1,6 @@
 # Missions that work by themselves, and the new Stage
 
-The agreed design. Decisions 1 and 2 are still open and matter from A3. Part A comes first, then Part B, each in its own
+The agreed design. All four decisions are answered. Part A comes first, then Part B, each in its own
 pull requests. The first three sections are the ones to read: what you can use after each one, what
 I need you to decide, and what I can't promise.
 
@@ -22,24 +22,25 @@ I need you to decide, and what I can't promise.
 | **B6. It grows** | One living scene per mission, company or project that you can scrub back, lock or undo, and looks shared through the Registry. |
 | **B7. The proof** | A machine, a business and a dataset, before and after, at both sizes, with measured frame rates. |
 
-**Where it stands:** A1 and A2 are built. A2 also brought the studying forward: a mission reads what Bento has,
+**Where it stands:** A1, A2 and A3 are built. A2 also brought the studying forward: a mission reads what Bento has,
 looks up what it must know and writes it down before its first step, at any hour.
 
 A mission is worth using from A1. It judges each step from the start, and stays careful until A3 and A4.
 
-## Four decisions that are yours
+## Four decisions that were yours
 
-**1. May your yes for a mission still count after it has read something from outside?**
+**1. May your yes for a mission still count after it has read something from outside?** *Answered: yes, for that exact kind and amount.*
 Today, once an agent reads a web page, a mail or a connected service, every risky step after it is
 held for you, whatever you allowed. That protects you from instructions hidden in a page. It also
 means a mission that reads a price and then trades would ask every single time, so the permission in
 your brief would do nothing.
 *I suggest a narrow yes.* You allow one named action, on one account or destination, for one mission,
 within its limits. The amounts, account and recipients are checked by code. Everything else still
-asks. This is one added rule in the PDP, and the rest of it stays exactly as it is. If you would
-rather leave the PDP untouched, those steps keep asking and everything else here still works.
+asks. As built it needed no new rule in the PDP for this: the step is kept as one that waits for you, your
+yes in advance answers it, and it goes through the whole gate like any other. The one rule that was added lets
+a mission save notes in its own folder after reading a page.
 
-**2. What if Bento can't read what a step costs?**
+**2. What if Bento can't read what a step costs?** *Answered: it always asks first.*
 Every service names its amounts differently. *I suggest:* you confirm once which field is the amount
 and which reading shows your balance or loss. Until that is set, each of those steps asks you.
 

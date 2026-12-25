@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.118.0 — 2026-12-24
+
+**Missions that act inside limits you set**
+
+- **Allow this kind.** On anything a mission kept for your yes, say yes to more like it: what must stay the same, what may differ, which part says what it costs, and your limits for one, a day, in all and how many a day. After that a step like it goes out by itself while it fits. Anything else still asks, and says why.
+- **Bento keeps the limits, not the AI.** They're checked just before each one goes. A cost it can't read always asks. Email, switches and anything that needs typed words always ask too.
+- **It practises on paper first.** A mission that could spend or trade writes its orders down and sends nothing, until you say to use real money. Practice results are never mixed with real ones.
+- **A stop on your balance.** Pick a number it has read from a connected service and where spending stops. Bento reads it again before each order, and at the stop it takes every money yes back.
+- **Tick the connected services it may use.** Its agents can look things up there by themselves. Changing something still asks.
+- **It wakes when something happens:** a number crossing a line, a file or a page changing, another mission finishing, or a mail from somebody. Watching uses no AI.
+- **One step can't use up the day.** Past about a third of the day's AI, whoever is working is told to finish with what they have.
+- A mission can save notes in its own folder after reading a web page. It used to wait for your yes each time.
+- `bento mission allow`, `disallow`, `paper`, `real` and `stop-at` do it in a terminal, and `--service` picks what it may use.
+
 ## 0.117.0 — 2026-12-24
 
 **Missions that study first, and that you can steer**
