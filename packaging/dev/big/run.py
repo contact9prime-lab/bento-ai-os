@@ -41,7 +41,9 @@ async def draw(cfg, box, r, st, live):
     if "break" in r["question"]:
         await st.scene_try("B.surface('chrome')"); return ""
     for _ in range(3): await st.scene_try(code)
-    assert (await st.scene_done("the bowls")).startswith("[done]"), st.last["must"]
+    said = await st.scene_done("the bowls")          # shows every view first, then may be signed
+    if not said.startswith("[done]"): said = await st.scene_done("the bowls")
+    assert said.startswith("[done]"), said[:300]
     return ""
 big._direct, big._draw = direct, draw
 sys.argv = ["bento", "serve", "--port", "%d", "--no-browser", "--if-running", "fail"]

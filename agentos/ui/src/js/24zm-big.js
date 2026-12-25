@@ -86,6 +86,7 @@ function bigPlace(p){
   if(host&&host.classList.contains('assistant'))host.append(el);
   else if(u)u.after(el);
   else if(typeof curBody!=='undefined'&&curBody&&curBody.parentNode)curBody.parentNode.append(el);   // the answer is still being written: under it
+  if(el.isConnected)scrollDown();   // the card came after the chat had gone to its end
 }
 /* news of one picture, wherever it stands */
 function bigNews(p){
@@ -109,7 +110,7 @@ function bigPhone(){return typeof phoneOn==='function'&&phoneOn()}
 function bigIsFull(){const w=typeof WM!=='undefined'&&WM.wins.get('stage');return !!(w&&(w.fs||bigPhone())&&STAGE.tab==='now'&&bigReady())}
 function bigArrive(){
   const w=WM.wins.get('stage');if(!w||w.fs||!bigReady()||bigPhone()||document.body.classList.contains('dev-mobile'))return;
-  BIGV.chat=false;if(w.min&&typeof restoreWin==='function')restoreWin(w);toggleFullWin(w);
+  BIGV.chat=false;if(w.min&&typeof restoreWin==='function')restoreWin(w);toggleFullWin(w,true);   // its own ✕ says how to leave
 }
 function bigInFront(){const w=WM.wins.get('stage');return !!(w&&!w.min&&w.el.classList.contains('active'))}
 function bigLeave(){

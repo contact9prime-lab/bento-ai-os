@@ -454,9 +454,9 @@ from where, and then draws it:
 
 | You ask | It made |
 |---|---|
-| "What street food should I try in Florence, and where do I get it?" | ![A lampredotto roll on a counter above the real city](screenshots/big-florence.jpg) |
-| "How deep is the ocean really?" | ![Everest standing in the deepest trench with two kilometres of water over it](screenshots/big-ocean.jpg) |
-| "What actually happens on the Moon? Show me BIG." | ![Sunrise over a lunar valley](screenshots/big-moon.jpg) |
+| "What's the most popular street food in Florence, and where do I get the best one?" | ![A lampredotto roll on a counter above the real city](screenshots/big-florence.jpg) |
+| "How deep is the ocean, really?" | ![Everest standing in the deepest trench with two kilometres of water over it](screenshots/big-ocean.jpg) |
+| "What actually happens on the Moon?" | ![Apollo 11's own bootprint, with two lines beside it sized by eye to 3.8 cm: how far the Moon moves away each year](screenshots/big-moon.jpg) |
 
 Those three were made by Claude Code from those sentences and nothing else.
 
@@ -469,12 +469,16 @@ Those three were made by Claude Code from those sentences and nothing else.
    looks at every view on a screen and on a phone before it's done.
 4. The picture fills your screen. Until then you can watch it take shape or get on with something else.
 
-It takes about ten to fifteen minutes and more AI than an ordinary answer. Bento stops at $8 of AI for one picture;
+It takes a while and more AI than an ordinary answer: 12 to 27 minutes in our runs, on a computer with no graphics card
+that was drawing three at once. Bento stops at $8 of AI for one picture;
 `stage.big_usd` in the settings file changes that. Stop ends it at any time.
 
 **Moving round in it.** Drag to look round, scroll to go closer, press a shot to go there. Press a label to see
 what's known about it and where that came from. The line at the bottom is the question you'd probably ask next.
 ✦ opens the chat beside it, ⋯ lists every fact with its source, and Esc or ✕ gives you your desktop back.
+A phone gets a framing of its own:
+
+![Florence, the Moon and two missions on a phone](screenshots/big-phone.jpg)
 
 **What you can rely on**
 
