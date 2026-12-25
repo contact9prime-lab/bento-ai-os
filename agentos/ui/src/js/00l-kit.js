@@ -511,6 +511,23 @@ function kGate(steps){
   return l;
 }
 
+/* a number a day, split into two or three named parts. Every day says its own numbers when it's pointed at,
+   tapped or reached with the keyboard, the names are a legend in words, and the same numbers are a list
+   below. `parts` run from the quiet one at the bottom to the one that matters most at the top */
+function kDays(o){
+  const w=kEl('figure','k-days'),bars=kEl('div','k-days-b'),read=kEl('p','k-days-r'),key=kEl('div','k-days-k'),sum=d=>d.n.reduce((a,b)=>a+b,0),peak=Math.max(1,...o.days.map(sum));
+  const say=d=>d.label+': '+o.parts.map((p,i)=>d.n[i]+' '+p.toLowerCase()).join(', '),rest='The most in a day was '+peak+'. Tap or point at a day to read it.';
+  o.parts.forEach((p,i)=>{const k=kEl('span','',p);k.dataset.part=i;key.append(k)});
+  read.textContent=rest;read.setAttribute('aria-live','polite');bars.setAttribute('role','group');bars.setAttribute('aria-label',o.label||'');
+  o.days.forEach((d,j)=>{
+    const c=kEl('div','k-day'),box=kEl('span','k-day-s'),st=kEl('span');box.append(st);c.tabIndex=0;c.setAttribute('role','img');c.title=say(d);c.setAttribute('aria-label',say(d));
+    st.style.setProperty('--h',(100*sum(d)/peak).toFixed(1)+'%');
+    d.n.map((n,i)=>[n,i]).reverse().forEach(([n,i])=>{if(!n)return;const x=kEl('i');x.dataset.part=i;x.style.setProperty('--n',n);st.append(x)});
+    const l=kEl('span','k-day-l',d.label);if((o.days.length-1-j)%3)l.dataset.quiet='1';
+    c.append(box,l);const on=()=>{read.textContent=say(d)};c.onmouseenter=c.onfocus=c.onclick=on;c.onmouseleave=c.onblur=()=>{read.textContent=rest};bars.append(c)});
+  return kKids(w,[key,bars,read,kFold('The same numbers as a list',{},kLines([...o.days].reverse().map(d=>say(d)+'.')))]);
+}
+
 /* every component on one page, made by the builders above: the picture in docs/design/guidelines.md
    and a place to look at a change to the kit on every theme (packaging/dev/projects/run.py shoots it) */
 function kGallery(){
@@ -548,6 +565,7 @@ function kGallery(){
       {title:'Starts',lines:['every weekday at 08:00'],state:'done'},
       {title:'What it is told',lines:['Read the page and say what changed.'],on:noop,selected:true,state:'now'},
       {title:'Delivers',lines:['to your Brief']}])),
+    kDays({label:'Decisions a day',parts:['Allowed','Asked you','Refused'],days:[['Mon',9,1,0],['Tue',14,2,1],['Wed',6,0,0],['Thu',18,3,4],['Fri',11,1,0]].map(([label,...n])=>({label,n}))}),
     kSplit('1fr',kGate([{title:'Is it stopped?',sub:'Somebody pressed pause.',state:'done'},{title:'Your rules',sub:'What you allowed or refused.',state:'now',tone:'ok',side:'Allowed'},{title:'Anything else',sub:'You\u2019re asked.',state:'off'}]),
       kReach({label:'Who reaches what',value:'a',on:noop,left:[{id:'a',label:'Researcher',icon:'agent',n:3},{id:'b',label:'Habit tracker',icon:'grid',n:2}],right:[{id:'x',label:'Files',icon:'folder',n:2},{id:'y',label:'Web',icon:'globe',n:3}],
         links:[{a:'a',b:'x',n:1,tone:'allow'},{a:'a',b:'y',n:2,tone:'deny'},{a:'b',b:'x',n:1,tone:'allow'},{a:'b',b:'y',n:1,tone:'allow'}]})),

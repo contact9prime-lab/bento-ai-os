@@ -130,8 +130,8 @@ var PLACES=[
   ['Components','syssettings','System Settings → Components',['components','install a component','extras','optional installs','licences','licenses'],placeSys(8),1],
   ['Exposure','oversight','Oversight → Exposure',['exposure','ports','open ports','listening','firewall','strict jail','jail','jailbox','jail box','sandbox','what can reach it','sign-ins','new place'],placeOversight('exposure'),1],
   ['Connections','oversight','Oversight → Connections',['connections','outgoing','who it talks to','network connections','net watch','allow a connection','block a connection'],placeOversight('connections'),1],
-  ['Who has access','oversight','Oversight → Access',['who has access','access','principals','what can do what'],placeOversight('access')],
-  ['Findings','oversight','Oversight → Findings',['findings','risks','issues','problems','warnings'],placeOversight('findings')],
+  ['Who has access','oversight','Oversight → Who can do what',['who has access','access','principals','what can do what'],placeOversight('access')],
+  ['Findings','oversight','Oversight → Overview',['findings','risks','issues','problems','warnings'],placeOversight('findings')],
   ['Pause everything','oversight','Oversight → Overview',['pause','stop everything','emergency stop','kill switch','hold'],placeOversight('overview')],
 ].map(([label,app,hint,words,go,adm])=>({label,app,hint,words,tab:go.tab||'',
   // the machine's own controls are an admin's (placeAdmin, 05c-placeindex.js)

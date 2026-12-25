@@ -522,3 +522,15 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 /* a sheet with nothing to fill in takes the focus itself, so Esc closes it */
 .k .k-sheet:focus{outline:none}
 .k .k-log details>.k-bar{margin-top:8px}
+/* a number a day, in named parts (Oversight: activity) */
+.k .k-days{margin:0;display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:var(--k-r-card);background:var(--k-surface);border:1px solid var(--k-line);min-width:0}
+.k .k-days-k{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:var(--fs-sm);color:var(--k-mute)}.k .k-days-k span{display:inline-flex;align-items:center;gap:7px}
+.k .k-days-k span:before{content:"";width:10px;height:10px;border-radius:3px;background:var(--ink-p)}
+.k .k-days [data-part="0"]{--ink-p:color-mix(in srgb,var(--acc) 34%,var(--k-surface))}.k .k-days [data-part="1"]{--ink-p:var(--acc)}.k .k-days [data-part="2"]{--ink-p:var(--err)}
+.k .k-days-b{display:flex;align-items:stretch;height:170px;border-bottom:0;min-width:0}
+.k .k-day{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:default;border-radius:8px}
+.k .k-day:hover,.k .k-day:focus-visible{background:var(--k-tone)}
+.k .k-day-s{flex:1;width:min(18px,56%);min-height:0;position:relative;border-bottom:1px solid var(--k-line-strong)}
+.k .k-day-s>span{position:absolute;left:0;right:0;bottom:0;height:var(--h);display:flex;flex-direction:column;gap:2px;border-radius:4px 4px 0 0;overflow:hidden}.k .k-day-s i{display:block;flex:var(--n) 1 0;min-height:3px;background:var(--ink-p)}
+.k .k-day-l{flex:none;font-size:var(--fs-sm);color:var(--k-mute);white-space:nowrap;height:18px}.k .k-day-l[data-quiet]{visibility:hidden;width:0}
+.k .k-days-r{font-size:var(--fs-md);color:var(--k-mute);min-height:1.5em}

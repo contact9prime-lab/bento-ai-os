@@ -37,7 +37,6 @@ async function renderPermissions(body,w){
   // what happened grows while you read it: look again every ten seconds, and draw only when there is more
   if(PERM.w)winTick(PERM.w,audTick,10000,{key:'audit',now:false});
 }
-function permBody(){permPaint()}
 function permPaint(){
   const body=permBox();if(!body)return;
   if(PERM.qTab!==PERM.tab){PERM.q='';PERM.qTab=PERM.tab}        // what you searched for on one page isn't what you want on the next

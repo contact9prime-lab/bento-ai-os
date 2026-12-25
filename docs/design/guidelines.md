@@ -88,6 +88,7 @@ or dark, plain or immersive.
 | Code and steps | `kCode`, `kSteps` | Monospace text, and things that happen in order with where each one is. |
 | Meter | `kMeter` | How far along something counted is: the words above, the filled bar below. Only for a real number with an end. |
 | Flow | `kFlow`, `kLines` | What happens, top to bottom: each part a card on a line, pressed to read about it. `state` marks a part done or running. |
+| Days | `kDays` | A number a day, split into two or three named parts: the quiet one at the bottom, the one that matters at the top. Each day says its numbers when it's pointed at, tapped or reached by keyboard, and the same numbers are a list below. |
 | Gate | `kGate` | A fixed order something goes down until one step answers. Close together, numbered; the step that answered is lit in the colour of its answer, the ones after it step back. |
 | Reach | `kReach` | Who reaches what: names on the left, kinds of thing on the right, a line for each pair. Picking one keeps its lines and says the rest beside it. A narrow page keeps both lists and drops the lines. |
 | Side list | `kSide` | The other things like this one, beside the one that's open. Gone below 1180px, where the back link does its job. |
@@ -111,7 +112,7 @@ for an element no builder covers (a plain wrapper).
 ## Which apps are on the kit
 
 Projects, the knowledge graph, Missions, Goals, the Brief (with Suggested and How I'm doing), the
-Store, App Studio's start page, Docs and Permissions (its consent screen still writes its own markup). `KIT_APPS` in `tests/test_design_kit.py` is the list.
+Store, App Studio's start page, Docs, Oversight and Permissions (its consent screen still writes its own markup). `KIT_APPS` in `tests/test_design_kit.py` is the list.
 
 Settings, Chat, App Studio's editor and the Registry's own cards (get, publish, account) still
 write their own markup out of the older shared classes. `agentos/ui/src/css/53-kit-older.css` draws

@@ -51,10 +51,10 @@ def test_every_action_the_gate_names_has_a_place():
 
 
 def test_where_a_rule_came_from_is_said_in_words():
-    got = _run('[pmSource({source:"definition",source_ref:"flow:daily-briefing"}),'
-               'pmSource({source:"matrix"}),pmSource({source:"user",source_ref:"conv:abc"}),'
-               'pmSource({source:"manifest"})]')
-    assert got == ["mission daily-briefing", "team matrix", "remembered in a chat", "its manifest"]
+    got = _run('[pmFrom({source:"definition",source_ref:"flow:daily-briefing"}),'
+               'pmFrom({source:"matrix"}),pmFrom({source:"user",source_ref:"conv:abc"}),'
+               'pmFrom({source:"manifest"})]')
+    assert got == ["From the mission daily-briefing", "Who may ask whom", "You said yes in a chat", "You approved it with the app"]
 
 
 def test_the_map_replaced_the_cards():

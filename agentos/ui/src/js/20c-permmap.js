@@ -122,13 +122,6 @@ function pmDoes(g){
   return said===a+' '+r?a.replace(/[._]/g,' ')+(all?'':' ('+at+')'):said;
 }
 function pmLine(g){return (g.effect==='deny'?'may not ':'may ')+pmDoes(g)}
-function pmSource(g){
-  const s=g.source||'user',ref=String(g.source_ref||'');
-  if(ref.startsWith('conv:'))return 'remembered in a chat';
-  if(s==='definition'&&ref.startsWith('flow:'))return 'mission '+ref.slice(5);
-  return ({user:'you',manifest:'its manifest',matrix:'team matrix',legacy:'old full access',
-    definition:'its definition',remembered:'remembered',pass:'guest pass',project:'a project','Rules tab':'a pattern'})[s]||s;
-}
 /* where a rule came from, as the line under it */
 function pmFrom(g){
   const s=g.source||'user',ref=String(g.source_ref||''),deny=g.effect==='deny';

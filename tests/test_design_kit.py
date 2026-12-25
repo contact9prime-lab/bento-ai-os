@@ -43,6 +43,9 @@ KIT_APPS = {
     "20c-permmap.js": "pm-",
     "19a-audit.js": "aud-",
     "19b-ledgerfix.js": "lf-",
+    # Oversight: its pages, and where programs connect. The pill on the desktop (27ca) is not the app
+    "27c-oversight.js": "ov-",
+    "27d-netwatch.js": "nw-",
 }
 
 
