@@ -156,7 +156,7 @@ def _online(cfg, store, p: dict) -> bool:
 
 
 def _goals(cfg, store) -> list[dict]:
-    from . import goals as gm
+    from . import goals as gm, goalwork
     out = []
     for g in gm.listing(store, "active"):
         rows = gm.steps(store, g["id"])
@@ -167,6 +167,12 @@ def _goals(cfg, store) -> list[dict]:
                            ["Work out the steps and their dates", {"what": "Say what doesn't suit you", "who": "you"},
                             "Bring you each one on its day"],
                            ask=f"Make a plan for my goal “{g['title']}”, with dates."))
+        elif g["id"] not in goalwork.looked_after(store) and goalwork.share(rows)["worth"]:
+            n = goalwork.share(rows)["bento"]
+            out.append(row(f"goal:{g['id']}:start", 69, f"Let Bento get on with “{g['title']}”",
+                           f"{n} of the steps left {'is' if n == 1 else 'are'} Bento's to do. It can work through them by itself and bring you yours.", about,
+                           ["Study what has to be known first", "Do its steps one at a time, and see what each one did", "Bring you your steps on their day",
+                            {"what": "Say yes before anything is sent or spent", "who": "you"}], go="goal-start", button="Look and start"))
     return out
 
 

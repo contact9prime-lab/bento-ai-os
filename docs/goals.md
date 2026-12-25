@@ -57,10 +57,32 @@ You can also just say it in Chat: *I ran 4 km today, felt good.*
 
 ## Or let Bento work on it by itself
 
-A goal here is one whose steps are mostly yours: run, study, practise, decide. When most of the work is
-something Bento can do, press **Let Bento work on this by itself** on the goal. It becomes a
-[mission that works on a goal](missions.md#a-goal-it-works-on-by-itself), and the goal here is paused so
-the two don't both look after it. The number is kept the same in both.
+Some goals are mostly yours: run, study, practise. In others most of the steps are something Bento can
+do. Then the goal's page says so, shows what Bento asks before and what it may do without asking, and has
+one button: **Start**. When Bento lays out a new plan like that, **Keep it and let Bento start** does both.
+
+![A goal Bento can get on with: how many of its steps are Bento's, what it asks you before, and Start](screenshots/goal-start-phone.png)
+
+It becomes a [mission that works on a goal](missions.md#a-goal-it-works-on-by-itself), made from the goal
+as it stands. Nothing is asked again, and the goal stays on. From then on the two are one thing:
+
+- **The plan here is what it works from.** It studies, then does Bento's steps, each ticked here when the
+  work says it is finished. One that came back without what it was for goes back on the list, and one that
+  waits for your yes isn't ticked until it went out.
+- **Your steps stay yours.** They come to you on their day. Bento can't tick or drop them. When you do one,
+  it hears about it at once.
+- **It changes the plan as it learns**, by adding steps or dropping one of its own. What changed is listed.
+- **One finish and one number.** Change the target, the date or the number on either page and the other
+  follows. Pause, carry on, reached and let go do too.
+- **What waits for you is here as well**: read it, say yes or no, or answer, without leaving the goal.
+
+![A goal with Bento at work on it: how it stands, an invitation waiting for a yes, and the loop with the part it's at](screenshots/goal-working.png)
+
+![The same goal's plan on a phone: three steps done, the one Bento is on lit, and the one for you today](screenshots/goal-plan-phone.png)
+
+A mission that was already working on the same thing isn't tied by itself. The goal's page offers it: **Tie
+them together**. One goal has one mission at a time. When a mission ends, the goal goes back to being looked
+after once a week.
 
 ## It looks after the goal
 
@@ -114,6 +136,8 @@ bento goals move marathon --day tomorrow
 bento goals answer marathon "No injuries"
 bento goals progress customers 4
 bento goals show marathon                the whole plan, and what is being built for it
+bento goals start class                  let Bento work on it by itself, from its plan
+bento goals tie class                    tie the mission already working on it
 ```
 
 ## Good to know

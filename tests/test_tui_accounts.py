@@ -153,3 +153,49 @@ def test_the_sign_in_screen_focuses_by_selector_not_by_lookup():
     from agentos.tui_app import SignInScreen
     assert SignInScreen.AUTO_FOCUS == "#si-name"
     assert "on_mount" not in SignInScreen.__dict__
+
+
+def test_an_answer_that_arrives_while_the_app_closes_is_dropped(monkeypatch):
+    """Quitting takes the screen apart while a tab is still waiting for the server. The late
+    answer looked for a widget that was gone and the app ended on a traceback (CI, 3.13)."""
+    from agentos import tui_app
+    late = []
+
+    class Answer:
+        status_code, content = 200, b"{}"
+
+        def json(self):
+            return {"cpu": 5, "error": "sign in required"}
+
+    class Slow:
+        def __init__(self, **kw):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def get(self, url):
+            if url.endswith("/api/system"):
+                while app.query("#sysbars"):        # the answer lands once the screen has come down
+                    await asyncio.sleep(0.002)
+                late.append(url)
+            return Answer()
+
+        async def request(self, method, url, json=None):
+            return await self.get(url)
+
+    monkeypatch.setattr(tui_app.httpx, "AsyncClient", Slow)
+    app = tui_app.AgentTUI(1, {"agent_name": "Nova"})
+
+    async def walk():
+        async with app.run_test(size=(120, 40)) as pilot:
+            for _ in range(100):
+                await pilot.pause(0.02)
+                if getattr(app, "_ticking", False):
+                    break
+            assert app._ticking, "the tabs are waiting for the server"
+    asyncio.run(walk())
+    assert late, "the answer really did arrive after the screen was gone"

@@ -663,6 +663,8 @@ the hold in `Agent._call_tool`, `work_on_goal`/`mission_tell` in parts.py, `14h-
 - **Limits are the person's**: routes and the CLI only, no tool. Said once a day when hit, never once a minute.
 - **The server makes the engine with no store and lends it one each tick** (`_PURSUITS[uid]`). Reading the store in `__init__` crashed the
   tick after a restart with a step cut in half, and a yes waited two minutes. Only the live run found it.
+- **The page shows one question at a time** (`pursuitAsks`; everything else that waits is always shown), and an out-of-reach goal is
+  said once, in its question. Three open questions had pushed what it did, does and does next off the first screen.
 - **Offered, not waited for**: `pursuit.line` goes before `goals.line` in both leads' context; a job of one sitting is neither. With real
   Claude Code: "sort these 24 notes" was simply done in 21 s, "ten customers by 31 March" became a mission in 9.8 s with one card.
 - **A button is never narrower than its words** in `kAsk`: squeezed on a phone, "I'd rather not say" lay over Answer and took its tap,
@@ -671,6 +673,47 @@ the hold in `Agent._call_tool`, `work_on_goal`/`mission_tell` in parts.py, `14h-
   `write_file` to its people (`run_subagent`, `_master_persona`). Found with real Claude Code: five messages drafted, none saved, and a
   request for the ability with nobody there. The scripted run had passed.
 - Not here yet: acting without a yes within amounts (A3), learning shared to memory and the graph (A4), brainstorms (A5).
+
+**It studies before it acts, at any hour, and all of it can be steered** (part A2: `agentos/pursuitstudy.py`, `pursuitsteer.py`, `pursuit_study`/
+`pursuit_plans`, `Engine.look_up`/`turns`/`stops`, `loop_view`/`kLoop`, `asides` for a running step, `pursuit.SOON`; `tests/test_pursuit_study.py`,
+`tests/test_pursuit_steer.py`, live `run.py` and `real.py [--case shut]`). Reported with a screenshot of a mission about shares asleep until the market
+opened, with an eleven-step plan in Goals beside it that it never read: "it doesn't do any study or research". Nine rules:
+- **Hours belong to what it acts on, never to the mission.** They gate one thing: an option the thinking marked `when_open`. Never gate a look with them.
+- **What Bento has is read by code** (`background`: the goal's plan and results, the company, earlier missions, memory, the graph); the AI only writes the
+  questions. A "web" one goes to an agent app with nothing but its web tools, a "here" one to one run of the mission's own flow. Not found is said.
+- **A change of direction is an ask** (kind `turn`), so the page, the Brief, a phone, chat and the terminal share one yes. It says back what it understood;
+  nothing changes before the yes. Going back to an earlier way is the same card, worked out without the AI.
+- **The person's words are enforced by code, never left to a prompt**: their next step (`follow`), what they turned down (`skips`), a belief they marked.
+  Results still count towards that belief, and a disagreement is shown.
+- **A look in progress knows something came in behind it** (`wakes`), and drops its own decision rather than the person's.
+- **Stopping a step cancels its run and drops what it had ready to send.** The engine names the runs; the server's tick cancels them.
+- **A note to somebody working is written by the server only** (`asides.add`, key `flow:<flow>`); the line says who read it.
+- **Asked for in chat, it starts at once** (`pursuit.soon`): with real Claude Code it sat 50 s waiting for the next minute.
+- **"Nothing counted yet" is never the headline** (`say_words`): it says what it is doing.
+Measured with real Claude Code: asked in chat 9 s, studied 6 of 6 questions in under 2 minutes, planned, first step out 3 minutes after the ask.
+
+**A goal and the mission on it are one thing, and the mission starts from the goal** (`agentos/goalwork.py`, `pursuit_steps.goal_step`/`goal_ends`,
+`POST /api/goals/{gid}/mission`, `goalStart`/`goalWorking`/`goalTie` in 27f, `bento goals start|tie`; `docs/goals.md`, `tests/test_goalwork.py`, live
+`packaging/dev/missions-alone/goal.py`, real `real.py --case shut --from-goal`). Asked for as "initiate the intuitive mission from the goal itself so its
+aligned", after a mission about shares sat beside a goal with an eleven-step plan and neither knew. Eleven rules:
+- **Starting asks no AI**: `from_goal` reads the goal's own words, plan, company and number. The consent on the page and the save are that one dict.
+- **The goal stays on; only one of the two does Bento's steps** (`looked_after` in `due_work`, `due_reviews`, `unstick`). A paused mission still counts, or
+  Bento would carry on through the other door. An ended one hands the goal back to its weekly look.
+- **Code ticks the plan** (`settle`, from `step_set`): the option names its step as `"plan": "#id"`, and it is done only when it was meant to finish it,
+  went out if it had to, and the work says FINISHED on a line of its own (`pm.SAY_WHOLE`/`said_whole`, `pursuit_steps.whole`; the judging says it when the
+  work doesn't). A run that ends well isn't a finished step: with real Claude Code one came back "0 of 41 figures" with status ok and would have been ticked.
+  The person's steps can't be ticked, claimed or dropped by it.
+- **What Goals had in hand when Start was pressed finishes there** (`in_hand`, `finished`), and the mission is told not to pick it. Both once did "Pick ten
+  companies" at the same time.
+- **What the person does on the goal is heard** (`heard`): noted on the mission and it wakes.
+- **Finish, number and state are synced only where they differ** (`goal_changed`, `mission_changed`, `numbered`), which is what stops the loop. On a tie the
+  goal's finish wins, and a number somebody counted beats the goal's starting one.
+- **One reading of the pace** (`goalwork.pace`): the page once said On track above "Out of reach at this pace".
+- **Never tied by a guess**: `untied` offers it, a person presses it. In chat, `_pursuit_draft` starts from a kept goal with that title, on the card.
+- **One goal, one open mission** (`may_start`), said in words.
+- **`mend` turns goals the older handover paused back on**, at `Engine.boot`.
+- **A tool the orchestrator misnames an argument of answers in words** (`_RunToolbox.execute`). It raised, so the run died with its work half done; the
+  scripted study had been failing that way with every check green. Read `fabric_runs.fault` after a live run, not only the page.
 
 ## Home, work you can watch, and what's next
 
@@ -1831,6 +1874,10 @@ decrypted by machine key". Seven rules:
   PBKDF2 runs on each open. Taken from the process's home, a test (or a staged restore) that switched homes opened
   one home's file with another's key. Only the process's own home may put its key in the keyring: the keyring
   entry has one name per OS user, and a second home's key there would replace the real one.
+- **Cursors take turns** (`_Cur`, one lock per connection). SQLCipher's module keeps prepared statements in a list that isn't
+  safe for threads: two preparing the same new query put it in twice, and when it is dropped EVERY new query raises
+  `KeyError` until a restart. Found by a real run (a mission's page and its agents' tool calls failed together, 20 s in).
+  Measured: 0.5 µs a query. A subclass or a new way to open one must keep `cursor()` returning `_Cur`.
 - **Only a NEW database makes a key.** An existing encrypted file whose key is gone stays unreadable, never
   re-keyed (the vault's rule).
 - **Converting happens at the server's own start, before any Store opens** (`migrate.everyone(encrypt=True)` in

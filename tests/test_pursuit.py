@@ -50,7 +50,7 @@ class World:
         self.t = NOW
         self.asked, self.runs = [], []
         self.students = 12
-        self.answers = {"plan": plan, "next": nxt, "judge": lambda: judged(2, self.students)}
+        self.answers = {"study": lambda: {"questions": [{"q": "How many are on the class list, and what worked before?", "why": "It decides where to start", "where": "here"}]}, "plan": plan, "next": nxt, "judge": lambda: judged(2, self.students)}
         self.on_run = None
         self.open()
         self.store.save_subagent({"name": "researcher", "soul": "Finds things out.", "tools": ["fetch_url"], "builtin": 0, "model": ""})
@@ -62,7 +62,7 @@ class World:
         return self
 
     async def ask(self, p, system, prompt):
-        kind = "plan" if "Write the working plan" in prompt else "judge" if "JUDGE THIS STEP" in prompt else "next"
+        kind = "study" if "WHAT MUST BE KNOWN" in prompt else "plan" if "Write the working plan" in prompt else "judge" if "JUDGE THIS STEP" in prompt else "next"
         self.asked.append((kind, prompt, self.t))
         got = self.answers[kind]
         got = got() if callable(got) else got
@@ -146,7 +146,7 @@ def test_it_prepares_decides_acts_judges_and_sleeps(w):
     assert asyncio.run(w.engine.tick()) == 1
     p = pm.get(w.store, p["id"])
     assert p["approach"].startswith("Let people") and p["prepared_at"]
-    assert [k for k, _, _ in w.asked] == ["plan", "next", "judge"] and len(w.runs) == 2
+    assert [k for k, _, _ in w.asked] == ["study", "plan", "next", "judge"] and len(w.runs) == 2
     s = pm.steps(w.store, p["id"])[0]
     assert s["state"] == "judged" and s["verdict"]["hit"] == "inside" and s["sound"] == "sound" and s["actual"] == 2
     assert [o["title"] for o in s["options"] if not o["picked"]] == ["Buy an ad"] and s["options"][1]["why"]
@@ -266,12 +266,20 @@ def test_the_ai_limit_stops_it_until_tomorrow(w):
     assert len(w.runs) > n
 
 
-def test_it_keeps_to_its_hours(w):
-    p = start(w, hours={"from": "09:15", "to": "15:30", "days": [0, 1, 2, 3, 4]}, limits={"gap_min": 60})
-    w.answers["next"] = nxt(wake_in_minutes=90, pick="wait", why="Watching.")
-    w.go(9)
-    looks = [dt.datetime.fromtimestamp(x["at"]) for x in pm.log(w.store, p["id"], 500, "look")]
-    assert len(looks) > 10 and all(t.weekday() < 5 and "09:15" <= t.strftime("%H:%M") < "15:31" for t in looks)
+def test_its_hours_hold_a_step_that_needs_them_and_nothing_else(w):
+    """A market's hours are when it can trade, never when it may think."""
+    p = start(w, hours={"from": "09:15", "to": "15:30", "days": [0, 1, 2, 3, 4]}, limits={"gap_min": 60}, to_n=4000)
+    n = {"i": 0}
+
+    def decide():
+        n["i"] += 1
+        return nxt(options=[{**OPTION, "title": f"Order {n['i']}", "when_open": True} if n["i"] % 2 else {**OPTION, "title": f"Count {n['i']}"}], pick=1, wake_in_minutes=300)
+    w.answers["next"] = decide
+    w.go(6)
+    at = {s["title"]: dt.datetime.fromtimestamp(s["started_at"]) for s in pm.steps(w.store, p["id"])}
+    orders = [t for k, t in at.items() if k.startswith("Order")]
+    assert orders and all(t.weekday() < 5 and "09:15" <= t.strftime("%H:%M") <= "15:30" for t in orders)
+    assert any(not "09:15" <= t.strftime("%H:%M") <= "15:30" for k, t in at.items() if k.startswith("Count")), "work that doesn't need it open is done at night"
 
 
 def test_only_the_person_moves_a_limit(w):

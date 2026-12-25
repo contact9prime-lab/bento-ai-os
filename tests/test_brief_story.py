@@ -93,6 +93,7 @@ def test_play_builds_the_story_in_the_brief_chat(monkeypatch):
     from agentos import server as servermod
     with TestClient(servermod.app) as cl:
         store = servermod.state["store"]
+        store.db.execute("DELETE FROM brief_items")            # the suite's own home: another file may have run first
         brief.add(store, "research", "", "needs_you", "Share the workspace")
         brief.add(store, "research", "", "decide", "Buy the data?", options=["Yes", "No"])
         pg = cl.get("/api/brief").json()
