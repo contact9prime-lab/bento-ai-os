@@ -8290,11 +8290,9 @@ TOOL_SCHEMAS = [
     {
         "name": "create_app",
         "description": "Create or update a UI tool/app inside Bento itself: it gets a desktop icon and opens "
-                       "in a window. Pass self-contained HTML/CSS/JS (a fragment is fine; it is wrapped in a "
-                       "dark-themed page). The app runs in an iframe on the same origin, so its JS can call the "
-                       "ENTIRE Bento REST API — GET /api/registry lists every endpoint, tool and realtime "
-                       "event it may use (e.g. /api/system, /api/tasks, /api/memories, POST /api/chat {text}, "
-                       "POST /api/tool {name,args}, the /ws websocket). Use this when the user asks for a new "
+                       "in a window. Pass self-contained HTML/CSS/JS (a fragment is fine). The page is sandboxed: its JS "
+                       "reaches Bento only through appTool(name, args), appData.get/set, appLLM and appAgent, each "
+                       "allowed by the person's consent. Use this when the user asks for a new "
                        "tool, widget, dashboard, or UI enhancement. In a chat: " + _registry_first(),
         "parameters": {
             "type": "object",
@@ -9469,9 +9467,8 @@ AUTOMATION_TOOL_SCHEMAS = [
                        "one-liner would be awkward. It runs with the same interpreter Bento uses, "
                        "inside the same sandbox jail and permission gate as run_command, so treat it "
                        "as a real program on the user's computer. Print what you want to see — the "
-                       "return value is the process output. This is for something you'll do once: the person is "
-                       "usually asked each time. Code that will run again, now or later, with the same or other "
-                       "values, goes in save_script and run_script, which they approve once.",
+                       "return value is the process output. For something done once: the person is usually asked "
+                       "each time. Code that will run again goes in save_script, which they approve once.",
         "parameters": {
             "type": "object",
             "properties": {
@@ -9490,44 +9487,32 @@ AUTOMATION_TOOL_SCHEMAS = [
     },
     {
         "name": "save_script",
-        "description": "Keep a piece of Python as a named script, under a heading, to run again with run_script. "
-                       "The person reads it once and says yes, and it then runs without asking until it changes. "
-                       "Write it for the whole kind of job: every value that could differ (a symbol, a date, a "
-                       "folder, how many) is an input, read with argparse as --name, never written into the code. "
-                       "Start it with a docstring saying what it does. Print the result. It runs alone, so it can't "
-                       "import files beside it. Saving under a name that exists changes that script, and the person "
-                       "is asked about it once more. Look at list_scripts first: one that nearly fits is better "
-                       "given another input than copied.",
+        "description": "Keep Python as a named script to run again with run_script. The person says yes to the script "
+                       "once, and it runs without asking until it changes. Every value that could differ (a symbol, "
+                       "a date, a folder) is an input, read with argparse as --name, never written in the code. "
+                       "Look at list_scripts first. It can't import files beside it.",
         "parameters": {"type": "object", "properties": {
-            "name": {"type": "string", "description": "short, says what it does: price-history, clean-invoices"},
-            "heading": {"type": "string", "description": "the subject it is filed under, e.g. Money, Photos, Website"},
-            "about": {"type": "string", "description": "one line: what it does and what it prints"},
-            "code": {"type": "string", "description": "the whole Python file"},
-            "inputs": {"type": "array", "description": "what it takes, one for each --name the code reads",
-                       "items": {"type": "object", "properties": {
-                           "name": {"type": "string"}, "about": {"type": "string"},
-                           "kind": {"type": "string", "enum": ["text", "number", "whole number", "yes or no", "file"]},
-                           "default": {"type": "string", "description": "leave out when it must be given"}},
-                           "required": ["name"]}}},
+            "name": {"type": "string", "description": "e.g. price-history"},
+            "heading": {"type": "string", "description": "its subject, e.g. Money"},
+            "about": {"type": "string", "description": "one line: what it does and prints"},
+            "code": {"type": "string"},
+            "inputs": {"type": "array", "items": {"type": "object", "properties": {
+                "name": {"type": "string"}, "about": {"type": "string"},
+                "kind": {"type": "string", "enum": ["text", "number", "whole number", "yes or no", "file"]},
+                "default": {"type": "string"}}, "required": ["name"]}}},
             "required": ["name", "heading", "about", "code"]},
     },
     {
         "name": "run_script",
-        "description": "Run a script kept with save_script, with its inputs. One the person approved runs without "
-                       "asking, in a mission or a schedule too.",
+        "description": "Run a kept script with its inputs. An approved one doesn't ask.",
         "parameters": {"type": "object", "properties": {
-            "name": {"type": "string"},
-            "inputs": {"type": "object", "description": "a value for each input, by name", "additionalProperties": True},
-            "folder": {"type": "string", "description": "a folder of the workspace to run in"},
-            "timeout": {"type": "integer", "description": "seconds before it is killed (default 120)"}},
-            "required": ["name"]},
+            "name": {"type": "string"}, "inputs": {"type": "object", "additionalProperties": True},
+            "folder": {"type": "string"}, "timeout": {"type": "integer"}}, "required": ["name"]},
     },
     {
         "name": "list_scripts",
-        "description": "The scripts kept here, by heading: what each does, its inputs, and whether it's approved. "
-                       "Look before writing code.",
-        "parameters": {"type": "object", "properties": {
-            "about": {"type": "string", "description": "what you need, in a few words (leave out for all)"}}},
+        "description": "The kept scripts by heading, with their inputs. Look before writing code.",
+        "parameters": {"type": "object", "properties": {"about": {"type": "string"}}},
     },
     {
         "name": "list_automations",
