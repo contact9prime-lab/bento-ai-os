@@ -682,7 +682,7 @@ SAFE_TOOLS = {
     "mission_db_query", "mission_db_run",
     # the Stage: drawn on the person's own screen and kept with the chat (stage.py); its story as
     # a file is written only into the workspace's own stage folder, from what was already shown
-    "show_scene", "stage_file",
+    "show_scene", "show_big", "stage_file",
     # the plan of the work this chat is doing now, drawn on the person's own screen (works.py)
     "work_plan",
     # a document, a deck or a spreadsheet, written only into the workspace's own documents folder and
@@ -2636,6 +2636,32 @@ class Toolbox(usersmod.Scoped):
                     "blueprint, show one with kind blueprint, its parts nested so they can open each; "
                     "a phone gets it as pictures, a video and a PDF)")
         return out
+
+    async def show_big(self, question: str = "", answer: str = "", facts: list | None = None, idea: str = "",
+                       mission: str = "", now: bool = False, _conv: str = "") -> str:
+        """Offer to show the answer as a place to stand in (big.py), or start it when they already asked."""
+        from . import big
+        uid = usersmod.current()
+
+        async def tell(ev):
+            send = getattr(self, "broadcast_user", None)
+            if send:
+                await send(ev, uid)
+        try:
+            r, said = big.offer(self.store, _conv, question, answer, facts, idea, mission)
+            if now:
+                begun = big.begin(self.cfg, self, r["id"], tell)
+                await tell({"type": "stage", **begun["row"]})
+        except ValueError as e:
+            return f"[error] {e}"
+        if not now:
+            await tell({"type": "big", "conversation_id": _conv, "big": big.view(r), "offer": True})
+        left = f" Left out: {'; '.join(said)}." if said else ""
+        if now:
+            return ("[started] Bento is making it now, which takes several minutes. It opens on their screen by itself. Tell them that in one line, "
+                    "with your short answer, and don't call show_scene for the same thing." + left)
+        return ("[offered] A button under your answer asks whether they'd like to see it. Finish your short answer in words, don't ask the same "
+                "question yourself, and don't call show_scene for it." + left)
 
     async def open_company(self, company: str, _surface: str = "", _conv: str = "") -> str:
         """Open another of the person's companies. ALWAYS_ASK: the person says yes on a
@@ -7638,7 +7664,7 @@ class Toolbox(usersmod.Scoped):
                     f"payload (e.g. a whole app's html), emit it as a ```html code block in "
                     f"plain text instead of a tool call, or produce a smaller version.")
         try:
-            keep = ({"_flow", "_run_id"} if name == "brief_item" else {"_flow"} if name in ("mission_db_query", "mission_db_run") else {"_conv", "_taint"} if name == "department_task" else {"_taint"} if name in ("huddle", "run_flow") else {"_conv"} if name in ("goal_save", "goal_update", "project_create", "create_app", "work_plan", "show_scene", "stage_file", "make_document", "make_deck", "make_sheet", "make_page", "create_subagent", "find_services") else {"_from"} if name == "request_capability" else {"_surface", "_conv"} if name in ("open_company", "new_company") else {"_who", "_why"} if name in ("device_get", "device_set") else {"_taint", "_space", "_files", "_files_note", "_root", "_escalate"} if name == "delegate" else {"_taint"} if name == "run_automation" else {"_rec", "_pin"} if name == "replay_recording" else
+            keep = ({"_flow", "_run_id"} if name == "brief_item" else {"_flow"} if name in ("mission_db_query", "mission_db_run") else {"_conv", "_taint"} if name == "department_task" else {"_taint"} if name in ("huddle", "run_flow") else {"_conv"} if name in ("goal_save", "goal_update", "project_create", "create_app", "work_plan", "show_scene", "show_big", "stage_file", "make_document", "make_deck", "make_sheet", "make_page", "create_subagent", "find_services") else {"_from"} if name == "request_capability" else {"_surface", "_conv"} if name in ("open_company", "new_company") else {"_who", "_why"} if name in ("device_get", "device_set") else {"_taint", "_space", "_files", "_files_note", "_root", "_escalate"} if name == "delegate" else {"_taint"} if name == "run_automation" else {"_rec", "_pin"} if name == "replay_recording" else
                     {"_app"} if name in APP_BOUND_TOOLS else
                     {"_from", "_chain", "_root", "_run_id", "_conv", "_space", "_taint"}
                     if name == "ask_agent" else set())
@@ -9917,6 +9943,23 @@ STAGE_TOOL_SCHEMAS = [
                           "file": {"type": "string", "description": "its file, once it exists"}},
                           "required": ["name", "state"]}}},
             "required": ["parts"]},
+    },
+    {
+        "name": "show_big",
+        "description": "Show the answer BIG: Bento makes a real place on the person's screen for this one question (a city from its map "
+                       "with the shop in it, photographs of Mars, the week's fruit on a table, a mission as the thing it's building), with "
+                       "light, a camera and few words. It takes several minutes and more AI, so it asks the person first with a button "
+                       "under your answer; now: true when they already asked to be shown. Answer in words first.",
+        "parameters": {"type": "object", "properties": {
+            "question": {"type": "string", "description": "what they want to understand, in their words"},
+            "answer": {"type": "string", "description": "your short answer, two or three sentences"},
+            "facts": {"type": "array", "description": "everything the picture may show, with sources: [{id, label, value, unit?, source, sure?: "
+                      "measured or estimated}]. One number each. Their own figures have to be here; public facts can also be looked up later.",
+                      "items": {"type": "object"}},
+            "idea": {"type": "string", "description": "optional: what you think it could be"},
+            "mission": {"type": "string", "description": "the name of one of their missions, to show how it stands. Its facts are read from its record"},
+            "now": {"type": "boolean", "description": "true only when they already said to show it"}},
+            "required": ["question"]},
     },
     {
         "name": "show_scene",

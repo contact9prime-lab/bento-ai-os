@@ -483,7 +483,7 @@ class WhatsAppBridge(usersmod.Scoped):
             pngs = await stagestill.render(stagemod.report_html(
                 self.store, cid, ans, agent=self.cfg.get("agent_name") or "", still=True), self.cfg)
             items = stagemod.still_items(scenes)
-            if len(pngs) == len(items):
+            if pngs and len(pngs) == len(items):
                 ok = True
                 caps = [stagemod.still_caption_for(sc, v, i, len(items)) for i, (sc, v) in enumerate(items)]
                 q = stagemod.question_of(self.store, ans)

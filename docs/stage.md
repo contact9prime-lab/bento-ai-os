@@ -441,13 +441,61 @@ and the bars at the top show where you are.
   the agent shows the whole story again. The version before stays, one tap away at the top right.
 - **⛶** makes it full screen.
 
-## Answer BIG
+## Answer BIG: a place made for one question
 
-On by default. The agent shows answers that have numbers, places, a trend or a story, two to five
-scenes in order, without being asked. A plain question still gets a plain answer.
+Ask something and you get the answer in words first. When seeing it would tell you more, a line under the
+answer asks: **Would you like to see it?** Say yes, or ask with "show me BIG", and Bento makes a picture you
+can move round in, for that one question.
 
-Off, it shows something only when you ask to see it. Switch it in the Stage, in Settings → Appearance,
-or with `bento stage big on|off`.
+![A question about Florence, answered in words, with the offer under it](screenshots/big-offer.png)
+
+No two look alike, because there is no template. The AI decides what the subject should be, in what light, seen
+from where, and then draws it:
+
+| You ask | It made |
+|---|---|
+| "What street food should I try in Florence, and where do I get it?" | ![A lampredotto roll on a counter above the real city](screenshots/big-florence.jpg) |
+| "How deep is the ocean really?" | ![Everest standing in the deepest trench with two kilometres of water over it](screenshots/big-ocean.jpg) |
+| "What actually happens on the Moon? Show me BIG." | ![Sunrise over a lunar valley](screenshots/big-moon.jpg) |
+
+Those three were made by Claude Code from those sentences and nothing else.
+
+**What happens after your yes**
+
+1. It decides what the thing is and where it stands, and looks up what the answer needs.
+2. It gathers what's real: the map of the place, photographs, scanned objects, your own figures. Real comes
+   first, and only what has no picture is drawn.
+3. It draws, photographs its own work, looks at it, and puts right what's weak. At least three times.
+4. The picture fills your screen. Until then you can watch it take shape or get on with something else.
+
+It takes about ten to fifteen minutes and more AI than an ordinary answer. Bento stops at $8 of AI for one picture;
+`stage.big_usd` in the settings file changes that. Stop ends it at any time.
+
+**Moving round in it.** Drag to look round, scroll to go closer, press a shot to go there. Press a label to see
+what's known about it and where that came from. The line at the bottom is the question you'd probably ask next.
+✦ opens the chat beside it, ⋯ lists every fact with its source, and Esc or ✕ gives you your desktop back.
+
+**What you can rely on**
+
+- Every number in the picture is one it was given, one it measured on the real map, or a sum of those. Bento
+  checks each one and won't finish a picture with a number it can't trace.
+- What was drawn and what is real is written on the picture.
+- The AI writes the picture as code, and that code runs in a locked box. It can't reach the internet, your
+  files, your sign-ins or Bento itself.
+- A street or shop it isn't sure of is said to be unsure.
+
+**On this device.** A machine with a graphics card shows it live. Without one you get the finished pictures,
+one for each shot. Choose under ⋯, or in Settings → Appearance: Light, Full or Cinematic.
+
+**A mission as a picture.** On a mission that works on a goal by itself, press **See it BIG**. The picture is
+made from the mission's own numbers and follows them after that.
+
+In a terminal, `bento stage pictures` lists them and `bento stage pictures ID` tells one in words, with its
+facts and sources.
+
+Turn the offers off with **Answer BIG** at the top of the Stage, in Settings → Appearance, or with
+`bento stage big off`. You can still ask for one. A chart, a table or a quick map you ask for by name comes
+straight away, as before. On Telegram and WhatsApp you get those pictures; a BIG one opens on a screen.
 
 ## Where it plays
 
@@ -501,6 +549,10 @@ Stage".
 
 ## For developers
 
+- A BIG answer: `agentos/big.py` (the offer, the direction, the drawing, the records), `bigsource.py` (maps,
+  photographs, scans), `bigscene.py` (the locked box and the checks), `bigshoot.py` (the photographer),
+  `ui/assets/stage/` (the drawing engine and the page its artist reads), `24zm-big.js` (everything outside the
+  picture). The design is in [design/the-stage.md](design/the-stage.md).
 - `agentos/stage.py` reads each scene field by field (`clean`), files it under the person's message it
   answers, keeps boards, and builds the Telegram page (`report_html`). It has no HTTP or asyncio.
 - `show_scene` is a safe tool: it draws on the person's own screen and stores a row. The conversation is

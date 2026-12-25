@@ -3,8 +3,8 @@
 `mission()` reads a mission that works by itself (pursuit.py) and says what stands where: the goal in the
 middle with its number, the steps it took on a dial of time, what it believes, what it studied, its limits,
 its lessons and whatever waits for the person. Design: docs/design/missions-that-work-by-themselves.md,
-Part B; story: docs/stage.md. The page draws it (assets/stage/*.js, 24zl-livestage.js), `bento stage live`
-prints it.
+Part B; story: docs/stage.md. big.py gives these facts to whoever draws its picture, and
+`bento stage live` prints them.
 
 Five rules:
 - **It reads and never writes**, and keeps nothing. Everything here is in a record already, so the object

@@ -10971,135 +10971,55 @@ body.dev-touch .consent-box :is(.endbtn,.save){min-height:44px}
 body.immersive #newchat{background:var(--bg2);border:1px solid var(--s-line-2);color:var(--txt);font-weight:600;box-shadow:var(--s-lift)}
 body.immersive #newchat:hover{background:color-mix(in srgb,var(--txt) 5%,var(--bg2));border-color:color-mix(in srgb,var(--txt) 26%,transparent)}
 body.immersive .win .msg.user:not(.from-machine):not(.own-start) .bubble{background:color-mix(in srgb,var(--acc) 9%,var(--bg2));border:1px solid color-mix(in srgb,var(--acc) 16%,transparent);color:var(--txt);box-shadow:none}
-/* The live Stage (24zl-livestage.js). Deep space whatever the theme, so its colours are its own: the same
-   words sit on the same dark in Porcelain and in Nova. Contrast of every ink on #0a0e1c is over 4.5:1. */
-.lvs-main{padding:0!important;gap:0!important;overflow:hidden!important}
-.lvs{--ink:#f3eee4;--ink2:#b9c0d6;--ink3:#98a1bd;--rule:rgba(190,200,240,.16);--glass:rgba(13,17,34,.62);--solid:#10152a;
-  --measured:#f0e9dc;--told:#f3c98b;--estimated:#8fd3e8;--guessed:#b9a6ff;--unknown:#98a1bd;--you:#ffb347;--bad:#ff8fa0;
-  /* the kit's own card, for an answer, drawn on the dark */
-  --bg:#0a0e1c;--bg2:#141a31;--bg3:#1b2240;--txt:#f3eee4;--dim:#b9c0d6;--dim2:#98a1bd;--line:rgba(190,200,240,.18);--acc:#a596ff;--acc-grad:linear-gradient(135deg,#8f7bff,#b77be0);--on-acc:#0a0720;
-  position:relative;flex:1;min-height:0;height:100%;overflow:hidden;color:var(--ink);background:radial-gradient(90% 70% at 28% 12%,#17173c 0,#090d1c 55%,#05070f 100%);outline:none;isolation:isolate}
-.lvs-pic,.lvs-leads,.lvs-words{position:absolute;inset:0}
-.lvs-pic{touch-action:none;cursor:grab;user-select:none}
-.lvs-pic:active{cursor:grabbing}
-.lvs-pic>canvas,.lvs-pic>svg{display:block;width:100%;height:100%}
-.lvs-leads,.lvs-words{pointer-events:none;transition:opacity .5s}
-.lvs.arriving :is(.lvs-leads,.lvs-words){opacity:0;visibility:hidden}
-.lvs-leads path{fill:none;stroke:rgba(220,226,250,.42);stroke-width:1}
-.lvs-leads path.you{stroke:var(--you)}
-.lvs-wait{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--ink2);font-size:var(--fs-md);z-index:9;pointer-events:none}
-.lvs-wait.bad{color:var(--bad)}
-.lvs-none{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px}
-.lvs-none p{max-width:46ch;color:var(--ink2);margin:0 0 6px}
-.lvs-h{font-size:var(--fs-lg,20px);font-weight:650;letter-spacing:-.01em}
-/* a label: words on the picture, held together by a soft dark and nothing harder */
-.lvs-l{visibility:hidden;position:absolute;left:0;top:0;max-width:208px;display:flex;flex-direction:column;gap:2px;text-align:left;padding:5px 9px;border:0;border-radius:14px;background:radial-gradient(closest-side,rgba(6,9,20,.66),rgba(6,9,20,.36) 70%,transparent);color:var(--ink);font:inherit;text-shadow:0 0 5px #05070f,0 1px 12px #05070f;pointer-events:auto;cursor:pointer;opacity:0;transition:opacity .35s;will-change:transform}
-div.lvs-l{cursor:default}
-.lvs-l:hover,.lvs-l:focus-visible{background:rgba(26,32,60,.92);box-shadow:0 0 0 1.5px rgba(200,205,255,.55)}
-.lvs-lh{font-size:12.5px;line-height:1.28;font-weight:560;text-wrap:balance}
-.lvs-lf{display:flex;align-items:center;gap:6px;font-size:13px}
-.lvs-lf b{font-weight:680}
-.lvs-ls{font-size:11.5px;line-height:1.3;color:var(--ink2)}
-.lvs-l.big{align-items:center;text-align:center;background:none;box-shadow:none;max-width:320px;text-shadow:0 1px 14px #05070f,0 0 4px #05070f}
-.lvs-l.big .lvs-lh{font-size:13px;color:var(--ink2)}
-.lvs-l.big .lvs-lf{font-size:25px;letter-spacing:-.02em}
-.lvs-l.you{padding:9px 14px;border-radius:18px;background:rgba(52,31,6,.84);box-shadow:0 0 0 1px rgba(255,179,71,.75),0 0 34px rgba(255,160,50,.22)}
-.lvs-l.you .lvs-ls{color:#ffd9a3;font-weight:600}
-.lvs-l.now{background:rgba(34,26,70,.72);box-shadow:0 0 0 1px var(--guessed)}
-.lvs-l.warn .lvs-lh{color:#ffd193}
+/* A BIG answer (24zm-big.js): the offer under the answer, the picture being made, and the picture. The
+   picture is the room: no frame of its own round it, and what stands over it is ink or one quiet glass bar. */
+.bigo{display:flex;align-items:center;gap:14px;margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg2);max-width:640px}
+.bigo[hidden]{display:none}.bigo-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.bigo-t b{font-size:var(--fs-sm);font-weight:600;color:var(--txt)}.bigo-t span{font-size:var(--fs-xs);color:var(--dim);line-height:1.45}
+.bigo-pic{width:112px;height:70px;object-fit:cover;border-radius:9px;flex:none}.bigo-a{display:flex;gap:6px;flex:none}
+.bigo .bigo-yes,.bigo .bigo-no{min-height:36px;padding:0 15px;border-radius:999px;font-size:var(--fs-sm);font-weight:560;cursor:pointer;border:1px solid transparent}
+.bigo .bigo-yes{background:var(--txt);color:var(--bg2)}.bigo .bigo-no{background:none;color:var(--dim);border-color:var(--line)}.bigo button:disabled{opacity:.5;cursor:default}
+body.dev-touch .bigo button,body.phone .bigo button{min-height:44px}
+@media (max-width:620px){.bigo{flex-wrap:wrap}.bigo-t{flex-basis:200px}.bigo-a{flex:1 1 100%}.bigo-a button{flex:1}.bigo.offered .bigo-t{flex-basis:100%}}
 
-.lvs-tip{position:absolute;left:0;top:0;max-width:280px;display:flex;flex-direction:column;gap:2px;padding:8px 13px;border-radius:14px;background:rgba(16,20,40,.95);box-shadow:0 0 0 1px var(--rule);font-size:13px;pointer-events:none;z-index:5}
-.lvs-tip[hidden]{display:none}
-.lvs-tip b{font-weight:600}.lvs-tip span{display:flex;align-items:center;gap:6px;color:var(--ink2);font-size:12.5px}
-/* how sure: a line drawn in the same hand as the ring on the part */
-.lvs-m{flex:none;display:inline-block;width:17px;height:0;border-top:2.5px solid var(--measured);vertical-align:middle;border-radius:2px}
-.lvs-m.told{border-color:var(--told)}.lvs-m.estimated{border-top-style:dashed;border-color:var(--estimated)}
-.lvs-m.guessed{border-top-style:dotted;border-color:var(--guessed)}.lvs-m.unknown{border-top:1px dotted var(--unknown)}
-.lvs-top{position:absolute;left:18px;top:14px;max-width:min(520px,calc(100% - 372px));display:flex;flex-direction:column;gap:3px;z-index:3;pointer-events:none}
-.lvs-top>*{pointer-events:auto;align-self:flex-start}
-.lvs-trail{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0;color:var(--ink2);font-size:13px}
-.lvs-t{border:0;background:none;color:inherit;font:inherit;padding:4px 0;min-height:28px}
-button.lvs-t{cursor:pointer;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px}
-button.lvs-t:hover{color:var(--ink)}
-.lvs-t+.lvs-t::before{content:'\203A';margin:0 8px;opacity:.6;display:inline-block;text-decoration:none}
-.lvs .lvs-pickm{background:var(--glass);color:var(--ink);border:1px solid var(--rule);border-radius:10px;padding:5px 26px 5px 9px;font:inherit;max-width:320px;min-height:0;height:auto}
-.lvs-say{font-size:21px;line-height:1.24;font-weight:600;letter-spacing:-.015em;text-wrap:balance;text-shadow:0 1px 16px #05070f}
-.lvs-sub{font-size:13px;color:var(--ink2);text-shadow:0 1px 10px #05070f}
-.lvs-side{position:absolute;right:14px;top:14px;bottom:14px;width:322px;overflow:auto;overscroll-behavior:contain;padding:14px 16px 18px;border-radius:22px;background:rgba(12,16,32,.90);box-shadow:0 0 0 1px var(--rule);z-index:3;font-size:13.5px;line-height:1.45;scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
-.lvs.no-side .lvs-side{display:none}
-.lvs.no-side .lvs-top{max-width:min(620px,calc(100% - 36px))}
-.lvs-side p{margin:8px 0 0;color:var(--ink2)}
-.lvs-g+.lvs-g{margin-top:16px}
-.lvs-side h3{margin:0 0 4px;font-size:12.5px;font-weight:600;color:var(--ink3);letter-spacing:0;text-transform:none}
-.lvs-side h3 span{color:var(--ink3);font-weight:500}
-.lvs-row{display:flex;flex-direction:column;gap:1px;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;padding:7px 8px;margin:0 -8px;width:calc(100% + 16px);border-radius:12px;cursor:pointer}
-.lvs-row:hover,.lvs-row:focus-visible{background:rgba(150,160,220,.14)}
-.lvs-rn{line-height:1.32}
-.lvs-rv{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink2)}
-.lvs-row.you .lvs-rn{color:#ffd193;font-weight:600}
-.lvs-row.warn .lvs-rn{color:#ffd193}
-.lvs-side .lvs-empty{margin:2px 0 0;font-size:13px;color:var(--ink3)}
-.lvs-dh{margin:0;font-size:18px;line-height:1.28;font-weight:640;letter-spacing:-.01em;outline:none;text-wrap:balance;color:var(--ink)}
-.lvs-when{color:var(--ink2);margin-top:3px}
-.lvs-facts{margin:14px 0 0;display:flex;flex-direction:column;gap:12px}
-.lvs-f dt{font-size:12.5px;color:var(--ink3)}
-.lvs-f dd{margin:0;font-size:17px;letter-spacing:-.01em}
-.lvs-f dd b{font-weight:650}
-.lvs-f.unknown dd b{font-weight:500;color:var(--ink2)}
-.lvs-lim{color:var(--ink2);font-size:14px}
-.lvs-f small{display:block;font-size:12.5px;line-height:1.45;color:var(--ink2)}
-.lvs-f small .lvs-m{margin-right:7px}
-.lvs-x{margin-top:14px;padding-left:13px;border-left:2px solid var(--rule)}
-.lvs-x.dotted{border-left:2px dotted var(--guessed)}.lvs-x.solid{border-left-color:var(--measured)}
-.lvs-x p,.lvs-x ul{margin:0;color:var(--ink)}
-.lvs-x ul{padding-left:16px}.lvs-x li+li{margin-top:3px}
-.lvs-x .lvs-fair{color:var(--ink2);margin-top:4px}
-.lvs-ans{margin:12px 0 2px}
-.lvs-bar{position:absolute;left:14px;bottom:14px;display:flex;gap:6px;z-index:4}
-.lvs .lvs-b{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--rule);background:rgba(16,20,40,.82);color:var(--ink);font:inherit;font-size:13px;font-weight:560;cursor:pointer;white-space:nowrap}
-.lvs .lvs-b:hover{background:rgba(48,54,96,.92)}
-.lvs .lvs-b.main{background:var(--acc-grad);color:var(--on-acc);border-color:transparent;font-weight:650}
-.lvs-b i{font-style:normal;opacity:.85}
-.lvs-detail-b{margin-top:12px}
-.lvs-side>.lvs-b{margin-top:14px}
-.lvs :is(button,select,h2,h3):focus-visible{outline:2px solid #cfd2ff;outline-offset:2px}
-.lvs h2:focus-visible,.lvs h3:focus-visible{outline:none}
-.lvs-note{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);max-width:min(460px,calc(100% - 32px));padding:9px 15px;border-radius:14px;background:rgba(20,25,48,.95);box-shadow:0 0 0 1px var(--rule);font-size:13px;z-index:6;text-align:center}
-.lvs-menu{position:absolute;left:14px;bottom:58px;width:min(330px,calc(100% - 28px));padding:6px;border-radius:18px;background:#141a31;box-shadow:0 0 0 1px var(--rule),0 18px 50px rgba(0,0,0,.55);z-index:8;display:flex;flex-direction:column}
-.lvs .lvs-mi{display:flex;flex-direction:column;gap:1px;align-items:flex-start;text-align:left;border:0;background:none;color:var(--ink);font:inherit;padding:9px 12px;border-radius:12px;cursor:pointer;min-height:44px}
-.lvs-mi:hover,.lvs-mi:focus-visible{background:rgba(150,160,220,.16)}
-.lvs-mi.on{background:rgba(150,140,255,.22)}
-.lvs-mi small{color:var(--ink2);font-size:12.5px;line-height:1.35}
-.lvs-offer{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100% - 28px));padding:20px;border-radius:24px;background:#12172cf7;box-shadow:0 0 0 1px var(--rule),0 30px 90px rgba(0,0,0,.65);z-index:8}
-.lvs-offer p{margin:4px 0 14px;color:var(--ink2)}
-.lvs-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.lvs-two figure{margin:0}.lvs-two img{display:block;width:100%;border-radius:14px}
-.lvs-two figcaption{font-size:13px;color:var(--ink2);margin-top:6px}
-.lvs-acts{display:flex;gap:8px;margin-top:16px}
-/* a phone, or a narrow window: the picture on top, everything known under it */
-.lvs.narrow{display:flex;flex-direction:column;background:#070a16}
-.lvs.narrow .lvs-pic,.lvs.narrow .lvs-leads,.lvs.narrow .lvs-words{inset:0 0 auto 0;height:58%}
-.lvs.narrow .lvs-side{left:0;right:0;top:58%;bottom:66px;width:auto;border-radius:24px 24px 0 0;padding:14px 18px 18px;background:#0d1224;box-shadow:0 -1px 0 var(--rule)}
-.lvs.narrow.no-side :is(.lvs-pic,.lvs-leads,.lvs-words){height:100%}
-.lvs.narrow .lvs-top{left:16px;right:16px;max-width:none}
-.lvs.narrow .lvs-say{font-size:16px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.lvs.narrow .lvs-bar{left:0;right:0;bottom:0;padding:10px 12px 12px;background:#0d1224;justify-content:space-between}
-.lvs.narrow .lvs-sub{display:none}
-.lvs.narrow .lvs-t{display:none!important}
-.lvs.narrow button.lvs-t:last-of-type{display:inline-flex!important;text-decoration:none;font-size:14px}
-.lvs.narrow button.lvs-t:last-of-type::before{content:'\2039';margin:0 8px 0 0;font-size:20px;opacity:.8}
-.lvs.narrow .lvs-b{min-height:44px;flex:1;background:#1a2040}
-.lvs.narrow .lvs-bar .lvs-b{padding:0 8px;font-size:12.5px}
-.lvs.narrow .lvs-row{min-height:44px;justify-content:center}
-.lvs.narrow .lvs-t{min-height:44px;display:inline-flex;align-items:center}
-.lvs.narrow .lvs-pickm{min-height:44px}
-.lvs.narrow .lvs-l{max-width:150px;min-height:44px;justify-content:center}
-.lvs.narrow .lvs-l.big{max-width:220px}
-.lvs.narrow .lvs-l.big .lvs-lf{font-size:20px}
-.lvs.narrow .lvs-menu{bottom:66px;left:12px}
-.lvs.narrow .lvs-note{bottom:70px}
-@media (prefers-reduced-motion:reduce){.lvs *{transition:none!important}}
-@media (max-width:480px){.lvs-two{grid-template-columns:1fr}.lvs-two img{max-height:170px;object-fit:cover}}
+.stg.big{display:block;background:#0d0b09}.stg.big .stg-bg{display:none}
+.bigv{position:absolute;inset:0;overflow:hidden;background:#0d0b09;color:#f6efe4;font-family:var(--sans)}
+.bigv-pic,.bigv-frame,.bigv-first{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
+.bigv-pic{object-fit:contain}.bigv-soft{position:absolute;inset:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:fill;filter:blur(26px) brightness(.92)}
+.bigv-frame{opacity:0;transition:opacity .7s;background:none}.bigv-frame.on{opacity:1}
+.bigv-wait{position:absolute;inset:0;display:grid;place-items:center;color:#f6efe4b8;font-size:var(--fs-sm)}
+.bigv-first{opacity:0;filter:saturate(.85) brightness(.5);transition:opacity 1.2s}.bigv-first.on{opacity:1}
+.bigv.peek .bigv-first{filter:none}.bigv.peek .bigv-q,.bigv.peek .bigv-world,.bigv.peek .bigv-lines,.bigv.peek .bigv-acts span{display:none}
+.bigv-make{position:absolute;left:clamp(20px,5vw,64px);bottom:clamp(20px,6vh,56px);width:min(560px,calc(100% - 40px));max-height:calc(100% - 40px);overflow:auto;scrollbar-width:none}
+.bigv-q{font:440 clamp(28px,4.2vw,46px)/1.06 Fraunces,Georgia,serif;letter-spacing:-.022em;text-wrap:balance}.bigv-world{font-size:15px;line-height:1.55;color:#f6efe4d0;margin:14px 0 18px;max-width:52ch}
+.bigv-lines{list-style:none;margin:0 0 18px;padding:0;font-size:13.5px;line-height:1.7;color:#f6efe494}.bigv-lines li::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#f6efe466;margin-right:10px;vertical-align:2px}
+.bigv-lines li.now{color:#f6efe4}.bigv-lines li.now::before{background:#ffb56b;animation:bigv-p 1.6s ease-in-out infinite}@keyframes bigv-p{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.bigv-lines li.now::before{animation:none}.bigv-frame,.bigv-first{transition:none}}
+.bigv-acts{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:13px;color:#f6efe4a8}
+.bigv .bigv-b{min-height:44px;padding:0 20px;border-radius:999px;border:1px solid #f6efe43d;background:#1a1512c9;color:#f6efe4;font-size:14px;font-weight:560;cursor:pointer}.bigv .bigv-b.main{background:#f6efe4;color:#1a130d;border-color:transparent}.bigv .bigv-b:disabled{opacity:.5}
+.bigv-ui{position:absolute;inset:0;pointer-events:none}.bigv-ui>*,.bigv-ui button{pointer-events:auto}
+.bigv-ctl{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;max-width:calc(100% - 24px)}
+.bigv-shots{display:flex;gap:2px;max-width:100%;overflow-x:auto;scrollbar-width:none;padding:3px;border-radius:999px;background:#14100cb8}
+.bigv .bigv-shots button{flex:none;min-height:44px;padding:0 15px;border:0;border-radius:999px;background:none;color:#ffffffc9;font-size:13px;font-weight:520;cursor:pointer;white-space:nowrap}.bigv .bigv-shots button.on{background:#fff;color:#1a130d}
+.bigv-ask{display:flex;align-items:center;gap:12px;padding:6px 6px 6px 20px;border-radius:999px;background:#14100ce0;color:#fff;font-size:15px;min-width:min(500px,calc(100vw - 24px));box-sizing:border-box;max-width:100%;box-shadow:0 10px 34px #0006}.bigv-ask span{flex:1;line-height:1.3}
+.bigv .bigv-ask button{min-height:44px;padding:0 20px;border:0;border-radius:999px;background:#ffd9a0;color:#1a130d;font-size:14px;font-weight:600;cursor:pointer}
+.bigv-top{position:absolute;right:14px;top:14px;display:flex;gap:8px}
+.bigv .bigv-more.on{background:#fff;color:#1a130d}
+.win.fullwin.bigfull>.ttl,.win.fullwin.bigfull .st-top,body.phone .win.bigfull>.ttl,body.phone .win.bigfull .st-top{display:none}
+.win.bigfull .wmain>*:not(.wbody){display:none}.win.fullwin.bigfull{border:0!important;border-radius:0!important;box-shadow:none!important}
+/* on a phone it takes the tabs' room too, while it's in front */
+body.phone .win.bigfull.active{padding:0!important}body.phone .win.bigfull .st-main{padding:0}body.phone:has(.win.bigfull.active) #ptabs{display:none}
+body.phone .win.bigfull .bigv-top{top:calc(var(--safe-t,0px) + 10px);right:10px}body.phone .win.bigfull .stg.big{margin:0;border-radius:0}
+.bigv .bigv-more{width:44px;height:44px;border-radius:50%;border:0;background:#14100c99;color:#fff;font-size:20px;line-height:1;cursor:pointer}
+.bigv-about{position:absolute;right:14px;top:14px;bottom:14px;width:min(400px,calc(100% - 28px));box-sizing:border-box;overflow:auto;padding:22px 22px 26px;border-radius:18px;background:var(--bg2);color:var(--txt);box-shadow:0 20px 60px #0008;z-index:2}
+.bigv-about h3{font:480 23px/1.15 Fraunces,Georgia,serif;margin:0 44px 6px 0;letter-spacing:-.01em;color:var(--txt)}.bigv-about h4{font-size:var(--fs-xs);font-weight:600;color:var(--dim);margin:22px 0 6px;text-transform:none;letter-spacing:0}.bigv-dim{color:var(--dim);font-size:var(--fs-sm);line-height:1.5;margin:0}
+.bigv .bigv-x{position:absolute;right:10px;top:10px;width:44px;height:44px;border:0;border-radius:50%;background:none;color:var(--dim);font-size:16px;cursor:pointer}
+.bigv-facts{list-style:none;margin:0;padding:0}.bigv-facts li{padding:9px 0;border-top:1px solid var(--line);font-size:var(--fs-sm);line-height:1.45;display:grid;gap:1px}.bigv-facts li:first-child{border-top:0}.bigv-facts b{font-weight:600;color:var(--txt)}.bigv-facts span{color:var(--dim)}.bigv-facts small,.bigv-facts a{font-size:var(--fs-xs);color:var(--dim)}.bigv-facts a{text-decoration:underline;text-underline-offset:2px;justify-self:start}
+.bigv-seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}.bigv .bigv-seg button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--txt);font-size:var(--fs-sm);cursor:pointer}.bigv .bigv-seg button.on{background:var(--txt);color:var(--bg2);border-color:transparent}
+.bigv-about .bigv-b,.bigv .bigv-about .bigv-b{background:none;color:var(--txt);border-color:var(--line)}.bigv .bigv-about .bigv-b.main{background:var(--txt);color:var(--bg2);margin-top:14px}
+@media (max-width:620px){.bigv-about{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:76%}.bigv-ctl{bottom:14px;width:calc(100% - 24px)}}
+.stg-over{position:absolute;left:14px;top:14px;display:flex;gap:8px;z-index:1}.stg-over button{min-height:44px;padding:0 16px;border-radius:999px;border:0;background:#14100c99;color:#fff;font-size:13px;cursor:pointer}
+.st-tile .bigo-pic{width:100%;height:130px;margin-bottom:8px}
+@font-face{font-family:Fraunces;font-weight:100 900;font-display:swap;src:url(/assets/stage/fonts/fraunces-latin-wght-normal.woff2) format('woff2')}
 </style>
 </head>
 <body>
@@ -26918,6 +26838,7 @@ function handle(ev){
     /* A schedule saved into an app's data (update_app_data): every open frame of that
        app hears it as an `appdata` event and reloads what it shows. */
     case 'stage': if(typeof stageEvent==='function')stageEvent(ev); break;
+    case 'big': if(typeof bigEvent==='function')bigEvent(ev); break;
     case 'stage_fill': if(typeof stageFill==='function')stageFill(ev); break;
     case 'stage_board': STAGE.lib=null; if(typeof stagePaintIfOpen==='function'){if(WM.wins.get('stage'))stageLoadLib()} break;
     case 'stage_settings': if(ev.settings){STAGE.settings=ev.settings;stagePaintIfOpen()} break;
@@ -27122,8 +27043,6 @@ function liveArm(){
 
 function liveChanged(topics){
   liveArm();
-  // a mission on the Stage is tied to its records
-  if((topics || []).includes('missions') && typeof lvsNews === 'function') lvsNews();
   // today's step stands outside its app too: Home, the phone, an empty chat
   if((topics || []).includes('goals') && typeof goalsList === 'function') goalsList(true).then(goalsElsewhere);
   // and what waits: answered on one screen, the count on the others goes down now, not at the next half minute
@@ -27692,6 +27611,7 @@ async function openConv(cid){
     showWorking();
   }
   if(typeof fileChips==='function')fileChips(feed);
+  if(typeof bigAttach==='function')bigAttach(cid);       // what was offered or made BIG
   if(typeof stageAttach==='function')stageAttach(cid);   // each answer's story, after its reply
   if(typeof xrayAttach==='function')xrayAttach(cid);     // each answer, taken apart from the records
   setRunning(RUNNING.has(cid));
@@ -30273,10 +30193,10 @@ function setTab(body,all){
         +`<button class="endbtn" onclick="openApp('themes')">Gallery</button>`,{f:'theme appearance'}),
       pRow('Answer BIG',pSwitch('s-stage-big',typeof STAGE==='undefined'||STAGE.settings.big!==false)
         +`<button class="endbtn" onclick="openApp('stage')">Stage</button>`,
-        {desc:'Shows answers on the Stage as maps, charts and numbers while they are written.',
-         more:'Off, the agent shows something only when you ask to see it. Every story is kept in the Stage, and you can choose one of your own apps to draw them. In a terminal, bento stage shows them as text.',
+        {desc:'Offers to show an answer when seeing it would tell you more.',
+         more:'Bento answers in words first, then asks. On a yes it makes a picture for that one question, which takes several minutes. Off, it only does that when you ask. Every picture is kept in the Stage. In a terminal, bento stage pictures tells them in words.',
          f:'answer big stage show map chart visual story immersive answers'}),
-      typeof lvsSettingsRows==='function'?lvsSettingsRows():'',
+      typeof bigSettingsRows==='function'?bigSettingsRows():'',
       pRow('Immersive experience',pSwitch('s-imm',typeof immersiveOn==='function'&&immersiveOn()),
         {desc:'Adds depth, glass and richer colour on top of your theme.',
          more:'On by default and remembered by this browser. Themes → Effects tones it down on a slow machine. The TUI has no wallpaper or glass, so it has no switch.',
@@ -30459,7 +30379,7 @@ function setTab(body,all){
   const sc=main.querySelector('#s-imm-scene');
   if(sc)sc.onchange=()=>setImmersiveScene(sc.value);
   const sl=main.querySelector('#s-stage-look');
-  if(sl)sl.onchange=()=>{lvsKeep({level:sl.value,asked:true});if(LVS.host)lvsStop();toast('\u2713 Saved for this device')};
+  if(sl)sl.onchange=()=>{bigUse(sl.value);toast('\u2713 Saved for this device')};
   if(main.querySelector('#sc-list')){scLoad();scRender()}
   if(main.querySelector('#loc-box'))locRender();
   // autonomy applies on the spot, like the chat header's selector it mirrors
@@ -40117,7 +40037,7 @@ async function pursuitDo(action,text,said,more,pid){
 function pursuitPage(d){
   const on=d.state==='active',open=on||d.state==='paused',getting=open&&!(d.approaches||[]).length;
   const tab=PURSUIT.tab||(getting?'study':'did'),st=d.study||{questions:[]};
-  const acts=[kBtn('See it live',()=>stageLive('mission',d.id),{icon:'sparkles'}),on?kBtn('Wake it now',()=>pursuitDo('wake','','It\u2019s looking now.')):null,
+  const acts=[kBtn('See it BIG',()=>bigMission(d.id),{icon:'sparkles'}),on?kBtn('Wake it now',()=>pursuitDo('wake','','It\u2019s looking now.')):null,
     d.state==='paused'?kBtn('Carry on',()=>pursuitDo('resume','','\u2713 Working again.'),{kind:'primary'}):on?kBtn('Pause',()=>pursuitDo('pause','','Paused. It does nothing until you say carry on.')):null].filter(Boolean);
   const main=kStack(
     kHead({back:{label:'Your missions',on:()=>jobGo('list')},eyebrow:[d.title,d.company].filter(Boolean).join(' \u00b7 '),title:d.say||d.title,say:true,
@@ -51963,13 +51883,14 @@ function stageMine(cid){
 
 /* ---------- the live event ---------- */
 function stageEvent(ev){
+  if(ev.scene&&ev.scene.kind==='big')STAGE.held=0;
   const key=ev.conversation_id+':'+(ev.answer_to||'');
   const same=STAGE.cur&&STAGE.cur.cid===ev.conversation_id&&STAGE.cur.answer_to===(ev.answer_to||'');
   if(same){
     if(!STAGE.scenes.some(s=>s.id===ev.id))STAGE.scenes.push({id:ev.id,seq:ev.seq,scene:ev.scene});
     STAGE.scenes.sort((a,b)=>a.seq-b.seq);
   }
-  stageChipUpdate(ev.conversation_id,ev.answer_to||'',ev.seq);
+  if(!(ev.scene&&ev.scene.kind==='big'))stageChipUpdate(ev.conversation_id,ev.answer_to||'',ev.seq);     // its own card is there (24zm-big.js)
   const app=STAGE.settings.app;
   if(app){stageToApp(app,ev);return}
   if(!stageMine(ev.conversation_id)){if(same)stagePaintIfOpen();return}
@@ -52032,7 +51953,7 @@ function stageSay(sc){
 /* ---------- opening a story ---------- */
 async function stageOpen(cid,answer_to,at){
   try{await stageFetch(cid,answer_to,at);
-    STAGE.tab='now';STAGE.held=Date.now()+15000;
+    STAGE.tab='now';STAGE.held=Date.now()+15000;if(!WM.wins.get('stage'))openApp('stage');if(typeof bigArrive==='function')bigArrive();
     const w=WM.wins.get('stage');if(w){focusWin(w);stagePaint()}else openApp('stage');
   }catch(e){toast('could not open that story: '+(e.message||e))}
 }
@@ -52070,6 +51991,7 @@ async function stageAttach(cid){
        newest answer: "Weather for Bangalore" below a question about the market. It is
        still in the Stage's library. */
     if(!u)return;
+    if(st.scenes.every(s=>s.scene.kind==='big'))return;                 // its own card is there (24zm-big.js)
     const chip=stageChip(cid,st.answer_to,st.scenes.length);
     if(host&&host.classList.contains('assistant'))host.appendChild(chip);
     else u.after(chip);
@@ -52084,14 +52006,12 @@ async function stageAttach(cid){
    keeps a way back. Asked for as "the look and feel is really horrible, it needs a very
    good immersive experience", with background sound, pictures and videos. */
 var STAGE_KIND={chart:'Chart',map:'Map',numbers:'Key numbers',timeline:'Timeline',steps:'How it works',
-  table:'Table',image:'Picture',video:'Video',film:'Film',blueprint:'Blueprint',model:'3D model'};
+  table:'Table',image:'Picture',video:'Video',film:'Film',blueprint:'Blueprint',model:'3D model',big:'Picture'};
 var STAGE_HUE={chart:255,map:200,numbers:280,timeline:170,steps:320,table:225,image:30,video:350,film:265,blueprint:205,model:32};
 async function renderStage(body,w){
   body.classList.add('stage-body');
-  if(w&&w.app&&!w.app.onClose)w.app.onClose=()=>{stageMusic(false,true);STAGE.playing=false;if(typeof lvsStop==='function')lvsStop()};
+  if(w&&w.app&&!w.app.onClose)w.app.onClose=()=>{stageMusic(false,true);STAGE.playing=false;if(typeof bigStop==='function')bigStop()};
   if(!STAGE.lib)stageLoadLib();
-  // the live scene keeps its picture through a repaint: only its records are read again (24zl-livestage.js)
-  if(STAGE.tab==='live'&&lvsMounted(body)&&LVS.scene&&LVS.scene.id===LVS.id)return lvsNews();
   stagePaint(body);
 }
 async function stageLoadLib(){
@@ -52106,18 +52026,19 @@ function stageBody(){const w=WM.wins.get('stage');return w&&w.el.querySelector('
 
 function stagePaint(body){
   body=body||stageBody();if(!body)return;
-  if(typeof lvsStop==='function'&&LVS.host){if(STAGE.tab==='live'&&lvsMounted(body)&&LVS.scene&&LVS.scene.id===LVS.id)return;lvsStop()}
+  // a BIG picture goes on through a repaint that changes nothing about it: a frame that is moved starts again
+  if(typeof bigHolds==='function'){if(bigHolds(body))return;bigStop()}
   body.textContent='';
   const top=sEl('div','st-top');
   const seg=sEl('div','seg st-tabs');
-  [['now','Now'],['live','Live'],['library','Library'],['boards','Boards']].forEach(([id,label])=>{
-    const b=sEl('button',STAGE.tab===id?'on':'',label);b.onclick=()=>{STAGE.tab=id;if(id!=='now'&&id!=='live')stageLoadLib();stagePaint()};seg.append(b)});
+  [['now','Now'],['library','Library'],['boards','Boards']].forEach(([id,label])=>{
+    const b=sEl('button',STAGE.tab===id?'on':'',label);b.onclick=()=>{STAGE.tab=id;if(id!=='now')stageLoadLib();stagePaint()};seg.append(b)});
   top.append(seg);
   const sw=sEl('label','st-big');const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!STAGE.settings.big;
   cb.onchange=()=>stageSettings({big:cb.checked});
   // on a phone the label is one word, so the whole bar fits one row
   sw.append(cb,sEl('span','stg-long','Answer BIG'),sEl('span','stg-short','BIG'));
-  sw.title='On: answers with numbers, places or a story are shown here without being asked. Off: only when you ask to see something.';
+  sw.title='On: when seeing it would tell you more, Bento offers to show it here. Off: only when you ask.';
   top.append(sw);
   const mu=sEl('button','st-icon'+(stageMusicOn()?' on':''),'♪');mu.append(sEl('span','stg-long',stageMusicOn()?' On':' Off'));
   mu.title='Background music, made on this screen. Tap to play or pause.';mu.setAttribute('aria-label','Background music');mu.setAttribute('aria-pressed',String(stageMusicOn()));
@@ -52141,8 +52062,7 @@ function stagePaint(body){
   body.append(top);
   const w=WM.wins.get('stage');if(w&&typeof stageChatButton==='function')stageChatButton(w);
   const main=sEl('div','st-main'+(STAGE.tab==='now'?' now':''));body.append(main);
-  if(STAGE.tab==='live')lvsRender(main);
-  else if(STAGE.tab==='library')stageLibrary(main);
+  if(STAGE.tab==='library')stageLibrary(main);
   else if(STAGE.tab==='boards')stageBoards(main);
   else{
     stageNow(main);
@@ -52162,6 +52082,12 @@ function stageNow(main){
   }
   const n=STAGE.scenes.length,cur=STAGE.scenes[STAGE.at],sc=cur.scene;
   th.style.setProperty('--hue',STAGE_HUE[sc.kind]||250);
+  if(sc.kind==='big'&&typeof bigNow==='function'){
+    bigNow(th,sc);const over=sEl('div','stg-over'),pa=STAGE.cur.parent;
+    if(pa){const b=sEl('button','','\u2196 Back');b.onclick=()=>stageOpen(STAGE.cur.cid,pa.answer_to,(pa.seq||1)-1);over.append(b)}
+    if(n>1){const a=sEl('button','','\u2039'),b=sEl('button','','\u203a');a.setAttribute('aria-label','Previous scene');b.setAttribute('aria-label','Next scene');a.disabled=STAGE.at===0;b.disabled=STAGE.at>=n-1;a.onclick=()=>stageGo(STAGE.at-1);b.onclick=()=>stageGo(STAGE.at+1);over.append(a,b)}
+    if(over.childElementCount)th.append(over);return;
+  }
   // one segment per scene, the current one filling while the story plays
   const prog=sEl('div','stg-prog');
   STAGE.scenes.forEach((s,i)=>{const b=sEl('button',i<STAGE.at?'done':i===STAGE.at?'on'+(STAGE.playing?' run':''):'');
@@ -52422,9 +52348,10 @@ function stageLibrary(main){
   const st=lib.stories||[];
   if(!st.length){main.append(sEl('p','mut st-pad','Nothing yet. Every story an answer shows is kept here, with the chat it came from.'));return}
   const grid=sEl('div','st-grid');
-  const KI={chart:'📈',map:'🗺',numbers:'#',timeline:'⟶',steps:'⇢',table:'▦',image:'🖼',video:'▶'};
+  const KI={chart:'📈',map:'🗺',numbers:'#',timeline:'⟶',steps:'⇢',table:'▦',image:'🖼',video:'▶',big:'◉'};
   st.forEach(s=>{
     const c=sEl('button','st-tile');
+    if(s.big){const im=document.createElement('img');im.className='bigo-pic';im.alt='';im.loading='lazy';im.src='/api/stage/big/'+encodeURIComponent(s.big)+'/still/wide/0';im.onerror=()=>im.remove();c.append(im)}
     c.append(sEl('div','st-tile-k',(s.kinds||[]).map(k=>KI[k]||'·').join(' ')),
       sEl('div','st-tile-q',s.question||s.chat||'(a story)'),
       sEl('div','st-tile-t',(s.titles||[]).slice(0,3).join(' · ')),
@@ -58807,6 +58734,7 @@ async function xrayLive(cid,msgEl){
 var STAGE_CHAT={el:null,cid:'',open:null,key:'',want:null,counts:{},names:{},lastAt:null};
 
 function stageChatWanted(){
+  if(typeof bigIsFull==='function'&&bigIsFull())return !!BIGV.chat;      // a picture that fills the screen keeps it until asked
   if(STAGE_CHAT.open!==null)return STAGE_CHAT.open;
   let v=null;try{v=localStorage.getItem('stage.chat')}catch(e){}
   // a phone keeps the scene to itself until asked; a desk has the room
@@ -58814,8 +58742,9 @@ function stageChatWanted(){
   return STAGE_CHAT.open;
 }
 function stageChatSet(on,focus){
-  STAGE_CHAT.open=!!on;try{localStorage.setItem('stage.chat',on?'1':'0')}catch(e){}
-  stagePaint();
+  const full=typeof bigIsFull==='function'&&bigIsFull();
+  if(full)BIGV.chat=!!on;else{STAGE_CHAT.open=!!on;try{localStorage.setItem('stage.chat',on?'1':'0')}catch(e){}}
+  if(!(typeof bigChat==='function'&&bigChat(!!on)))stagePaint();
   if(on&&focus)setTimeout(()=>{const i=STAGE_CHAT.el&&STAGE_CHAT.el.querySelector('.cp-in');if(i)i.focus()},60);
 }
 function stageChatPanel(){
@@ -60666,357 +60595,225 @@ function industryTry(text){
   openApp('chat');
   setTimeout(()=>{ const i = document.getElementById('input'); if(i){ i.value = text; i.focus(); i.dispatchEvent(new Event('input')) } }, 250);
 }
-/* ================= The live Stage =================
-   livescene.py says what is known, assets/stage/layout.js where it stands, and one of three drawers shows it:
-   flat.js (Light), space.js (Full and Cinematic). This file is everything round the picture: which look this
-   device gets, the camera under your hand, the words on the parts, the trail back, the panel, and keeping it
-   up to date. Design: docs/design/missions-that-work-by-themselves.md, Part B. docs/stage.md.
+/* ================= A BIG answer on the Stage =================
+   Bento answers in words, then offers to show it. On a yes a place is made for that one question (big.py):
+   directed, gathered, drawn by the AI, looked at and put right. This file is everything outside the picture:
+   the offer under the answer, the waiting with the picture appearing, the frame it stands in, and the
+   finished pictures for a machine that can't draw it live. The picture itself is assets/stage/engine.js in
+   its own locked frame. Design: docs/design/the-stage.md. Story: docs/stage.md.
 
    Six rules:
-   - Every look gets the same scene, the same labels and the same list. Only the drawing changes.
-   - A label never covers another. What finds no room is in the list, which holds everything anyway.
-   - Measured is a solid mark, estimated dashed, guessed dotted, and each says its word. Nobody knows: it says so.
-   - What needs you arrives first, is lit, and can be answered here.
-   - The look is this device's: timed on it, kept for it, changed by the person, and stepped down with a word when
-     frames slow. Cinematic is offered once.
-   - Text nodes only: a mission's name and its beliefs are somebody's words.
+   - The scene is code an AI wrote. It lives in a sandboxed frame with no network and is only listened to
+     here: a message is read field by field, and only from the frame it was sent by.
+   - The finished picture is on screen first. The live one replaces it when it's as good.
+   - A machine that draws slowly shows the finished pictures, and says so with a way to try.
+   - Ready means BIG: it takes the whole screen (`bigArrive`), with the chat one press away. Waiting doesn't.
+   - A repaint of the Stage never restarts the picture (`bigHolds`).
+   - Text nodes only: a question, a direction and a label are somebody's words.
 
-   GUI, phone and SUI: this. TUI: `bento stage live`. State is `var`: the Stage paints before this file runs. */
-var LVS=window.LVS||{id:'',scene:null,list:null,eng:null,lay:null,L:null,level:'',rig:null,to:null,focus:null,open:'',t:0,said:'',mods:{},err:'',busy:0};
-var LVS_SURE={measured:'Measured',told:'From you',estimated:'Estimated',guessed:'Guess',unknown:'Not known'};
-var LVS_LEVEL={light:['Light','Clean flat drawing. No graphics card needed.'],full:['Full','Glass, glow and movement. For an ordinary laptop or phone.'],cinematic:['Cinematic','Real reflections, depth and finer light. It uses more power.']};
-var LVS_STEP={inside:'As expected',above:'Better than expected',below:'Less than expected',held:'Waits for your yes',doing:'Being done now',judging:'Done, not judged yet',failed:'Didn\u2019t work',cut:'Cut off',skipped:'Stopped',unclear:'Can\u2019t be told',planned:'Planned',waiting:'Waiting'};
+   GUI, phone and SUI: this. TUI: `bento stage pictures`. State is `var`: chat and the Stage call in before
+   this file has run. */
+var BIGV=window.BIGV||{by:{},host:null,id:'',frame:null,shot:0,sig:'',slow:0,live:false,chat:false};
+var BIG_LEVEL={light:['Light','The finished pictures. Works on anything.'],full:['Full','Live: move the camera with a finger or the mouse.'],cinematic:['Cinematic','Live, with the finest light while it moves. For a strong graphics card.']};
 
-/* ---- opening it ---- */
-function stageLive(kind,id){
-  LVS.id=id||'';LVS.scene=null;LVS.focus=null;LVS.open='';if(typeof STAGE!=='undefined')STAGE.tab='live';
-  winRoom(openApp('stage'),1280);refreshApp('stage');
-}
-function lvsMounted(body){return !!(LVS.host&&body&&body.contains(LVS.host))}
-function lvsStop(){
-  cancelAnimationFrame(LVS.raf);LVS.raf=0;if(LVS.eng){try{LVS.eng.stop()}catch(e){}}if(LVS.ro)LVS.ro.disconnect();
-  Object.assign(LVS,{eng:null,host:null,ro:null,rig:null,to:null,labels:null,level:''});
-}
-/* news about a mission, from anywhere (09c-live.js): only what changed is drawn again */
-function lvsNews(){if(LVS.host&&LVS.host.isConnected){clearTimeout(LVS.newsT);LVS.newsT=setTimeout(()=>lvsLoad(false),300)}}
-
-async function lvsRender(main){
-  lvsStop();main.textContent='';main.classList.add('lvs-main');
-  const root=sEl('div','lvs');main.append(root);LVS.host=root;
-  const wait=sEl('div','lvs-wait','Reading its records\u2026');root.append(wait);
-  try{
-    LVS.list=(await apiJSON('/api/stage/live')).missions;
-    if(LVS.host!==root)return;
-    if(!LVS.list.length){wait.remove();return lvsNone(root)}
-    if(!LVS.list.some(m=>m.id===LVS.id))LVS.id=(LVS.list.find(m=>m.waiting)||LVS.list.find(m=>m.state==='active')||LVS.list[0]).id;
-    LVS.scene=await apiJSON('/api/stage/live?mission='+encodeURIComponent(LVS.id));
-    await lvsMods();if(LVS.host!==root)return;
-  }catch(e){wait.textContent='This can\u2019t be shown right now. '+(e.message||e);wait.classList.add('bad');return}
-  lvsShell(root);root.append(wait);wait.textContent='Finding the best look for this screen\u2026';
-  // one breath, so the words are on screen before a card spends a second on its first frames
-  await new Promise(r=>setTimeout(r,30));
-  const lv=await lvsPick(root);if(LVS.host!==root)return;
-  await lvsUse(lv,true);wait.remove();lvsFrame();lvsOffer();
-}
-function lvsNone(root){
-  const e=sEl('div','lvs-none');e.append(sEl('div','lvs-h','Nothing is working by itself yet'),sEl('p','','Give Bento a goal and it works on it day after day. This is where you watch it, take it apart and answer it.'));
-  const b=sEl('button','lvs-b main','Set a goal');b.onclick=()=>pursuitNew('');e.append(b);root.append(e);
-}
-async function lvsMods(){
-  if(LVS.L)return;const v='?v='+encodeURIComponent(typeof PAGE_BUILD==='string'&&PAGE_BUILD||'1');
-  const [L,flat]=await Promise.all([import('/assets/stage/layout.js'+v),import('/assets/stage/flat.js'+v)]);Object.assign(LVS,{L,mods:{flat},v});
-}
-async function lvsThree(){
-  if(!LVS.mods.T){const [T,space]=await Promise.all([(typeof OF3!=='undefined'&&OF3.T)||(typeof WORLD!=='undefined'&&WORLD.T)||import('/assets/three.module.min.js'),import('/assets/stage/space.js'+LVS.v)]);Object.assign(LVS.mods,{T,space})}
-  return LVS.mods;
-}
-
-/* ---- which look this device gets ---- */
-function lvsDevice(){
+/* ---- this device's look ---- */
+function bigDevice(){
   let d={};try{d=JSON.parse(localStorage.getItem('stage.device')||'{}')}catch(e){}
-  if(!d.id){d={id:Math.random().toString(36).slice(2,12)+'x',level:'auto',t:{}};}
-  d.name=(typeof DEVICE!=='undefined'&&DEVICE&&DEVICE.label)||(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||'This device';return d;
+  if(!d.id)d={id:Math.random().toString(36).slice(2,12)+'x',level:'auto',t:{}};
+  d.name=(typeof DEVICE!=='undefined'&&DEVICE&&DEVICE.label)||navigator.platform||'This device';return d;
 }
-function lvsKeep(patch){
-  const d={...lvsDevice(),...patch};try{localStorage.setItem('stage.device',JSON.stringify(d))}catch(e){}
+function bigKeep(patch){
+  const d={...bigDevice(),...patch};try{localStorage.setItem('stage.device',JSON.stringify(d))}catch(e){}
   fetch('/api/stage/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({device:d})}).catch(()=>{});return d;
 }
-function lvsSmall(){return typeof liteScreen==='function'&&liteScreen()}
-/* The person's choice first. Then what this device timed at, on a picture this size. */
-async function lvsPick(root){
-  const d=lvsDevice();LVS.px=1.5;
-  if(['light','full','cinematic'].includes(d.level)&&(d.level==='light'||stageFilmGL()))return d.level;
-  if(lvsSmall()||!stageFilmGL())return 'light';
-  const t=d.t&&d.t.at&&d.t.size===lvsSize(root)?d.t:await lvsTime(root);const c=LVS.L.choose(t);LVS.px=c.px;return c.level;
+function bigCard(){                                    // is there a graphics card behind WebGL?
+  if(BIGV.card!=null)return BIGV.card;let ok=false;
+  try{const c=document.createElement('canvas'),g=c.getContext('webgl2');if(g){const x=g.getExtension('WEBGL_debug_renderer_info'),n=x?g.getParameter(x.UNMASKED_RENDERER_WEBGL):'';ok=!/swiftshader|llvmpipe|software|basic render/i.test(n);const l=g.getExtension('WEBGL_lose_context');if(l)l.loseContext()}}catch(e){}
+  return BIGV.card=ok;
 }
-function lvsSize(root){return Math.round(root.clientWidth/200)*200+'x'+Math.round(root.clientHeight/200)*200}
-async function lvsTime(root){
-  const t={at:Math.round(Date.now()/1000),size:lvsSize(root)};let M;
-  try{M=await lvsThree()}catch(e){t.none=true}
-  if(M)for(const level of ['full','cinematic']){
-    let e=null;try{
-      e=M.space.make(M.T,LVS.L,document.createElement('canvas'),{level,still:true,px:level==='full'?1.5:2});t.card=e.name;t.soft=e.soft;if(e.soft)break;
-      const w=Math.max(320,root.clientWidth),h=Math.max(300,root.clientHeight),lay=LVS.L.place(LVS.scene,w/h<.8);e.resize(w,h,window.devicePixelRatio||1);e.set(LVS.scene,lay,true);
-      t[level==='full'?'full':'cine']=Math.round(e.bench(LVS.L.home(lay,w,h),10)*10)/10;
-    }catch(x){if(level==='full')t.none=true;break}finally{if(e)e.stop()}
-    if(level==='full'&&t.full>8)break;
+function bigLevel(){
+  const d=bigDevice();if(d.level&&d.level!=='auto')return d.level;
+  if((typeof liteScreen==='function'&&liteScreen())||!bigCard()||(d.t&&d.t.full>140))return 'light';
+  return 'full';
+}
+function bigSettingsRows(){
+  const d=bigDevice();
+  return pRow('Pictures on this device',pSelect('s-stage-look',[['auto','Best for it']].concat(Object.entries(BIG_LEVEL).map(([k,v])=>[k,v[0]])),d.level||'auto'),
+    {desc:'How a BIG answer is drawn here.',more:'Light shows the finished pictures. Full is live, so you can move round in it. Cinematic draws finer light while it moves and uses more power. All three show the same facts.',
+     f:'3d look quality graphics card light full cinematic stage big picture performance battery'});
+}
+
+/* ---- the offer, under the answer ---- */
+async function bigAct(id,act){
+  const r=await fetch('/api/stage/big/'+encodeURIComponent(id)+'/'+act,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||r.status);bigNews(d.big);return d.big;
+}
+function bigOfferCard(p){
+  const el=sEl('div','bigo');el.dataset.big=p.id;bigOfferPaint(el,p);return el;
+}
+function bigOfferPaint(el,p){
+  el.textContent='';el.className='bigo '+p.state;if(p.state==='declined'){el.hidden=true;return}el.hidden=false;
+  const press=(b,act)=>{b.onclick=async()=>{el.querySelectorAll('button').forEach(x=>x.disabled=true);try{await bigAct(p.id,act)}catch(e){toast('That didn\u2019t work: '+(e.message||e));bigOfferPaint(el,p)}}};
+  if(p.state!=='offered'&&p.has_first){const im=document.createElement('img');im.alt='';im.src='/api/stage/big/'+p.id+'/still/wide/0?'+(p.tries||0)+(p.ready_at||'');im.className='bigo-pic';el.append(im)}
+  const t=sEl('div','bigo-t'),acts=sEl('div','bigo-a');
+  if(p.state==='offered'){
+    t.append(sEl('b','','Would you like to see it?'),sEl('span','','Bento makes a place for this one question. It takes several minutes and more AI.'));
+    const y=sEl('button','bigo-yes','Show me'),n=sEl('button','bigo-no','Not now');press(y,'start');press(n,'decline');acts.append(y,n);
+  }else if(p.busy){
+    const l=(p.lines||[])[(p.lines||[]).length-1];t.append(sEl('b','',p.words),sEl('span','bigo-line',l?l.text:''));
+    const w=sEl('button','bigo-yes','Watch'),s=sEl('button','bigo-no','Stop');w.onclick=()=>stageOpen(p.conversation_id,p.answer_to,0);press(s,'stop');acts.append(w,s);
+  }else if(p.state==='ready'){
+    t.append(sEl('b','',p.point||p.question),sEl('span','','On the Stage'));const b=sEl('button','bigo-yes','Open it');b.onclick=()=>stageOpen(p.conversation_id,p.answer_to,0);acts.append(b);
+  }else{
+    t.append(sEl('b','',p.state==='stopped'?'It was stopped.':'It couldn\u2019t be drawn.'),sEl('span','',p.error||''));const b=sEl('button','bigo-yes','Try again');press(b,'start');acts.append(b);
   }
-  lvsKeep({t});return t;
+  el.append(t,acts);
 }
-async function lvsUse(level,first){
-  const root=LVS.host,pic=root.querySelector('.lvs-pic');if(LVS.eng)LVS.eng.stop();LVS.eng=null;pic.textContent='';
-  const still=stageReduced();
-  if(level!=='light')try{
-    const M=await lvsThree(),cv=document.createElement('canvas');pic.append(cv);
-    LVS.eng=M.space.make(M.T,LVS.L,cv,{level,still,px:level==='cinematic'?2:LVS.px||1.5,onLost:()=>lvsDown('light','The graphics card stopped answering, so this is the Light look.')});
-  }catch(e){pic.textContent='';level='light';LVS.why='This browser couldn\u2019t start 3D, so this is the Light look.'}
-  if(level==='light'){const s=document.createElementNS(SVGNS,'svg');s.setAttribute('aria-hidden','true');pic.append(s);LVS.eng=LVS.mods.flat.make(LVS.L,s)}
-  LVS.level=level;root.dataset.level=level;LVS.slow=[];lvsLevelPaint();lvsFit();LVS.eng.set(LVS.scene,LVS.lay,true);LVS.eng.see(LVS.focus);
-  LVS.fresh=!still&&level!=='light'&&first;root.classList.toggle('arriving',!!LVS.fresh);LVS.t0=performance.now();LVS.dirty=true;
-  if(LVS.fresh)setTimeout(()=>lvsArrived(root),4300);
-  if(level==='cinematic'&&navigator.getBattery)navigator.getBattery().then(b=>{if(!b.charging&&LVS.level==='cinematic'&&!LVS.hold)lvsDown('full','On battery, so it went down to Full. Cinematic is back when you plug in.')}).catch(()=>{});
+/* a reopened chat: each offer after the reply to its question */
+async function bigAttach(cid){
+  if(!cid||typeof feed==='undefined'||!feed)return;
+  let d;try{d=await apiJSON('/api/stage/big?conversation='+encodeURIComponent(cid))}catch(e){return}
+  if(currentConv!==cid)return;(d.pictures||[]).forEach(p=>{BIGV.by[p.id]=p;bigPlace(p)});
 }
-function lvsArrived(root){root.classList.remove('arriving');LVS.fresh=false;LVS.dirty=true}
-function lvsSkip(){if(LVS.fresh){LVS.eng.skip();lvsArrived(LVS.host)}}
-/* it stepped down by itself, and says so. Only for this visit: the person's choice stays theirs. */
-async function lvsDown(level,words){LVS.why=words;await lvsUse(level);lvsNote(words)}
-function lvsNote(words){const n=LVS.host&&LVS.host.querySelector('.lvs-note');if(!n)return;n.textContent=words;n.hidden=false;clearTimeout(LVS.noteT);LVS.noteT=setTimeout(()=>{n.hidden=true},9000)}
-function lvsLevelPaint(){const b=LVS.host&&LVS.host.querySelector('[data-lvs=look]');if(b){b.lastChild.textContent=LVS_LEVEL[LVS.level][0]}}
-/* A capable card is offered Cinematic once, with both looks of this very scene side by side. */
-async function lvsOffer(){
-  const d=lvsDevice();if(d.asked||d.level!=='auto'||LVS.level!=='full'||!LVS.L.choose(d.t).offer)return;
-  await new Promise(r=>setTimeout(r,5200));if(!LVS.host||LVS.level!=='full')return;
-  const pics=await lvsBoth();if(!pics||!LVS.host)return;
-  const c=sEl('div','lvs-offer'),row=sEl('div','lvs-two');c.setAttribute('role','dialog');c.setAttribute('aria-label','Use the Cinematic look?');
-  for(const k of ['full','cinematic']){const f=sEl('figure','');const i=document.createElement('img');i.src=pics[k];i.alt=LVS_LEVEL[k][0]+' look of this scene';f.append(i,sEl('figcaption','',LVS_LEVEL[k][0]));row.append(f)}
-  const say=(level,t)=>{c.remove();lvsKeep({level,asked:true});if(level==='cinematic')lvsUse(level);lvsNote(t)};
-  const y=sEl('button','lvs-b main','Use Cinematic'),n=sEl('button','lvs-b','Stay with Full');y.onclick=()=>say('cinematic','Cinematic from now on, on this device. The look button changes it.');n.onclick=()=>say('full','Full it is. The look button changes it.');
-  const acts=sEl('div','lvs-acts');acts.append(y,n);c.append(sEl('div','lvs-h','This device can draw it richer'),sEl('p','','Same facts, finer light. Cinematic uses more power.'),row,acts);LVS.host.append(c);y.focus();
+function bigPlace(p){
+  if(typeof feed==='undefined'||!feed||currentConv!==p.conversation_id||p.state==='declined')return;
+  const had=feed.querySelector('.bigo[data-big="'+CSS.escape(p.id)+'"]');if(had){bigOfferPaint(had,p);return}
+  const el=bigOfferCard(p),u=p.answer_to&&feed.querySelector('.msg.user[data-mid="'+CSS.escape(p.answer_to)+'"]');let host=u&&u.nextElementSibling;
+  while(host&&!host.classList.contains('assistant')&&!host.classList.contains('user'))host=host.nextElementSibling;
+  if(host&&host.classList.contains('assistant'))host.append(el);
+  else if(u)u.after(el);
+  else if(typeof curBody!=='undefined'&&curBody&&curBody.parentNode)curBody.parentNode.append(el);   // the answer is still being written: under it
 }
-async function lvsBoth(){
-  const out={};try{const M=await lvsThree();for(const level of ['full','cinematic']){const cv=document.createElement('canvas'),e=M.space.make(M.T,LVS.L,cv,{level,still:true,px:1.5,keep:true}),lay=LVS.L.place(LVS.scene,false);e.resize(520,340,1.5);e.set(LVS.scene,lay,true);e.draw(LVS.L.home(lay,520,340),0);out[level]=cv.toDataURL('image/jpeg',.88);e.stop()}return out}catch(e){return null}
-}
-function lvsLookMenu(){
-  const d=lvsDevice(),t=d.t||{},c=sEl('div','lvs-menu');lvsMenuClose();c.setAttribute('role','menu');
-  const item=(v,name,sub)=>{const b=sEl('button','lvs-mi'+((d.level||'auto')===v?' on':''));b.setAttribute('role','menuitemradio');b.setAttribute('aria-checked',String((d.level||'auto')===v));b.append(sEl('b','',name),sEl('small','',sub));b.onclick=async()=>{lvsMenuClose();lvsKeep({level:v,asked:true});LVS.why='';const n=LVS.host.querySelector('.lvs-note');n.hidden=true;await lvsUse(v==='auto'?await lvsPick(LVS.host):v)};c.append(b)};
-  item('auto','Best for this device',lvsTimes(t)||'Timed here, then chosen.');for(const k of ['light','full','cinematic'])item(k,...LVS_LEVEL[k]);
-  const b=sEl('button','lvs-mi');b.append(sEl('b','','Time this device'),sEl('small','','Draws a few frames of each look and keeps the numbers.'));b.onclick=async()=>{lvsMenuClose();lvsNote('Timing\u2026');await new Promise(r=>setTimeout(r,40));const x=await lvsTime(LVS.host);lvsNote(lvsTimes(x)||'This device has no 3D, so Light is the look for it.')};c.append(b);
-  LVS.host.append(c);const f=c.querySelector('.on')||c.firstChild;f.focus();setTimeout(()=>document.addEventListener('pointerdown',LVS.menuOff=e=>{if(!c.contains(e.target))lvsMenuClose()},{once:true}),0);
-}
-function lvsMenuClose(){const m=LVS.host&&LVS.host.querySelector('.lvs-menu');if(m)m.remove()}
-function lvsTimes(t){
-  if(!t||!t.at)return '';if(t.none)return 'No 3D here.';if(t.soft)return 'No graphics card here, so Light.';
-  const f=x=>x+' ms a frame ('+(x<=16.7?'60 a second':Math.round(1000/x)+' a second')+')';return [t.full!=null?'Full '+f(t.full):'',t.cine!=null?'Cinematic '+f(t.cine):''].filter(Boolean).join(', ')+'.';
-}
-
-/* ---- the frame round the picture ---- */
-function lvsShell(root){
-  root.textContent='';
-  const pic=sEl('div','lvs-pic'),lead=document.createElementNS(SVGNS,'svg'),words=sEl('div','lvs-words');lead.setAttribute('class','lvs-leads');lead.setAttribute('aria-hidden','true');
-  const top=sEl('div','lvs-top'),side=sEl('aside','lvs-side'),bar=sEl('div','lvs-bar'),note=sEl('div','lvs-note');note.hidden=true;note.setAttribute('role','status');side.setAttribute('aria-label','Everything known about it');
-  const b=(k,ic,t,f)=>{const x=sEl('button','lvs-b');x.dataset.lvs=k;x.append(sEl('i','',ic),sEl('span','',t));x.onclick=f;bar.append(x);return x};
-  b('look','\u25d0','Look',lvsLookMenu).setAttribute('aria-haspopup','menu');b('all','\u2922','See it all',()=>lvsGo(null));b('list','\u2630','List',()=>{root.classList.toggle('no-side');lvsFit()});b('page','\u2197','Its page',()=>pursuitOpen(LVS.id));
-  const tip=sEl('div','lvs-tip');tip.hidden=true;root.append(pic,lead,words,tip,top,side,bar,note);
-  root.tabIndex=-1;root.onkeydown=e=>{
-    if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
-    if(e.key==='Escape'){if(root.querySelector('.lvs-menu'))lvsMenuClose();else if(LVS.focus||LVS.open)lvsUp();else return;e.preventDefault();e.stopPropagation()}
-    else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){lvsStepTo(e.key==='ArrowRight'?1:-1);e.preventDefault()}
-  };
-  lvsHand(pic);LVS.ro=new ResizeObserver(()=>{clearTimeout(LVS.fitT);LVS.fitT=setTimeout(lvsFit,60)});LVS.ro.observe(root);
-  lvsTop();lvsSide();
-  const w=typeof WM!=='undefined'&&WM.wins.get('stage');if(w)winTick(w,()=>{const s=LVS.scene;if(!LVS.host||STAGE.tab!=='live')return;if(!LVS.raf)lvsFrame();if(s&&(s.doing.busy||++LVS.busy%6===0))lvsLoad(false)},4000,{key:'lvs',now:false});
-}
-async function lvsLoad(){
-  const id=LVS.id;try{const s=await apiJSON('/api/stage/live?mission='+encodeURIComponent(id));if(id!==LVS.id||!LVS.eng)return;
-    const bare=x=>JSON.stringify({...x,at:0,parts:x.parts.map(p=>({...p,dial:p.dial?{...p.dial,at:0,low:0,high:0}:0,facts:p.facts.map(f=>({...f,age:'',value:f.sure==='estimated'?'':f.value,n:f.sure==='estimated'?0:f.n})),when:'',ask:p.ask?p.ask.id:0}))});
-    if(bare(s)===bare(LVS.scene))return;
-    LVS.scene=s;if(LVS.focus&&!s.parts.some(p=>p.id===LVS.focus))LVS.focus=null;
-    lvsFit();LVS.eng.set(s,LVS.lay,false);LVS.eng.see(LVS.focus);lvsTop();lvsSide();LVS.dirty=true}catch(e){}
-}
-function lvsFit(){
-  const r=LVS.host;if(!r||!LVS.eng)return;const w=r.clientWidth,h=r.clientHeight;if(w<40||h<40)return;
-  // on a phone the list is under the picture; the picture is drawn in what is left
-  const narrow=w<760;r.classList.toggle('narrow',narrow);const pic=r.querySelector('.lvs-pic'),pw=pic.clientWidth,ph=pic.clientHeight;
-  LVS.w=pw;LVS.h=ph;LVS.lay=LVS.L.place(LVS.scene,pw/ph<.95);LVS.eng.resize(pw,ph,window.devicePixelRatio||1);LVS.eng.set(LVS.scene,LVS.lay,false);
-  const was=LVS.to;lvsAim();if(!LVS.rig||!was)LVS.rig={...LVS.to};lvsLabels();LVS.dirty=true;
-}
-function lvsAim(){
-  const it=LVS.focus&&LVS.lay.items.find(x=>x.id===LVS.focus),s=!LVS.host.classList.contains('no-side')&&!LVS.host.classList.contains('narrow')?LVS.host.querySelector('.lvs-side').offsetWidth+16:0;
-  const w=LVS.w-s,c=it?LVS.L.near(LVS.lay,it,w,LVS.h):LVS.L.home(LVS.lay,w,LVS.h);
-  // the panel lies over the right of the picture, so what you look at moves to the middle of what is left
-  const u=c.dist*Math.tan(LVS.L.FOV*Math.PI/360)*2/LVS.h*s/2;c.x+=Math.cos(c.yaw)*u;c.z-=Math.sin(c.yaw)*u;
-  // and on a phone the words at the top need their own room
-  if(LVS.host.classList.contains('narrow'))c.y+=c.dist*Math.tan(LVS.L.FOV*Math.PI/360)*(it?.12:.22);LVS.to=c;
-}
-function lvsPart(id){return LVS.scene.parts.find(p=>p.id===id)}
-/* fly to a part, or back out to all of it */
-function lvsGo(id,quiet){
-  lvsSkip();LVS.focus=id&&LVS.lay.items.some(x=>x.id===id)?id:null;LVS.open=id&&!LVS.focus?id:'';LVS.eng.see(LVS.focus);lvsAim();if(stageReduced()||LVS.level==='light')LVS.rig={...LVS.to};
-  lvsTop();lvsSide();lvsLabels();LVS.dirty=true;if(id)LVS.host.classList.remove('no-side');if(!quiet){const h=LVS.host.querySelector('.lvs-side [data-h]');(h&&id?h:LVS.host).focus({preventScroll:true})}
-}
-function lvsUp(){const p=LVS.focus&&lvsPart(LVS.focus);lvsGo(p&&p.group!=='goal'&&LVS.scene.groups.find(g=>g.id===p.group&&g.n>1)?'g:'+p.group:null)}
-function lvsStepTo(k){const o=LVS.lay.items.filter(x=>x.kind!=='hollow'&&x.kind!=='plain').map(x=>x.id),i=o.indexOf(LVS.focus);lvsGo(o[(i+k+o.length+(i<0&&k<0?1:0))%o.length])}
-
-/* ---- your hand on it ---- */
-function lvsHand(pic){
-  const on=new Map();let moved=0,gap=0;
-  const near=(x,y)=>{let best=null,d=1e9;for(const it of LVS.lay.items){if(it.kind==='plain')continue;const q=LVS.L.project(LVS.rig,LVS.w,LVS.h,it.pos),r=(it.kind==='core'?LVS.L.G.core:it.kind==='drop'||it.kind==='next'?.6*it.scale:.5)*LVS.h/2/Math.tan(LVS.L.FOV*Math.PI/360)/q[2],k=Math.hypot(q[0]-x,q[1]-y);if(k<Math.max(24,r)&&k/r<d){d=k/r;best=it}}return best};
-  const at=e=>{const r=pic.getBoundingClientRect(),k=LVS.w/r.width;return [(e.clientX-r.left)*k,(e.clientY-r.top)*k]};
-  pic.onpointerdown=e=>{if(LVS.fresh){lvsSkip();return}on.set(e.pointerId,at(e));moved=0;gap=0;try{pic.setPointerCapture(e.pointerId)}catch(x){}};
-  pic.onpointermove=e=>{
-    if(!LVS.rig)return;const p=at(e),was=on.get(e.pointerId);if(!was){const it=e.pointerType==='mouse'&&near(...p);pic.style.cursor=it?'pointer':'grab';lvsTip(it,p);return}
-    on.set(e.pointerId,p);LVS.touched=performance.now();
-    if(on.size===2){const [a,b]=[...on.values()],g=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gap)lvsZoom(gap/g);gap=g;moved=99;return}
-    const dx=p[0]-was[0],dy=p[1]-was[1];moved+=Math.abs(dx)+Math.abs(dy);if(moved<5)return;
-    LVS.to.yaw-=dx*.0042;LVS.to.pitch=LVS.L.clamp(LVS.to.pitch+dy*.0034,.02,1.25);LVS.rig.yaw+=(LVS.to.yaw-LVS.rig.yaw)*.6;LVS.rig.pitch+=(LVS.to.pitch-LVS.rig.pitch)*.6;LVS.settled=false;LVS.dirty=true;
-  };
-  const up=e=>{const p=on.get(e.pointerId);on.delete(e.pointerId);gap=0;if(p&&moved<5&&e.type==='pointerup'){const it=near(...p);if(it)lvsGo(it.empty?'g:'+it.group:it.id,true);else if(LVS.focus)lvsUp()}};
-  pic.onpointerup=up;pic.onpointercancel=up;pic.onpointerleave=()=>lvsTip(null);pic.ondblclick=()=>lvsGo(null);
-  pic.addEventListener('wheel',e=>{e.preventDefault();lvsZoom(Math.exp(e.deltaY*.0011))},{passive:false});
-}
-/* the name of what you point at, when it isn't said already */
-function lvsTip(it,p){
-  const t=LVS.host.querySelector('.lvs-tip'),said=it&&LVS.labels&&LVS.labels.some(l=>l.id===it.id&&l.keep);if(!it||said||it.empty){t.hidden=true;return}
-  if(t.dataset.of!==it.id){t.dataset.of=it.id;const f=it.part.facts[0];t.textContent='';t.append(sEl('b','',it.part.name));if(f){const s=sEl('span','');s.append(lvsMark(f.sure),[lvsFactLine(f),it.group==='step'?LVS_STEP[it.part.state]:''].filter(Boolean).join(' \u00b7 '));t.append(s)}}
-  t.hidden=false;const w=t.offsetWidth;t.style.transform=`translate(${LVS.L.clamp(p[0]-w/2,8,LVS.w-w-8)}px,${Math.max(8,p[1]-t.offsetHeight-18)}px)`;
-}
-function lvsZoom(k){const h=LVS.L.home(LVS.lay,LVS.w,LVS.h).dist;LVS.to.dist=LVS.L.clamp(LVS.to.dist*k,3.2,h*1.5);LVS.touched=performance.now();LVS.settled=false;LVS.dirty=true}
-
-/* ---- the clock: as often as something moves, slower at rest, never when nobody can see it ---- */
-function lvsFrame(now){
-  const root=LVS.host,w=typeof WM!=='undefined'&&WM.wins.get('stage');LVS.raf=0;
-  if(!root||!root.isConnected||!LVS.eng||(w&&!winAwake(w)))return;                              // winTick starts it again
-  LVS.raf=requestAnimationFrame(lvsFrame);now=now||performance.now();
-  const flat=LVS.level==='light',still=stageReduced(),gap=now-(LVS.last||0),rest=!LVS.moving&&!LVS.fresh&&!LVS.dirty;
-  // at rest the drift is drawn 30 times a second, and 15 once nobody has touched it for a while
-  if(rest&&(flat||still))return;if(rest&&gap<(now-(LVS.touched||LVS.t0)>60000&&!LVS.scene.doing.busy?64:30))return;
-  const dt=Math.min(.1,gap/1000);LVS.last=now;LVS.dirty=false;
-  const going=LVS.L.ease(LVS.rig,LVS.to,dt,still),t=(now-LVS.t0)/1000,c={...LVS.rig};
-  if(!flat&&!still){const k=LVS.focus?.35:1;c.yaw+=Math.sin(t*.13)*.045*k;c.pitch+=Math.sin(t*.17+1)*.012*k;c.dist*=1+Math.sin(t*.11+2)*.008*k}
-  const more=LVS.eng.draw(c,t+.001);LVS.moving=going||more;lvsPlace(c,going);if(!going&&!LVS.settled)LVS.dirty=true;
-  if(!rest&&!flat)lvsPace(gap);
-}
-/* frames that stay slow while it moves: one step down, said out loud */
-function lvsPace(gap){
-  if(LVS.hold==null)try{LVS.hold=localStorage.getItem('stage.hold')==='1'}catch(e){LVS.hold=false}
-  if(LVS.hold||performance.now()-LVS.t0<1500)return;const s=LVS.slow;if(gap<400)s.push(gap);if(s.length<45)return;
-  const m=[...s].sort((a,b)=>a-b)[s.length>>1];s.length=0;if(m<=38)return;
-  lvsDown(LVS.level==='cinematic'?'full':'light',LVS.level==='cinematic'?'Frames slowed down, so it went to Full. Every fact is the same.':'Frames slowed down, so it went to Light. Every fact is the same.');
-}
-
-/* ---- the words on the parts ---- */
-function lvsClip(t,n){t=String(t||'');if(t.length<=n)return t;const c=t.slice(0,n),i=c.lastIndexOf(' ');return (i>n*.6?c.slice(0,i):c)+'\u2026'}
-function lvsMark(sure){const m=sEl('i','lvs-m '+sure);m.title=LVS_SURE[sure];return m}
-function lvsFactLine(f){return [f.value,f.limit].filter(Boolean).join(' ')}
-/* what is said beside the picture, most important first: everything on a big screen, the few that matter on a phone */
-function lvsRows(){
-  const s=LVS.scene,I=new Map(LVS.lay.items.map(x=>[x.id,x])),small=LVS.w<620,out=[],add=(id,at,prio,head,fact,sub,more)=>out.push({id,at,prio,head,fact,sub,...(more||{})});
-  if(LVS.focus){
-    const it=I.get(LVS.focus),p=it.part,x=p.xray;if(small)return out;
-    if(x){const u=.62*it.scale,o=(a,b)=>[it.pos[0]+a,it.pos[1]+b,it.pos[2]];
-      if(x.knew.length)add('x:knew',o(-u,.35*u),60,'It knew',null,lvsClip(x.knew[0],90),{cls:'soft',side:-1});
-      x.dropped.slice(0,2).forEach((d,i)=>add('x:drop'+i,o(-u*.7,-u*.7),50-i,'Not chosen: '+lvsClip(d.title,40),null,lvsClip(d.why,80),{cls:'soft',side:-1}));
-      if(x.expected)add('x:exp',o(0,u*1.25),70,'It expected',{sure:'guessed',value:lvsClip(x.expected,60)},'',{up:true});}
-    return out;
+/* news of one picture, wherever it stands */
+function bigNews(p){
+  if(!p||!p.id)return;const was=BIGV.by[p.id];BIGV.by[p.id]=p;bigPlace(p);
+  document.querySelectorAll('.stage-chip').forEach(c=>{if(c.dataset.key===p.conversation_id+':'+(p.answer_to||''))c.remove()});   // the card says it all
+  if(BIGV.id===p.id&&BIGV.host&&BIGV.host.isConnected){
+    if(was&&was.state===p.state&&p.busy)bigMakingPaint(p);
+    else if(was&&was.busy&&p.state==='ready'&&bigInFront()){bigArrive();BIGV.host=null;stagePaint()}   // they waited here: now it's BIG
+    else bigFill(p);
   }
-  const g=I.get('goal'),steps=s.parts.filter(p=>p.group==='step'),study=s.parts.filter(p=>p.group==='study'),lim=s.parts.filter(p=>p.group==='limit');
-  s.parts.filter(p=>p.group==='ask').forEach((p,i)=>add(p.id,I.get(p.id).anchor,120-i,lvsClip(p.name,small?46:64),null,'Waits for you',{cls:'you'}));
-  if(g)add('goal',[0,LVS.L.G.coreY+LVS.L.G.core,0],110,small?'':lvsClip(g.part.name,44),g.part.facts[0],'',{cls:'big',up:true});
-  // a drop says its result itself, so only the last one, and any that is going on or went wrong, says its name. The rest do when you point at them.
-  const asks=s.parts.some(p=>p.group==='ask'),plain=steps.filter(p=>p.state!=='held'&&p.state!=='doing');
-  steps.forEach(p=>{const it=I.get(p.id),live=p.state==='doing',held=p.state==='held';if(held&&asks)return;if(!live&&!held&&!p.alert&&(small||p!==plain[plain.length-1]))return;
-    add(p.id,it.anchor,live?100:p.alert?90:62,lvsClip(p.name,live||p.alert?48:34),null,LVS_STEP[p.state]||'',{cls:live?'now':held?'you':'',up:true})});
-  const n=I.get('next');if(n)add('next',n.anchor,80,lvsClip(n.part.name,small?30:46),null,'Next \u00b7 '+n.part.facts[0].value,{});
-  if(small)return out;
-  s.parts.filter(p=>p.group==='belief'||p.group==='lesson').forEach((p,i)=>add(p.id,I.get(p.id).anchor,56-i*2,lvsClip(p.name,42),p.facts[0],'',{cls:p.alert?'warn':''}));
-  if(!s.parts.some(p=>p.group==='lesson')&&I.get('none:lesson'))add('g:lesson',I.get('none:lesson').anchor,30,'Lessons',{sure:'unknown',value:'None yet'},'',{});
-  if(study.length)add('g:study',I.get(study[0].id).cluster,46,'What it studied',{sure:'measured',value:study.filter(p=>p.state==='done').length+' of '+study.length+' answered'},'',{});
-  const L=lim[0]&&I.get(lim[0].id);if(L)add('g:limit',L.anchor,44,'Today\u2019s limits',{sure:'measured',value:lim.slice(0,2).map(p=>lvsFactLine(p.facts[0])+' '+(p.id.endsWith('looks')?'looks':'messages')).join(', ')},'',{cls:lim.some(p=>p.alert)?'warn':''});
-  return out;
+  if(was&&was.busy&&p.state==='ready'&&!(BIGV.id===p.id&&BIGV.host&&BIGV.host.isConnected))toast('Your picture is ready: '+(p.point||p.question),{label:'Open it',go:()=>stageOpen(p.conversation_id,p.answer_to,0)});
 }
-function lvsLabels(){
-  const box=LVS.host.querySelector('.lvs-words');box.textContent='';LVS.settled=false;LVS.placed0=0;
-  LVS.labels=lvsRows().map(r=>{const b=sEl(r.id.startsWith('x:')?'div':'button','lvs-l '+(r.cls||''));
-    if(r.head)b.append(sEl('span','lvs-lh',r.head));if(r.fact){const f=sEl('span','lvs-lf');f.append(lvsMark(r.fact.sure),sEl('b','',lvsFactLine(r.fact)));b.append(f);const w=[r.fact.sure!=='unknown'?LVS_SURE[r.fact.sure]:'',r.cls==='big'?r.fact.trend:'',r.fact.age].filter(Boolean).join(' \u00b7 ');if(w)b.append(sEl('span','lvs-ls',w))}
-    if(r.sub)b.append(sEl('span','lvs-ls',r.sub));if(b.tagName==='BUTTON'){b.type='button';b.dataset.part=r.id;b.onclick=()=>lvsGo(r.id)}box.append(b);return {...r,el:b,w:b.offsetWidth,h:b.offsetHeight,keep:null}});
+function bigEvent(ev){bigNews(ev.big)}
+
+/* ---- on the Stage ---- */
+function bigSig(){const c=STAGE.cur||{};return [c.cid,c.answer_to,STAGE.at,STAGE.tab,typeof stageChatWanted==='function'&&stageChatWanted(),(c.versions||[]).length,STAGE.scenes.length,!!STAGE.settings.big,typeof stageMusicOn==='function'&&stageMusicOn()].join('|')}
+function bigHolds(body){return !!(BIGV.host&&body&&body.contains(BIGV.host)&&BIGV.sig===bigSig())}
+/* a finished picture takes the whole screen; on a phone it has it already */
+function bigReady(){const c=(STAGE.scenes||[])[STAGE.at];const p=c&&c.scene&&c.scene.kind==='big'&&BIGV.by[c.scene.big];return !!(p&&p.state==='ready')||!!(c&&c.scene&&c.scene.kind==='big'&&!p)}
+function bigPhone(){return typeof phoneOn==='function'&&phoneOn()}
+function bigIsFull(){const w=typeof WM!=='undefined'&&WM.wins.get('stage');return !!(w&&(w.fs||bigPhone())&&STAGE.tab==='now'&&bigReady())}
+function bigArrive(){
+  const w=WM.wins.get('stage');if(!w||w.fs||!bigReady()||bigPhone()||document.body.classList.contains('dev-mobile'))return;
+  BIGV.chat=false;if(w.min&&typeof restoreWin==='function')restoreWin(w);toggleFullWin(w);
 }
-/* follows the parts every frame; chooses new places only when the view has settled */
-function lvsPlace(c,moving){
-  const rows=LVS.labels,root=LVS.host;if(!rows)return;const lead=root.querySelector('.lvs-leads');
-  if(LVS.fresh){return}
-  const now=performance.now(),pts=rows.map(r=>LVS.L.project(c,LVS.w,LVS.h,r.at));
-  if(!moving?!LVS.settled:now-LVS.placed0>260){
-    LVS.placed0=now;LVS.settled=!moving;
-    const base=root.getBoundingClientRect(),k=LVS.w/(root.querySelector('.lvs-pic').getBoundingClientRect().width||1),blocks=[...root.querySelectorAll('.lvs-top,.lvs-side,.lvs-bar')].filter(e=>e.offsetParent!==null).map(e=>{const r=e.getBoundingClientRect();return {x:(r.left-base.left)*k,y:(r.top-base.top)*k,w:r.width*k,h:r.height*k}});
-    // a label may lie over the river, never over the goal or a drop
-    if(!LVS.focus)LVS.lay.items.forEach(it=>{const r0={core:LVS.L.G.core*.96,drop:.5*it.scale,next:.42,ask:.3,seed:.3}[it.kind];if(!r0)return;const q=LVS.L.project(c,LVS.w,LVS.h,it.pos),r=r0*LVS.h/2/Math.tan(LVS.L.FOV*Math.PI/360)/q[2];blocks.push({x:q[0]-r,y:q[1]-r,w:2*r,h:2*r})});
-    else{const it=LVS.lay.items.find(x=>x.id===LVS.focus),q=LVS.L.project(c,LVS.w,LVS.h,it.pos),r=.68*it.scale*LVS.h/2/Math.tan(LVS.L.FOV*Math.PI/360)/q[2];blocks.push({x:q[0]-r,y:q[1]-r,w:2*r,h:2*r})}
-    const got=LVS.L.labels(rows.map((r,i)=>({id:r.id,x:pts[i][0],y:pts[i][1],w:r.w,h:r.h,prio:r.prio,keep:r.keep,up:r.up})),LVS.w,LVS.h,blocks);
-    const by=new Map(got.placed.map(p=>[p.id,p]));rows.forEach(r=>{const p=by.get(r.id);r.keep=p?[p.dx,p.dy]:null});
-  }
-  const P=[];rows.forEach((r,i)=>{
-    const s=r.el.style;if(!r.keep){s.visibility='hidden';s.opacity='0';return}
-    const x=pts[i][0]+r.keep[0],y=pts[i][1]+r.keep[1];s.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;s.visibility='visible';s.opacity='1';
-    const tx=LVS.L.clamp(pts[i][0],x,x+r.w),ty=LVS.L.clamp(pts[i][1],y,y+r.h),l=document.createElementNS(SVGNS,'path');
-    if(Math.hypot(tx-pts[i][0],ty-pts[i][1])<10)return;l.setAttribute('d',`M${pts[i][0].toFixed(1)} ${pts[i][1].toFixed(1)}Q${((pts[i][0]+tx)/2).toFixed(1)} ${ty.toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)}`);l.setAttribute('class',r.cls||'');P.push(l);
-  });
-  lead.setAttribute('viewBox',`0 0 ${LVS.w} ${LVS.h}`);lead.replaceChildren(...P);
+function bigInFront(){const w=WM.wins.get('stage');return !!(w&&!w.min&&w.el.classList.contains('active'))}
+function bigLeave(){
+  if(bigPhone())return phoneBack();const w=WM.wins.get('stage');if(w&&w.fs){toggleFullWin(w);bigCtl(BIGV.host.querySelector('.bigv-ui'),BIGV.by[BIGV.id])}}
+/* the chat beside it, put there and taken away without starting the picture again */
+function bigChat(on){
+  const h=BIGV.host,main=h&&h.isConnected&&h.closest('.st-main');if(!main)return false;const had=main.querySelector('.st-chat');
+  if(on&&!had){const p=stageChatPanel();if(!p)return false;main.classList.add('with-chat');main.append(p)}else if(!on&&had){had.remove();main.classList.remove('with-chat')}
+  BIGV.sig=bigSig();const p=BIGV.by[BIGV.id],ui=h.querySelector('.bigv-ui');if(p&&ui)bigCtl(ui,p);const b=document.querySelector('.st-chat-b');if(b)b.classList.toggle('on',on);return true;
+}
+function bigStop(){const w=typeof WM!=='undefined'&&WM.wins.get('stage');if(w)w.el.classList.remove('bigfull');BIGV.host=null;BIGV.frame=null;BIGV.id='';BIGV.live=false}
+/* the whole room, for a scene of kind big. Called by stageNow. */
+function bigNow(th,sc){
+  bigStop();const h=BIGV.host=sEl('div','bigv');BIGV.id=sc.big;BIGV.sig=bigSig();BIGV.shot=0;BIGV.slow=0;th.classList.add('big');th.append(h);
+  const p=BIGV.by[sc.big];if(p)bigFill(p);else h.append(sEl('div','bigv-wait','Opening\u2026'));
+  apiJSON('/api/stage/big/'+encodeURIComponent(sc.big)).then(d=>{const q=BIGV.by[sc.big]=d.big;if(BIGV.host===h&&!(p&&p.state===q.state&&!q.busy))bigFill(q)}).catch(e=>{if(BIGV.host===h){h.textContent='';h.append(sEl('div','bigv-wait','This picture isn\u2019t here any more.'))}});
+}
+function bigFill(p){const h=BIGV.host;if(!h)return;h.textContent='';h.className='bigv '+p.state;BIGV.frame=null;BIGV.live=false;const w=WM.wins.get('stage');if(w)w.el.classList.toggle('bigfull',p.state==='ready');if(p.state==='ready')bigShow(h,p);else bigMaking(h,p)}
+function bigTall(h){return h.clientWidth/Math.max(1,h.clientHeight)<.8}
+
+/* being made: the question, what it's becoming, and the picture as soon as there is one */
+function bigMaking(h,p){
+  const pic=document.createElement('img');pic.className='bigv-first';pic.alt='';const w=sEl('div','bigv-make');
+  w.append(sEl('div','bigv-q',p.question),sEl('p','bigv-world'),sEl('ol','bigv-lines'),sEl('div','bigv-acts'));h.append(pic,w);bigMakingPaint(p);
+}
+function bigMakingPaint(p){
+  const h=BIGV.host,w=h&&h.querySelector('.bigv-make');if(!w)return bigFill(p);
+  w.querySelector('.bigv-world').textContent=p.world||(p.busy?'Working out what it should be\u2026':'');
+  const pic=h.querySelector('.bigv-first'),src=p.has_first?'/api/stage/big/'+p.id+'/still/'+(bigTall(h)?'tall':'wide')+'/0?n='+(p.lines||[]).filter(l=>/^Try /.test(l.text)).length:'';if(src&&!pic.src.endsWith(src)){pic.src=src;pic.classList.add('on')}
+  const ol=w.querySelector('.bigv-lines'),ls=(p.lines||[]).slice(-6);ol.textContent='';ls.forEach((l,i)=>{const li=sEl('li',i===ls.length-1&&p.busy?'now':'',l.text);ol.append(li)});
+  const a=w.querySelector('.bigv-acts');a.textContent='';
+  if(p.busy){
+    if(p.has_first){const on=h.classList.contains('peek'),k=sEl('button','bigv-b main',on?'Back to the words':'Look at it so far');k.onclick=()=>{h.classList.toggle('peek');bigMakingPaint(p)};a.append(k)}
+    const b=sEl('button','bigv-b','Stop');b.onclick=()=>bigAct(p.id,'stop').catch(()=>{});a.append(b,sEl('span','','You can carry on with something else. It says when it\u2019s ready.'))}
+  else{const b=sEl('button','bigv-b main',p.state==='offered'?'Show me':'Try again');b.onclick=()=>{b.disabled=true;bigAct(p.id,'start').catch(e=>{b.disabled=false;toast(String(e.message||e))})};a.append(b);if(p.error)a.append(sEl('span','',p.error))}
 }
 
-/* ---- the trail and the panel: everything the picture shows, in words ---- */
-function lvsTop(){
-  const t=LVS.host.querySelector('.lvs-top'),s=LVS.scene,p=LVS.focus&&lvsPart(LVS.focus),g=p?p.group:LVS.open.startsWith('g:')?LVS.open.slice(2):'';t.textContent='';
-  const trail=sEl('nav','lvs-trail');trail.setAttribute('aria-label','Where you are');const step=(x,on)=>{const b=sEl(on?'button':'span','lvs-t',x);if(on)b.onclick=on;else b.setAttribute('aria-current','page');trail.append(b)};
-  if((LVS.list||[]).length>1&&!g){const sel=document.createElement('select');sel.className='lvs-pickm';sel.setAttribute('aria-label','Which mission');LVS.list.forEach(m=>{const o=sEl('option','',m.title);o.value=m.id;o.selected=m.id===LVS.id;sel.append(o)});sel.onchange=()=>stageLive('mission',sel.value);trail.append(sel)}
-  else step(s.title,g?()=>lvsGo(null):null);
-  const G=g&&g!=='goal'&&s.groups.find(x=>x.id===g);if(G)step(G.label,p?()=>lvsGo('g:'+g):null);if(p&&p.group!=='goal')step(lvsClip(p.name,48));
-  t.append(trail);if(!g)t.append(sEl('div','lvs-say',s.say),sEl('div','lvs-sub',[s.sub,s.paper?'On paper, nothing is spent':'',s.doing.title&&s.doing.title!=='Sleeping'?'Now: '+s.doing.title:s.doing.sub].filter(Boolean).join(' \u00b7 ')));
+/* ready: the finished picture at once, then the live one over it */
+function bigShow(h,p){
+  const soft=document.createElement('img');soft.className='bigv-soft';soft.alt='';h.append(soft);   // a window of another shape gets the whole picture over a soft copy of itself, never a cut one
+  const pic=document.createElement('img');pic.className='bigv-pic';pic.alt=(p.point||p.question)+'. '+(p.facts||[]).slice(0,12).map(f=>f.label+': '+f.value+(f.unit?' '+f.unit:'')).join('. ');h.append(pic);
+  const ui=sEl('div','bigv-ui');h.append(ui);BIGV.ro&&BIGV.ro.disconnect();BIGV.ro=new ResizeObserver(()=>{const t=bigTall(h);if(BIGV.wasTall!==t){BIGV.wasTall=t;bigStill(p)}});BIGV.ro.observe(h);
+  BIGV.wasTall=bigTall(h);bigStill(p);bigCtl(ui,p);
+  if(bigLevel()!=='light')bigLive(h,p);
 }
-function lvsFacts(p){
-  const d=sEl('dl','lvs-facts');p.facts.forEach(f=>{const r=sEl('div','lvs-f '+f.sure);const v=sEl('dd','');v.append(sEl('b','',f.value),f.limit?sEl('span','lvs-lim',' '+f.limit):'');
-    const m=sEl('small','');m.append(lvsMark(f.sure),[f.sure!=='unknown'?LVS_SURE[f.sure]:'',f.trend,f.source,f.age].filter(Boolean).join(' \u00b7 '));r.append(sEl('dt','',f.label),v,m);d.append(r)});return d;
-}
-function lvsSide(){
-  const el=LVS.host.querySelector('.lvs-side'),s=LVS.scene,p=LVS.focus&&lvsPart(LVS.focus);el.textContent='';el.scrollTop=0;
-  if(p)return lvsDetail(el,p);
-  const only=LVS.open.startsWith('g:')?LVS.open.slice(2):'';
-  s.groups.filter(g=>only?g.id===only:g.n||g.empty&&g.id!=='ask').forEach(g=>{
-    const rows=s.parts.filter(x=>x.group===g.id),sec=sEl('section','lvs-g');const h=sEl('h3','',g.label);if(only){h.tabIndex=-1;h.dataset.h='1'}if(g.n>1)h.append(sEl('span','',' '+g.n));sec.append(h);
-    if(!rows.length)sec.append(sEl('p','lvs-empty',g.empty));
-    (g.id==='step'?[...rows].reverse():rows).forEach(x=>{const b=sEl('button','lvs-row'+(x.alert?' '+x.alert:''));b.type='button';b.dataset.row=x.id;const f=x.facts[0]||{};
-      b.append(sEl('span','lvs-rn',x.name));const v=sEl('span','lvs-rv');v.append(lvsMark(f.sure||'unknown'),[lvsFactLine(f),x.group==='step'?LVS_STEP[x.state]:f.trend].filter(Boolean).join(' \u00b7 '));b.append(v);b.onclick=()=>lvsGo(x.id);sec.append(b)});
-    el.append(sec)});
-  if(!only&&s.more)el.append(sEl('p','lvs-empty',s.more+' earlier steps are on its page.'));
-}
-/* One part, with every fact. A step opens to what it knew, what it dropped, what it expected and what happened. */
-function lvsDetail(el,p){
-  const h=sEl('h2','lvs-dh',p.name);h.tabIndex=-1;h.dataset.h='1';el.append(h);
-  if(p.when)el.append(sEl('div','lvs-when',[p.when,LVS_STEP[p.state]].filter(Boolean).join(' \u00b7 ')));
-  if(p.ask)el.append(lvsAnswer(p.ask));
-  el.append(lvsFacts(p));p.words.forEach(w=>el.append(sEl('p','',w)));
-  const x=p.xray,sec=(t,cls,...k)=>{const s=sEl('section','lvs-x '+(cls||''));s.append(sEl('h3','',t),...k.filter(Boolean));el.append(s)},list=a=>{const u=sEl('ul','');a.forEach(t=>u.append(sEl('li','',t)));return u};
-  if(x){
-    if(x.why)sec('Why it chose this','',sEl('p','',x.why));
-    if(x.knew.length)sec('What it knew then','',list(x.knew));
-    if(x.dropped.length)sec('What it dropped','dotted',list(x.dropped.map(d=>d.title+(d.why?'. '+d.why:''))));
-    if(x.expected)sec('What it expected','dotted',sEl('p','',x.expected));
-    sec('What happened',x.happened?'solid':'',sEl('p','',x.happened||'Not known yet.'),x.fair?sEl('p','lvs-fair',x.fair):null);
-    if(p.file){const b=sEl('button','lvs-b','Read what it made');b.onclick=()=>{const k=typeof pursuitFile==='function'&&pursuitFile({title:p.name,file:p.file});if(k)k.click()};el.append(b)}
+function bigStill(p){const h=BIGV.host,pic=h&&h.querySelector('.bigv-pic');if(pic){pic.src='/api/stage/big/'+p.id+'/still/'+(bigTall(h)?'tall':'wide')+'/'+BIGV.shot+'?'+(p.ready_at||'');h.querySelector('.bigv-soft').src=pic.src}}
+function bigCtl(ui,p){
+  ui.textContent='';
+  if(!BIGV.live){                                        // the finished picture has no controls painted in it: these are they
+    const c=sEl('div','bigv-ctl');if((p.shots||[]).length>1){const s=sEl('div','bigv-shots');p.shots.forEach((n,i)=>{const b=sEl('button',i===BIGV.shot?'on':'',n);b.setAttribute('aria-pressed',String(i===BIGV.shot));b.onclick=()=>{BIGV.shot=i;bigStill(p);bigCtl(ui,p)};s.append(b)});c.append(s)}
+    if(p.next){const q=sEl('div','bigv-ask');q.append(sEl('span','',p.next));const b=sEl('button','','Ask');b.onclick=()=>bigAsk(p,p.next);q.append(b);c.append(q)}ui.append(c);
   }
-  if(p.belief){const b=sEl('button','lvs-b','Say if it\u2019s right');b.onclick=()=>{pursuitOpen(LVS.id)};el.append(b)}
+  const top=sEl('div','bigv-top'),w=WM.wins.get('stage'),full=!!(w&&w.fs)||bigPhone();ui.append(top);
+  if(full){const c=sEl('button','bigv-more'+(BIGV.chat?' on':''),'\u2726');c.setAttribute('aria-label','Chat about it');c.title='Chat about it';c.setAttribute('aria-pressed',String(!!BIGV.chat));c.onclick=()=>stageChatSet(!BIGV.chat,true);top.append(c)}
+  const m=sEl('button','bigv-more bigv-dots','\u22ef');m.setAttribute('aria-label','About this picture');m.title='What it\u2019s made from, and how it\u2019s drawn here';m.onclick=()=>bigAbout(p);top.append(m);
+  if(full){const x=sEl('button','bigv-more','\u2715');x.setAttribute('aria-label',bigPhone()?'Back':'Leave full screen');x.title=bigPhone()?'Back':'Leave full screen (Esc)';x.onclick=bigLeave;top.append(x)}
 }
-/* what waits, answered here: the mission page's own card, so there is one way to say yes */
-function lvsAnswer(a){
-  const w=sEl('div','lvs-ans');if(['brief','turn'].includes(a.kind)||a.first){const b=sEl('button','lvs-b main','Read it and answer');b.onclick=()=>pursuitOpen(LVS.id);w.append(b);return w}
-  if(typeof pursuitWaiting==='function'){const k=kInline(pursuitWaiting(a));w.append(k)}return w;
+function bigLive(h,p){
+  const f=document.createElement('iframe');f.className='bigv-frame';f.setAttribute('sandbox','allow-scripts');f.title=p.point||p.question;f.referrerPolicy='no-referrer';
+  f.src='/api/stage/big/'+encodeURIComponent(p.id)+'/page?level='+bigLevel()+'&v='+encodeURIComponent(p.ready_at||'');h.insertBefore(f,h.querySelector('.bigv-ui'));BIGV.frame=f;BIGV.slow=0;
 }
-/* Settings \u2192 Appearance: the same choice, for this device, and what each device measured */
-function lvsSettingsRows(){
-  const d=lvsDevice(),seen=((typeof STAGE!=='undefined'&&STAGE.settings.devices)||[]).filter(x=>x.id!==d.id&&x.t.at);
-  return pRow('3D on this device',pSelect('s-stage-look',[['auto','Best for it']].concat(Object.entries(LVS_LEVEL).map(([k,v])=>[k,v[0]])),d.level||'auto'),
-    {desc:lvsTimes(d.t)||'How the live Stage is drawn here. It\u2019s timed the first time you open one.',
-     more:'Light is a flat drawing. Full adds glass and glow. Cinematic adds real reflections and depth, and uses more power. All three show the same facts.'+(seen.length?' Your other devices: '+seen.map(x=>x.name+', '+lvsTimes(x.t)).join(' '):''),
-     f:'3d look quality graphics card light full cinematic stage live performance frames battery'});
+function bigUse(level){bigKeep({level,asked:true});const p=BIGV.by[BIGV.id];if(p&&BIGV.host)bigFill(p)}
+addEventListener('message',e=>{
+  const f=BIGV.frame,m=e.data;if(!f||e.source!==f.contentWindow||!m||typeof m!=='object'||m.big!==1)return;const p=BIGV.by[BIGV.id],h=BIGV.host;if(!p||!h)return;
+  if(m.failed||(m.ready&&Array.isArray(m.errors)&&m.errors.length)){f.remove();BIGV.frame=null;BIGV.live=false;bigCtl(h.querySelector('.bigv-ui'),p);if(typeof pageReport==='function')pageReport('stage picture',String(m.failed||m.errors[0]).slice(0,200));return}
+  if((m.painted||typeof m.pace==='number')&&!BIGV.live){BIGV.live=true;f.classList.add('on');bigCtl(h.querySelector('.bigv-ui'),p)}
+  if(typeof m.pace==='number'&&isFinite(m.pace)){             // frames too slow to be a pleasure: the finished pictures are better
+    BIGV.slow=m.pace>140?BIGV.slow+1:0;const d=bigDevice();if(BIGV.slow>=3&&(d.level||'auto')==='auto'){bigKeep({t:{...(d.t||{}),full:Math.round(m.pace),at:Math.floor(Date.now()/1000)}});f.remove();BIGV.frame=null;BIGV.live=false;bigCtl(h.querySelector('.bigv-ui'),p);
+      toast('Drawing it live is slow here, so you see the finished pictures.',{label:'Live anyway',go:()=>bigUse('full')})}
+  }
+  if(typeof m.shot==='string'){const i=(p.shots||[]).indexOf(m.shot);if(i>=0){BIGV.shot=i;bigStill(p)}}
+  if(typeof m.ask==='string'&&m.ask.trim())bigAsk(p,m.ask.trim().slice(0,300));
+  if(typeof m.tap==='string'&&m.tap.trim())bigTap(p,m.tap.trim().slice(0,120));
+});
+/* the next question, pressed: it's asked in the chat this picture came from */
+async function bigAsk(p,text){
+  if(typeof openConv!=='function'||typeof send!=='function')return;const sw=WM.wins.get('stage');
+  if(!WM.wins.get('chat'))openApp('chat');if(currentConv!==p.conversation_id)await openConv(p.conversation_id);
+  if(typeof input!=='undefined'&&input){input.value=text;send()}
+  if(sw&&typeof stageChatWanted==='function'&&stageChatWanted())focusWin(sw);
+}
+/* a label pressed: what is known about it, with where it came from */
+function bigTap(p,label){
+  const w=label.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(x=>x.length>2),hit=(p.facts||[]).filter(f=>{const t=(f.label+' '+f.value).toLowerCase();return w.some(x=>t.includes(x))}).slice(0,6);bigAbout(p,label,hit);
+}
+function bigAbout(p,label,hit){
+  const h=BIGV.host;if(!h)return;const old=h.querySelector('.bigv-about');if(old){old.remove();if(!label)return}
+  const s=sEl('div','bigv-about');s.setAttribute('role','dialog');s.setAttribute('aria-label',label||'About this picture');const x=sEl('button','bigv-x','\u2715');x.setAttribute('aria-label','Close');x.onclick=()=>s.remove();s.append(x,sEl('h3','',label||p.point||p.question));
+  const link=u=>/^https:\/\//.test(u||''),facts=(rows)=>{const ul=sEl('ul','bigv-facts');rows.forEach(f=>{const li=sEl('li');li.append(sEl('b','',f.value+(f.unit?' '+f.unit:'')),sEl('span','',f.label+(f.sure==='estimated'?' \u00b7 estimated':f.sure==='guessed'?' \u00b7 a guess':'')));
+    if(link(f.source)){const a=document.createElement('a');a.href=f.source;a.target='_blank';a.rel='noopener noreferrer';try{a.textContent=new URL(f.source).hostname.replace(/^www\./,'')}catch(e){a.textContent='Source'}li.append(a)}else if(f.source)li.append(sEl('small','',f.source));ul.append(li)});return ul};
+  if(label){if(hit&&hit.length)s.append(facts(hit));const b=sEl('button','bigv-b main','Ask about it');b.onclick=()=>{s.remove();bigAsk(p,'Tell me more about '+label+'.')};s.append(b);h.append(s);x.focus({preventScroll:true});return}
+  s.append(sEl('p','bigv-dim',p.question));if((p.said||[]).length){const ul=sEl('ul','bigv-facts');p.said.forEach(n=>{const li=sEl('li');li.append(sEl('b','',n[0]),sEl('span','',n[1]));ul.append(li)});s.append(ul)}
+  if((p.facts||[]).length)s.append(sEl('h4','','What it shows'),facts(p.facts));
+  if((p.sources||[]).length){s.append(sEl('h4','','What it\u2019s made from'));const ul=sEl('ul','bigv-facts');p.sources.forEach(q=>{const li=sEl('li');li.append(sEl('span','',q.credit||q.name));if(link(q.page)){const a=document.createElement('a');a.href=q.page;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Open';li.append(a)}ul.append(li)});s.append(ul)}
+  s.append(sEl('h4','','On this device'));const seg=sEl('div','bigv-seg'),d=bigDevice();[['auto','Best for it']].concat(Object.entries(BIG_LEVEL).map(([k,v])=>[k,v[0]])).forEach(([k,n])=>{const b=sEl('button',(d.level||'auto')===k?'on':'',n);b.onclick=()=>bigUse(k);seg.append(b)});s.append(seg);
+  const again=sEl('button','bigv-b','Draw it again');again.onclick=()=>{s.remove();bigAct(p.id,'start').catch(e=>toast(String(e.message||e)))};s.append(again);
+  if(p.seconds)s.append(sEl('p','bigv-dim','Made in '+Math.max(1,Math.round(p.seconds/60))+' minutes, '+p.tries+' tries.'));h.append(s);x.focus({preventScroll:true});
+}
+
+/* one of your missions as the thing it's building: the picture it has, or a new one */
+async function bigMission(id){
+  try{
+    const d=await apiJSON('/api/stage/big'),mine=(d.pictures||[]).filter(p=>p.mission===id&&(p.state==='ready'||p.busy)).pop();
+    if(mine){BIGV.by[mine.id]=mine;return stageOpen(mine.conversation_id,mine.answer_to,0)}
+    if(typeof osConfirm==='function'&&!await osConfirm('Make a picture of this mission?','Bento draws where it stands as a place you can move round in. It takes several minutes and more AI. After that it follows the mission\u2019s own numbers.',{confirmText:'Make it'}))return;
+    const r=await fetch('/api/stage/big',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mission:id})}),q=await r.json();if(!r.ok)throw new Error(q.error||r.status);bigNews(q.big);stageOpen(q.big.conversation_id,q.big.answer_to,0);
+  }catch(e){toast('That didn\u2019t work: '+(e.message||e))}
 }
 /* ================= file manager app ================= */
 async function renderFiles(body,w){

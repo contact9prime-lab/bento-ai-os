@@ -11782,6 +11782,18 @@ def _stage_cli(args) -> int:
         for x in rows:
             print(f"  {x['id']}  {x['title']}  ({x['state']})")
         return 2 if what else 0
+    if act == "pictures":
+        # the BIG pictures in words: every fact they show and where it came from
+        from . import big as bigmod
+        rows = bigmod.listing(store)
+        got = [r for r in rows if r["id"] == what] if what else rows[-1:] if len(rows) == 1 else []
+        for r in got:
+            print(bigmod.text(r))
+        if not got:
+            print(f"✗ no picture here called '{what}'" if what else "Pictures:" if rows else "No BIG picture yet. Ask something worth seeing in chat.")
+            for r in rows[::-1]:
+                print(f"  {r['id']}  {r.get('point') or r['question']}  ({bigmod.STATES.get(r['state'], r['state'])})")
+        return 2 if what and not got else 0
     if act == "big":
         if what not in ("on", "off"):
             st = stagemod.settings(cfg)
@@ -15000,7 +15012,7 @@ def main():
     p_sk.add_argument("--replace", action="store_true", help="install: overwrite a copy that is there")
     p_st = verb("stage", help="answers shown, not only written: the Stage's stories, boards and Answer BIG")
     p_st.add_argument("action", nargs="?", default="show",
-                      choices=["show", "list", "boards", "big", "keep", "drop", "xray", "live", "contact", "export"])
+                      choices=["show", "list", "boards", "big", "keep", "drop", "xray", "live", "pictures", "contact", "export"])
     p_st.add_argument("what", nargs="?", default="",
                       help="show: a chat id (the last chat with a story by default) · big: on|off · "
                            "keep: the chat id · drop: a board id · xray: a chat, a run, a mission or a flow · "

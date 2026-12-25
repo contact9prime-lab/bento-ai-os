@@ -1,6 +1,7 @@
 # The Stage: answers you can walk into
 
-For approval. Nothing here is in Bento yet, except where it says so. It replaces Part B of
+Approved. The first part is built: the offer, the direction, what's real first, the locked box, the checks and the
+artist looking at its own work. The rest follows in the order at the end. It replaces Part B of
 [Missions that work by themselves](missions-that-work-by-themselves.md).
 
 The Stage had one look and every subject was put into it. Now the subject decides. Ask about a city and you're

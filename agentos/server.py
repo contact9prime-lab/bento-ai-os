@@ -7056,6 +7056,101 @@ async def api_stage_live(mission: str = ""):
     return await asyncio.to_thread(livescene.mission, store, p, state["cfg"], None, _pursuit_live(p))
 
 
+@app.get("/api/stage/big")
+async def api_stage_bigs(conversation: str = ""):
+    """The BIG pictures of a chat, or all of them: offered, being made and ready (big.py)."""
+    from . import big
+    return {"pictures": [big.view(r) for r in big.listing(state["store"], conversation, usersmod.current())]}
+
+
+@app.post("/api/stage/big")
+async def api_stage_big_new(req: Request):
+    """The person asks to see something themselves: a question, or how one of their missions stands."""
+    from . import big
+    b = await req.json()
+    store, uid = state["store"], usersmod.current()
+    mission, q = str(b.get("mission") or ""), str(b.get("question") or "").strip()[:400]
+    try:
+        if mission and not q:
+            q = f"How is “{next((f['value'] for f in big.mission_facts(store, mission) if f['id'] == 'title'), mission)}” going?"
+        if not q:
+            return JSONResponse({"error": "say what you'd like to see"}, status_code=400)
+        cid = store.create_conversation(q[:60], origin="stage")
+        store.add_message(cid, "user", q)
+        r, _ = big.offer(store, cid, q, mission=mission)
+        got = big.begin(state["cfg"], state["toolbox"], r["id"], _big_tell(uid))
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    await _big_tell(uid)({"type": "stage", **got["row"]})
+    return {"big": big.view(got["r"]), "conversation_id": cid}
+
+
+def _big_tell(uid: str):
+    async def tell(ev):
+        await state["broadcast_user"](ev, uid)
+    return tell
+
+
+@app.get("/api/stage/big/{bid}")
+async def api_stage_big(bid: str):
+    from . import big
+    try:
+        r = big.load(state["store"], bid, usersmod.current())
+    except ValueError:
+        r = None
+    return {"big": big.view(r)} if r else JSONResponse({"error": "no such picture"}, status_code=404)
+
+
+@app.post("/api/stage/big/{bid}/{act}")
+async def api_stage_big_act(bid: str, act: str):
+    """start (or draw it again), decline, or stop."""
+    from . import big
+    store, uid = state["store"], usersmod.current()
+    try:
+        r = big.load(store, bid, uid)
+        if not r:
+            return JSONResponse({"error": "no such picture"}, status_code=404)
+        if act == "start":
+            got = big.begin(state["cfg"], state["toolbox"], bid, _big_tell(uid))
+            r = got["r"]
+            if got["row"]:
+                await _big_tell(uid)({"type": "stage", **got["row"]})
+        elif act == "decline" and r["state"] == "offered":
+            r = big.save(store, {**r, "state": "declined"})
+        elif act == "stop":
+            big.stop(uid, bid)
+        else:
+            return JSONResponse({"error": "that can't be done now"}, status_code=409)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    return {"big": big.view(r)}
+
+
+@app.get("/api/stage/big/{bid}/page")
+async def api_stage_big_page(bid: str, level: str = "full", dpr: float = 0):
+    """The scene itself: code an AI wrote, so it leaves here with the box's own policy (bigscene.CSP)."""
+    from . import big, bigscene
+    try:
+        r = big.load(state["store"], bid, usersmod.current())
+        if not r or r["state"] != "ready":
+            return JSONResponse({"error": "it isn't ready"}, status_code=404)
+        html = await asyncio.to_thread(big.page, state["store"], r, level if level in ("light", "full", "cinematic") else "full", max(0.0, min(3.0, dpr)))
+    except (ValueError, OSError):
+        return JSONResponse({"error": "no such picture"}, status_code=404)
+    return HTMLResponse(html, headers={"Content-Security-Policy": bigscene.CSP, "Cache-Control": "no-store"})
+
+
+@app.get("/api/stage/big/{bid}/still/{size}/{i}")
+async def api_stage_big_still(bid: str, size: str, i: int):
+    from . import big
+    try:
+        r = big.load(state["store"], bid, usersmod.current())
+        f = big.still(state["store"], r, size != "tall", max(0, min(9, i))) if r else None
+    except ValueError:
+        f = None
+    return FileResponse(f, media_type="image/jpeg", headers={"Cache-Control": "no-store"}) if f else JSONResponse({"error": "no picture yet"}, status_code=404)
+
+
 @app.get("/api/stage/library")
 async def api_stage_library():
     """Every story this person has been shown, and the boards they kept."""
@@ -7310,7 +7405,7 @@ async def _stage_refresh(bid: str, uid: str) -> None:
                     engine, prompt, cfg, execmod.default_workspace(cfg),
                     app={"toolbox": toolbox, "app_id": "", "tools": execmod.STAGE_DOOR_TOOLS,
                          "conversation_id": cid, "approver": approver, "label": "stage board",
-                         "note": stagemod.note({"stage": {"big": True}}, tool="mcp__bento__show_scene")})
+                         "note": stagemod.note({"stage": {"big": True}}, tool="mcp__bento__show_scene", offer=False)})
             else:
                 agent = Agent(cfg, toolbox, cfg.get("default_model") or "", quiet, approver,
                               conversation_id=cid, surface="task")

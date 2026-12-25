@@ -940,7 +940,7 @@ PARANOID_FREE = {
     "mail_search", "mail_read", "calendar_events", "find_tools", "find_services", "use_skill",
     "discover_mcp_servers", "list_openclaw_plugins", "openclaw_report",
     # talking to the person, and a mission's own bookkeeping: nothing outside changes
-    "notify", "brief_item", "finish", "note", "read_handle", "show_scene", "work_plan", "goal_status",
+    "notify", "brief_item", "finish", "note", "read_handle", "show_scene", "show_big", "scene_ask", "scene_try", "scene_done", "work_plan", "goal_status",
     # the parts read back (parts.py)
     "project_list", "project_status", "company_status", "mission_status", "schedule_list", "agent_list", "app_list",
     # reading a mission's own tables, in its own file (writing them is asked for in paranoid mode)

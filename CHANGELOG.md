@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.120.0 — 2026-12-25
+
+No release notes were written for this one; the commits since 0.119.0 are what changed (`bento update` lists them).
+
+## 0.120.0 — 2026-12-25
+
+**Would you like to see it?**
+
+- **BIG answers.** Bento answers in words, then offers to show you. Say yes and it makes a picture you can move round in, for that one question: a roll of lampredotto on a counter above the real Florence, Everest standing in the deepest trench in the sea, sunrise over a valley on the Moon. There's no template. The AI decides what it should be and draws it.
+- **What's real comes first.** Real maps, photographs and scanned objects are used wherever they exist, and the picture says what was drawn.
+- **It looks at its own work.** It photographs each try, sees what's weak and puts it right, at least three times. Bento checks every number on it against its source, and won't finish a picture with one it can't trace.
+- **Ready fills your screen.** Drag to look round, press a label to see what's known about it and where that came from, ask the next question, or open the chat beside it. While it's being made you can look at it so far, or do something else.
+- **Works on anything.** A machine without a graphics card gets the finished pictures. A phone gets its own framing.
+- **A mission as a picture.** See it BIG on a mission shows where it stands, from its own numbers.
+- What the AI draws runs in a locked box: no internet, no files, no sign-ins, nothing of Bento's.
+- `bento stage pictures` tells them in words. Switch the offers off with Answer BIG.
+
 ## 0.119.0 — 2026-12-24
 
 **A mission that asks first, and agrees with you on how**
