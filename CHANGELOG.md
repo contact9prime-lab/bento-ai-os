@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.126.0 — 2026-12-26
+
+**The ordinary jobs, done better and with less asking**
+
+We wrote down [what success means for Bento](docs/design/success.md), gave twelve ordinary jobs to Bento and to Claude Code by itself, and fixed what Bento lost on.
+
+- **"My Downloads folder is a mess"** is one card with the whole sort on it. Nothing is deleted or overwritten, and "undo" puts it all back.
+- **"What did I ask you for, and what is still open?"** is answered from your own chats.
+- **"Every weekday at 8…"** is set up without a card that repeats your own words. A chat set to Ask still asks.
+- **An invoice in rupees with GST is a tax invoice**, and what only you know is marked for you to fill.
+- **What was made is right under the answer**, with its first page showing. It was below the time and the buttons, often off the screen.
+- **The first app after setup is in use in about two and a half minutes.** It was over seven, on a busier computer. It asks for what it needs as it opens, and so does any app you ask for in a chat.
+- **Small jobs stay with your agent when a company is open.** Work that a department does still goes to them.
+- **While it works, it says so in words**: "Looking at your apps", where it said "app_list".
+- **Phone windows are solid in every theme.** In the glass themes one window's text showed through the next. The main button is readable in all fifteen.
+- Devices opens with how your machines are in one line. Chat opens taller, and a chat is named with whole words.
+
 ## 0.125.0 — 2026-12-25
 
 **Goals that help, and questions that make sense**

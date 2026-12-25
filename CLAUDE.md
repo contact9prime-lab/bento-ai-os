@@ -3076,6 +3076,23 @@ or in the records, never by the reply. Its first run found three things every te
   left an empty app.html and a 14 KB brief; the agent itself offered to delete fifteen of them as clutter.
 Run it after a change to the forwarded chat, the team door or the scheduler.
 
+## What success means: twelve ordinary jobs against the agent Bento runs on
+
+`docs/design/success.md` (seven criteria), `packaging/dev/success/run.py` (`--who bento|claude`, `--company d2c`, `--judge A B`) and `shots.py`;
+`agentos/tidyup.py`, `lately.py`, `saidso.py`; `tests/test_ordinary_jobs.py`. Asked for as "think hardest what does success mean for you with bento
+and evaluate and fix it". Run it after a change to routing, the gate, the maker or the team door: every test passed while Bento lost. Nine rules:
+- **Said once, checked in the world**, never by the reply: the invoice's sums, the photos still there, the schedule's row. Outcome, cards and seconds are all kept.
+- **Run it with a company open too.** That is how an owner's machine is, and where it lost most. `dispatch.line` lets the lead do what no department plainly does.
+- **`tidy_folder` only moves, one level deep, and is one card with the whole sort** (`tidyup.plan` is what `move` does). Copies are found by contents. Undo is a journal.
+- **`past_chats` is the lead's, for the person** (`lately`): their own chats, from records, never a specialist's or an app's to read.
+- **`saidso` skips one card**: a schedule whose day and time are in the person's own message of this turn, on a `DESK` surface, untainted, never in Ask mode.
+  It is an approver's yes with a ledger row, so the gate's defaults are untouched. Don't widen it to anything that sends or spends.
+- **What was made goes right under the answer** (10j: before `.mused,.mbar,.xray-btn`). It was drawn, correct and off the bottom of the window.
+- **An app an agent saves is put to the person at the save** (`executors.APP_SAVED`, `create_app`, `_finish_build_checks`). Only App Studio's builds did it, so
+  setup's first app opened on a red error, with nothing to say yes to. The walk printed "usable" all the same: look at the picture.
+- **A step on Home is words** (`works.plain_step`); the phone and Chat keep the tool's name.
+- **Every theme's main button and phone window are tested** (`test_theme_builder.py`): glass themes let one phone window's text through the next.
+
 ## The three surfaces are stitched: bar → chat → Studio / Missions
 
 **Walk it, on a machine with accounts.** `packaging/dev/stitch-e2e/walk.py` runs one person

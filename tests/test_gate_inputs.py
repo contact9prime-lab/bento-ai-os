@@ -627,6 +627,7 @@ def test_the_route_and_the_loop_share_the_rule():
 NOT_MACHINE = {
     # a mission of the person's own that works on a goal (pursuit.py): `flow.write` is refused to everybody but their lead
     "work_on_goal", "mission_tell",
+    "tidy_folder", "past_chats",      # their folder, decided as fs.read or fs.write on it; their chats, their own lead's to read
     "show_big",                       # offers a picture under the answer; it is made only after the person's yes (big.py)
     "work_plan",                      # says what is being made; writes the account's own list
     # a project (projects.py): the person's own repository, read and pushed with their own token

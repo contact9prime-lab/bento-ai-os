@@ -190,10 +190,40 @@ def day(v) -> str:
         return str(v or "")[:40]
 
 
+_ONES = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen").split()
+_TENS = "- - twenty thirty forty fifty sixty seventy eighty ninety".split()
+GSTIN = re.compile(r"\b\d{2}[A-Z]{5}\d{4}[A-Z][A-Z0-9]Z[A-Z0-9]\b")
+
+
+def number_words(n: int) -> str:
+    """A whole number as an Indian invoice says it: 4,25,180 is "four lakh twenty-five thousand one hundred and eighty"."""
+    def under(n: int) -> str:
+        if n < 20:
+            return _ONES[n]
+        if n < 100:
+            return _TENS[n // 10] + ("-" + _ONES[n % 10] if n % 10 else "")
+        return _ONES[n // 100] + " hundred" + (" and " + under(n % 100) if n % 100 else "")
+    if n < 1000:
+        return under(n)
+    out = []
+    for size, name in ((10_000_000, "crore"), (100_000, "lakh"), (1000, "thousand")):
+        if n >= size:
+            out.append(f"{number_words(n // size)} {name}")
+            n %= size
+    return " ".join(out + ([("and " if n < 100 else "") + under(n)] if n else []))
+
+
 def invoice(x: dict, said: list) -> tuple[str, list[dict]]:
-    """An invoice, a quote or a receipt from its lines, with every sum worked out here."""
+    """An invoice, a quote or a receipt from its lines, with every sum worked out here. One in rupees with GST on it is a
+    tax invoice, and gets what the client's accountant looks for: a code on each line, the place of supply, both GST
+    numbers, the amount in words, where to pay and who signs. What wasn't given is a marked blank, never made up."""
     cur = str(x.get("currency") or "₹")[:4]
     kind = str(x.get("kind") or "Invoice").strip().title()[:24]
+    given = x.get("taxes") if isinstance(x.get("taxes"), list) else [{"name": x.get("tax_name")}] if x.get("tax_percent") else []
+    gst = (cur.strip().upper() in ("₹", "RS", "RS.", "INR") and kind in ("Invoice", "Tax Invoice")
+           and any(re.search(r"gst", str((tx or {}).get("name") or ""), re.I) for tx in given))
+    kind = "Tax Invoice" if gst else kind
+    code = next((k for it in x.get("items") or [] if isinstance(it, dict) for k in ("sac", "hsn", "code") if it.get(k)), "sac" if gst else "")
     rows, sub = [], 0.0
     for it in (x.get("items") or [])[:60]:
         if not isinstance(it, dict):
@@ -203,7 +233,8 @@ def invoice(x: dict, said: list) -> tuple[str, list[dict]]:
             said.append(f"“{str(it.get('item') or '')[:40]}” has no price, so it's on the {kind.lower()} at 0")
         q, pr = 1.0 if q is None else q, pr or 0.0
         sub += round(q * pr, 2)
-        rows.append([str(it.get("item") or it.get("description") or "")[:160], f"{q:g}", money(pr, cur), money(round(q * pr, 2), cur)])
+        mark = [str(it.get("sac") or it.get("hsn") or it.get("code") or "[SAC code]")[:16]] if code else []
+        rows.append([str(it.get("item") or it.get("description") or "")[:160], *mark, f"{q:g}", money(pr, cur), money(round(q * pr, 2), cur)])
     if not rows:
         raise ValueError("an invoice needs items: each with item, qty and price")
     sums = [["Subtotal", money(sub, cur)]]
@@ -231,13 +262,32 @@ def invoice(x: dict, said: list) -> tuple[str, list[dict]]:
     dates = [["Number", str(x.get("number") or "[Number]")], ["Date", day(x.get("date") or datetime.date.today().isoformat())]]
     if x.get("due"):
         dates.append(["Due", day(x["due"])])
-    out = [{"k": "invoice", "kind": kind, "from": who(x.get("from")), "to": who(x.get("to")), "dates": dates},
-           {"k": "table", **size_free(["Item", "Qty", "Price", "Amount"], rows)},
-           {"k": "sums", "rows": sums, "total": ["Amount due" if paid or kind == "Invoice" else "Total", money(total - paid, cur)]}]
-    if x.get("pay"):
-        out += [{"k": "h", "n": 3, "t": "How to pay"}, {"k": "p", "t": str(x["pay"])[:600]}]
+    a, b, pay = who(x.get("from")), who(x.get("to")), str(x.get("pay") or "")[:600]
+    if gst:
+        dates.append(["Place of supply", str(x.get("place") or "[the client's state]")[:60]])
+        for side, whose in ((a, "your"), (b, "the client's")):
+            if len(side) < 2:
+                side.append(f"[{whose} address]")
+            if not any(GSTIN.search(s) or "gstin" in s.lower() for s in side):
+                side.append(f"GSTIN: [{whose} GSTIN]")
+        pay = pay or "[Bank name, account number and IFSC, or a UPI ID]"
+        if any(re.fullmatch(r"\s*gst\s*", str((tx or {}).get("name") or ""), re.I) for tx in given):
+            said.append("one GST line: a client in the same state is charged it as CGST and SGST, half each, and one in another state as IGST. Say so, and ask which")
+    due = round(total - paid, 2)
+    out = [{"k": "invoice", "kind": kind, "from": a, "to": b, "dates": dates},
+           {"k": "table", **size_free(["Item", *([{"sac": "SAC", "hsn": "HSN"}.get(code, "Code")] if code else []), "Qty", "Price", "Amount"], rows)},
+           {"k": "sums", "rows": sums, "total": ["Amount due" if paid or kind.endswith("Invoice") else "Total", money(due, cur)]}]
+    if code:
+        out[1]["align"][1] = "l"
+    if gst and 0 < due < 1e11:
+        paise = round((due - int(due)) * 100)
+        out.append({"k": "p", "t": f"Rupees {number_words(int(due))}{f' and {number_words(paise)} paise' if paise else ''} only.", "soft": True})
+    if pay:
+        out += [{"k": "h", "n": 3, "t": "How to pay"}, {"k": "p", "t": pay}]
     if x.get("note") or x.get("notes"):
         out.append({"k": "p", "t": str(x.get("note") or x.get("notes"))[:600], "soft": True})
+    if gst:
+        out.append({"k": "sign", "who": [a[0] if a else "[your name]"]})
     return kind, out
 
 

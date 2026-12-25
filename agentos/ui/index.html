@@ -2618,6 +2618,10 @@ body.dev-mobile .win{inset:0!important;left:0!important;top:0!important;
   border-radius:0!important;border:none!important;resize:none!important;
   padding-bottom:var(--chrome-b)}
 body.dev-mobile .win .rz{display:none!important}
+/* A glass theme says its window's colour with !important (Spatial, Aero, Jarvis), and without the blur above that was
+   Home's words read through every app on the phone. Found by looking at the pictures; every control was in its place. */
+body.dev-mobile .win,body.phone .win{background:linear-gradient(180deg,var(--bg3),var(--bg)) var(--bg)!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 body.dev-mobile .win .ttl{grid-template-columns:auto 1fr auto;height:48px;padding:0 12px}
 body.dev-mobile .win .tbtns .mn,body.dev-mobile .win .tbtns .mx{display:none}
 /* 38px, not 26. This is the only way out of a full-screen sheet and it is the
@@ -3216,7 +3220,7 @@ body.dev-touch .ob-face,body.dev-touch .ob-crew-name input,body.dev-touch #ob-cr
 @media(min-width:700px){.ob1-bar .ob1-top .k-stp:not(.now) .k-stp-l{display:inline}.ob1-bar .ob1-top .k-stepper li{flex:1 0 auto}}
 .ob1 .ob1-pane{width:min(720px,100%);box-sizing:border-box;padding:clamp(24px,7vh,72px) 24px 48px;overflow:visible;flex:none;background:none;border:0;box-shadow:none}
 .ob1 .ob-step{max-width:none;gap:10px}
-.ob1 .ob-kicker{font-size:34px;line-height:1.15;font-weight:700;letter-spacing:-.025em;margin:0}
+.ob1 .ob-kicker{font:450 36px/1.15 Fraunces,Georgia,serif;letter-spacing:-.022em;margin:0}
 .ob1 .ob-blurb{font-size:var(--fs-lg)}
 .ob1 .ob-body{margin-top:18px}
 .ob1 .ob-foot{border-top:0;justify-content:space-between;min-height:24px}
@@ -6136,8 +6140,7 @@ body.dev-mobile .st-big span{font-size:var(--fs-xs)}
   padding:8px 16px;border-radius:999px;background:rgba(12,14,30,.75);border:1px solid rgba(255,255,255,.12);font:600 13px var(--sans)}
 .stg-wait i{width:10px;height:10px;border-radius:50%;background:hsl(var(--hue) 90% 70%);animation:st-pulse 1.4s ease-out infinite;box-shadow:0 0 12px hsl(var(--hue) 90% 70%)}
 .stg-empty{margin:auto;text-align:center;max-width:560px;padding:30px 20px}
-.stg-empty-h{font:800 clamp(26px,3vw,40px)/1.1 var(--sans);letter-spacing:-.02em;margin-bottom:12px;
-  background:linear-gradient(180deg,#fff,hsl(var(--hue) 70% 80%));-webkit-background-clip:text;background-clip:text;color:transparent}
+.stg-empty-h{font:440 clamp(28px,3.2vw,44px)/1.1 Fraunces,Georgia,serif;letter-spacing:-.022em;margin-bottom:12px;color:#fff}
 .stg-empty p{color:rgba(238,241,255,.7);line-height:1.55}
 .stg .st-keepbox{bottom:76px;background:#12152b;color:#eef1ff;border-color:rgba(255,255,255,.14)}
 .st-icon{min-height:var(--tap,30px);padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg3);color:var(--txt);
@@ -6658,6 +6661,9 @@ body.kiosk-side #kf-strip{bottom:12px;right:calc(var(--kiosk-col) + 24px)}
 .dev-views{margin:0 0 12px}
 body.dev-mobile .tm-to{width:100%}
 body.dev-mobile .tm-to select{max-width:none;flex:1}
+/* the head's button presses this one: the same words twice on one screen read as two different things */
+.devhub-box .prow:has([data-net=scan]),.phead[hidden]{display:none}
+.dev-head{padding:8px 4px 16px}
 /* The zoomable map (24s-zmap.js): a fixed window onto a radial tree. Its size never grows with
    the team, and `contain:strict` keeps its repaints inside it: the sheet it replaced made the
    whole desktop flicker. Colours come from the theme's tokens. */
@@ -7495,6 +7501,11 @@ body.still .bp-v-look .bp-look{position:relative;inset:auto}
   font:600 13px var(--sans);letter-spacing:0;min-height:var(--tap,36px)}
 .bp-exp-a span{font:400 11.5px var(--sans);color:rgba(186,230,253,.7)}
 .bp-exp-a:hover,.bp-exp-a:focus-visible{background:rgba(125,211,252,.12)}
+
+/* in the row with Copy and Try again it is one of them */
+.msg .mbar{flex-wrap:wrap}
+.msg .mbar .xray-btn{margin:0;padding:2px 8px;border:0;background:transparent;min-height:26px;font-weight:500;font-size:var(--fs-xs);opacity:1}
+body.dev-mobile .msg .mbar .xray-btn,body.phone .msg .mbar .xray-btn{min-height:var(--tap,44px);padding:4px 10px}
 /* ================= App Studio as an IDE =================
    Explorer | editor over the panel | preview, and a status bar along the bottom.
    The editor is a textarea under a highlighted <pre>: the two must share every metric
@@ -9605,7 +9616,7 @@ body.phone .made-row .made-card .made-acts button,body.phone .made-row .made-car
 .mpv-frame{border:0;background:#fff;transform-origin:0 0;display:block;position:absolute;top:0;left:0;pointer-events:none;color-scheme:light}
 .made-row .made-card .mpv-peek{grid-column:1 / -1;position:relative;overflow:hidden;width:100%;height:196px;padding:0;margin:2px 0 0;border:1px solid var(--line);
   border-radius:var(--r-sm,8px);background:color-mix(in srgb,var(--txt) 7%,var(--bg2));cursor:pointer;min-height:0}
-.made-row .made-card .mpv-peek.mpv-document,.made-row .made-card .mpv-peek.mpv-sheet{height:250px}.made-row .made-card .mpv-peek.mpv-page{height:320px}.mpv-page .mpv-frame{box-shadow:0 2px 12px #0003}.mpv-peek.mpv-page::after{display:none}
+.made-row .made-card .mpv-peek.mpv-document,.made-row .made-card .mpv-peek.mpv-sheet{height:322px}.made-row .made-card .mpv-peek.mpv-page{height:320px}.mpv-page .mpv-frame{box-shadow:0 2px 12px #0003}.mpv-peek.mpv-page::after{display:none}
 .mpv-peek:hover{border-color:color-mix(in srgb,var(--acc) 55%,var(--line))}
 .mpv-peek:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .mpv-peek::after{content:"";position:absolute;inset:auto 0 0 0;height:34px;background:linear-gradient(transparent,color-mix(in srgb,#000 10%,transparent));pointer-events:none}
@@ -18733,10 +18744,13 @@ setTimeout(()=>homeLoad(true),700);
 /* the app somebody asked for in setup opens by itself, once: from its first version on, while it's polished */
 function homeMade(ev){
   let want='';try{want=sessionStorage.getItem('home.open')||''}catch(e){}
-  if(!want||!ev.app_id)return;
+  // an app made in a chat comes with what the answer made, when it ends
+  const id=ev.app_id||((ev.made||[]).find(m=>m&&m.kind==='app')||{}).id;
+  if(!want||!id)return false;
   try{sessionStorage.removeItem('home.open')}catch(e){}
-  setTimeout(()=>loadUserApps().then(()=>{openApp('ua_'+ev.app_id);
-    if(ev.live)toast('Here’s the first version. Bento is still checking and polishing it.',{ms:7000})}),500);
+  setTimeout(()=>loadUserApps().then(()=>{openApp('ua_'+id);
+    if(ev.live)toast('Here’s the first version. Bento is still checking and polishing it.',{ms:7000});else if(typeof workSeen==='function')workSeen(ev)}),500);
+  return true;
 }
 /* is Home's column on screen, with something in it? (some scenes hide it, a kiosk has none) */
 function homeBoxShown(){
@@ -19348,7 +19362,7 @@ const THEMES={
   nova:{label:'Nova (modern)',mode:'dark',wall_img:'nova',font:{url:'https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&display=swap',family:'Geist'},
     v:{bg:'#09090f',bg2:'#111120',bg3:'#181829',bg4:'#212136',line:'#2a2a44',txt:'#ececf6',dim:'#a3a3c2',dim2:'#6b6b8f',
        acc:'#7c6cff',acc2:'#c084fc',warn:'#fbbf24',err:'#fb7185',ok:'#34d399',glass:'rgba(17,17,32,.8)',
-       'on-acc':'#ffffff','acc-grad':'linear-gradient(135deg,#6366f1 0%,#8b5cf6 55%,#d946ef 100%)',
+       'on-acc':'#ffffff','acc-grad':'linear-gradient(135deg,#6366f1 0%,#8b5cf6 55%,#c026d3 100%)',
        'r-sm':'8px','r-md':'12px','r-lg':'16px','r-xl':'22px'}},
   /* Porcelain — the default look for a browser that never chose (2026-11): warm paper, white
      windows, ink text and Nova's indigo→violet accent darkened until white on it and it on
@@ -19408,7 +19422,7 @@ body.immersive .toast{background:linear-gradient(90deg,color-mix(in srgb,var(--k
 .dicon .aicon{box-shadow:0 10px 26px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.28)}
 .widget{border:1px solid rgba(255,255,255,.12)}`},
   field:{label:'Field (warm light)',mode:'light',
-    v:{bg:'#f6f2e9',bg2:'#fffdf7',bg3:'#f1ece0',bg4:'#e9e2d2',line:'#e4dcc9',txt:'#2b2620',dim:'#6f6656',dim2:'#8a8172',acc:'#9d5a2e','on-acc':'#ffffff',acc2:'#c98a4a',warn:'#b98900',err:'#c0492c',ok:'#5a8a3c',glass:'rgba(255,253,247,.92)'},
+    v:{bg:'#f6f2e9',bg2:'#fffdf7',bg3:'#f1ece0',bg4:'#e9e2d2',line:'#e4dcc9',txt:'#2b2620',dim:'#6f6656',dim2:'#8a8172',acc:'#9d5a2e','on-acc':'#ffffff','acc-grad':'linear-gradient(135deg,#9d5a2e,#a8652f)',acc2:'#c98a4a',warn:'#b98900',err:'#c0492c',ok:'#5a8a3c',glass:'rgba(255,253,247,.92)'},
     css:`#desktop{background:linear-gradient(180deg,#f6f2e9,#f1ece0)}
 #taskbar{background:#fffdf7;border-top:1px solid #e4dcc9}
 .win{background:#fffdf7!important;border:1px solid #e4dcc9}
@@ -19437,7 +19451,7 @@ body.immersive .toast{background:linear-gradient(90deg,color-mix(in srgb,var(--k
         :root[data-theme=light] #desktop and friends — a bare #desktop loses. */
   bento:{label:'Bento (grid)',mode:'dark',wall_img:'bento',font:{url:'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap',family:'Plus Jakarta Sans'},
     v:{bg:'#221f2b',bg2:'#332e42',bg3:'#3f3852',bg4:'#4c4363',line:'#4f4767',txt:'#f6f3fd',dim:'#c9bfe6',dim2:'#a79ccb',
-       acc:'#6d4aeb','on-acc':'#ffffff',acc2:'#a78bfa',warn:'#fbbf24',err:'#fb7185',ok:'#4ade80',glass:'rgba(51,46,66,.96)',
+       acc:'#6d4aeb','on-acc':'#ffffff','acc-grad':'linear-gradient(135deg,#6d4aeb,#7d5cf0)',acc2:'#a78bfa',warn:'#fbbf24',err:'#fb7185',ok:'#4ade80',glass:'rgba(51,46,66,.96)',
        wall:'#1c1926',
        'glass-tint':'#332e42','glass-blur':'none','glass-edge':'none',
        'r-sm':'10px','r-md':'16px','r-lg':'22px','r-xl':'28px',
@@ -19523,7 +19537,7 @@ input,textarea,select{background:rgba(255,255,255,.14);border-color:rgba(255,255
 .dockb .aicon,.tbwin .aicon,.dicon .aicon,#startbtn .mark{box-shadow:0 16px 34px rgba(0,0,0,.62),inset 0 .5px 0 rgba(255,255,255,.3)}`},
   clay:{label:'Claymorphism',mode:'light',wall_img:'clay',font:{url:'https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap',family:'Nunito'},
     v:{bg:'#e6dfff',bg2:'#ffffff',bg3:'#f4f1ff',bg4:'#e6e0ff',line:'#ddd5ff',txt:'#2a2352',dim:'#5e5595',dim2:'#8a80bd',
-       acc:'#6c4ef0','on-acc':'#ffffff',acc2:'#f7889f',warn:'#e0952b',err:'#ef5f72',ok:'#3fbd87',glass:'rgba(255,255,255,.92)',
+       acc:'#6c4ef0','on-acc':'#ffffff','acc-grad':'linear-gradient(135deg,#6c4ef0,#b83a86)',acc2:'#f7889f',warn:'#e0952b',err:'#ef5f72',ok:'#3fbd87',glass:'rgba(255,255,255,.92)',
        wall:'radial-gradient(900px 760px at 16% 6%,#b9a4ff,transparent 62%),radial-gradient(880px 720px at 88% 90%,#ffc2d8,transparent 60%),linear-gradient(158deg,#d9ccff,#c9b9ff 52%,#e7dcff)',
        'glass-tint':'rgba(255,255,255,.9)','glass-blur':'blur(10px)','glass-edge':'inset 0 2px 4px rgba(255,255,255,.9)',
        hairline:'rgba(108,78,240,.12)','hairline-strong':'rgba(108,78,240,.2)',
@@ -19557,7 +19571,7 @@ input,textarea,select{background:#f4f1ff;border:none;box-shadow:inset 0 3px 7px 
 .save,#send{box-shadow:0 8px 18px rgba(108,78,240,.42),inset 0 2px 4px rgba(255,255,255,.5)}`},
   minimal:{label:'Minimalism',mode:'light',wall_img:'minimal',font:{url:'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap',family:'Inter'},
     v:{bg:'#ffffff',bg2:'#ffffff',bg3:'#f6f6f6',bg4:'#ededed',line:'#e6e6e6',txt:'#0b0b0b',dim:'#5f5f5f',dim2:'#8c8c8c',
-       acc:'#4d9d2f',acc2:'#111111',warn:'#a97800',err:'#c8342a',ok:'#4d9d2f',glass:'rgba(255,255,255,.97)',
+       acc:'#3b7d23','on-acc':'#ffffff','acc-grad':'linear-gradient(135deg,#3b7d23,#2c6418)',acc2:'#111111',warn:'#a97800',err:'#c8342a',ok:'#4d9d2f',glass:'rgba(255,255,255,.97)',
        wall:'#f4f4f2',
        'glass-tint':'rgba(255,255,255,.95)','glass-blur':'blur(6px)','glass-edge':'none',
        hairline:'#e6e6e6','hairline-strong':'#d6d6d6',
@@ -19694,7 +19708,7 @@ function buildJarvisShell(){
   sh.innerHTML=`
     <button id="js-exit" onclick="applyTheme('agentos')">⊞ Standard desktop</button>
     <div id="js-top">
-      <div style="display:flex;align-items:center"><span class="brand">AGENTOS</span><span class="tag">VOICE CORE</span></div>
+      <div style="display:flex;align-items:center"><span class="brand">BENTO</span><span class="tag">VOICE CORE</span></div>
       <div class="stats"><span>MCP <b id="js-mcp">–</b></span><span>MODEL <b id="js-model">–</b></span><span id="js-clock">–</span></div>
     </div>
     <div id="js-mid">
@@ -20747,7 +20761,7 @@ function panelShell(body,o){
   const wtitle=(bar&&bar.querySelector('.tname')||{}).textContent||'';
   const dup=!!wtitle&&String(o.title||'').trim().toLowerCase()===wtitle.trim().toLowerCase();
   body.innerHTML=`<div class="pshell">
-    <div class="phead">
+    <div class="phead"${dup&&!o.sub&&!o.search&&!o.actions?' hidden':''}>
       ${dup?'':`<span class="pt">${o.title||''}</span>`}
       ${o.sub?`<span class="ps">${o.sub}</span>`:''}
       <span class="sp"></span>
@@ -22744,7 +22758,7 @@ async function ownbSandbox(btn){
 }
 /* ================= apps ================= */
 const APPS={
-  chat:{id:'chat',title:'Agent Chat',icon:'',w:920,h:620,desc:'Talk to your machine',
+  chat:{id:'chat',title:'Agent Chat',icon:'',w:980,h:840,desc:'Talk to your machine',
     render:renderChat,
     onClose(w){
       if(running){minimizeWin(w);toast('agent is still working — window minimized');return false}
@@ -22899,7 +22913,7 @@ async function loadUserApps(){
     if(!USERAPPS.find(a=>'ua_'+a.id===k)){const w=WM.wins.get(k);if(w)closeWin(w);delete APPS[k]}
   });
   USERAPPS.forEach(a=>{
-    APPS['ua_'+a.id]={id:'ua_'+a.id,title:a.name,icon:a.icon||'',w:640,h:520,desc:a.description||'user app',
+    APPS['ua_'+a.id]={id:'ua_'+a.id,title:a.name,icon:a.icon||'',w:700,h:700,desc:a.description||'user app',
       render(body,w){body.innerHTML=`<iframe src="/api/apps/${a.id}/page" style="flex:1;border:none;background:#0e1116" sandbox="allow-scripts allow-forms"></iframe>`;
         if(typeof appVerMount==='function')appVerMount(body,w)}};
   });
@@ -27376,7 +27390,7 @@ function handle(ev){
     case 'update': showUpdate(ev);if(typeof kioskUpdate==='function')kioskUpdate(ev); break;   // a newer version exists; installing still asks
     case 'update_progress': updateProgress(ev);if(typeof kioskUpdate==='function')kioskUpdate(ev); break;
     case 'update_done': updateDone(ev); break;
-    case 'work': if(typeof homeNews==='function')homeNews(ev.phase==='end'?1200:400);if(ev.app_id)homeMade(ev);if(ev.phase==='end')workEnded(ev);break;   // works.py: started, a plan, a first version, the end
+    case 'work': if(typeof homeNews==='function')homeNews(ev.phase==='end'?1200:400);{const shown=(ev.app_id||(ev.made||[]).length)&&homeMade(ev);if(ev.phase==='end'&&!shown)workEnded(ev)}break;   // works.py: started, a plan, a first version, the end
     case 'next': if(typeof homeNews==='function')homeNews();break;
     case 'box': if(typeof gbNews==='function')gbNews(60);break;   // the picture of your goals is ready, or what stands for one changed
     case 'suggestion': showSuggestion(ev); break;    // at most one proactive idea at a time
@@ -27893,7 +27907,7 @@ function liveKeepScroll(body){
   });
 }
 /* ================= chat app ================= */
-const PLACEHOLDER_IDLE='Ask or tell it anything. @name a teammate to ask them';
+const PLACEHOLDER_IDLE=innerWidth<560?'Ask anything':'Ask or tell it anything. @name a teammate to ask them';
 const PLACEHOLDER_BUSY='Say what comes next. It joins this run or waits its turn';
 /* The conversation list is open beside the chat by default and ☰ hides it; the choice is kept per
    browser (chat.side). Asked for as "the left panel should be open by default in the chat but can be
@@ -29986,6 +30000,7 @@ function chatBar(m,kind,versions,cur){
     btn('retryon','▾','Try again on another brain, for this one answer');
   }
   m.appendChild(bar);
+  const x=m.querySelector(':scope>.xray-btn');if(x)bar.append(x);
 }
 var CHAT_READS=/^(fetch_url|web_fetch|browser_open|read_url|open_url)$/;
 /* one line of what an answer used, from the steps it recorded */
@@ -30214,7 +30229,13 @@ async function madePut(msgEl,items){
   now.forEach((it,i)=>{if(it.made&&now.slice(0,i).some(x=>x.made&&stem(x)===stem(it)))it.again=true;   // the PDF of a deck shown above it
     list.append(madeCard(it,msgEl,items))});
   row.append(list);
-  msgEl.append(row);
+  // right under the words: what was asked for comes before how long it took, Copy and the X-ray
+  const after=[...msgEl.children].find(e=>e.matches('.mused,.mbar,.xray-btn'));
+  if(after)msgEl.insertBefore(row,after);else msgEl.append(row);
+  // "File: /home/…/Invoice.pdf" on a line of its own says again what the card under it says
+  const last=[...msgEl.querySelectorAll('.body p')].pop(),only=last&&last.querySelector('code');
+  if(only&&now.some(it=>it.path&&(only.textContent===it.path||only.textContent===it.name))&&/^\s*(\w+ ){0,3}\w*:?\s*\.?\s*$/.test(last.textContent.replace(only.textContent,'')))last.hidden=true;
+  if(typeof stickDown==='function'&&typeof chatEl!=='undefined'&&chatEl&&chatEl.contains(msgEl))stickDown(chatEl);
   // the same file named in the reply had a chip; the card says it once, with its pages
   msgEl.querySelectorAll('.fc[data-path]').forEach(f=>{if(row.querySelector(`.made-card[data-path="${CSS.escape(f.dataset.path)}"]`)){
     const box=f.parentElement;f.remove();if(box&&!box.children.length)box.remove()}});
@@ -32443,7 +32464,7 @@ async function paintTwin(){
       <label class="twin-fb"><input type="checkbox" id="twin-fallback" ${t.fallback?'checked':''}> ${esc((ss[0]||{}).name||'It')} answers when your agent’s brain is down</label>
     </div>
     <p class="mut twin-words">${esc(d.words||'')} Talk to ${many?'one':'it'} as ${ss.map(x=>'<b>@'+esc(x.name)+'</b>').join(', ')}.${many?' With @both everyone answers, and a choice is counted as a vote. The decision stays yours.':''}</p>`
-    :`<p class="mut twin-words">${ch.some(c=>!c.why)?'Pick a CLI to give your agent a second self.':esc((ch[0]||{}).why||'No agent CLI here can be its other self.')}</p>`}`;
+    :`<p class="mut twin-words">${ch.some(c=>!c.why)?'Pick a CLI to give your agent a second self.':'It needs a second agent app on this computer, like Codex or Antigravity. AI providers, Installed agents, has them.'}</p>`}`;
   const bks=i=>[...box.querySelectorAll(`.twin-bk[data-i="${i}"] .twin-b`)].map(x=>x.value).filter(Boolean);
   const moreRows=()=>[...box.querySelectorAll('.twin-more')].map(r=>{const i=+r.dataset.i,m=(t.more||[])[i]||{};
     const e=r.querySelector('.twin-me').value;return {engine:e,model:e===m.engine?(r.querySelector('.twin-mm')||{}).value||'':'',name:m.name||'',backups:bks(i+1)}});
@@ -40770,13 +40791,16 @@ function obAcctFirst(box){
 }
 
 /* The app somebody asked for in setup is started here and now: setup steps aside, Home shows it
-   being made, and it opens by itself when it's ready (homeMade, 01j-home.js). */
+   being made, and it opens by itself when it's ready (homeMade, 01j-home.js). It is asked for in Chat,
+   which makes a small app in one pass. App Studio's four stages were used first, and measured with
+   Claude Code the first thing somebody ever sees Bento make took about four times as long. */
 function obBuildNow(text){
   if(!text)return false;
-  if(typeof studioStart!=='function'||!ws||ws.readyState!==1)return false;
+  if(!ws||ws.readyState!==1)return false;
   try{sessionStorage.setItem('home.open','app')}catch(e){}
   obDoneNow();
-  studioStart({key:'new',msg:{type:'build',prompt:text,app_id:'',model:'auto'},shown:text,lines:''});
+  const ask=/\b(app|tool|tracker|timer|calculator|planner)\b/i.test(text)&&/^\s*(make|build|create)\b/i.test(text)?text:'Make me a small app: '+text;
+  ws.send(JSON.stringify({type:'chat',text:ask,conversation_id:null,images:[],model:'',surface:'gui',origin:'user',title:text}));
   return true;
 }
 /* Setup is over: written down, and the desktop underneath is Home. */
@@ -43499,13 +43523,13 @@ function showConsent(manifest,missing,onApprove,trust){
     ${trust&&trust.author?`<p class="mut" style="margin:6px 0 0;font-size:12px">${
         trust.author==='agent'?'🤖 written by an AI agent':trust.author==='hybrid'?'🤖✍ written by a person and an AI agent together':'✍ written by a person'}</p>`
       :trust&&trust.authorNote?`<p class="mut" style="margin:6px 0 0;font-size:12px">${esc(trust.authorNote)}</p>`:''}
-    <p class="mut" style="margin:6px 0 12px">${esc((manifest.description||'').replace(/([^.!?])\s*$/,'$1.'))}${howTo}</p>
+    <p class="mut" style="margin:6px 0 12px">${esc((manifest.description||'').replace(/([^.!?])\s*$/,'$1.').replace(/^./,c=>c.toUpperCase()))}${howTo}</p>
     ${consentDbHTML(manifest.database)}
     ${perms.length?perms.map((p,i)=>`<label class="item" style="display:flex;gap:10px;align-items:flex-start;cursor:${p.required?'default':'pointer'}">
       <input type="checkbox" data-i="${i}" checked ${p.required?'disabled title="required — this app cannot run without it"':''}
         style="margin-top:3px;accent-color:var(--acc,#5eead4)${p.required?';opacity:.55':''}">
       <div class="grow" title="${esc((p.action||'*')+' · '+(p.resource||'*'))}"><div class="consent-say">${esc(consentSay(p))}</div>
-        <div class="mut" style="font-size:12px">${esc(p.reason||'')}${p.required?' · needed for it to work':' · you can untick it'}</div></div></label>`).join('')
+        <div class="mut" style="font-size:12px">${esc(p.reason||'')}${p.required?' · needed for it to work':''}</div></div></label>`).join('')
       :'<p class="mut">It asks for nothing: this app only uses its own data.</p>'}
     ${(missing&&missing.length)?'<label style="display:block;margin-top:12px">Missing prerequisites</label>'+missing.map((m,j)=>`<div class="item"><div class="grow">${esc(m.label)}</div><button class="prq" data-j="${j}">Install</button></div>`).join(''):''}
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
@@ -43937,7 +43961,7 @@ function pmSay(g){
     a==='*'?'do anything'
     :a==='legacy policy'?pmPattern(r)
     :a==='tool.use'?(tool.startsWith('run_command ')?'run '+glob(tool.slice(12)+(v.endsWith('*')?'*':''))
-      :tool==='run_command'?'run any command':tool==='llm_generate'?'use your AI':tool?'use '+tool:'use any tool')
+      :tool==='run_command'?'run any command':tool==='llm_generate'?'use your AI':tool?(/^\w+$/.test(tool)?pmTool(tool):'use '+tool):'use any tool')
     :a==='fs.read'?'read files in '+glob(v)
     :a==='fs.write'?'write files in '+glob(v)
     :a==='net.fetch'?(v==='*'?'fetch any web address':'fetch '+glob(v.replace(/^https?:\/\//,'')))
@@ -54451,11 +54475,11 @@ function netLine(ev){
    Network (netPaint draws into every .devhub-box), so the two never disagree: each machine,
    what it is to Bento, its switches as last read, Controls, Install and Remove. */
 async function renderDevices(body,w){
-  const pb=panelShell(body,{title:'Devices',sub:'The machines on your network'});
+  const pb=panelShell(body,{title:'Devices'});
   /* Physical: the devices (the map, the list, Events). Logical: your lead, companies,
      departments and people, and who each Zero and team talks to (24r-topology.js). */
-  pb.innerHTML=`<div class="seg dev-views" role="tablist">
-      <button role="tab" data-dv="physical">Physical</button><button role="tab" data-dv="logical">Logical</button></div>
+  pb.innerHTML=`<div class="dev-head"></div><div class="seg dev-views" role="tablist">
+      <button role="tab" data-dv="physical">Machines</button><button role="tab" data-dv="logical">Who they talk to</button></div>
     <div class="dev-physical"><section class="dev-alarms" aria-label="Alarms" hidden><div class="dev-al-box"></div></section>
     <section class="dev-rules" aria-label="Alarm rules" hidden></section>
     <div class="devhub-box" id="devhub-${esc(w&&w.id||'0')}"><p class="mut">…</p></div>
@@ -54469,6 +54493,15 @@ async function renderDevices(body,w){
   await netPaint();
   devEventsLoad();
   if(w)winTick(w,devDemoLoad,2500,{key:'demo'});else devDemoLoad();
+}
+/* What stands, first, as every other screen: one sentence, and the one thing to press. */
+function devHeadPaint(){
+  const v=(typeof NET!=='undefined'&&NET.v)||{},s=v.summary||{},off=(v.ties||[]).filter(t=>!t.stale&&t.answering===false),n=(v.rows||[]).filter(r=>!r.ignored).length;
+  const say=off.length?(off.length===1?(off[0].peer||off[0].label)+' isn’t answering.':kCount(off.length,'machine isn’t','machines aren’t')+' answering.')
+    :n>1?kCount(n,'machine','machines')+', all quiet.':'Only this computer so far.';
+  const sub=n>1?`${s.bento||0} with Bento, ${s.secured||0} secured.`:'Find the others here, and put Bento on a Raspberry Pi or another computer.';
+  document.querySelectorAll('.dev-head').forEach(h=>h.replaceChildren(kRoot(kHead({title:say,say:true,sub,
+    actions:v.can_change?[kBtn('Look at the network',()=>{const b=h.parentElement.querySelector('.devhub-box [data-net=scan]');if(b)b.click()},{kind:n>1?'':'primary',icon:'search'})]:[]}))));
 }
 async function devViewSet(v){
   try{localStorage.setItem('devices.view',v)}catch(e){}
@@ -54565,6 +54598,7 @@ var DEVMAP={busy:{}};
    each a group you open. It used to be every machine at once, on rings. */
 function devMapHTML(v){
   const ties=(v.ties||[]).filter(t=>!t.stale),n=k=>ties.filter(t=>t.kind===k).length;
+  if(!ties.length&&(v.rows||[]).filter(r=>!r.ignored).length<2)return '';      // a map of one computer says nothing
   return `<div class="dm-wrap"><div class="zm-host dm-zm" data-zm="devphysical"></div>
     <div class="dm-legend"><span class="zero"><i></i>Zero ${n('zero')}</span><span class="team"><i></i>Team ${n('team')+n('account')}</span>
       <span class="off"><i></i>not answering</span></div></div>`;
@@ -54581,6 +54615,7 @@ function devMapMark(k){
   document.querySelectorAll('.dm-zm').forEach(h=>zmMount(h,zmPhysical(NET.v),{label:'The device map'}));
 }
 function devMapWire(box){
+  devHeadPaint();
   box.querySelectorAll('.dm-zm').forEach(h=>{if(typeof NET!=='undefined'&&NET.v)zmMount(h,zmPhysical(NET.v),{label:'The device map'})});
 }
 function devMapGo(key){
@@ -59509,24 +59544,26 @@ function xrayButton(q,label){
   b.title='Take this apart: who did what, every decision the gate made, what it cost';
   b.onclick=e=>{e.stopPropagation();stageXray(q,label)};return b;
 }
+/* It goes in the row with Copy and Try again (10i chatBar takes it in when that row is made later). */
+function xrayPut(msgEl,b){(msgEl.querySelector(':scope>.mbar')||msgEl).append(b)}
 /* Chat: an X-ray under each answer, for the question it answers. */
 function xrayAttach(cid){
   if(!cid||typeof feed==='undefined'||!feed)return;
   feed.querySelectorAll('.msg.user[data-mid]').forEach(u=>{
     let a=u.nextElementSibling;
     while(a&&!a.classList.contains('assistant')&&!a.classList.contains('user'))a=a.nextElementSibling;
-    if(!a||!a.classList.contains('assistant')||a.querySelector(':scope > .xray-btn'))return;
-    a.append(xrayButton({conversation:cid,answer_to:u.dataset.mid},'X-ray · '+(u.textContent||'').trim().slice(0,80)));
+    if(!a||!a.classList.contains('assistant')||a.querySelector('.xray-btn'))return;
+    xrayPut(a,xrayButton({conversation:cid,answer_to:u.dataset.mid},'X-ray · '+(u.textContent||'').trim().slice(0,80)));
   });
 }
 /* A turn that just ended has no message id on the page yet: its X-ray asks for the last one. */
 async function xrayLive(cid,msgEl){
-  if(!cid||!msgEl||msgEl.querySelector(':scope > .xray-btn'))return;
+  if(!cid||!msgEl||msgEl.querySelector('.xray-btn'))return;
   // pinned to this question now, so a later turn in the chat never changes what it opens
   let mid='';try{const d=await apiJSON('/api/conversations/'+encodeURIComponent(cid));
     const us=(d.messages||[]).filter(m=>m.role==='user');mid=us.length?us[us.length-1].id:''}catch(e){}
-  if(!msgEl.isConnected||msgEl.querySelector(':scope > .xray-btn'))return;
-  msgEl.append(xrayButton(mid?{conversation:cid,answer_to:mid}:{conversation:cid},'X-ray of this answer'));
+  if(!msgEl.isConnected||msgEl.querySelector('.xray-btn'))return;
+  xrayPut(msgEl,xrayButton(mid?{conversation:cid,answer_to:mid}:{conversation:cid},'X-ray of this answer'));
 }
 /* The Stage with its chat beside it. Asked for as "load the stage inside the chat and keep the
    chat window on the right to go further, like blueprint + chat, because you can ask more and
@@ -68231,7 +68268,8 @@ function workEnded(ev){
   if(!(ev.made&&ev.made.length)&&!ev.app_id&&!(ev.total>1)&&ev.seconds<180)return;
   const here=(ev.cid||ev.id)===currentConv&&!document.hidden&&[...document.querySelectorAll('.win.active #msgs, .win.active #feed')].length;
   if(here||(typeof studioHere==='function'&&ev.kind==='build'&&document.querySelector('.win.active #st-build')))return;
-  toast(ev.ok===false?'“'+(ev.title||'Your work')+'” stopped before it was finished.':'“'+(ev.title||'Your work')+'” is ready.',
+  const name=((ev.made||[]).find(m=>m&&m.name)||{}).name||ev.title||'';
+  toast(ev.ok===false?(name?'“'+name+'” stopped before it was finished.':'That stopped before it was finished.'):(name?name+' is ready.':'That’s ready.'),
     {label:'See it',go:()=>ev.ok!==false&&ev.app_id?openApp('ua_'+ev.app_id):workOpen(ev.id),kind:ev.ok===false?'warn':'ok',ms:9000,key:'work:'+ev.id});
 }
 /* ================= omnibar: the always-present prompt bar =================
@@ -68259,8 +68297,8 @@ function omniPresence(force){
   const live=n===1?actLine(shown[0]):'';
   const want=n>1?`${agentName()} · ${n} turns running…`
           :n&&!said?(live?`${agentName()} · ${live}`:`${agentName()} is working…`)
-             :(typeof isTouch==='function'&&isTouch())?`Ask ${agentName()} anything`      // no keyboard, no key hint (D10)
-             :`Ask ${agentName()} anything — or press Ctrl+Space`;
+             :`Ask ${agentName()} anything`;      // the key is in the bar's tooltip and in Shortcuts: here it was cut off half-way
+  if(!inp.title&&!(typeof isTouch==='function'&&isTouch()))inp.title='Ctrl+Space from anywhere';
   if(inp.placeholder!==want)inp.placeholder=want;   // once a second, only when it changed
 }
 /* ---- pop: the launcher state. Pure state — it never re-selects text, so

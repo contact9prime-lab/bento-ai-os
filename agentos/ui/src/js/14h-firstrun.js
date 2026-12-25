@@ -87,13 +87,16 @@ function obAcctFirst(box){
 }
 
 /* The app somebody asked for in setup is started here and now: setup steps aside, Home shows it
-   being made, and it opens by itself when it's ready (homeMade, 01j-home.js). */
+   being made, and it opens by itself when it's ready (homeMade, 01j-home.js). It is asked for in Chat,
+   which makes a small app in one pass. App Studio's four stages were used first, and measured with
+   Claude Code the first thing somebody ever sees Bento make took about four times as long. */
 function obBuildNow(text){
   if(!text)return false;
-  if(typeof studioStart!=='function'||!ws||ws.readyState!==1)return false;
+  if(!ws||ws.readyState!==1)return false;
   try{sessionStorage.setItem('home.open','app')}catch(e){}
   obDoneNow();
-  studioStart({key:'new',msg:{type:'build',prompt:text,app_id:'',model:'auto'},shown:text,lines:''});
+  const ask=/\b(app|tool|tracker|timer|calculator|planner)\b/i.test(text)&&/^\s*(make|build|create)\b/i.test(text)?text:'Make me a small app: '+text;
+  ws.send(JSON.stringify({type:'chat',text:ask,conversation_id:null,images:[],model:'',surface:'gui',origin:'user',title:text}));
   return true;
 }
 /* Setup is over: written down, and the desktop underneath is Home. */

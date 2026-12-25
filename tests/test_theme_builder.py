@@ -161,3 +161,21 @@ def test_porcelain_fields_have_a_soft_line_and_keep_the_select_arrow():
     alpha = float(re.search(r"border-color:rgba\(22,21,29,([\d.]+)\)", body).group(1))
     assert alpha < 0.3
     assert re.search(r"body\.immersive :where\(select\):focus\{[^}]*--acc", src)
+
+
+def test_every_theme_can_be_read_on_its_main_button_and_no_window_is_see_through_on_a_phone():
+    """Minimal's main button was black on dark green, Clay's white on pink, and in a glass theme Home's words read through every app on a phone."""
+    src = (JS / "02-themes-shells.js").read_text()
+    base = re.search(r"--on-acc:(#[0-9a-f]{6})", (CSS / "00-tokens-base.css").read_text())[1]
+    heads = list(re.finditer(r"^  (\w+):\{label:'", src, re.M))
+    assert len(heads) >= 14
+    for i, h in enumerate(heads):
+        seg = src[h.start():heads[i + 1].start() if i + 1 < len(heads) else h.start() + 2600]
+        def tok(k, seg=seg):
+            m = re.search(r"(?:'%s'|\b%s):'([^']+)'" % (k, k), seg)
+            return m and m[1]
+        fill = tok("acc-grad") or f"{tok('acc')} {tok('acc2')}"
+        for stop in re.findall(r"#[0-9a-fA-F]{6}", fill):
+            assert _ratio(tok("on-acc") or base, stop.lower()) >= 4.2, f"{h[1]}: the words on its main button can't be read on {stop}"
+    phone = re.search(r"body\.dev-mobile \.win,body\.phone \.win\{([^}]*)\}", (CSS / "15-responsive.css").read_text())[1]
+    assert "var(--bg)!important" in phone and "backdrop-filter:none!important" in phone

@@ -23,8 +23,8 @@ function omniPresence(force){
   const live=n===1?actLine(shown[0]):'';
   const want=n>1?`${agentName()} · ${n} turns running…`
           :n&&!said?(live?`${agentName()} · ${live}`:`${agentName()} is working…`)
-             :(typeof isTouch==='function'&&isTouch())?`Ask ${agentName()} anything`      // no keyboard, no key hint (D10)
-             :`Ask ${agentName()} anything — or press Ctrl+Space`;
+             :`Ask ${agentName()} anything`;      // the key is in the bar's tooltip and in Shortcuts: here it was cut off half-way
+  if(!inp.title&&!(typeof isTouch==='function'&&isTouch()))inp.title='Ctrl+Space from anywhere';
   if(inp.placeholder!==want)inp.placeholder=want;   // once a second, only when it changed
 }
 /* ---- pop: the launcher state. Pure state — it never re-selects text, so

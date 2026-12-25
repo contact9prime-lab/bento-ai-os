@@ -9782,7 +9782,7 @@ def _scan_app_permissions(html: str) -> list[dict]:
             continue
         seen.add((action, resource))
         perms.append({"action": action, "resource": resource,
-                      "reason": (f"calls appTool('{t}')" if t in called else f"names the tool '{t}' to call it"),
+                      "reason": "the app uses it while you work in it" if t in called else "it's named in the app's code",
                       "required": False})
     # appLLM / appLLM.stream / appChat(.stream) all resolve to the llm_generate capability;
     # appAgent stays manifest-driven (its tool needs are whatever the manifest declares —
@@ -9963,6 +9963,14 @@ def _finish_build_checks(aid: str) -> tuple[str, list[str]]:
         _propose_manifest(aid)
         status = "proposed"
     return status, _validate_app_html(full.get("html", ""))
+
+
+def _hook_app_saved():
+    from . import executors
+    executors.APP_SAVED[:] = [lambda aid: _finish_build_checks(aid)]
+
+
+_hook_app_saved()
 
 
 @app.post("/api/apps/{aid}/manifest/propose")
@@ -31554,7 +31562,8 @@ async def ws_endpoint(ws: WebSocket):
                         asides.add(owner, cid, item["id"], item["text"], to="lead")
                     continue
                 if not cid:
-                    title = ((data.get("title") or "").strip()[:60] or text[:60]
+                    from .chattabs import title as chat_title
+                    title = (chat_title(data.get("title") or "") or chat_title(text)
                              or ("(file)" if _chat_files(data) else "(image)"))
                     # omnibar/copilot threads tag their origin so the sidebar can
                     # group them and the initiative metric stays honest

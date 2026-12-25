@@ -1667,8 +1667,9 @@ def route_note(cfg: dict, store, prefix: str = "") -> str:
         depts = []
     try:
         away = not_on_the_list(cfg, store)
+        # the helpers every Bento starts with are nobody's team (dispatch.solo): with only those, the lead works alone
         free = [s["name"] for s in store.list_subagents()
-                if s.get("enabled") is not False and s["name"].lower() not in away]
+                if s.get("enabled") is not False and s["name"].lower() not in away and (depts or not s.get("builtin"))]
     except Exception:
         free = []
     rows = companies(cfg)
@@ -1685,8 +1686,8 @@ def route_note(cfg: dict, store, prefix: str = "") -> str:
                     f"({', '.join(free[:8])}{'…' if len(free) > 8 else ''})")
     if not have:
         # alone: the work is the lead's, and a team is offered once it would earn its keep
-        return ("\n\nWHO DOES THE WORK. You work alone on this machine: there are no specialists "
-                "and no departments, so you do what is asked yourself, fully. When the same kind "
+        return ("\n\nWHO DOES THE WORK. You work alone on this machine: nobody has set up specialists "
+                "or departments, so you do what is asked yourself, fully. When the same kind "
                 + (f"of real work comes up a second time, " + nobody_fits(cur, others, prefix)
                    if cur else
                    f"of real work comes up a second time, build a specialist for it with "

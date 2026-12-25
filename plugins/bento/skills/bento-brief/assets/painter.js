@@ -2118,24 +2118,26 @@ function xrayButton(q,label){
   b.title='Take this apart: who did what, every decision the gate made, what it cost';
   b.onclick=e=>{e.stopPropagation();stageXray(q,label)};return b;
 }
+/* It goes in the row with Copy and Try again (10i chatBar takes it in when that row is made later). */
+function xrayPut(msgEl,b){(msgEl.querySelector(':scope>.mbar')||msgEl).append(b)}
 /* Chat: an X-ray under each answer, for the question it answers. */
 function xrayAttach(cid){
   if(!cid||typeof feed==='undefined'||!feed)return;
   feed.querySelectorAll('.msg.user[data-mid]').forEach(u=>{
     let a=u.nextElementSibling;
     while(a&&!a.classList.contains('assistant')&&!a.classList.contains('user'))a=a.nextElementSibling;
-    if(!a||!a.classList.contains('assistant')||a.querySelector(':scope > .xray-btn'))return;
-    a.append(xrayButton({conversation:cid,answer_to:u.dataset.mid},'X-ray · '+(u.textContent||'').trim().slice(0,80)));
+    if(!a||!a.classList.contains('assistant')||a.querySelector('.xray-btn'))return;
+    xrayPut(a,xrayButton({conversation:cid,answer_to:u.dataset.mid},'X-ray · '+(u.textContent||'').trim().slice(0,80)));
   });
 }
 /* A turn that just ended has no message id on the page yet: its X-ray asks for the last one. */
 async function xrayLive(cid,msgEl){
-  if(!cid||!msgEl||msgEl.querySelector(':scope > .xray-btn'))return;
+  if(!cid||!msgEl||msgEl.querySelector('.xray-btn'))return;
   // pinned to this question now, so a later turn in the chat never changes what it opens
   let mid='';try{const d=await apiJSON('/api/conversations/'+encodeURIComponent(cid));
     const us=(d.messages||[]).filter(m=>m.role==='user');mid=us.length?us[us.length-1].id:''}catch(e){}
-  if(!msgEl.isConnected||msgEl.querySelector(':scope > .xray-btn'))return;
-  msgEl.append(xrayButton(mid?{conversation:cid,answer_to:mid}:{conversation:cid},'X-ray of this answer'));
+  if(!msgEl.isConnected||msgEl.querySelector('.xray-btn'))return;
+  xrayPut(msgEl,xrayButton(mid?{conversation:cid,answer_to:mid}:{conversation:cid},'X-ray of this answer'));
 }
 
 /* ================= the Stage's model: a thing or a place, built in 3D on the sheet =================

@@ -51,6 +51,12 @@ def api(path, body=None, method=None, raw=None, headers=None):
 
 
 def up(more=None):
+    try:                       # a server left over from a stopped run would answer for this one, from its own home
+        urllib.request.urlopen(BASE + "/api/platform", timeout=2)
+    except Exception:                                                 # noqa: BLE001
+        pass
+    else:
+        raise SystemExit(f"something already answers on port {PORT}: stop it, or set DOES_PORT")
     shutil.rmtree(HOME, ignore_errors=True)
     WORK.mkdir(parents=True)
     (HOME / "config.json").write_text(json.dumps({

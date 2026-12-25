@@ -88,8 +88,9 @@ def test_publishing_and_installing_ask_the_person_every_time_and_nobody_else_may
     tb = tools.Toolbox({}, None)
     assert tb.risk_of("registry_publish", {})[0] == "risky" and tb.risk_of("registry_install", {})[0] == "risky"
     assert {"registry_search", "registry_check", "registry_updates", "registry_prepare"} <= tools.SAFE_TOOLS
-    assert {"registry_search", "registry_check", "registry_updates"} <= UNTRUSTED_TOOLS, \
-        "a listing's words are its publisher's"
+    from agentos.agent import TAINT_CARRIERS
+    assert {"registry_check", "registry_updates"} <= UNTRUSTED_TOOLS and "registry_search" in TAINT_CARRIERS, \
+        "a listing's words are its publisher's (a search that found none brings nobody's in: test_ordinary_jobs.py)"
     for n in executors.REGISTRY_DOOR_TOOLS:
         assert n in executors.DOOR_TOOLS, "a forwarded lead (Claude Code) reaches them over the team door"
     names = {s["name"] for s in tools.TOOL_SCHEMAS}

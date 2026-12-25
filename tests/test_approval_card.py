@@ -368,3 +368,10 @@ def test_the_always_button_says_where_it_stops():
     ch = ac.choices({"principal_kind": "app", "principal_id": "x",
                      "resource": "tool:run_command python3 trade-engine/engine.py*"}, 'The app "Trade"')
     assert "asks you again if the script ever reads as deleting files" in ch["always"]
+
+
+def test_a_shared_folder_is_asked_about_in_plain_words():
+    c = approvalcard.card("share_folder", {"path": "/home/ada/Downloads", "mode": "rw"})
+    assert c["body"].startswith("Your agent may open, change and add files in\n/home/ada/Downloads") and "until you take it back" in c["body"]
+    assert "change nothing" in approvalcard.card("share_folder", {"path": "/x"})["body"]
+    assert "every account" in approvalcard.card("share_folder", {"path": "/x", "users": "everyone"})["body"]

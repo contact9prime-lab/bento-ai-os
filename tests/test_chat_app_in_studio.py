@@ -161,3 +161,19 @@ def test_app_studio_reads_the_recorded_conversations():
     assert "case 'app_saved':" in ws and "handoffApp(" in ws
     hand = (JS / "10a-handoff.js").read_text()
     assert "function handoffApp" in hand and "await loadUserApps()" in hand
+
+
+def test_a_new_app_from_a_chat_puts_its_permissions_to_the_person(monkeypatch, tmp_path):
+    """It opened on "this app hasn't been given its database" with nothing to say yes to: only App Studio's builds asked."""
+    from agentos import executors, memory, server
+    assert executors.APP_SAVED, "the server hears of each new app an agent saves"
+    st = memory.Store(tmp_path / "a.db")
+    told = []
+    monkeypatch.setattr(executors, "APP_SAVED", [told.append])
+    d = tmp_path / "b"
+    d.mkdir()
+    (d / "app.html").write_text("<!doctype html><html><head><title>My Spending</title></head><body>hi</body></html>")
+    co = {"dir": str(d), "path": str(d / "app.html"), "app_id": "", "name": "x", "icon": "", "description": "", "before": ""}
+    ok, _ = executors.commit_app(st, co)
+    assert ok and told == [st.list_apps()[0]["id"]]
+    assert "_finish_build_checks" in __import__("inspect").getsource(server._hook_app_saved)

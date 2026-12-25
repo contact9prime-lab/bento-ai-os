@@ -58,7 +58,6 @@ UNTRUSTED_TOOLS = {
     "community_recall",   # notes other machines' agents shared (pool.py)
     "read_skill",         # a skill from the open is a stranger's instructions
     "discover_skills",    # and its listing is whatever its author wrote
-    "registry_search",    # a listing's name and summary are its publisher's words
     "ask_app",            # what an app returns is its own words (appservices.py)
     "registry_check",     # and so are a package's notes and claims
     "registry_updates",
@@ -84,6 +83,10 @@ UNTRUSTED_TOOLS = {
 # it, so a page a specialist read could steer its lead with nothing held back.
 TAINT_CARRIERS = {"ask_agent", "delegate", "run_flow", "department_task", "huddle",
                   "find_tools", "find_services",   # when its answer lists a server from the open registry
+                  # a listing's words are its publisher's; a search that found nothing brought nobody's words in.
+                  # Marked either way, every app a person asked for in chat was asked about a second time
+                  "registry_search",
+                  "past_chats",                    # when a reply in one of those chats may repeat a page's words
                   "mission_status",                # a mission's record holds what the pages it read said
                   "project_status"}                # when it was asked for other people's pull request words
 # Browser steps that change something on a page, and so carry the site they act on
@@ -150,6 +153,8 @@ def shown_args(name: str, args: dict) -> dict:
     if name == "run_script":
         from .scripts import public
         return public(args)
+    if name == "tidy_folder":
+        return {k: v for k, v in args.items() if k != "_place"}
     return args
 
 
@@ -1458,6 +1463,12 @@ class Agent:
                 args.update({"_by": self.principal.id or self.cfg.get("agent_name") or "your agent",
                              "_conv": self.conversation_id or "", "_space": self.space_id or "",
                              "_taint": bool(self.taint)})
+        if name == "tidy_folder":
+            # WHICH folder: worked out here, so the gate decides, the card names and the tool opens the same one
+            args = {k: v for k, v in args.items() if not str(k).startswith("_")}
+            args["_place"] = self.toolbox.tidy_place(str(args.get("folder") or ""))
+        if name == "past_chats":
+            args = {**{k: v for k, v in args.items() if not str(k).startswith("_")}, "_space": self.space_id or "", "_conv": self.conversation_id or ""}
         if name == "replay_recording":
             # WHICH recording: looked up here from the name, so the gate decides the one that
             # runs and the card shows its real steps (a model that could name an id could have
@@ -1701,8 +1712,14 @@ class Agent:
             if dec.rule == "ethics" and dec.ethics:
                 from . import ethics as ethics_mod
                 eth_tok, eth_ctx = ethics_mod.ask(dec.ethics)
+            from . import saidso
             try:
-                approved = await self.approver(name, args, why, dec.grant_offer)
+                if saidso.yes(self, name, args, dec, must_person):
+                    approved = True          # their own message asked for exactly this (saidso.py)
+                    self.toolbox.store.log("policy", "asked for in the message that started this turn: " + tool_detail(name, args)[:300],
+                                           {"tool": name}, conversation_id=self.conversation_id or "")
+                else:
+                    approved = await self.approver(name, args, why, dec.grant_offer)
             finally:
                 _ASKED.reset(tok_asked)
                 _SAID.reset(tok_said)
@@ -1895,6 +1912,15 @@ class Agent:
                                     "uid": usersmod.current() or "", "tool": name,
                                     "conversation_id": str(getattr(self, "conversation_id", "") or "")})
         try:
+            if name == "tidy_folder":
+                # one decision was taken on the folder; a rule about one file or a folder inside it still holds
+                ptok = tools_mod.fs_probe.set(lambda p, write: bool(self.toolbox.pdp) and self.toolbox.pdp.decide(
+                    self.principal, "fs.write" if write else "fs.read", f"fs:{p}",
+                    {"tool": name, "args": {"path": p}, "flow": self.flow, "surface": self.surface, "audit": False}).effect == "deny")
+                try:
+                    return await self.toolbox.execute(name, args)
+                finally:
+                    tools_mod.fs_probe.reset(ptok)
             cj = self._company_jail() if name in tools_mod.JAILED_TOOLS else None
             if cj is None:
                 return await self.toolbox.execute(name, args)

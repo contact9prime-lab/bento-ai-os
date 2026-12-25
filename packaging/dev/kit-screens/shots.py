@@ -180,6 +180,7 @@ MEASURE = """(phone)=>{const w=[...WM.wins.values()].filter(x=>!x.minimized).pop
  const vis=e=>{const r=e.getBoundingClientRect();return r.width>1&&r.height>1&&getComputedStyle(e).visibility!=='hidden'&&!e.closest('.av-app,iframe')};
  const c=[...root.querySelectorAll('button,select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),textarea,a.k-btn')].filter(vis);
  const n=e=>(e.textContent||e.placeholder||e.title||e.id||e.className||'?').trim().slice(0,24)+' .'+String(e.className).split(' ')[0];
+ const bg=getComputedStyle(w.el).backgroundColor;if(phone&&!/^(rgb|color)\\((?!.*[,/] *0?\\.\\d+\\)$)(?!0, 0, 0, 0)/.test(bg))out.push('see-through '+bg);
  if(phone)c.forEach(e=>{const r=e.getBoundingClientRect();if(r.height<43.5&&!e.closest('p,.k-p'))out.push('small '+Math.round(r.height)+' '+n(e))});
  for(let i=0;i<c.length;i++)for(let j=i+1;j<Math.min(c.length,i+14);j++){const a=c[i].getBoundingClientRect(),b=c[j].getBoundingClientRect();if(c[i].contains(c[j])||c[j].contains(c[i]))continue;
    if(c[i].closest('#composer')||c[j].closest('#composer'))continue;   // the message box holds its own buttons, and the talk scrolls under it

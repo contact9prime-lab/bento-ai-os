@@ -10,6 +10,8 @@ Ask for the thing you need, in your own words:
 - "Write a proposal for a cafe website, ₹1,80,000, six weeks. Make it a Word document."
 - "Make a deck to pitch my notebook box to a shop owner."
 - "Make a wedding budget in Excel, 150 guests, 8 lakh."
+- "Invoice Paper & Co for 3 days of design at 12,000 rupees a day, plus 18% GST. I'm Asha Rao Design." An invoice in rupees
+  with GST comes out as a tax invoice, and what only you know (GSTINs, the number) is marked in yellow for you to fill.
 - "Design a menu for my bakery that I can print and put on the counter."
 - "Invoice Marigold Cafe for 20 notebooks at ₹450, plus 18% GST, as a PDF."
 
@@ -108,6 +110,23 @@ about.
 
 **Gallery** is a wall of the pictures, videos and sounds your agent made or you added. Tap one to see it large, what was
 asked for, and to open or delete it.
+
+## Tidy a folder
+
+"My Downloads folder is a mess. Tidy it up." Bento looks at the names, works out folders, and shows you the whole sort
+before it moves anything. Exact copies go to a folder of their own.
+
+- **Nothing is deleted, renamed or overwritten.** A name that's taken gets a number.
+- **"Undo" puts everything back** where it was.
+- It only touches files lying loose in that folder. A folder with a Git repository in it is left alone.
+
+A folder outside Bento's workspace needs your yes once. The card says what your agent may do there and until when. It's
+shared with you, not with the other accounts on this computer, unless you say so. Take it back in the Users app, or just
+say so.
+
+![The card for tidying Downloads: which files go to which folder, that nothing is deleted or overwritten, and Allow once](screenshots/success-tidy-desk.png)
+
+<img src="screenshots/success-tidy-phone.png" alt="The answer on a 390px phone: what went where, what is left to decide, and that undo puts it back" width="300">
 
 ## Scripts your agents keep
 

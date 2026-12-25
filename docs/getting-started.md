@@ -33,6 +33,11 @@ three questions, one on each screen.
 
 <img src="screenshots/setup-account-phone.png" alt="The first screen on a 390px phone: the three steps across the top, then your name and a password" width="30%"> <img src="screenshots/setup-outcome-phone.png" alt="The last question on a 390px phone: the sentence, then the five cards one under the other" width="30%">
 
+A small tool is made in one go, in Chat, and asks for what it needs as it opens. In a test with Claude Code it was in use
+two and a half minutes after Bento was opened for the first time.
+
+![The first app, open and ready to use: a spending tracker with a form for the first expense](screenshots/success-first-app-desk.png)
+
 Everything setup used to ask (your phone, a mission on a schedule, your crew's office, a copy kept
 somewhere else) is offered on **Home** once it would help, one thing at a time. A machine with a small
 screen of its own also asks what that screen shows and what wakes it.

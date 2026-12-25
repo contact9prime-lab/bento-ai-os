@@ -171,7 +171,7 @@ def test_an_invoices_sums_are_worked_out_here():
     t = re.sub(r"<[^>]+>", " ", m.html())
     # 15,000 less 1,500 is 13,500; 18% is 2,430; 15,930; less 1,000 paid
     assert all(x in t for x in ("₹9,000.00", "₹15,000.00", "₹1,500.00", "₹2,430.00", "₹14,930.00")), t
-    assert m.title == "Invoice INV-1"
+    assert m.title == "Tax Invoice INV-1"            # in rupees with GST on it
     _check_package(m.file(), "word/document.xml")
     with pytest.raises(maker.MakeError):
         maker.build(IN, "document", {"invoice": {"from": ["x"]}})

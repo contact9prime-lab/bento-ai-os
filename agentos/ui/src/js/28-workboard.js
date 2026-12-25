@@ -87,6 +87,7 @@ function workEnded(ev){
   if(!(ev.made&&ev.made.length)&&!ev.app_id&&!(ev.total>1)&&ev.seconds<180)return;
   const here=(ev.cid||ev.id)===currentConv&&!document.hidden&&[...document.querySelectorAll('.win.active #msgs, .win.active #feed')].length;
   if(here||(typeof studioHere==='function'&&ev.kind==='build'&&document.querySelector('.win.active #st-build')))return;
-  toast(ev.ok===false?'“'+(ev.title||'Your work')+'” stopped before it was finished.':'“'+(ev.title||'Your work')+'” is ready.',
+  const name=((ev.made||[]).find(m=>m&&m.name)||{}).name||ev.title||'';
+  toast(ev.ok===false?(name?'“'+name+'” stopped before it was finished.':'That stopped before it was finished.'):(name?name+' is ready.':'That’s ready.'),
     {label:'See it',go:()=>ev.ok!==false&&ev.app_id?openApp('ua_'+ev.app_id):workOpen(ev.id),kind:ev.ok===false?'warn':'ok',ms:9000,key:'work:'+ev.id});
 }

@@ -171,7 +171,8 @@ _NO_CAPABILITY = [("capability.grant", "*")]
 # works on one hears it in the task they are given.
 _NO_COMPANY = [("company.switch", "*"), ("company.create", "*"), ("company.people", "*"),
                ("company.write", "*"), ("company.read", "*"),
-               ("goal.write", "*"), ("goal.read", "*")]
+               ("goal.write", "*"), ("goal.read", "*"),
+               ("chat.read", "*")]          # what they said in their other chats (lately.py): their own agent's to look back at
 # Convening a huddle is the user's agent's alone. A specialist that could start one
 # would be an agent invoking agents (the tree stays two deep); an app or a peer that
 # could would be spending on several models with nobody at the keyboard; and a flow's
@@ -805,6 +806,12 @@ def action_of(name: str, args: dict, mcp=None, ocp=None) -> tuple[str, str]:
         return "folder.share", f"fs:{args.get('path', '') or '*'}"
     if name == "list_folders":
         return "folder.read", "fs:*"
+    if name == "tidy_folder":
+        # looking reads names; sorting writes anywhere inside it. The place is worked out by the loop (`_place`)
+        at = str(args.get("_place") or args.get("folder") or "") or "*"
+        return ("fs.write", f"fs:{at}/*" if at != "*" else "fs:*") if args.get("into") or args.get("undo") else ("fs.read", f"fs:{at}")
+    if name == "past_chats":
+        return "chat.read", "chat:*"
     if name == "run_flow":
         return "agent.invoke", f"agent:flow/{args.get('flow', '') or '*'}"
     if name == "department_task":
@@ -959,7 +966,7 @@ PARANOID_FREE = {
     # talking to the person, and a mission's own bookkeeping: nothing outside changes
     "notify", "brief_item", "finish", "note", "read_handle", "show_scene", "show_big", "scene_ask", "scene_try", "scene_done", "work_plan", "goal_status",
     # the parts read back (parts.py)
-    "project_list", "project_status", "company_status", "mission_status", "schedule_list", "agent_list", "app_list",
+    "project_list", "project_status", "company_status", "mission_status", "schedule_list", "agent_list", "app_list", "past_chats",
     # reading a mission's own tables, in its own file (writing them is asked for in paranoid mode)
     "mission_db_query",
 }
