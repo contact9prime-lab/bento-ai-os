@@ -674,6 +674,43 @@ the hold in `Agent._call_tool`, `work_on_goal`/`mission_tell` in parts.py, `14h-
   request for the ability with nobody there. The scripted run had passed.
 - Not here yet: acting without a yes within amounts (A3), learning shared to memory and the graph (A4), brainstorms (A5).
 
+**It acts by itself inside amounts, on paper first, and is woken by what it watches** (part A3: `agentos/pursuitallow.py`, `pursuitwatch.py`,
+`pursuit.held`/`_go`/`to_person`/`CARRY`/`tools_of`, `server._pursuit_carry`/`_pursuit_hands`, `PDP._mission_folder`, `pursuitAllow`/`pursuitMay` in 14h, `bento mission
+allow|disallow|paper|real|stop-at`; `docs/missions.md#let-it-act-without-asking-inside-limits-you-set`, `tests/test_pursuit_allow.py`, live
+`packaging/dev/missions-alone/limits.py` and, with real Claude Code and the stand-in broker, `money.py`). The owner's two answers: a yes given in advance still counts after
+outside content, for that exact kind and amount; a cost that can't be read always asks. Eleven rules:
+- **A standing yes is made by the person from ONE held call** (`make`): each part stays the same, may differ, or is the amount (one number, or two multiplied). An unseen
+  part, a part that differs or an unreadable amount asks, with the reason. No agent tool makes, widens or names one.
+- **A covered call is still a kept call**, answered in advance: reserved as it is kept (so two at once can't both fit), carried out by the same `_pursuit_do` through the whole
+  gate, once. It is never picked up by the minute's look; a stop before it went means it didn't, after is asked.
+- **Never for** ALWAYS_ASK tools, `mail_send`, `device_set`, or a step whose card needs typed words. A deny row still wins.
+- **A yes on a card counts towards the kind's limits** (`count_it`, `under`). It didn't, and three orders of 20 went under 45 a day.
+- **The floor is read again before money moves** (`floor_ok`, 5 minutes); at it, every money yes is taken back; a read that fails asks and takes nothing back. The numbers offered
+  are balances first (`choices`), and a stop already passed is refused: a share's price was the default once.
+- **Money starts on paper** (`paper`), whatever asked for it; paper and real points are never in one line, never reach the tied goal, and "reached" on paper asks. The thinking is told
+  to count paper from the written orders at real prices, or it calls the goal out of reach because the balance never moves (real Claude Code did).
+- **A watch is a closed set chosen by the thinking, checked by code** (`wake_if`, `KINDS`), with a number named by a read's id, never a tool or arguments. The first look only
+  remembers. It reads through the gate with nobody to say yes.
+- **A connected service is sight, not permission** (`services`, `tools_of` → `mcp:<name>`): it adds that server's tools to its people for that mission; a change is held as always.
+- **After outside content a mission may still write notes in its own folder** (`NOTES` suffixes, never hidden, never through a link): the only change to the PDP. A script isn't a note.
+- **One step has a third of the day** (`STEP_SHARE`, `heavy`), told once to whoever works on it. A real step had used 1.3M tokens on sites the network refused.
+- **A tool's method must take what its schema offers** (`test_every_tool_takes_what_its_own_description_offers`): the lead's first card was a yes to an error.
+
+**It is clear before it starts, and how it is done is agreed** (part A3b: `agentos/pursuitclear.py`, `pursuits.cleared_at|settled|blanket|talk|brief|brief_at`, `Engine._clear`/
+`_brainstorm`/`_brief`, `pursuit.FIRST`, ask kinds `question` with `args.clear` and `brief`, `pursuitFirst`/`pursuitBrief`/`pursuitHow` in 14h, `PDP._sealed_ok`'s `flow:` row; `docs/missions.md#it-asks-before-it-starts`,
+`tests/test_pursuit_clear.py`, live `packaging/dev/missions-alone/narrow.py` and, real, `money.py --from 200 --to 1000`). Asked for as "a blanket goal like convert this 200 to 1,000: it should ask and narrow down further if the company
+doesn't know or the user has not clarified … more agents and more tools and permission, only once it's clarified, and it should know what to maintain". Ten rules:
+- **What must be settled is code's table** (`MUSTS` per risk), so a money goal is asked how much may be lost whatever the model forgot. At most `MAX_ASK`, then `MAX_MORE`, `ROUNDS` in all.
+- **What Bento has is read first and never asked**; each settled thing says where it came from, and is in every later prompt (`text`).
+- **While it waits it costs nothing**: no look, no tokens, and the page says "Waiting for you", never when it wakes.
+- **`needs` is what the card shows and `apply` makes** (one reading). New people get `company.HIRE_TOOLS` only; a brief that needs nothing new is used at once.
+- **A yes to the brief is never a yes to spend, post or send**, and a service is still sight, not permission.
+- **Sealed code is a `code.sealed` row on `flow:<flow>`** (source_ref `mission:<flow>`), written by that yes where the sandbox works, matched only inside that flow, revoked when the mission ends or is deleted (`code_off`). With no sandbox each run asks and the card says so.
+- **Its tables are `permissions.db`** (appdb's types: a brief said "number", which appdb has not, and every table was dropped in silence). `pursuit.edit` rebuilds the definition and must keep them.
+- **The brainstorm is `run_subagent(no_tools=True)`**, only for a blanket goal with two voices or more. Its words are advice to the plan and the brief.
+- **Writing to it answers it**: before the start it answers the questions, while the brief waits it has the brief thought again (`told`).
+- **Agents call the tool, never ask in words** (step brief in `_act`): with real Claude Code an order was asked for as a Brief item, and a yes to that placed nothing. A self-working mission's people have no `brief_item`; the thinking's own `ask` is the one way to ask.
+
 **It studies before it acts, at any hour, and all of it can be steered** (part A2: `agentos/pursuitstudy.py`, `pursuitsteer.py`, `pursuit_study`/
 `pursuit_plans`, `Engine.look_up`/`turns`/`stops`, `loop_view`/`kLoop`, `asides` for a running step, `pursuit.SOON`; `tests/test_pursuit_study.py`,
 `tests/test_pursuit_steer.py`, live `run.py` and `real.py [--case shut]`). Reported with a screenshot of a mission about shares asleep until the market

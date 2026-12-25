@@ -7,6 +7,7 @@ so the server, the tests and a sped-up proof run the same code:
 - `ask(p, system, prompt) -> (text, why not)`: the machine's AI with no tools.
 - `run(p, brief, started) -> {status, content, tainted, run_id}`: one run of its flow. `started(run_id)`
   is called as soon as the run has an id, before any work, so a restart can find it.
+- `speak(p, agent, prompt) -> words`: one of its people answering in words, with no tools at all.
 - `look_up(p, system, prompt) -> (text, why not)`: the machine's AI with only its web search and page
   reader, or None when this machine's AI has none. What it reads is somebody else's words.
 - `run_state(run_id) -> row or None`: how a run ended, for one this process didn't see end.
@@ -16,7 +17,10 @@ What the person does meanwhile is heard at the next decision, and a look already
 (`wakes`): what they wrote is never read tomorrow because a step was running. A change of direction they ask
 for is read beside the step in hand (`read_turn`) and nothing new starts until they confirm it.
 
-Nothing here grants, spends or sends: a step that would is held (pursuit.hold) by the agent loop.
+While a mission sleeps, plain code watches what it asked to be woken by (`watch`, pursuitwatch.py) with the `hands` it is given.
+
+Nothing here grants, spends or sends: a step that would is held (pursuit.held) by the agent loop, and goes on only
+as the person said, on a card or in advance.
 """
 from __future__ import annotations
 
@@ -25,7 +29,7 @@ import contextlib
 import json
 import time
 
-from . import goalwork, pursuit as pm, pursuitsteer as steer, pursuitstudy as study
+from . import goalwork, pursuit as pm, pursuitallow as allow, pursuitclear as clear, pursuitsteer as steer, pursuitstudy as study, pursuitwatch as watch
 
 #: How a run that isn't over reads in fabric_runs.
 RUNNING = ("running", "parked")
@@ -40,6 +44,7 @@ class Engine:
         self.cfg, self.store, self.ask, self.run_step = cfg, store, ask, run
         self._run_state = run_state
         self.now, self._tell, self.may_act, self.look_up = now, tell, may_act, look_up
+        self.speak = None                        # speak(p, agent, prompt) -> its words, with no tools; None: nobody to ask
         self.live: dict[str, dict] = {}          # pid -> what this process is doing for it now
         self.fails: dict[str, int] = {}
         self.turning: set[str] = set()           # changes of direction being read now
@@ -92,6 +97,16 @@ class Engine:
         """Runs still going for a step that was stopped, on whichever face: the server cancels them."""
         return [r["id"] for r in self.store.db.execute("SELECT r.id FROM pursuit_steps s JOIN fabric_runs r ON r.id=s.run_id "
                                                        "WHERE s.state='skipped' AND r.status IN ('running','parked')")]
+
+    async def watch(self, hands) -> int:
+        """Check what sleeping missions asked to be woken by. No AI. Returns how many were woken."""
+        n = 0
+        for p, w in watch.due(self.store, self.now()) if self.may_act() else []:
+            with contextlib.suppress(Exception):
+                if await watch.check(self.cfg, self.store, p, w, hands, self.now()):
+                    n += 1
+                    await self.tell(p)
+        return n
 
     async def tick(self) -> int:
         """Look at everything due, one after another. Returns how many looks were made."""
@@ -224,7 +239,14 @@ class Engine:
     async def _look(self, p) -> None:
         pid = p["id"]
         if not p["prepared_at"]:
-            await self._prepare(p)
+            if not await self._prepare(p):
+                return
+            p = self._still(pid)
+            if not p:
+                return
+        if p["cleared_at"] and not p["brief_at"]:                       # nobody starts before how it is done is agreed
+            if not await self._brief(p):
+                return
             p = self._still(pid)
             if not p:
                 return
@@ -234,6 +256,10 @@ class Engine:
             if not p:
                 return
         now = self.now()
+        if p["paper"] and pm.standing(p, [], now)["state"] == "there":  # reached on paper isn't reached
+            allow.ask_real(self.store, p, now)
+            pm.sleep_until(self.store, p, 24 * 60, "You say whether it goes on with real money", now)
+            return
         if pm.standing(p, [], now)["state"] == "there":               # the number says so: nothing left to decide
             pm.set_state(self.store, pid, "reached", f"{pm.num_words(p['now_n'])} {p['unit']}".strip() + ".", now)
             return
@@ -277,8 +303,13 @@ class Engine:
             p = self._still(pid)
             self.live[pid]["heard"] = p["wakes"]                    # its own change isn't news to it
         goalwork.change_plan(self.cfg, self.store, p, d.get("plan_change"))
+        watch.replace(self.store, pid, watch.clean(self.cfg, self.store, p, d.get("wake_if")), now)
+        if d.get("go_real") and p["paper"]:
+            allow.ask_real(self.store, p, now)
         if not d["reachable"]:
             pm.out_of_reach(self.store, p, d["going"] or d["why"], now)
+        if d.get("ask") and not any(a["kind"] == "question" for a in pm.asks(self.store, pid)):      # one at a time
+            pm.add_ask(self.store, pid, "question", d["ask"]["q"], d["ask"]["why"], args=json.dumps({"choices": d["ask"]["choices"]}), now=now)
         if d["reached"] and self._ask_reached(p, now):
             pm.sleep_until(self.store, p, 24 * 60, "You say whether it's reached", now)
             return
@@ -336,7 +367,62 @@ class Engine:
             pm._set(self.store, p["id"], tainted=1)
         return r
 
-    async def _prepare(self, p) -> None:
+    async def _clear(self, p, known: str) -> bool:
+        """Is it clear enough to start? What isn't is asked, and it waits: nobody works on a goal nobody understood."""
+        pid = p["id"]
+        if clear.waiting(self.store, pid):
+            pm.sleep_until(self.store, p, 24 * 60, "It needs your answers before it starts", self.now())
+            return False
+        got = await self._think(p, clear.ask_prompt(self.store, p, known, self.now()), clear.read_ask, "Working out what it must ask you", "prepare")
+        p = self._still(pid)
+        if not p:
+            return False
+        if clear.put(self.store, p, got, self.now()):
+            pm.sleep_until(self.store, p, 24 * 60, "It needs your answers before it starts", self.now())
+            return False
+        pm._set(self.store, pid, cleared_at=self.now())
+        return True
+
+    async def _brainstorm(self, p, facts: str) -> str:
+        """A few of its people each propose a way, then each says what is weakest in the others'. Words only."""
+        who = clear.voices(self.store, p) if self.speak else []
+        if len(who) < 2:
+            return ""
+        self._at(p, "prepare", f"{', '.join(who)} are arguing over ways to do it")
+        await self.tell(p)
+
+        async def say(n, prompt):
+            with contextlib.suppress(Exception):
+                return pm.para(await self.speak(p, n, prompt), 1600)
+            return ""
+        ways = [(n, t) for n, t in zip(who, await asyncio.gather(*(say(n, clear.way_prompt(p, facts)) for n in who))) if t]
+        if len(ways) < 2:
+            return "\n\n".join(f"{n}: {t}" for n, t in ways)
+        doubts = await asyncio.gather(*(say(n, clear.doubt_prompt(p, facts, t, [w for w in ways if w[0] != n])) for n, t in ways))
+        pm.note(self.store, p["id"], "plan", f"{', '.join(n for n, _ in ways)} each proposed a way and argued over them.", self.now())
+        return "\n\n".join([*(f"{n} proposed: {t}" for n, t in ways), *(f"{n} on the others: {d}" for (n, _), d in zip(ways, doubts) if d)])
+
+    async def _brief(self, p) -> bool:
+        """How it is done, who does it, what they may use and what they keep. New people and tools wait for a yes."""
+        pid, now = p["id"], self.now()
+        last = self.store.db.execute("SELECT id, state FROM pursuit_asks WHERE pid=? AND kind='brief' ORDER BY at DESC, rowid DESC LIMIT 1", (pid,)).fetchone()
+        if last and p["brief"]:
+            if last["state"] == "waiting":
+                pm.sleep_until(self.store, p, 24 * 60, "It needs your yes to how it would be done", now)
+                return False
+            clear.settle(self.cfg, self.store, p, last["state"] == "answered", now)
+            return True
+        found = study.found_text(study.rows(self.store, pid))
+        b = await self._think(p, clear.brief_prompt(self.store, p, found, p["talk"], self.cfg, now), clear.read_brief, "Writing down how it will be done", "prepare")
+        p = self._still(pid)
+        if not p:
+            return False
+        if clear.propose(self.cfg, self.store, p, b, self.now()):
+            pm.sleep_until(self.store, p, 24 * 60, "It needs your yes to how it would be done", self.now())
+            return False
+        return True
+
+    async def _prepare(self, p) -> bool:
         """Study before anything else: what Bento has already, what must be known, the answers, then the plan.
         Every part is a row, so a stop in the middle goes on from there."""
         pid = p["id"]
@@ -345,6 +431,11 @@ class Engine:
         known = study.background(self.cfg, self.store, p)
         text = study.known_text(known)
         if not study.rows(self.store, pid):
+            if not p["cleared_at"] and not await self._clear(p, text):
+                return False
+            p = self._still(pid)
+            if not p:
+                return False
             pm._set(self.store, pid, known=[k["title"] for k in known])
             if known:
                 pm.note(self.store, pid, "plan", "It read what Bento had already: " + "; ".join(k["title"] for k in known) + ".", self.now())
@@ -356,8 +447,15 @@ class Engine:
         paper = study.paper(self.cfg, self.store, p, known)
         p = self._still(pid)
         if not p:
-            return
+            return False
         found = study.found_text(rows) + ("\n\nWHAT BENTO HAD ALREADY:\n" + text if text else "")
+        if p["blanket"] and not p["talk"]:
+            pm._set(self.store, pid, talk=await self._brainstorm(p, clear.settled_text(self.store, p) + "\n\n" + found))
+            p = self._still(pid)
+            if not p:
+                return False
+        if p["talk"]:
+            found += "\n\nWHAT ITS PEOPLE SAID OF THE WAYS TO DO IT:\n" + p["talk"]
         plan = await self._think(p, pm.plan_prompt(self.store, p, found, self.now()), pm.read_plan, "Writing its plan from what it found", "prepare")
         now = self.now()
         got = sum(r["state"] == "done" for r in rows)
@@ -374,8 +472,9 @@ class Engine:
         if c and p["to_n"] is None and c["measure"] != p["measure"]:
             pm.add_ask(self.store, pid, "measure", f"Count it like this? {c['measure']}", f"To reach: {pm.num_words(c['to_n'])} {c['unit']}".strip() if c["to_n"] is not None else "",
                        args=json.dumps(c), now=now)
-        for m in plan["missing"]:
+        for m in plan["missing"][:0 if clear.asked(self.store, pid) else 2]:      # what matters was asked before it started
             pm.add_ask(self.store, pid, "question", m["ask"], m["why"], now=now)
+        return True
 
     async def _study(self, p, known: str = "", step_id: str = "") -> None:
         """Answer what is still open: the web's questions a few at once, the others by one run of its people."""
@@ -430,9 +529,10 @@ class Engine:
                  + (f"It should show: {e}. Report the real number, and say where it comes from. If it can't be known, say so.\n" if e else "")
                  + (f"Looked up on the web for this step:\n<found>\n{study.found_text(looked)}\n</found>\n" if looked else "")
                  + f"What it studied before it started is in missions/{p['flow']}/00-what-is-known.md: read it instead of looking things up again. "
-                 + f"{pm.SAY_WHOLE} Anything more goes in missions/{p['flow']}/ in the workspace, the one folder this "
-                   "mission may write in; earlier steps are there. Nobody is at the screen: a step that changes something outside this "
-                   "computer is saved for the person's yes, so finish everything else and say what is waiting.")
+                 + ((allow.text(self.store, p, self.now()) + "\n") if p["paper"] or allow.listing(self.store, p["id"]) else "") + f"{pm.SAY_WHOLE} Anything more goes in missions/{p['flow']}/ in the workspace, the one folder this "
+                   "mission may write in; earlier steps are there. Nobody is at the screen. When the step is to order, send, post or switch something, CALL that tool yourself with the exact "
+                   "values: Bento keeps that exact call and asks the person, or does it when they allowed it. Asking for it in words does nothing. A question for the person goes in your answer as "
+                   "a line starting QUESTION:. Finish everything else and say what is waiting.")
         r = await self._run(p, brief, s["id"])
         now, st = self.now(), r.get("status")
         if pm.step(self.store, s["id"])["state"] == "skipped":         # they stopped it meanwhile: what it had is kept, and it isn't judged

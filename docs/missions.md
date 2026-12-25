@@ -64,7 +64,7 @@ with the part it's at lit. Press one to see what it did there.
 A market or a shop has opening hours, and the mission doesn't. It studies, plans and judges at night, and
 keeps the steps that need the place open for when it is.
 
-**Nothing leaves this computer without your yes.** An email, a post, a message to somebody, a change in
+**Nothing leaves this computer without your yes**, unless you [allow that kind](#let-it-act-without-asking-inside-limits-you-set). An email, a post, a message to somebody, a change in
 a connected service or a switch in the room is kept exactly as it was going to be sent. **Read it** shows
 it in full. Your yes does that exact thing, once. A no is remembered. It's on the Brief and on your phone
 too, and it is dropped after three days, because by then the world it was written for has moved.
@@ -108,12 +108,106 @@ agent: *"tell the pottery mission to stop the ads"*.
 Measured with Claude Code: getting ready and the first two steps used about 750,000 tokens, so the
 starting limit is some five steps a day. Raise or lower it under **Goal and ways**.
 
+### It asks before it starts
+
+"Turn my 200 dollars into 1,000" is a finish with no word on how. Two people hearing it would set off in
+different directions, so Bento settles that first, before anybody works on it:
+
+1. It reads what your company, your goal, its memory and earlier missions already say, and never asks that.
+2. It asks what's missing: at most four questions, with answers to tap, and at most two more after that. For
+   money it always settles how much you can lose, by when, and which account. For messages, to whom. For posts,
+   from which account.
+3. It waits. It uses nothing while it does.
+
+![A mission that hasn't started: three questions with answers to tap, and a box for your own words](screenshots/mission-asks-first.png)
+
+Answer on its page, in the chat where you started it, or in the terminal. Leave one empty and Bento chooses,
+and says what it chose. A goal that is clear already starts without a question.
+
+### You agree on how
+
+Then it studies, and up to three of its people each propose a way from what was found and say what's weakest in
+the others'. What comes out is one brief:
+
+- **how** it would go about it, and the other ways it weighed
+- **who does what**, and any new agent it needs with exactly the tools that agent gets
+- **what isn't connected yet** that it would like
+- **what it keeps**: a small table or two of its own, such as every trade and why, read before each decision
+- **its rules**, when it stops, and how likely it is to work, said plainly
+
+![The brief before a mission starts: the way, how likely it is, and what a yes adds](screenshots/mission-brief.png)
+
+**Nothing new is made before you say yes.** Say no and it works with the people and tools it has. Want it another
+way? Write to it, and it thinks again. When the brief needs nothing new, it's used at once and you can read it
+under **Goal and ways**.
+
+![The brief on a phone: how it would be done, how likely it is, and what a yes adds](screenshots/mission-brief-phone.png)
+
+A yes to the brief never covers spending, posting or sending. Those ask as always, unless you
+[allow a kind](#let-it-act-without-asking-inside-limits-you-set). It can cover calculations: on a machine with a
+sandbox they run sealed, with no network and nothing but the mission's work in reach. That ends when the mission does.
+
+### Let it act without asking, inside limits you set
+
+Asking every time is right at first. Once you've seen what it sends, you can say yes to more like it. On
+anything it kept for you, press **Allow this kind…**:
+
+- **What must stay the same** next time, such as the account, the list or the side of an order. Everything
+  must, unless you tick that it may differ. A new part you haven't seen always asks.
+- **What it costs**, picked from its own numbers: one of them, or two multiplied, such as a quantity and a price.
+- **Your limits**: the most for one, a day and in all, and how many a day.
+
+After that a step like it goes out by itself while it fits, and it's written down with the rest of what it
+did. Anything else is kept for you as before, with the reason: *"This is 31.50, over your 30 for one."*
+
+![Allowing one kind of order in advance: which part says what it costs, what may differ next time, and your limits](screenshots/mission-allow.png)
+
+- Bento checks the limits itself, just before each one goes. The mission's own thinking can't raise them.
+- If Bento can't read what a step costs, it asks. An order at whatever the market price is has no cost to
+  read, so it asks every time.
+- It holds after the mission has read web pages too, for exactly that kind and amount.
+- Email, switches in the room and anything the [ethics check](security.md) wants typed always ask. A rule in
+  Permissions that refuses something still refuses it.
+- **Take it back** under **Goal and ways**, at any time.
+
+![An order that would pass the day's limit: it waits, and says which limit it would pass](screenshots/mission-allow-over.png)
+
+**A stop for money.** Once it has read a balance from a connected service, you can say where spending stops.
+Bento reads that number again before each order. At your stop or under it, every money yes is taken back and
+it asks you. If the balance can't be read, it asks too.
+
+![What a mission may do by itself on a phone: the kind you allowed, how much of today is used, and the stop](screenshots/mission-allow-phone.png)
+
+### On paper first
+
+A mission that could spend or trade starts **on paper**. It works as it would for real, but an order is only
+written down: the page says how many and nothing reaches the service. Practice numbers and real ones are
+never in one line, and a practice result never counts on your goal. When it reaches the target on paper it
+asks whether to use real money. You can press **Use real money** before that, and go back to paper later.
+
+Practising shows whether the plan is followed and what it would have done. It can't show what a real market
+would have paid.
+
+### The services it may use
+
+Tick the connected services a mission may use when you start it, or later under **Goal and ways**. That lets
+its agents look things up there by themselves. It isn't a permission to change anything: that asks, or keeps
+to what you allowed.
+
+### What wakes it early
+
+When it decides to sleep, it may also choose up to five things that should wake it sooner: a number it has
+read going above or below a line, a file or a web page changing, another mission finishing, or a mail from
+one address. Bento watches those itself, without using any AI, and **What wakes it** lists them. If it can't
+read one, it says so once and wakes at its usual time.
+
 **If this computer stops** it carries on where it was. A step that was cut off is not done again by itself.
 If it stopped while something was being sent, it can't know whether that went, so it asks you and never
 sends it twice. A stretch when the computer was off is not held against a step.
 
 **What to know**
 
+- One step may use about a third of the day's AI. Past that, whoever is working is told to finish with what they have.
 - It works while Bento runs. A laptop that sleeps is a mission that sleeps; a [cloud standby](standby.md)
   carries on.
 - The number is only as good as where it comes from. If it can't read it, it says so and shows no pace.
@@ -135,6 +229,10 @@ bento mission wrong pottery 2                # belief 2 isn't true; or right, re
 bento mission back pottery 1                 # the first way it worked
 bento mission confirms pottery each          # each, direction or never
 bento mission limits pottery --limit looks=12 --limit sends=1
+bento mission allow 7cc52a3923 --each 25 --per-day 60 --times 3 --unit '$'   # disallow takes it back
+bento mission stop-at shares 1 80            # money stops when that number is 80 or less
+bento mission real shares                    # real money, or paper to practise again
+bento mission limits shares --service broker # a connected service it may use
 bento mission pause pottery                  # resume, wake, end, delete
 ```
 

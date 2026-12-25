@@ -26929,10 +26929,17 @@ def _pursuit_engine(uid: str):
         async def look_up(p, system, prompt):
             return await _pursuit_web(state["cfg"], state["store"], p, system, prompt)
 
+        async def speak(p, agent, prompt):                            # one of its people, in words: no tool is in its hands
+            s = state["store"].get_subagent(agent)
+            res = await asyncio.wait_for(state["fabric"].run_subagent(
+                s, prompt, kind="brainstorm", no_tools=True, space_id=p["space_id"], flow=p["flow"],
+                taint=[{"tool": "mission", "source": "what this mission read before"}] if p["tainted"] else None), 240)
+            return res.get("content") if res.get("status") in ("ok", "partial") else ""
+
         async def tell(p):
             await state["broadcast_user"]({"type": "changed", "topics": ["missions", "brief"]}, uid)
         e = _PURSUITS[uid] = pursuitrun.Engine(None, None, ask, run, tell=tell, may_act=_sb.may_act)
-        e.web = look_up
+        e.web, e.speak = look_up, speak
     e.store, e.cfg = state["store"], state["cfg"]
     engine = execmod.resolve_engine(state["cfg"])                    # only an agent CLI brings a web search
     e.look_up = e.web if engine != "aria" and execmod.drives(engine) else None
@@ -26972,6 +26979,11 @@ async def _pursuits_tick(uid: str) -> None:
         due = e.due()
         for rid in e.stops():                                        # a step stopped on any face
             state["fabric"].cancel(rid)
+        for p in pm.listing(store, "active"):                        # one step never uses up the day
+            if pm.heavy(store, p, time.time()):
+                _pursuit_heard(p, "heavy:" + p["id"] + str(int(time.time())), pm.HEAVY_WORDS)
+        if uid not in _PURSUIT_WATCHING:
+            _pursuit_task(_pursuit_watch(uid, e))
         for pid in e.turns():
             _pursuit_task(_pursuit_turn(uid, e, pid))
         for a in pm.approved(store):
@@ -26981,6 +26993,27 @@ async def _pursuits_tick(uid: str) -> None:
     except Exception as ex:                                          # noqa: BLE001
         with contextlib.suppress(Exception):
             store.log("error", f"missions: {type(ex).__name__}: {ex}"[:300])
+
+
+#: Accounts whose watches are being checked now: a slow service never has two checks at once.
+_PURSUIT_WATCHING: set = set()
+
+
+async def _pursuit_watch(uid: str, e) -> None:
+    _PURSUIT_WATCHING.add(uid)
+    try:
+        with usersmod.as_user(uid):
+            from . import pursuitwatch
+            woke = 0
+            for p, w in pursuitwatch.due(e.store, time.time()) if e.may_act() else []:
+                try:
+                    woke += bool(await pursuitwatch.check(state["cfg"], e.store, p, w, _pursuit_hands(uid, p), time.time()))
+                except Exception as ex:                              # noqa: BLE001
+                    e.store.log("error", f"mission {p['id']} watching: {type(ex).__name__}: {ex}"[:300])
+        if woke:
+            _pursuits_soon(uid)
+    finally:
+        _PURSUIT_WATCHING.discard(uid)
 
 
 def _pursuit_task(coro) -> None:
@@ -27003,6 +27036,27 @@ def _pursuits_from_chat() -> None:
 
 
 _pursuit().SOON[0] = _pursuits_from_chat
+#: How long the lead waits to hear what a new mission must know first. Past it, it asks on its page and the Brief.
+_PURSUIT_FIRST_S = 45
+
+
+async def _pursuit_first(pid: str) -> list[dict]:
+    """Asked for in chat, asked back in chat: the first look starts now, and its questions come with the answer."""
+    from . import pursuitclear
+    uid, pm, store = usersmod.current() or "", _pursuit(), state["store"]
+    _pursuit_task(_pursuit_look(uid, _pursuit_engine(uid), pid))
+    end = time.time() + _PURSUIT_FIRST_S
+    while time.time() < end:
+        await asyncio.sleep(.4)
+        p = pm.get(store, pid)
+        if not p or p["cleared_at"] or p["state"] != "active":
+            return []
+        if pursuitclear.waiting(store, pid):
+            return [pm.ask_view(p, a, time.time()) for a in pm.asks(store, pid) if a["args"].get("clear")]
+    return []
+
+
+_pursuit().FIRST[0] = _pursuit_first
 
 
 async def _pursuit_look(uid: str, e, pid: str) -> None:
@@ -27040,7 +27094,65 @@ async def _pursuit_turn(uid: str, e, pid: str) -> None:
                 state["store"].log("error", f"mission {pid}: {type(ex).__name__}: {ex}"[:300])
 
 
-async def _pursuit_do(uid: str, aid: str) -> None:
+async def _pursuit_quiet(_ev):
+    return None
+
+
+def _pursuit_hands(uid: str, p: dict):
+    """What plain code may touch for a sleeping mission: reads only, as the agent that read it first, through the
+    gate, with nobody to say yes. A step the gate would ask about is a watch that can't be kept."""
+    from .agent import Agent
+
+    async def call(tool, args, who):
+        async def no(*_a, **_k):
+            return False
+        with usersmod.as_user(uid):
+            ag = Agent(state["cfg"], state["toolbox"], state["cfg"].get("default_model") or "", _pursuit_quiet, no, principal=Principal(*who), surface="task",
+                       space_id=p["space_id"], flow=p["flow"])
+            if ag.toolbox.base_risk(tool, args) != "safe":
+                return "", "it isn't a read any more"
+            out, ok, _img, _unt = await asyncio.wait_for(ag.call_tool(tool, dict(args), offered=True), 60)
+        return (str(out or ""), "") if ok else ("", re.sub(r"^\[[^\]]*\]\s*", "", str(out or ""))[:200] or "no answer")
+
+    class Hands:
+        async def read(self, r):
+            from . import pursuitwatch
+            out, why = await call(r["tool"], r["args"], (r["who_kind"] or "flow", r["who_id"] or p["flow"]))
+            return (pursuitwatch.numbers_in(out), "") if not why else (None, why)
+
+        async def page(self, url):
+            return await call("fetch_url", {"url": url}, ("flow", p["flow"]))
+
+        async def mail(self, sender):
+            out, why = await call("mail_search", {"sender": sender, "since_days": 14, "limit": 1}, ("flow", p["flow"]))
+            m = re.search(r"uid (\S+)", out)
+            return (m[1] if m else ""), why
+    return Hands()
+
+
+async def _pursuit_carry(aid: str) -> str:
+    """A step the person allowed in advance, asked for by an agent at work: done now by the code that does a
+    yes on a card, after the stop on their balance has been read. The words are the agent's answer."""
+    from . import pursuitallow
+    pm, store, uid, now = _pursuit(), state["store"], usersmod.current() or "", time.time()
+    a = pm.ask_get(store, aid)
+    p = pm.get(store, a["pid"]) if a else None
+    if not p:
+        return "[held] This mission isn't there any more."
+    why = await pursuitallow.floor_ok(store, p, _pursuit_hands(uid, p).read, now) if a["risk"] == "money" else ""
+    if not why and not any(x["id"] == a["allow_id"] for x in pursuitallow.listing(store, p["id"])):
+        why = "they took that back"
+    if why:
+        words = pm.to_person(store, aid, why, now)
+        await state["broadcast_user"]({"type": "brief", "action": "filed"}, uid)
+        return words
+    return await _pursuit_do(uid, aid) or "[held] It was already carried out."
+
+
+_pursuit().CARRY[0] = _pursuit_carry
+
+
+async def _pursuit_do(uid: str, aid: str) -> str:
     """Carry out one step the person said yes to: the exact call that was kept, once, through the
     whole gate, with their yes standing in for the approver. A rule written since still refuses it."""
     from .agent import Agent
@@ -27050,17 +27162,14 @@ async def _pursuit_do(uid: str, aid: str) -> None:
         a = pm.ask_get(store, aid)
         p = pm.get(store, a["pid"]) if a else None
         if not p or not pm.begin(store, aid):
-            return
+            return ""
 
         async def yes(*_a, **_k):
             return True
-
-        async def quiet(_ev):
-            return None
         ok, out = False, ""
         tok = pm.RUNNING_YES.set(aid)
         try:
-            ag = Agent(state["cfg"], state["toolbox"], state["cfg"].get("default_model") or "", quiet, yes, principal=Principal(a["who_kind"] or "flow", a["who_id"] or p["flow"]),
+            ag = Agent(state["cfg"], state["toolbox"], state["cfg"].get("default_model") or "", _pursuit_quiet, yes, principal=Principal(a["who_kind"] or "flow", a["who_id"] or p["flow"]),
                        surface="gui", space_id=p["space_id"], flow=p["flow"])
             ag.taint.extend(t for t in a["taint"] if isinstance(t, dict))
             out, ok, _img, _unt = await ag.call_tool(a["tool"], dict(a["args"]), offered=True)
@@ -27070,7 +27179,9 @@ async def _pursuit_do(uid: str, aid: str) -> None:
             pm.RUNNING_YES.reset(tok)
         pm.finish(store, aid, ok, str(out or ""))
         await state["broadcast_user"]({"type": "changed", "topics": ["missions", "brief"]}, uid)
-        await _pursuits_tick(uid)
+        if not a["allow_id"]:
+            await _pursuits_tick(uid)
+        return str(out or "") or "done"
 
 
 def _pursuit_live(p: dict) -> dict | None:
@@ -27135,7 +27246,7 @@ async def api_pursuit_draft(body: dict):
     if not b.get("plain"):
         who = "\n".join(f"- {s['name']}: {_first_words(s.get('soul') or '', 90)}" for s in store.list_subagents() if s.get("enabled") is not False)[:2500]
         text, _w, why = await execmod.ask_fenced(cfg, state["toolbox"], [{"role": "system", "content": pm.DRAFT_SYSTEM},
-                                                                         {"role": "user", "content": pm.draft_prompt(said, time.time(), who)}],
+                                                                         {"role": "user", "content": pm.draft_prompt(said, time.time(), who, pm.services(cfg))}],
                                                  principal=Principal("system", "mission-draft"), timeout=150)
         d = None if why else pm.read_draft(text)
     if d is None:
@@ -27189,7 +27300,7 @@ def _pursuit_heard(p: dict, ref: str, words) -> None:
 @app.post("/api/pursuits/{pid}/do")
 async def api_pursuit_do(pid: str, body: dict):
     """pause, resume, wake, end, reached; say, redirect, next, next-now and confirms (with `text`); back (with `ver`); skip."""
-    from . import pursuitsteer as steer
+    from . import pursuitallow, pursuitsteer as steer
     pm, store, b, p, now = _pursuit(), state["store"], body or {}, _pursuit_or_404(pid), time.time()
     if not p:
         return JSONResponse(_NO_PURSUIT, status_code=404)
@@ -27213,8 +27324,15 @@ async def api_pursuit_do(pid: str, body: dict):
             steer.skip(store, p["id"], now)
         elif act == "confirms":
             steer.set_confirms(store, p["id"], str(b.get("text") or ""), now)
+        elif act in ("paper", "real"):
+            pursuitallow.set_paper(store, p["id"], act == "paper", now)
+        elif act == "disallow":
+            if not pursuitallow.off(store, p["id"], str(b.get("id") or ""), now=now):
+                raise pm.PursuitError("that isn't allowed any more already")
+        elif act == "floor":
+            pursuitallow.set_floor(store, p["id"], str(b.get("read") or ""), str(b.get("path") or ""), b.get("low"), now)
         else:
-            raise pm.PursuitError("pause, resume, wake, end, reached, say, redirect, back, next, skip or confirms")
+            raise pm.PursuitError("pause, resume, wake, end, reached, say, redirect, back, next, skip, confirms, paper, real, disallow or floor")
     except pm.PursuitError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
     return _pursuit_changed(p, act)
@@ -27248,6 +27366,18 @@ async def api_pursuit_belief(pid: str, body: dict):
     return _pursuit_changed(p, "changed what it believes")
 
 
+@app.post("/api/pursuits/{pid}/clear")
+async def api_pursuit_clear(pid: str, body: dict):
+    """The answers it needs before it starts, all at once. One left empty is left to Bento."""
+    from . import pursuitclear
+    p, said = _pursuit_or_404(pid), (body or {}).get("answers")
+    if not p:
+        return JSONResponse(_NO_PURSUIT, status_code=404)
+    if not isinstance(said, dict) or not pursuitclear.answers(state["store"], p["id"], {str(k): str(v or "") for k, v in said.items()}, time.time()):
+        return JSONResponse({"error": "those questions were answered already"}, status_code=409)
+    return _pursuit_changed(p, "answered what it needed to know before it started")
+
+
 @app.post("/api/pursuits/asks/{aid}")
 async def api_pursuit_answer(aid: str, body: dict):
     """The person's answer to something a mission is waiting for."""
@@ -27257,6 +27387,11 @@ async def api_pursuit_answer(aid: str, body: dict):
     if not p:
         return JSONResponse({"error": "that question is no longer here"}, status_code=404)
     try:
+        if isinstance(b.get("allow"), dict) and b.get("yes") is True:                # yes to this one, and to ones like it inside these amounts
+            from . import pursuitallow
+            if a["state"] != "waiting":
+                raise pm.PursuitError("that has been answered already")
+            pursuitallow.make(store, aid, b["allow"])
         pm.answer(store, aid, b.get("yes") if isinstance(b.get("yes"), bool) else None, str(b.get("text") or ""))
     except pm.PursuitError as e:
         return JSONResponse({"error": str(e)}, status_code=409)

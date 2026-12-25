@@ -1625,13 +1625,15 @@ class Agent:
         if self.flow and dec.effect != "deny":
             from . import pursuit
             held = pursuit.held(self.toolbox.store, self.flow, name, args, base, (self.principal.kind, self.principal.id),
-                                getattr(self, "run_id", ""), self.taint)
+                                getattr(self, "run_id", ""), self.taint, typed=dec.rule == "ethics")
         if dec.effect == "deny":
             output = f"[denied] {dec.reason or reason}"
         elif held:
             await self.emit({"type": "tool_start", "call_id": call_id, "name": name, "args": args,
                              "detail": tool_detail(name, args), "pending_approval": False})
-            output = held
+            # allowed in advance by the person, inside its amounts: the same code that carries out a
+            # yes on a card does it now, through the whole gate again (server._pursuit_do)
+            output = await pursuit.CARRY[0](held[len(pursuit.GO):]) if held.startswith(pursuit.GO) else held
         elif dec.effect == "ask":
             why = dec.reason or reason
             fab = getattr(self.toolbox, "fabric", None)
@@ -1787,12 +1789,13 @@ class Agent:
         # server's "remote error:" line, a page behind a command that exits 1, an MCP server
         # answering with an error. Those were read unfenced and left the turn unmarked
         # (2026-12 audit). Only a refusal is Bento's own words.
-        ran = not output.startswith(("[denied]", "[stopped]", "[held]"))
+        ran = not output.startswith(("[denied]", "[stopped]", "[held]", "[on paper]"))
         untrusted = ran and is_untrusted(name, args) and bool(output.strip())
         if ok and name in TAINT_CARRIERS and output.startswith(TAINTED_REPLY):
             # the colleague read something nobody here wrote: its answer arrives as
             # what it is, and this turn inherits the ceiling
             output, untrusted = output[len(TAINTED_REPLY):], True
+        raw = output if self.flow and base == "safe" and name.startswith("mcp_") else ""
         if untrusted:
             src = _untrusted_source(name, args)
             entry = {"tool": name, "source": src}
@@ -1806,6 +1809,11 @@ class Agent:
                                  "message": f"read untrusted content from {src} — "
                                             f"actions that change things will ask first"})
             output = fence(src, output)
+        if raw and ok:
+            # a number a mission's agent read from a connected service can be watched later by plain code
+            with contextlib.suppress(Exception):
+                from . import pursuitwatch
+                pursuitwatch.saw(self.toolbox.store, self.flow, name, args, raw, (self.principal.kind, self.principal.id), time.time())
         if ok:
             # every open window that shows what this changed repaints (livetopics.py)
             with contextlib.suppress(Exception):

@@ -5521,11 +5521,14 @@ def _mission_cli(args):
             said = " ".join(rest).strip() or fail("say what you want to reach")
             print("  Working out how to count it…")
             who = "\n".join(f"- {s['name']}" for s in store.list_subagents())
-            reply, _w, why = asyncio.run(execmod.ask_brain(cfg, pm.DRAFT_SYSTEM, pm.draft_prompt(said, time.time(), who), timeout=150))
+            reply, _w, why = asyncio.run(execmod.ask_brain(cfg, pm.DRAFT_SYSTEM, pm.draft_prompt(said, time.time(), who, pm.services(cfg)), timeout=150))
             d = (None if why else pm.read_draft(reply)) or pm.from_words(said)
             d.update({k: v for k, v in (("target", args.target), ("measure", args.measure), ("due", args.day), ("company", args.company)) if v})
             d["limits"] = {**(d.get("limits") or {}), **limits()}
+            if args.service is not None:
+                d.update(services=args.service, connected=[])
             o = pm.offer(cfg, store, d, time.time())
+            d.update(services=o["services"], connected=o["connected"])
             print("\n  " + pm.summary(o).replace("\n", "\n  "))
             print("\n  Without asking it may:\n" + "\n".join("    - " + x for x in o["may"]))
             if not args.yes and input("\n  Start it? [y/N] ").strip().lower() not in ("y", "yes"):
@@ -5540,6 +5543,28 @@ def _mission_cli(args):
             r = pm.answer(store, a["id"], None if act == "answer" else act == "yes", " ".join(rest[1:]))
             note(pm.get(store, a["pid"]), f"answered: {a['title']}")
             print("✓ " + ("It is done at the server's next minute." if (r or {}).get("state") == "approved" else "Noted."))
+            return
+        if act == "allow":                                          # yes to the one that waits, and to ones like it inside these amounts
+            from . import pursuitallow as pa
+            a = pm.ask_get(store, rest[0] if rest else "") or fail("which step? bento mission show lists what waits, each with its id")
+            sug = pa.suggest(a["tool"], a["args"], a["risk"])
+            names = [f["name"] for f in sug["fields"]]
+            pick = lambda v, was: [x for x in v.split(",") if x] if v is not None else was          # noqa: E731
+            for n in (pick(args.amount, []) + pick(args.change, [])):
+                if n not in names:
+                    fail(f"{n!r} isn't a part of it. Its parts: {', '.join(names)}")
+            print(f"  {a['title']}")
+            for f in sug["fields"]:
+                how = "the amount" if f["name"] in pick(args.amount, sug["amount"]) else "may change" if f["name"] in pick(args.change, sug["change"]) else "stays the same"
+                print(f"    {f['name']:<22} {str(f['value'])[:50]:<52} {how}")
+            spec = {"amount": pick(args.amount, sug["amount"]), "change": pick(args.change, sug["change"]), "each": args.each, "day": args.per_day, "total": args.total,
+                    "times": args.times, "unit": args.unit}
+            if not args.yes and input("  Yes to this one, and to ones like it inside those amounts? [y/N] ").strip().lower() not in ("y", "yes"):
+                return
+            got = pa.make(store, a["id"], spec)
+            pm.answer(store, a["id"], True)
+            note(pm.get(store, a["pid"]), "allowed without asking: " + pa.words(got))
+            print("✓ " + pa.words(got) + ".")
             return
         p = pm.get(store, rest[0] if rest else "") or fail(f"no mission called {rest[0]!r} (bento mission lists them)" if rest else "which mission? bento mission lists them")
         if act == "show":
@@ -5591,9 +5616,27 @@ def _mission_cli(args):
             print("✓ It asks you: " + steer.CONFIRMS[words].lower() + ".")
             note(p, act)
             return
+        elif act in ("paper", "real", "disallow", "stop-at"):
+            from . import pursuitallow as pa, pursuitwatch as pw
+            if act == "disallow":
+                pa.off(store, p["id"], rest[1] if len(rest) > 1 else "") or fail("which one? bento mission show lists what it may do, each with its id")
+            elif act == "stop-at":
+                ch = pw.choices(store, p["id"], now)
+                if len(rest) < 3 and rest[1:] != ["none"]:
+                    for i, c in enumerate(ch, 1):
+                        print(f"  {i}. {c['words']} = {pm.num_words(c['n'])}  (read {c['ago']})")
+                    print(f"  bento mission stop-at {p['flow']} 1 80" if ch else "  It hasn't read a number from a connected service yet.")
+                    return
+                c = ch[int(rest[1]) - 1] if rest[1].isdigit() and 0 < int(rest[1]) <= len(ch) else {"read": "", "path": ""}
+                pa.set_floor(store, p["id"], c["read"], c["path"], rest[2] if len(rest) > 2 else None, now)
+            else:
+                if act == "real" and not args.yes and input("  Orders will use real money, each one asked first. Go on? [y/N] ").strip().lower() not in ("y", "yes"):
+                    return
+                pa.set_paper(store, p["id"], act == "paper", now)
         elif act == "limits":
-            got = limits() or fail("write them as --limit looks=24 --limit sends=2")
-            pm.edit(cfg, store, p["id"], {"limits": got})
+            got = {**({"limits": limits()} if args.limit else {}), **({"services": args.service} if args.service is not None else {})} \
+                or fail("write them as --limit looks=24 --limit sends=2, or --service NAME")
+            pm.edit(cfg, store, p["id"], got)
         elif act == "wake":
             pm.wake(store, p["id"], "You woke it", time.time())
         elif act == "delete":
@@ -15298,14 +15341,22 @@ def main():
     p_mis = verb("mission", help="missions that work on a goal by themselves: start one, see it, say yes, tell it something", aliases=("missions",))
     p_mis.add_argument("action", nargs="?", default="list",
                        choices=["list", "show", "start", "say", "redirect", "back", "next", "skip", "knows", "right", "wrong", "reword", "forget",
-                                "confirms", "yes", "no", "answer", "pause", "resume", "wake", "limits", "end", "delete"])
+                                "confirms", "yes", "no", "answer", "allow", "disallow", "paper", "real", "stop-at", "pause", "resume", "wake", "limits", "end", "delete"])
     p_mis.add_argument("rest", nargs="*", help="the mission, then what to say (say, redirect, next, knows), a number from `show` (back, right, wrong, "
-                                               "reword, forget), or each, direction or never (confirms); for yes, no and answer, the question's id")
+                                               "reword, forget), or each, direction or never (confirms); for yes, no, answer and allow, the question's id")
     p_mis.add_argument("--now", action="store_true", help="next: do it now, not at its next look")
     p_mis.add_argument("--target", default="", help="start: how you'll know it's reached")
     p_mis.add_argument("--measure", default="", help="start: how progress is counted")
     p_mis.add_argument("--day", default="", help="start: a date like 2027-03-14")
     p_mis.add_argument("--company", default="", help="start: whose people work on it, or none")
+    p_mis.add_argument("--service", action="append", help="start, limits: a connected service it may use (repeat it; none takes them all away)")
+    p_mis.add_argument("--each", default="", help="allow: the most one may cost")
+    p_mis.add_argument("--per-day", default="", help="allow: the most a day")
+    p_mis.add_argument("--total", default=None, help="allow: the most in all")
+    p_mis.add_argument("--times", type=int, default=3, help="allow: how many a day")
+    p_mis.add_argument("--unit", default="", help="allow: what the amount is in, like $ or credits")
+    p_mis.add_argument("--amount", default=None, help="allow: the part that says what it costs, or two to multiply (quantity,price)")
+    p_mis.add_argument("--change", default=None, help="allow: the parts that may differ next time, with commas")
     p_mis.add_argument("--limit", action="append", help="start, limits: looks=24, sends=2, minutes=5 or tokens=2000000 (repeat it)")
     p_mis.add_argument("--lines", type=int, default=12, help="show: how many lines of what happened")
     p_mis.add_argument("--why", action="store_true", help="show: why it did each thing and what it expected")

@@ -2266,9 +2266,9 @@ class Toolbox(usersmod.Scoped):
         return await _parts.schedule_list(self)
 
     async def work_on_goal(self, title: str, target: str, measure: str, unit: str = "", from_n=None, to_n=None, due: str = "", first: str = "",
-                           risks=None, hours: str = "", company: str = "") -> str:
+                           risks=None, hours: str = "", company: str = "", services: list | None = None) -> str:
         return await _parts.work_on_goal(self, title=title, target=target, measure=measure, unit=unit, from_n=from_n, to_n=to_n, due=due, first=first,
-                                         risks=risks, hours=hours, company=company)
+                                         risks=risks, hours=hours, company=company, services=services)
 
     async def mission_tell(self, mission: str, say: str = "", action: str = "") -> str:
         return await _parts.mission_tell(self, mission, say, action)
