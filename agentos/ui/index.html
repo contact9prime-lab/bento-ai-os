@@ -65459,7 +65459,7 @@ function ovGroup(label,icon,rows){
   if(!rows.length)return null;
   const by=st=>rows.filter(s=>st.includes(s.state)).map(s=>s.name),look=by(['warn','bad','unknown']),fine=by(['ok']),note=by(['note']),off=by(['off']);
   const say=[look.length?ovAnd(look)+(look.length===1?' needs a look.':' need a look.'):'',fine.length?ovAnd(fine)+(fine.length===1?' is fine.':' are fine.'):'',note.length?'Worth knowing: '+ovAnd(note)+'.':'',off.length?'Off: '+ovAnd(off)+'.':''].filter(Boolean);
-  return kRow({lead:kMark(icon,null,'sm'),title:label,sub:say.join(' '),meta:[look.length?kChip('Look','warn'):kChip('Fine','ok')],on:()=>{
+  return kRow({lead:kMark(icon,null,'sm'),title:label,sub:say.join(' '),meta:[look.length?kChip('Needs a look','warn'):kChip('Fine','ok')],on:()=>{
     const sh=kSheet({title:label},kStack([...rows].sort((x,y)=>look.includes(y.name)-look.includes(x.name)).map(s=>kCard({sunk:true,title:s.name,sub:s.line||'',side:ovState(s.state)},s.door&&s.door!=='oversight:pause'?kBar({},(b=>{const go=b.onclick;b.onclick=()=>{sh.close();go()};return b})(ovDoor(s.door))):null))));
   }});
 }

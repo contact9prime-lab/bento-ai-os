@@ -266,7 +266,7 @@ def test_a_group_that_is_fine_is_one_line():
       console.log(JSON.stringify([say(x.fine),say(x.look),ovGroup('Protection','shield',[])]));
     """, _snapshot(), {"fine": [sysrow("Ledger", "ok"), sysrow("Sandbox", "ok")], "look": [sysrow("Ledger", "ok"), sysrow("Sandbox", "bad"), sysrow("Disk", "note")]})
     assert "Ledger and Sandbox are fine." in out[0] and "Fine" in out[0]
-    assert "Sandbox needs a look. Ledger is fine. Worth knowing: Disk." in out[1] and "Look" in out[1]
+    assert "Sandbox needs a look. Ledger is fine. Worth knowing: Disk." in out[1] and "Needs a look" in out[1]
     assert out[2] is None
 
 
