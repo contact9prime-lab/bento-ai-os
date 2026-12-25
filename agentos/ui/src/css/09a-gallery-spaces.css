@@ -48,18 +48,3 @@
 
 /* ---- timeline ---- */
 .tlmark{flex:0 0 18px;text-align:center;opacity:.55;font-size:13px}
-
-/* ---- audit ---- */
-.audpill{flex:0 0 auto;font-size:10px;line-height:1;padding:4px 7px;border-radius:5px;
-  text-transform:uppercase;letter-spacing:.04em;align-self:flex-start;margin-top:2px}
-.audok{background:rgba(80,200,120,.16);color:#4cc47c}
-.audden{background:rgba(240,90,90,.16);color:#ef6a6a}
-.audask{background:rgba(255,190,80,.16);color:#e2a33f}
-/* These three are BADGE recipes — a tint behind an inline pill. On `.val`, which
-   is a block, the tint became a full-width coloured band across the middle of the
-   stat tile and read as a rendering fault. The number takes the colour; the tile
-   keeps its own background. */
-.val.audok,.val.audden,.val.audask{background:none}
-.val.audok{color:#4cc47c}
-.val.audden{color:#ef6a6a}
-.val.audask{color:#e2a33f}

@@ -223,7 +223,7 @@ Destructive commands (wiping the disk, `mkfs`, `shutdown`, fork bombs, …) are 
 level**, including Full.
 
 ### Policies
-**Permissions → Rules** (once an app of its own called Policies) lets you set standing rules matched against `<tool> <command>`:
+**Permissions → Rules → Word patterns** (once an app of its own called Policies) lets you set standing rules matched against `<tool> <command>`:
 - **allow** rules run matching actions without asking,
 - **deny** rules block them outright (deny always wins over allow).
 

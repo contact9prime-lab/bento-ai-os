@@ -98,6 +98,9 @@ def test_the_page_reads_the_steps_from_the_server():
     assert "/api/policy/stages" in js and "/api/policy/trace" in js
     assert "Hard blocks" not in js, "the steps' words come from policy.STAGES, not a copy"
     perm = (ROOT / "agentos/ui/src/js/20-permissions.js").read_text()
-    assert "tab:'flow'" in perm and "flow:permFlow" in perm, "Flow is the first thing shown"
+    views = (ROOT / "agentos/ui/src/js/20a-permviews.js").read_text()
+    # what may they do and what did they do comes first; the order of steps is a page of its own
+    assert "tab:'home'" in perm and "home:()=>permHome()" in views
+    assert "flow:()=>permFlow()" in views and "['flow','How it’s decided']" in views
     assert "audPath" in (ROOT / "agentos/ui/src/js/19a-audit.js").read_text()
     assert policy.STAGES and all(len(a) <= 90 for _, _, a in STAGES)

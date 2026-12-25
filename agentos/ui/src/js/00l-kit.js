@@ -50,7 +50,7 @@ function kLink(label,href){const a=kEl('a','k-link',label);a.href=href;a.target=
 function kMark(icon,tint,size){const m=kEl('span','k-mark'+(size?' '+size:''));kTint(m,tint);m.append(kIc(icon||'sparkles'));m.setAttribute('aria-hidden','true');return m}
 
 /* one of the person's own apps: the icon the dock draws for it (01-app-icons.js) */
-function kAppMark(icon,name,seed){const m=kEl('span','k-appmark');m.append(iconTileEl(icon,name,seed,40));m.setAttribute('aria-hidden','true');return m}
+function kAppMark(icon,name,seed,px){const m=kEl('span','k-appmark');m.append(iconTileEl(icon,name,seed,px||40));m.setAttribute('aria-hidden','true');return m}
 
 function kHead(o){
   // a picture of the thing itself takes the place of its mark and its wash: the words beside it, larger
@@ -190,7 +190,7 @@ function kKeep(root){
   sig().forEach(([k,i])=>{const at=document.activeElement===i;if(!i.dataset.typed&&!at)return;
     let from=null,to=null;if(at)try{from=i.selectionStart;to=i.selectionEnd}catch(e){}
     kept.set(k,{typed:!!i.dataset.typed,value:i.value,at,from,to})});
-  const opened=()=>[...root.querySelectorAll('details')].map(d=>[((d.querySelector('summary')||{}).textContent||'').slice(0,160),d]),was=new Set(opened().filter(([,d])=>d.open).map(([k])=>k));
+  const opened=()=>{const n={};return [...root.querySelectorAll('details')].map(d=>{const k=((d.querySelector('summary')||{}).textContent||'').slice(0,160);n[k]=(n[k]||0)+1;return [k+'#'+n[k],d]})},was=new Set(opened().filter(([,d])=>d.open).map(([k])=>k));
   return ()=>{opened().forEach(([k,d])=>{if(was.has(k))d.open=true});if(kept.size)sig().forEach(([k,i])=>{const o=kept.get(k);if(!o)return;
     if(o.typed&&i.value!==o.value){i.value=o.value;i.dispatchEvent(new Event('input'))}else if(o.typed)i.dataset.typed='1';
     if(o.at){i.focus({preventScroll:true});if(o.from!=null)try{i.setSelectionRange(o.from,o.to)}catch(e){}}})};
@@ -211,6 +211,7 @@ function kSeg(items,value,on){
   const s=kEl('div','k-seg');s.setAttribute('role','radiogroup');
   items.forEach(it=>{const b=kEl('button',it.value===value?'on':'',it.label);b.type='button';
     b.setAttribute('role','radio');b.setAttribute('aria-checked',it.value===value?'true':'false');b.onclick=()=>on(it.value);s.append(b)});
+  requestAnimationFrame(()=>{const b=s.querySelector('.on');if(b&&b.getBoundingClientRect().right>s.getBoundingClientRect().right-4)s.scrollLeft=b.offsetLeft-s.offsetLeft-24});   // the chosen one is never cut off
   return s;
 }
 /* a choice shown as cards: picking one is the whole question (a kind of project, an autonomy level) */
@@ -339,7 +340,7 @@ function kSearch(placeholder,value,on){
    Returns {el, close}; Esc and a tap outside close it, and `onClose` hears that. */
 function kSheet(o,...kids){
   const scr=kEl('div','k k-scrim'),sh=kEl('div','k-sheet');
-  sh.setAttribute('role','dialog');sh.setAttribute('aria-modal','true');
+  sh.setAttribute('role','dialog');sh.setAttribute('aria-modal','true');sh.tabIndex=-1;
   if(o.title)sh.setAttribute('aria-label',o.title);
   const head=kEl('div','k-sheet-h'),txt=kEl('div');
   txt.append(kEl('h2','k-sec-t',o.title||''));
@@ -356,7 +357,7 @@ function kSheet(o,...kids){
   scr.addEventListener('mousedown',e=>{if(e.target===scr)close()});
   scr.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
   document.body.append(scr);
-  setTimeout(()=>{const f=sh.querySelector('.k-in,.k-btn.primary');if(f)f.focus()},0);
+  setTimeout(()=>{const f=sh.querySelector('.k-in,.k-btn.primary');(f||sh).focus()},0);
   return {el:sh,close};
 }
 
@@ -472,6 +473,44 @@ function kDocParts(doc){
 /* a real picture of a thing on its card: what it looks like. One that isn't there takes itself away. */
 function kPhoto(src,alt){const i=kEl('img','k-photo');i.loading='lazy';i.alt=alt||'';i.onerror=()=>{const p=i.parentElement;if(p&&p.classList.contains('k-pic'))p.remove();else i.remove()};i.src=src;return i}
 
+/* who reaches what: two columns of names with a line for each pair. `left` and `right` are [{id,label,n,lead|icon}],
+   `links` [{a,b,n,tone: allow|deny|both,title}]. The one picked keeps its lines, the rest step back. On a narrow
+   page there's no room for lines: the right column becomes a row above, and the words beside it say it all. */
+function kReach(o){
+  const w=kEl('div','k-reach'),ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),at={};
+  w.setAttribute('role','group');if(o.label)w.setAttribute('aria-label',o.label);
+  const col=(items,cls)=>kKids(kEl('div','k-reach-c'+cls),items.map(it=>{
+    const b=kEl('button','k-reach-n'+(it.id===o.value?' on':''));b.type='button';b.setAttribute('aria-pressed',it.id===o.value?'true':'false');
+    b.append(it.lead||kIc(it.icon),kEl('b','',it.label),kEl('span','',it.n));b.onclick=()=>o.on(it.id);at[it.id]=b;return b}));
+  const lines=kEl('div','k-reach-l');svg.setAttribute('aria-hidden','true');lines.append(svg);
+  w.append(col(o.left,''),lines,col(o.right,' end'));
+  const draw=()=>{
+    const r=svg.getBoundingClientRect();if(!r.width)return svg.replaceChildren();
+    const y=id=>{const q=at[id].getBoundingClientRect();return q.top+q.height/2-r.top},W=r.width;
+    svg.setAttribute('viewBox','0 0 '+W+' '+r.height);
+    const mine=l=>l.a===o.value||l.b===o.value;
+    svg.replaceChildren(...[...o.links].sort((p,q)=>mine(p)-mine(q)).filter(l=>at[l.a]&&at[l.b]).map(l=>{
+      const p=document.createElementNS(ns,'path'),t=document.createElementNS(ns,'title'),a=y(l.a),b=y(l.b);
+      p.setAttribute('class',l.tone+(mine(l)?' on':''));p.setAttribute('stroke-width',Math.min(1.2+Math.log2(l.n+1)*.6,3.6).toFixed(1));
+      p.setAttribute('d','M0,'+a.toFixed(1)+' C'+W*.5+','+a.toFixed(1)+' '+W*.5+','+b.toFixed(1)+' '+W+','+b.toFixed(1));
+      t.textContent=l.title||'';p.append(t);return p}));
+  };
+  if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(()=>{if(w.isConnected)draw();else ro.disconnect()});ro.observe(w)}
+  requestAnimationFrame(draw);return w;
+}
+
+/* a fixed order something goes down until one of them answers: each {title, sub, state: done|now|off, side, hint,
+   tone}. Close together, because it's read as one list; the one that answered is lit in the colour of its answer */
+function kGate(steps){
+  const l=kEl('ol','k-gate');
+  steps.forEach((s,i)=>{const li=kEl('li',(s.state||'')+(s.tone?' '+s.tone:'')),n=kEl('span','k-gate-n'),t=kEl('div','k-row-txt');
+    if(s.state==='done')n.append(kIc('check'));else n.textContent=String(i+1);
+    t.append(kEl('b','',s.title),kEl('span','',s.sub));li.append(n,t);
+    if(s.side){const x=s.tone?kChip(s.side,s.tone):kEl('span','k-gate-c',s.side);if(s.hint)x.title=s.hint;li.append(x)}
+    if(s.state==='now')li.setAttribute('aria-current','step');l.append(li)});
+  return l;
+}
+
 /* every component on one page, made by the builders above: the picture in docs/design/guidelines.md
    and a place to look at a change to the kit on every theme (packaging/dev/projects/run.py shoots it) */
 function kGallery(){
@@ -509,6 +548,9 @@ function kGallery(){
       {title:'Starts',lines:['every weekday at 08:00'],state:'done'},
       {title:'What it is told',lines:['Read the page and say what changed.'],on:noop,selected:true,state:'now'},
       {title:'Delivers',lines:['to your Brief']}])),
+    kSplit('1fr',kGate([{title:'Is it stopped?',sub:'Somebody pressed pause.',state:'done'},{title:'Your rules',sub:'What you allowed or refused.',state:'now',tone:'ok',side:'Allowed'},{title:'Anything else',sub:'You\u2019re asked.',state:'off'}]),
+      kReach({label:'Who reaches what',value:'a',on:noop,left:[{id:'a',label:'Researcher',icon:'agent',n:3},{id:'b',label:'Habit tracker',icon:'grid',n:2}],right:[{id:'x',label:'Files',icon:'folder',n:2},{id:'y',label:'Web',icon:'globe',n:3}],
+        links:[{a:'a',b:'x',n:1,tone:'allow'},{a:'a',b:'y',n:2,tone:'deny'},{a:'b',b:'x',n:1,tone:'allow'},{a:'b',b:'y',n:1,tone:'allow'}]})),
     kSplit('1fr',
       kSec({title:'A list'},kList([
         kRow({lead:kMark('k_puzzle','#16a34a','sm'),title:'Supabase',sub:'The database and sign-in',meta:[kChip('Connected · 2 tools','ok')]}),

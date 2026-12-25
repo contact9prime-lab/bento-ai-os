@@ -113,9 +113,10 @@ var PLACES=[
   ['Memory','profile','Profile → Memory',['memory','memories','remember','remembers','forget','pinned'],placeFold('memory')],
   ['Knowledge graph','profile','Profile → Graph',['knowledge graph','graph','kg','entities','facts','connections'],placeFold('kg')],
   ['Soul','profile','Profile → Soul',['soul','identity','personality','who it is'],placeFold('soul')],
-  ['Approvals','permissions','Permissions → Approvals',['approvals','approved','remembered','remember','always allow','asked me','what i allowed'],()=>{if(typeof PERM!=='undefined')PERM.tab='approvals';openApp('permissions');refreshApp('permissions')}],
-  ['Rules','permissions','Permissions → Rules',['policies','policy','rules','always allow','always deny'],placeFold('policies')],
-  ['Ledger','permissions','Permissions → Ledger',['audit','ledger','decisions','history of decisions','who did what'],placeFold('audit')],
+  ['Approvals','permissions','Permissions → Rules → What you said yes to',['approvals','approved','remembered','remember','always allow','asked me','what i allowed'],()=>{if(typeof PERM!=='undefined')PERM.tab='approvals';openApp('permissions');refreshApp('permissions')}],
+  ['Word patterns','permissions','Permissions → Rules → Word patterns',['policies','policy','rules','always allow','always deny'],placeFold('policies')],
+  ['What happened','permissions','Permissions → What happened',['audit','ledger','what happened','decisions','history of decisions','who did what'],placeFold('audit')],
+  ['How a request is decided','permissions','Permissions → How it’s decided',['why was it refused','why did it ask','try a request','gate','trace','order of steps'],()=>permGo('flow')],
   ['Quarantine','permissions','Permissions → Quarantine',['quarantine','held','stopped','blocked','suspended','runaway'],placeFold('quarantine')],
   // apps' own tabs: System Settings (23-syssettings.js) is the machine's, and so is Oversight's Exposure
   ['Remote access','syssettings','System Settings → Remote access',['remote','remote access','access from my phone','access from anywhere','open it on my phone','passphrase','lan','tailscale','cloudflare','https','port','reach it from elsewhere','sign in from another device'],placeSys(1),1],

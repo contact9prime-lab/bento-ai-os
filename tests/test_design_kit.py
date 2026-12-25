@@ -36,6 +36,13 @@ KIT_APPS = {
     "26g-studio-home.js": "st-home",
     "06e-push.js": "pn-",
     "14i-docs.js": "doc-",
+    # Permissions: its pages, how a request is decided, who may do what, the ledger and its repair.
+    # The consent screen is in 20-permissions.js and still writes its own markup
+    "20a-permviews.js": "pa-",
+    "20b-permflow.js": "pf-",
+    "20c-permmap.js": "pm-",
+    "19a-audit.js": "aud-",
+    "19b-ledgerfix.js": "lf-",
 }
 
 

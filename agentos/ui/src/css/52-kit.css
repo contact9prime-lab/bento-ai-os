@@ -491,3 +491,34 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 .k .k-photo{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}
 .k .k-bar.fill{flex-wrap:nowrap;max-width:640px}.k .k-bar.fill>:first-child{flex:1 1 auto;min-width:0;max-width:none}
 .k .k-grid>button.k-card>.k-card-b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+/* who reaches what (Permissions) */
+.k .k-reach{display:grid;grid-template-columns:minmax(120px,auto) minmax(40px,1fr) minmax(120px,auto);align-items:center;padding:14px;border-radius:var(--k-r-card);background:var(--k-surface);border:1px solid var(--k-line)}
+.k .k-reach-c{display:flex;flex-direction:column;gap:4px;min-width:0;max-width:240px}
+.k .k-reach-n{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:5px 12px 5px 8px;border-radius:11px;border:1px solid transparent;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.k .k-reach-n b{flex:1;min-width:0;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.k .k-reach-n>span:last-child{font-size:var(--fs-sm);color:var(--k-faint)}
+.k .k-reach-n>.k-ic{width:30px;height:18px;color:var(--k-mute)}.k .k-reach-n>.k-ic svg{width:18px;height:18px}
+.k .k-reach-n:hover{background:var(--k-tone)}
+.k .k-reach-n.on{background:var(--k-acc-soft);border-color:color-mix(in srgb,var(--acc) 40%,transparent)}
+.k .k-reach-l{align-self:stretch;min-width:0;position:relative}.k .k-reach-l svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.k .k-reach-l path{fill:none;stroke:var(--k-line-strong);opacity:.55}
+.k .k-reach-l path.on{opacity:1;stroke:var(--ok)}.k .k-reach-l path.deny.on{stroke:var(--err)}.k .k-reach-l path.both.on{stroke:var(--warn)}
+@container k (max-width:620px){.k .k-reach{grid-template-columns:minmax(0,1fr);gap:12px;padding:10px}.k .k-reach-l{display:none}.k .k-reach-c{max-width:none;flex-direction:row;flex-wrap:wrap}.k .k-reach-c.end{padding-top:12px;border-top:1px solid var(--k-line)}
+  .k .k-reach-n{width:auto;border-color:var(--k-line)}.k .k-reach-n>.k-ic{width:18px}.k .k-reach-n{min-height:44px}}
+/* what happened: a refusal and a question are marked beside the time as well as said in the words */
+.k .k-log>li:is(.err,.warn)>.k-log-w:after{content:"";display:inline-block;width:7px;height:7px;margin-left:8px;border-radius:50%;background:var(--err);vertical-align:1px}.k .k-log>li.warn>.k-log-w:after{background:var(--warn)}
+/* a fixed order that stops at the first answer (Permissions: how a request is decided) */
+.k .k-gate{list-style:none;margin:0;padding:6px 0;border-radius:var(--k-r-card);background:var(--k-surface);border:1px solid var(--k-line);min-width:0}
+.k .k-gate>li{position:relative;display:flex;align-items:center;gap:14px;min-height:54px;padding:8px 18px}
+.k .k-gate>li:not(:last-child):after{content:"";position:absolute;left:31px;top:calc(50% + 15px);bottom:calc(-50% + 15px);width:1px;background:var(--k-line-strong)}
+.k .k-gate-n{position:relative;z-index:1;flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:var(--fs-sm);font-weight:650;background:var(--k-tone);color:var(--k-mute)}.k .k-gate-n svg{width:15px;height:15px}
+.k .k-gate b{font-weight:600}.k .k-gate .k-row-txt>span{font-size:var(--fs-sm);color:var(--k-mute)}.k .k-gate-c{flex:none;font-size:var(--fs-sm);color:var(--k-mute)}
+.k .k-gate>.done .k-gate-n{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.k .k-gate>.off{opacity:.45}
+.k .k-gate>.now{--g:var(--ok);background:color-mix(in srgb,var(--g) 9%,transparent)}.k .k-gate>.now.warn{--g:var(--warn)}.k .k-gate>.now.err{--g:var(--err)}
+.k .k-gate>.now .k-gate-n{background:color-mix(in srgb,var(--g) 85%,var(--txt));color:var(--bg2)}
+/* a choice never shrinks into its neighbour, and what's beside a row's words wraps before it is cut off */
+.k .k-seg button{flex:none;white-space:nowrap}.k .k-row-m{flex-wrap:wrap;max-width:100%}.k .k-bar>select.k-in{width:auto;max-width:100%}
+/* a sheet with nothing to fill in takes the focus itself, so Esc closes it */
+.k .k-sheet:focus{outline:none}
+.k .k-log details>.k-bar{margin-top:8px}

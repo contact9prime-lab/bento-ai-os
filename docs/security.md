@@ -27,7 +27,7 @@ Bento is built to be the opposite of that story.
 ## How a request is decided
 
 Every capability call goes down the same steps, in this order, and stops at the first one
-that decides. **Permissions → Flow** draws them, with how many of the last day's decisions
+that decides. **Permissions → How it's decided** draws them, with how many of the last day's decisions
 each step made.
 
 1. **Hard blocks.** Commands that would wreck the machine are always refused.
@@ -47,25 +47,28 @@ That order is why a rule can't undo a step above it: "allow fetch_url" doesn't l
 page spend that permission, and allowing a folder doesn't reach past an agent's hands.
 
 To see where something would land, fill in **Try a request** (who, which tool, the command or
-file, and the way in) and press **Trace it**. The steps it passed turn green and the one that
+file, and the way in) and press **See what happens**. The steps it passed turn green and the one that
 decided takes its colour, with the reason and a way to change it (remove the rule that
 decided it, or write one). Nothing runs and nothing is recorded. Tap a recent decision, or
-"decided at …" on any Ledger row, to see the path it took.
+**See how it was decided** under any line in What happened, to see the path it took.
 
-![Permissions → Flow: a file write after reading a web page stops at Outside content](screenshots/permissions-flow.png)
+![Permissions, How it's decided: a file write after reading a web page stops at Outside content, with why beside the steps](screenshots/permissions-flow.png)
 
-**Permissions → Rules** lists every rule as a sentence, grouped by agent or app, with when it
-was approved and where it came from. **Apps** shows what each app asked for, waiting-for-you
-first. The **Ledger** shows every space unless you switch it to This space, and its counts
-always match its list.
+Permissions opens on the answer: how much your agents ask, what waits for you, what you said
+yes to (with **Take back** beside each), what was asked and refused in the last day, and who has
+rules of their own.
 
-![Permissions → Rules: each rule a sentence, grouped by who it is for](screenshots/permissions-rules.png)
+![Permissions: your agents ask before anything risky, one app in quarantine, five waiting for a yes, and what you said yes to](screenshots/permissions-home.png)
 
-**Permissions → Map** shows the rules themselves: who has them on the left, what they reach
-on the right, a green, red or amber line per pair. Tap either end to read its rules in plain
-words and change them.
+**Rules** reads them four ways. **By name** puts who has rules on the left and what they reach on
+the right, with a green, red or amber line for each pair. Pick either end to read its rules in
+plain words and change them. **What you said yes to** is the next section, **Every rule** is a list
+you can search, and **Word patterns** is the older kind matched on a tool's words. **Apps** shows
+what each app asked for, the ones waiting for you first.
 
-![Permissions → Map: the specialist director's rules, all about asking other agents](screenshots/permissions-map.png)
+![Permissions, Rules by name: one agent picked, its lines lit, and its rules in words beside the map](screenshots/permissions-map.png)
+
+![Permissions, Every rule: each rule a sentence, grouped by who it is for](screenshots/permissions-rules.png)
 
 From a terminal, with the server running:
 
@@ -194,12 +197,12 @@ shows them on the card.
 
 ### Every approval in one place
 
-Permissions → **Approvals** lists every yes you asked Bento to remember, from a card on the desktop
+Permissions → Rules → **What you said yes to** lists every yes you asked Bento to remember, from a card on the desktop
 or on your phone, with how long each lasts (one chat, an hour, or until you remove it). Switch one to
-refuse, keep it for good, or remove it. Under it, **Asked lately** lists the questions you were asked
+refuse, keep it for good, or remove it. Under it, **What they asked you** lists the questions you were asked
 and how each ended, with a door to the chat it came from.
 
-![Permissions → Approvals: three remembered yeses, one for good, one for an hour, one for a chat, and the questions asked lately with how each ended](screenshots/approvals-desk.png)
+![What you said yes to: the remembered yeses, one of them for a single chat, and the questions asked lately with how each ended](screenshots/approvals-desk.png)
 
 ## An AI app outside Bento
 
@@ -652,17 +655,17 @@ python3 packaging/audit-vulns.py           # the same check, on your machine
 
 ### The ledger
 
-Permissions → Ledger lists every decision, in words. Each row names who did it (an app by its name, a
+Permissions → **What happened** is the ledger: every decision, in words. Each line names who did it (an app by its name, a
 specialist, a mission, you), where it came from (the desktop, Telegram, a schedule, an app, the connection
 watcher, or Bento itself when no person asked at that moment), and, when it happened in a chat, the chat with
-the question that led to it. Tap the chat to open it. A remembered yes says how far it reaches (one chat only,
+the question that led to it. Open a line for the chat, the reason and how it was decided. Several rules written at once are one line. A remembered yes says how far it reaches (one chat only,
 from an approval card, a mission's definition). A connection the watcher ended is a row too, and an admin also
-sees the ones from programs the machine started, marked **the machine**. The ids are still in the row and in
+sees the ones from programs the machine started, marked as the machine's. The ids are still in the row and in
 search; the words are read back from your apps and chats each time.
 
-![The Ledger: an ended connection and an app's tool call, each with the chat and the question that led to it](screenshots/ledger-words.png)
+![What happened, only what was asked: one line opened on its reason, its chat, where it came from and what decided it](screenshots/ledger-words.png)
 
-<img src="screenshots/ledger-words-phone.png" alt="The Ledger on a phone: a denied connection with its chat and question" width="300">
+<img src="screenshots/ledger-words-phone.png" alt="What happened on a phone: a question your agent asked, opened on why and in which chat" width="300">
 
 Each ledger row is an HMAC chained to the one before it, under `ledger.key` beside that home's database. `outcome`,
 `detail` and `duration_ms` have a MAC of their own, because the OS stamps them later. The newest row's sequence and

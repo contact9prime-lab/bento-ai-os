@@ -133,7 +133,7 @@ const APP_CTX={
   logs:()=>'the system log viewer',
   taskmgr:()=>{const c=$('#tm-cpu'),m=$('#tm-mem');return `Task Manager${c?` — CPU ${c.textContent}, RAM ${m?m.textContent:'?'}`:''}`},
   skills:()=>'the skills library (reusable procedures)',
-  permissions:()=>`the policy console, "${typeof PERM!=='undefined'?PERM.tab:'map'}" tab: permission maps, grants, rules, quarantine, the audit ledger`,
+  permissions:()=>`the policy console, "${typeof PERM!=='undefined'?PERM.tab:'home'}" page: what each agent may do, what the person said yes to, what was asked or refused, quarantine, the audit ledger`,
   store:()=>'the Store: app templates, MCP discovery, build-with-AI',
   studio:()=>`App Studio${typeof STUDIO!=='undefined'&&STUDIO.sel?`, editing app "${STUDIO.sel}"`:''}${typeof STUDIO!=='undefined'&&STUDIO.building?' (a build is RUNNING)':''}`,
   themes:()=>`the theme gallery (current theme: ${typeof CURRENT_THEME!=='undefined'?CURRENT_THEME:'agentos'})`,

@@ -88,6 +88,8 @@ or dark, plain or immersive.
 | Code and steps | `kCode`, `kSteps` | Monospace text, and things that happen in order with where each one is. |
 | Meter | `kMeter` | How far along something counted is: the words above, the filled bar below. Only for a real number with an end. |
 | Flow | `kFlow`, `kLines` | What happens, top to bottom: each part a card on a line, pressed to read about it. `state` marks a part done or running. |
+| Gate | `kGate` | A fixed order something goes down until one step answers. Close together, numbered; the step that answered is lit in the colour of its answer, the ones after it step back. |
+| Reach | `kReach` | Who reaches what: names on the left, kinds of thing on the right, a line for each pair. Picking one keeps its lines and says the rest beside it. A narrow page keeps both lists and drops the lines. |
 | Side list | `kSide` | The other things like this one, beside the one that's open. Gone below 1180px, where the back link does its job. |
 | Words | `kWords`, `kInLink`, `kLinks` | Text somebody wrote, kept as they wrote it, a link inside a sentence that opens what the sentence names, and a card's "For …" line. |
 | Long text | `kDoc`, `kDocParts` | Something written in Markdown (a guide, a soul), set to be read: 72 characters to a line, headings in Fraunces, tables that scroll. Text nodes only. `kDocParts` is the list of its parts to put beside it. |
@@ -109,7 +111,7 @@ for an element no builder covers (a plain wrapper).
 ## Which apps are on the kit
 
 Projects, the knowledge graph, Missions, Goals, the Brief (with Suggested and How I'm doing), the
-Store, App Studio's start page and Docs. `KIT_APPS` in `tests/test_design_kit.py` is the list.
+Store, App Studio's start page, Docs and Permissions (its consent screen still writes its own markup). `KIT_APPS` in `tests/test_design_kit.py` is the list.
 
 Settings, Chat, App Studio's editor and the Registry's own cards (get, publish, account) still
 write their own markup out of the older shared classes. `agentos/ui/src/css/53-kit-older.css` draws

@@ -127,6 +127,6 @@ def test_approvals_lists_what_was_remembered_and_what_was_asked(monkeypatch):
         assert hit["answer"] == "allowed" and hit["reason"] == "zz asked reason"
         assert c.put(f"/api/grants/{gid}", json={"keep": True}).status_code == 200
         store.revoke_grant(gid)
-    js = (UI / "20-permissions.js").read_text()
-    assert "['approvals','Approvals'" in js and "function permApprovals(" in js
-    assert "function permKeep(" in js
+    js = (UI / "20a-permviews.js").read_text()
+    assert "['approvals','What you said yes to']" in js and "function permApprovals(" in js
+    assert "function permKeep(" in (UI / "20-permissions.js").read_text()

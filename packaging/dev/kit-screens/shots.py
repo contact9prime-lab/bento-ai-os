@@ -107,6 +107,8 @@ SCREENS += [('app-' + a, f"()=>{{if(APPS['{a}'])openApp('{a}')}}", a) for a in (
             "train terminal browser gallery timeline spaces skills themes teamchat stage taskmgr models work about shortcuts control").split()]
 SCREENS += [("docs-guide", "()=>{docsCur='goals.md';openApp('docs');refreshApp('docs')}", "docs"), ("profile-memory", "()=>{PROFILE_TAB='memory';openApp('profile');refreshApp('profile')}", "profile"),
             ("profile-graph", "()=>{PROFILE_TAB='graph';openApp('profile');refreshApp('profile')}", "profile"), ("profile-soul", "()=>{PROFILE_TAB='soul';openApp('profile');refreshApp('profile')}", "profile")]
+SCREENS += [("perm-" + t, f"()=>permGo('{t}')", "permissions") for t in "home map approvals grants rules attach review quarantine ledger flow".split()]
+SCREENS += [("over-" + t, f"()=>{{OVERSIGHT.tab='{t}';openApp('oversight');ovPaint()}}", "oversight") for t in "overview access findings exposure connections activity reports".split()]
 SCREENS += [("brief-" + t, f"()=>{{openApp('brief');try{{briefTab('{t}')}}catch(e){{}}}}", "brief") for t in ("today",)]
 
 MEASURE = """(phone)=>{const w=[...WM.wins.values()].filter(x=>!x.minimized).pop();if(!w)return['no window'];const root=w.el.querySelector('.wbody')||w.el,out=[];
@@ -200,6 +202,8 @@ def shoot(size):
     env = {**os.environ, "AGENTOS_HOME": str(home), "AGENTOS_VAULT_KEYRING": "0", "AGENTOS_NO_ACCOUNT_STEP": "1", "TREE": str(ROOT), "AGENTOS_REGISTRY_BASE": f"http://127.0.0.1:{hub}",
            "AGENTOS_BROWSER_DIR": str(home / "br")}
     subprocess.run([sys.executable, "-c", SEED], env=env, cwd=ROOT, check=True)
+    if not ONLY or any("perm" in o or "over" in o for o in ONLY):
+        subprocess.run([sys.executable, str(Path(__file__).with_name("seed_permissions.py"))], env={**env, "PYTHONPATH": f"{ROOT}:{env.get('PYTHONPATH', '')}"}, cwd=ROOT, check=True)
     procs = [subprocess.Popen([sys.executable, str(ROOT / "packaging/dev/registry-reel/hub.py"), str(hub)], cwd=ROOT, env=env, stdout=open(out / "hub.log", "w"), stderr=subprocess.STDOUT),
              subprocess.Popen([sys.executable, "-m", "agentos", "serve", "--port", str(port), "--no-browser", "--if-running", "fail"], cwd=ROOT, env=env, stdout=open(out / "server.log", "w"), stderr=subprocess.STDOUT)]
     try:

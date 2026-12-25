@@ -88,8 +88,8 @@ def test_every_door_oversight_names_goes_somewhere_real():
     settings = _js("11-settings.js")
     real_tabs = set(re.findall(r"^\s*\['([a-z]+)','", settings[settings.index("const SETTINGS_TABS=["):settings.index("var SETTAB_ALIAS")], re.M))
     setsubs = _js("11l-setsubs.js")
-    perm_tabs = _js("20-permissions.js")
-    perm_tabs = perm_tabs[perm_tabs.index("function permBody("):perm_tabs.index("function permPrincipals(")]
+    perm_tabs = _js("20a-permviews.js")
+    perm_tabs = perm_tabs[perm_tabs.index("var PERM_VIEWS="):perm_tabs.index("function permBox(")]
     sys_tabs = _js("23-syssettings.js").split("const SYS_TABS=")[1].split("]")[0]
 
     for door in sorted(_doors()):

@@ -1010,21 +1010,6 @@ select.modelchip option{background:var(--bg2);color:var(--txt)}
 
 /* ---- timeline ---- */
 .tlmark{flex:0 0 18px;text-align:center;opacity:.55;font-size:13px}
-
-/* ---- audit ---- */
-.audpill{flex:0 0 auto;font-size:10px;line-height:1;padding:4px 7px;border-radius:5px;
-  text-transform:uppercase;letter-spacing:.04em;align-self:flex-start;margin-top:2px}
-.audok{background:rgba(80,200,120,.16);color:#4cc47c}
-.audden{background:rgba(240,90,90,.16);color:#ef6a6a}
-.audask{background:rgba(255,190,80,.16);color:#e2a33f}
-/* These three are BADGE recipes — a tint behind an inline pill. On `.val`, which
-   is a block, the tint became a full-width coloured band across the middle of the
-   stat tile and read as a rendering fault. The number takes the colour; the tile
-   keeps its own background. */
-.val.audok,.val.audden,.val.audask{background:none}
-.val.audok{color:#4cc47c}
-.val.audden{color:#ef6a6a}
-.val.audask{color:#e2a33f}
 /* "↓ Latest" in a conversation scrolled up while new text arrives (stickDown in 00-core.js).
    Sticky at the bottom of the scrolling box itself, so it needs no position of its own parent. */
 .stick-pill{position:sticky;bottom:12px;display:block;margin:8px auto 0;z-index:3;
@@ -6398,227 +6383,6 @@ body.dev-mobile .st-tree-b{min-height:var(--tap,40px)}
 .stg-save-a b{font-weight:600;font-size:var(--fs-sm)}
 .stg-save-a span{font-size:var(--fs-xs);color:var(--dim)}
 .stg-save-a:hover,.stg-save-a:focus-visible{background:color-mix(in srgb,var(--acc) 14%,transparent);outline:none}
-/* Permissions → Flow (20b-permflow.js): the gate's steps as a path a request walks.
-   Colours are mixed from the theme's tokens, so it holds up on light themes too. */
-/* two columns that wrap into one when the window is narrow (no container query: that
-   would make #perm-body a containing block for every other tab's fixed layers) */
-.pf{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
-.pf-left{flex:1 1 320px;max-width:460px;min-width:0}
-.pf-right{flex:999 1 340px;min-width:0}
-.pf-lead{margin:0 0 12px}
-.pf-h{font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--dim);margin-bottom:8px}
-.pf-h .mut{text-transform:none;letter-spacing:0;font-weight:400}
-.pf-try{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;
-  background:color-mix(in srgb,var(--txt) 4%,transparent);border:1px solid var(--line,#232a35)}
-.pf .pf-try label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--dim);min-width:0;flex:1;margin:0}
-.pf-try select,.pf-try input{margin:0}
-.pf-try select,.pf-try input:not([type=checkbox]){min-height:var(--tap,32px);width:100%;min-width:0;max-width:100%}
-.pf-pair{display:flex;gap:10px;align-items:flex-end}
-.pf-try .pf-chk{flex-direction:row;align-items:center;gap:6px;min-height:var(--tap,32px)}
-.pf-try .save{margin:0;min-height:var(--tap,32px);flex:0 0 auto}
-.pf-ends{display:flex;gap:6px;margin:8px 0 0 38px}
-
-.pf-steps{display:flex;flex-direction:column;align-items:stretch}
-.pf-step{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:11px;
-  border:1px solid var(--line,#232a35);background:var(--bg2);transition:opacity .2s,border-color .2s}
-.pf-num{flex:0 0 24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;
-  font-size:12px;font-weight:700;background:color-mix(in srgb,var(--txt) 9%,transparent);color:var(--dim)}
-.pf-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.pf-txt b{font-size:12.5px}
-.pf-txt span{font-size:11px;color:var(--dim);line-height:1.3}
-.pf-n{flex:0 0 auto;font-size:11px;padding:2px 8px;border-radius:9px;color:var(--dim);
-  background:color-mix(in srgb,var(--txt) 7%,transparent)}
-.pf-arrow{width:2px;height:7px;margin-left:21px;background:color-mix(in srgb,var(--txt) 18%,transparent);position:relative}
-.pf-arrow::after{content:'';position:absolute;left:-3px;bottom:-2px;border:4px solid transparent;
-  border-top-color:color-mix(in srgb,var(--txt) 30%,transparent);border-bottom:0}
-
-/* a lit path: passed steps go green, the deciding one takes the outcome's colour, the rest fade */
-.pf-step.passed .pf-num{background:color-mix(in srgb,var(--ok) 22%,transparent);color:var(--ok)}
-.pf-step.passed{border-color:color-mix(in srgb,var(--ok) 35%,var(--line,#232a35))}
-.pf-step.skipped{opacity:.38}
-.pf-step.decided{border-width:2px;padding:5px 9px}
-.pf-step.decided.pf-allow{border-color:var(--ok)}
-.pf-step.decided.pf-ask{border-color:var(--warn)}
-.pf-step.decided.pf-deny{border-color:var(--err)}
-.pf-step.decided .pf-num{color:var(--bg,#0b0e13)}
-.pf-step.decided.pf-allow .pf-num{background:var(--ok)}
-.pf-step.decided.pf-ask .pf-num{background:var(--warn)}
-.pf-step.decided.pf-deny .pf-num{background:var(--err)}
-.pf-out{flex:0 0 auto;font-size:12px;font-weight:700;padding:3px 10px;border-radius:9px}
-.pf-out.pf-allow{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
-.pf-out.pf-ask{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
-.pf-out.pf-deny{background:color-mix(in srgb,var(--err) 18%,transparent);color:var(--err)}
-
-.pf-why{margin-top:12px;padding:12px 14px;border-radius:12px;border-left:4px solid var(--line,#232a35);
-  background:color-mix(in srgb,var(--txt) 4%,transparent)}
-.pf-why.pf-allow{border-left-color:var(--ok)}
-.pf-why.pf-ask{border-left-color:var(--warn)}
-.pf-why.pf-deny{border-left-color:var(--err)}
-.pf-verdict{font-size:14px;margin-bottom:4px}
-.pf-what{font-size:12px;color:var(--dim);word-break:break-all}
-.pf-reason{font-size:12.5px;margin-top:6px}
-.pf-rule{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;font-size:12px}
-.pf-rule code{word-break:break-all}
-
-.pf-recent{display:flex;flex-direction:column;gap:4px}
-.pf-row{display:flex;align-items:center;gap:10px;text-align:left;width:100%;min-height:var(--tap,32px);
-  padding:6px 10px;border-radius:9px;border:1px solid transparent;background:transparent;color:inherit;cursor:pointer}
-.pf-row:hover{background:color-mix(in srgb,var(--txt) 5%,transparent)}
-.pf-row.on{border-color:var(--acc)}
-.pf-rw{flex:1;min-width:0;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pf-at{flex:0 0 auto;font-size:11px;color:var(--dim)}
-.aud-at{color:var(--acc);text-decoration:none}
-.aud-at:hover{text-decoration:underline}
-
-.pf-why:empty{display:none}
-body.dev-mobile .pf{flex-direction:column;flex-wrap:nowrap;align-items:stretch}
-body.dev-mobile .pf-left{max-width:none;order:2}
-body.dev-mobile .pf-right{display:contents}
-body.dev-mobile .pf-try{order:0}
-body.dev-mobile #pf-why{order:1}
-body.dev-mobile .pf-right>.pf-h,body.dev-mobile .pf-recent{order:3}
-body.dev-mobile .pf-at{display:none}
-/* Permissions → Policy map (20c-permmap.js): who on the left, what on the right, a line
-   per pair. Colours come from the theme's tokens. */
-.pm-lead{margin:0 0 10px}
-.pm-note{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;padding:8px 12px;margin-bottom:8px;
-  border-radius:10px;border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);
-  background:color-mix(in srgb,var(--warn) 9%,transparent)}
-.pm-note.pm-bad{border-color:color-mix(in srgb,var(--err) 50%,transparent);background:color-mix(in srgb,var(--err) 9%,transparent)}
-.pm-map{display:grid;grid-template-columns:minmax(170px,240px) minmax(48px,1fr) minmax(280px,400px);align-items:start;
-  position:relative;padding:12px;border-radius:14px;border:1px solid var(--line,#232a35);
-  background:color-mix(in srgb,var(--txt) 3%,transparent)}
-.pm-col{display:flex;flex-direction:column;gap:5px;min-width:0;position:relative;z-index:1}
-.pm-what{position:sticky;top:8px;align-self:start}  /* stays in view while the names scroll */
-.pm-lines{width:100%;height:100%;align-self:stretch;overflow:visible}
-.pm-grp{font-size:10.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--dim);margin:6px 2px 1px}
-.pm-grp:first-child{margin-top:0}
-.pm-node{display:flex;align-items:center;gap:8px;width:100%;min-height:var(--tap,30px);padding:4px 9px;text-align:left;
-  border-radius:10px;border:1px solid var(--line,#232a35);background:var(--bg2);color:inherit;cursor:pointer;
-  transition:border-color .15s,opacity .15s}
-.pm-node:hover{border-color:color-mix(in srgb,var(--acc) 55%,var(--line,#232a35))}
-.pm-node.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
-.pm-map:has(.pm-node.on) .pm-node:not(.on){opacity:.72}
-.pm-av{flex:0 0 22px;height:22px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;
-  font-size:11px;font-weight:800;color:#fff}
-.pm-ic{flex:0 0 22px;text-align:center;font-size:14px;color:var(--acc)}
-.pm-nm{flex:1;min-width:0;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pm-ct{flex:0 0 auto;display:flex;gap:4px;font-size:11px;color:var(--dim)}
-.pm-ct i{font-style:normal;padding:1px 6px;border-radius:8px}
-.pm-ct i.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
-.pm-ct i.no{color:var(--err);background:color-mix(in srgb,var(--err) 14%,transparent)}
-.pm-idle{font-size:11.5px;color:var(--dim);padding:6px 4px 0}
-
-.pm-ln{fill:none;opacity:.45;transition:opacity .15s}
-.pm-ln.allow{stroke:var(--ok)}
-.pm-ln.deny{stroke:var(--err)}
-.pm-ln.mixed{stroke:var(--warn)}
-.pm-ln.hi{opacity:.95}
-.pm-ln.lo{opacity:.08}
-.pm-legend{display:flex;gap:14px;font-size:11px;color:var(--dim);margin:4px 2px 0}
-.pm-legend span{display:flex;align-items:center;gap:6px}
-.pm-sw{display:inline-block;width:18px;height:3px;border-radius:2px}
-.pm-sw.allow{background:var(--ok)}.pm-sw.deny{background:var(--err)}.pm-sw.mixed{background:var(--warn)}
-
-.pm-empty{font-size:12px;margin:12px 4px}
-#pm-detail{overflow-y:auto;overscroll-behavior:contain;margin-top:4px}
-.pm-card{margin-top:6px;padding:10px 12px;border-radius:14px;border:1px solid var(--line,#232a35);background:var(--bg2)}
-.pm-cardh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.pm-cardh b{font-size:14px}
-.pm-acts{margin-left:auto;display:flex;gap:6px}
-.pm-hint{font-size:11.5px;margin:4px 0 8px}
-.pm-sec{margin-top:10px}
-.pm-sech{font-size:10.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--dim);margin-bottom:5px}
-.pm-rule{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:5px 8px;border-radius:9px;border-left:3px solid var(--ok);margin-bottom:4px;
-  background:color-mix(in srgb,var(--txt) 3%,transparent)}
-.pm-rule.deny{border-left-color:var(--err)}
-.pm-eff{flex:0 0 auto;width:28px;height:28px;border-radius:8px;border:1px solid transparent;font-weight:800;
-  display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
-.pm-rule.deny .pm-eff{background:color-mix(in srgb,var(--err) 16%,transparent);color:var(--err)}
-button.pm-eff{cursor:pointer}
-button.pm-eff:hover{border-color:currentColor}
-.pm-say{flex:1;min-width:0;font-size:12.5px;word-break:break-word}
-.pm-src{font-size:11px;color:var(--dim);margin-left:6px}
-
-body.dev-mobile .pm-map{grid-template-columns:1fr;gap:10px}
-body.dev-mobile .pm-lines{display:none}
-body.dev-mobile .pm-what{position:static;flex-direction:row;flex-wrap:wrap;order:-1}
-body.dev-mobile .pm-what .pm-node{width:auto;flex:1 1 140px}
-.pm-x{flex:0 0 auto;width:var(--tap,28px);height:var(--tap,28px);border-radius:8px;border:1px solid transparent;
-  background:transparent;color:var(--dim);cursor:pointer}
-.pm-x:hover{color:var(--err);border-color:color-mix(in srgb,var(--err) 50%,transparent)}
-
-/* ---- the Permissions header: one row of tabs, search, and the one action ---- */
-.perm-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.perm-seg{max-width:100%;overflow-x:auto;scrollbar-width:none}
-.perm-seg button{display:inline-flex;align-items:center;gap:6px;min-height:var(--tap,30px)}
-.perm-n{font-style:normal;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:8px;
-  background:color-mix(in srgb,var(--txt) 12%,transparent);color:var(--dim)}
-.perm-n.warn{background:color-mix(in srgb,var(--warn) 22%,transparent);color:var(--warn)}
-.perm-n.err{background:color-mix(in srgb,var(--err) 22%,transparent);color:var(--err)}
-.perm-q{flex:1 1 180px;max-width:280px;margin-left:auto}
-.perm-add{flex:0 0 auto;color:var(--acc);border-color:color-mix(in srgb,var(--acc) 45%,var(--line,#232a35))}
-.perm-add.on{background:color-mix(in srgb,var(--acc) 14%,transparent)}
-
-/* ---- Rules: filters, then one folding group per agent or app ---- */
-.pr-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
-.pr-chips{display:flex;gap:6px;flex-wrap:wrap}
-.pr-chip{display:inline-flex;align-items:center;gap:6px;min-height:var(--tap,28px);padding:3px 10px;border-radius:14px;
-  font-size:12px;border:1px solid var(--line,#232a35);background:transparent;color:var(--dim);cursor:pointer}
-.pr-chip i{font-style:normal;font-size:10.5px;opacity:.8}
-.pr-chip.on{color:var(--txt);border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent)}
-.pr-rev{display:flex;align-items:center;gap:6px;margin:0 0 0 auto;font-size:12px;font-weight:400}
-.pr-sum{font-size:12px;margin:2px 0 10px}
-.pr-grp{border:1px solid var(--line,#232a35);border-radius:12px;background:var(--bg2);margin-bottom:8px}
-.pr-grp>summary{display:flex;align-items:center;gap:10px;padding:8px 12px;cursor:pointer;list-style:none;min-height:var(--tap,36px)}
-.pr-grp>summary::-webkit-details-marker{display:none}
-.pr-grp>summary::before{content:'›';color:var(--dim);transition:transform .15s;display:inline-block;width:10px}
-.pr-grp[open]>summary::before{transform:rotate(90deg)}
-.pr-grp>summary .pm-ct{margin-left:auto}
-.pr-grp>summary .mut{font-size:11.5px}
-.pr-rows{padding:0 10px 8px}
-.pr-cells{margin-top:4px}
-.pr-cells>summary{font-size:12px;color:var(--dim);cursor:pointer;padding:6px 4px;min-height:var(--tap,28px)}
-.pm-rule.dead{opacity:.5}
-
-/* ---- Apps: waiting for you, approved, no manifest ---- */
-.pa-sec{margin-bottom:14px}
-.pa-sec>summary{cursor:pointer;list-style:none;min-height:var(--tap,28px)}
-.pa-sec.warn .pa-row{border-color:color-mix(in srgb,var(--warn) 40%,var(--line,#232a35))}
-.pa-row{display:flex;align-items:center;gap:12px;padding:9px 12px;margin-bottom:6px;border-radius:12px;
-  border:1px solid var(--line,#232a35);background:var(--bg2)}
-.pa-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.pa-txt b{font-size:13px}
-.pa-txt .mut{font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pa-meta{font-size:11px;color:var(--dim)}
-.pa-acts{flex:0 0 auto;display:flex;align-items:center;gap:6px}
-.pa-go{color:var(--acc);border-color:var(--acc)}
-body.dev-mobile .pa-row{flex-wrap:wrap}
-body.dev-mobile .pa-acts{width:100%;justify-content:flex-end}
-body.dev-mobile .perm-q{max-width:none;margin-left:0}
-
-/* ---- Ledger rows: the time first, so "when" is read before "what" ---- */
-.aud-row{align-items:flex-start}
-.aud-when{flex:0 0 64px;display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;padding-top:1px}
-.aud-when b{font-size:13px;font-variant-numeric:tabular-nums}
-.aud-chat{font-size:var(--fs-sm);margin:3px 0 1px;color:var(--txt);overflow-wrap:anywhere}
-.aud-chat q{color:var(--dim)}
-.aud-when span{font-size:10.5px;color:var(--dim)}
-.pa-name{display:flex;align-items:center;gap:8px;min-width:0}
-.pa-name b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-
-/* Permissions → Approvals (permApprovals): what you remembered, and what you were asked */
-.pa-h{display:flex;align-items:center;gap:8px;margin:16px 0 8px;font-size:var(--fs-base)}
-.pa-h i{font-style:normal;font-size:var(--fs-xs);padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--txt) 8%,transparent)}
-.pa-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.pa-row>.pm-rule{flex:1 1 320px;min-width:0}
-.pa-keep{white-space:nowrap}
-.pa-asked{display:flex;flex-direction:column;gap:6px}
-.pa-ask{display:grid;grid-template-columns:auto 1fr auto auto;gap:6px 10px;align-items:center;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg2)}
-.pa-when{color:var(--txt2,var(--dim));font-size:var(--fs-xs);white-space:nowrap}
-.pa-what{min-width:0;font-size:var(--fs-sm);overflow-wrap:anywhere}
-.pa-what small{display:block;color:var(--txt2,var(--dim))}
-@media (max-width:560px){.pa-ask{grid-template-columns:1fr auto}.pa-when{grid-column:1/-1}}
 /* The device map (24o-devices.js): this computer in the middle, Zeros on the inner ring, teams
    on the next, the rest of the network as dots on the edge. Positions are percentages; the rings
    and lines are one SVG under the nodes. Every colour is mixed from the theme's tokens. */
@@ -9812,28 +9576,6 @@ body.dev-mobile:has(#voicestop.on) #ov-paused{top:calc(var(--mbh,38px) + var(--s
   .nw-seg{align-self:stretch}
   .nw-seg button{flex:1;min-height:var(--tap,40px)}
 }
-/* The ledger's check explained (19b-ledgerfix.js). Colours from the theme's tokens only. */
-.dlg.lf-dlg{width:460px;max-width:92vw;max-height:86vh;overflow:auto;text-align:left}
-.lf-dlg .dlg-t{text-align:left;font-size:var(--fs-lg,16px)}
-.lf-dlg .lf-who{font-size:var(--fs-xs,11px);margin:-2px 0 8px}
-.lf-dlg .lf-words{color:var(--txt);margin-bottom:12px}
-.lf-row,.lf-diff{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px;background:var(--bg2)}
-.lf-h{font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--dim);margin-bottom:6px}
-.lf-kv{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px;font-size:var(--fs-sm,12.5px);padding:2px 0}
-.lf-kv span:last-child,.lf-d span{overflow-wrap:anywhere}
-.lf-d{display:grid;grid-template-columns:90px minmax(0,1fr) minmax(0,1fr);gap:8px;font-size:var(--fs-sm,12.5px);padding:4px 0;
-  border-top:1px solid color-mix(in srgb,var(--txt) 8%,transparent)}
-.lf-d.lf-dh{border-top:0;font-size:11px;color:var(--dim);font-weight:600;padding-top:0}
-.lf-now{color:var(--err)}
-.lf-was{color:var(--ok)}
-.lf-src{font-size:11px;margin:-6px 0 12px}
-.lf-fix{font-size:var(--fs-sm,12.5px);line-height:1.45;margin-bottom:10px}
-.lf-err{color:var(--err);font-size:var(--fs-sm,12.5px);min-height:1em;margin:-8px 0 8px}
-.lf-dlg .dlg-b{justify-content:flex-end}
-.lf-dlg .dlg-ok:disabled{opacity:.45;cursor:not-allowed;filter:none}
-@media (max-width:600px){.lf-d{grid-template-columns:70px minmax(0,1fr) minmax(0,1fr)}}
-.sec-card .sec-alert .sec-alert-go{margin-top:6px;min-height:var(--tap,30px)}
-.lf-dlg .dlg-b button{flex:0 0 auto;max-width:none;white-space:nowrap;min-height:var(--tap,36px)}
 /* Industry packs (24z-industries.js): the gallery, the open pack and what was added.
    Shown in Settings → Companies, the Office's Company panel and setup's company step, so it
    sizes from its own box, never the window: a container query on .ind. */
@@ -10852,6 +10594,37 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 .k .k-photo{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}
 .k .k-bar.fill{flex-wrap:nowrap;max-width:640px}.k .k-bar.fill>:first-child{flex:1 1 auto;min-width:0;max-width:none}
 .k .k-grid>button.k-card>.k-card-b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+/* who reaches what (Permissions) */
+.k .k-reach{display:grid;grid-template-columns:minmax(120px,auto) minmax(40px,1fr) minmax(120px,auto);align-items:center;padding:14px;border-radius:var(--k-r-card);background:var(--k-surface);border:1px solid var(--k-line)}
+.k .k-reach-c{display:flex;flex-direction:column;gap:4px;min-width:0;max-width:240px}
+.k .k-reach-n{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:5px 12px 5px 8px;border-radius:11px;border:1px solid transparent;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.k .k-reach-n b{flex:1;min-width:0;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.k .k-reach-n>span:last-child{font-size:var(--fs-sm);color:var(--k-faint)}
+.k .k-reach-n>.k-ic{width:30px;height:18px;color:var(--k-mute)}.k .k-reach-n>.k-ic svg{width:18px;height:18px}
+.k .k-reach-n:hover{background:var(--k-tone)}
+.k .k-reach-n.on{background:var(--k-acc-soft);border-color:color-mix(in srgb,var(--acc) 40%,transparent)}
+.k .k-reach-l{align-self:stretch;min-width:0;position:relative}.k .k-reach-l svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.k .k-reach-l path{fill:none;stroke:var(--k-line-strong);opacity:.55}
+.k .k-reach-l path.on{opacity:1;stroke:var(--ok)}.k .k-reach-l path.deny.on{stroke:var(--err)}.k .k-reach-l path.both.on{stroke:var(--warn)}
+@container k (max-width:620px){.k .k-reach{grid-template-columns:minmax(0,1fr);gap:12px;padding:10px}.k .k-reach-l{display:none}.k .k-reach-c{max-width:none;flex-direction:row;flex-wrap:wrap}.k .k-reach-c.end{padding-top:12px;border-top:1px solid var(--k-line)}
+  .k .k-reach-n{width:auto;border-color:var(--k-line)}.k .k-reach-n>.k-ic{width:18px}.k .k-reach-n{min-height:44px}}
+/* what happened: a refusal and a question are marked beside the time as well as said in the words */
+.k .k-log>li:is(.err,.warn)>.k-log-w:after{content:"";display:inline-block;width:7px;height:7px;margin-left:8px;border-radius:50%;background:var(--err);vertical-align:1px}.k .k-log>li.warn>.k-log-w:after{background:var(--warn)}
+/* a fixed order that stops at the first answer (Permissions: how a request is decided) */
+.k .k-gate{list-style:none;margin:0;padding:6px 0;border-radius:var(--k-r-card);background:var(--k-surface);border:1px solid var(--k-line);min-width:0}
+.k .k-gate>li{position:relative;display:flex;align-items:center;gap:14px;min-height:54px;padding:8px 18px}
+.k .k-gate>li:not(:last-child):after{content:"";position:absolute;left:31px;top:calc(50% + 15px);bottom:calc(-50% + 15px);width:1px;background:var(--k-line-strong)}
+.k .k-gate-n{position:relative;z-index:1;flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:var(--fs-sm);font-weight:650;background:var(--k-tone);color:var(--k-mute)}.k .k-gate-n svg{width:15px;height:15px}
+.k .k-gate b{font-weight:600}.k .k-gate .k-row-txt>span{font-size:var(--fs-sm);color:var(--k-mute)}.k .k-gate-c{flex:none;font-size:var(--fs-sm);color:var(--k-mute)}
+.k .k-gate>.done .k-gate-n{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.k .k-gate>.off{opacity:.45}
+.k .k-gate>.now{--g:var(--ok);background:color-mix(in srgb,var(--g) 9%,transparent)}.k .k-gate>.now.warn{--g:var(--warn)}.k .k-gate>.now.err{--g:var(--err)}
+.k .k-gate>.now .k-gate-n{background:color-mix(in srgb,var(--g) 85%,var(--txt));color:var(--bg2)}
+/* a choice never shrinks into its neighbour, and what's beside a row's words wraps before it is cut off */
+.k .k-seg button{flex:none;white-space:nowrap}.k .k-row-m{flex-wrap:wrap;max-width:100%}.k .k-bar>select.k-in{width:auto;max-width:100%}
+/* a sheet with nothing to fill in takes the focus itself, so Esc closes it */
+.k .k-sheet:focus{outline:none}
+.k .k-log details>.k-bar{margin-top:8px}
 /* ================= The kit, for the screens that came before it =================
    Projects, Missions, the graph, the Store and the Brief are built from the kit (52-kit.css). Settings,
    Chat, App Studio's editor and the Registry's cards still build their own markup out of the shared
@@ -10899,10 +10672,10 @@ body.immersive .win .empty{background:none;border:1px dashed var(--s-line-2);bor
 body.immersive .win .item .grow>b{font-weight:600}
 
 /* ---- labels are words, not shouts ---- */
-body.immersive .win :is(.sect,.sawgrp,.tmsec,.smsect,.pgh,.chsec,.of-sec,.pgroup>h3,.stat .lbl,.reg-kind,.ide-sec,.trn-sec,.ov-sec,.pm-sech,.dvs-g h3,.sca-group h3,.reg-upd-box h3,.appver-sub,.made-h,.made-k,
+body.immersive .win :is(.sect,.sawgrp,.tmsec,.smsect,.pgh,.chsec,.of-sec,.pgroup>h3,.stat .lbl,.reg-kind,.ide-sec,.trn-sec,.ov-sec,.dvs-g h3,.sca-group h3,.reg-upd-box h3,.appver-sub,.made-h,.made-k,
   .co-hand-sec,.ind-sec,.ov-k,.co-kh,.fr-runs-l,.fr-h,.np-gapp,.convgrp,table.plist th,.usg-t th,.trn-t th,.whotab th,.dvs-tab th,.of-objt>.mut,.spco-kick,.ag-head h3,.stg-q,.trn-rig span,.trn-tile span,.trn-sys span,.ov-foot span,.wd-h,.smapp .nafallback){
   text-transform:none;letter-spacing:0}
-body.immersive .win :is(.sect,.sawgrp,.tmsec,.smsect,.chsec,.of-sec,.ov-sec,.pm-sech,.trn-sec,.pgh,.ind-sec,.co-hand-sec){font-size:var(--fs-base);font-weight:650;color:var(--txt)}
+body.immersive .win :is(.sect,.sawgrp,.tmsec,.smsect,.chsec,.of-sec,.ov-sec,.trn-sec,.pgh,.ind-sec,.co-hand-sec){font-size:var(--fs-base);font-weight:650;color:var(--txt)}
 body.immersive .win .pgroup>h3{font-size:var(--fs-lg);font-weight:650;letter-spacing:-.01em;color:var(--txt)}
 body.immersive .win :is(.reg-kind,.convgrp,.ide-sec,.made-h,.made-k,.stat .lbl){font-size:var(--fs-sm);font-weight:600;color:var(--s-mute)}
 body.immersive .win :is(table.plist,.usg-t,.trn-t,.whotab,.dvs-tab) th{font-size:var(--fs-sm);font-weight:600;color:var(--s-mute)}
@@ -10974,6 +10747,9 @@ body.dev-touch .consent-box :is(.endbtn,.save){min-height:44px}
 body.immersive #newchat{background:var(--bg2);border:1px solid var(--s-line-2);color:var(--txt);font-weight:600;box-shadow:var(--s-lift)}
 body.immersive #newchat:hover{background:color-mix(in srgb,var(--txt) 5%,var(--bg2));border-color:color-mix(in srgb,var(--txt) 26%,transparent)}
 body.immersive .win .msg.user:not(.from-machine):not(.own-start) .bubble{background:color-mix(in srgb,var(--acc) 9%,var(--bg2));border:1px solid color-mix(in srgb,var(--acc) 16%,transparent);color:var(--txt);box-shadow:none}
+/* Settings, Permissions: how many of each, and the door from an alert to what changed */
+.perm-n{font-style:normal;font-size:var(--fs-sm);font-weight:600;color:var(--txt)}
+.sec-card .sec-alert .sec-alert-go{margin-top:6px;min-height:var(--tap,30px)}
 /* A BIG answer (24zm-big.js): the offer under the answer, the picture being made, and the picture. The
    picture is the room: no frame of its own round it, and what stands over it is ink or one quiet glass bar. */
 .bigo{display:flex;align-items:center;gap:14px;margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg2);max-width:640px}
@@ -13356,7 +13132,7 @@ function kLink(label,href){const a=kEl('a','k-link',label);a.href=href;a.target=
 function kMark(icon,tint,size){const m=kEl('span','k-mark'+(size?' '+size:''));kTint(m,tint);m.append(kIc(icon||'sparkles'));m.setAttribute('aria-hidden','true');return m}
 
 /* one of the person's own apps: the icon the dock draws for it (01-app-icons.js) */
-function kAppMark(icon,name,seed){const m=kEl('span','k-appmark');m.append(iconTileEl(icon,name,seed,40));m.setAttribute('aria-hidden','true');return m}
+function kAppMark(icon,name,seed,px){const m=kEl('span','k-appmark');m.append(iconTileEl(icon,name,seed,px||40));m.setAttribute('aria-hidden','true');return m}
 
 function kHead(o){
   // a picture of the thing itself takes the place of its mark and its wash: the words beside it, larger
@@ -13496,7 +13272,7 @@ function kKeep(root){
   sig().forEach(([k,i])=>{const at=document.activeElement===i;if(!i.dataset.typed&&!at)return;
     let from=null,to=null;if(at)try{from=i.selectionStart;to=i.selectionEnd}catch(e){}
     kept.set(k,{typed:!!i.dataset.typed,value:i.value,at,from,to})});
-  const opened=()=>[...root.querySelectorAll('details')].map(d=>[((d.querySelector('summary')||{}).textContent||'').slice(0,160),d]),was=new Set(opened().filter(([,d])=>d.open).map(([k])=>k));
+  const opened=()=>{const n={};return [...root.querySelectorAll('details')].map(d=>{const k=((d.querySelector('summary')||{}).textContent||'').slice(0,160);n[k]=(n[k]||0)+1;return [k+'#'+n[k],d]})},was=new Set(opened().filter(([,d])=>d.open).map(([k])=>k));
   return ()=>{opened().forEach(([k,d])=>{if(was.has(k))d.open=true});if(kept.size)sig().forEach(([k,i])=>{const o=kept.get(k);if(!o)return;
     if(o.typed&&i.value!==o.value){i.value=o.value;i.dispatchEvent(new Event('input'))}else if(o.typed)i.dataset.typed='1';
     if(o.at){i.focus({preventScroll:true});if(o.from!=null)try{i.setSelectionRange(o.from,o.to)}catch(e){}}})};
@@ -13517,6 +13293,7 @@ function kSeg(items,value,on){
   const s=kEl('div','k-seg');s.setAttribute('role','radiogroup');
   items.forEach(it=>{const b=kEl('button',it.value===value?'on':'',it.label);b.type='button';
     b.setAttribute('role','radio');b.setAttribute('aria-checked',it.value===value?'true':'false');b.onclick=()=>on(it.value);s.append(b)});
+  requestAnimationFrame(()=>{const b=s.querySelector('.on');if(b&&b.getBoundingClientRect().right>s.getBoundingClientRect().right-4)s.scrollLeft=b.offsetLeft-s.offsetLeft-24});   // the chosen one is never cut off
   return s;
 }
 /* a choice shown as cards: picking one is the whole question (a kind of project, an autonomy level) */
@@ -13645,7 +13422,7 @@ function kSearch(placeholder,value,on){
    Returns {el, close}; Esc and a tap outside close it, and `onClose` hears that. */
 function kSheet(o,...kids){
   const scr=kEl('div','k k-scrim'),sh=kEl('div','k-sheet');
-  sh.setAttribute('role','dialog');sh.setAttribute('aria-modal','true');
+  sh.setAttribute('role','dialog');sh.setAttribute('aria-modal','true');sh.tabIndex=-1;
   if(o.title)sh.setAttribute('aria-label',o.title);
   const head=kEl('div','k-sheet-h'),txt=kEl('div');
   txt.append(kEl('h2','k-sec-t',o.title||''));
@@ -13662,7 +13439,7 @@ function kSheet(o,...kids){
   scr.addEventListener('mousedown',e=>{if(e.target===scr)close()});
   scr.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
   document.body.append(scr);
-  setTimeout(()=>{const f=sh.querySelector('.k-in,.k-btn.primary');if(f)f.focus()},0);
+  setTimeout(()=>{const f=sh.querySelector('.k-in,.k-btn.primary');(f||sh).focus()},0);
   return {el:sh,close};
 }
 
@@ -13778,6 +13555,44 @@ function kDocParts(doc){
 /* a real picture of a thing on its card: what it looks like. One that isn't there takes itself away. */
 function kPhoto(src,alt){const i=kEl('img','k-photo');i.loading='lazy';i.alt=alt||'';i.onerror=()=>{const p=i.parentElement;if(p&&p.classList.contains('k-pic'))p.remove();else i.remove()};i.src=src;return i}
 
+/* who reaches what: two columns of names with a line for each pair. `left` and `right` are [{id,label,n,lead|icon}],
+   `links` [{a,b,n,tone: allow|deny|both,title}]. The one picked keeps its lines, the rest step back. On a narrow
+   page there's no room for lines: the right column becomes a row above, and the words beside it say it all. */
+function kReach(o){
+  const w=kEl('div','k-reach'),ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),at={};
+  w.setAttribute('role','group');if(o.label)w.setAttribute('aria-label',o.label);
+  const col=(items,cls)=>kKids(kEl('div','k-reach-c'+cls),items.map(it=>{
+    const b=kEl('button','k-reach-n'+(it.id===o.value?' on':''));b.type='button';b.setAttribute('aria-pressed',it.id===o.value?'true':'false');
+    b.append(it.lead||kIc(it.icon),kEl('b','',it.label),kEl('span','',it.n));b.onclick=()=>o.on(it.id);at[it.id]=b;return b}));
+  const lines=kEl('div','k-reach-l');svg.setAttribute('aria-hidden','true');lines.append(svg);
+  w.append(col(o.left,''),lines,col(o.right,' end'));
+  const draw=()=>{
+    const r=svg.getBoundingClientRect();if(!r.width)return svg.replaceChildren();
+    const y=id=>{const q=at[id].getBoundingClientRect();return q.top+q.height/2-r.top},W=r.width;
+    svg.setAttribute('viewBox','0 0 '+W+' '+r.height);
+    const mine=l=>l.a===o.value||l.b===o.value;
+    svg.replaceChildren(...[...o.links].sort((p,q)=>mine(p)-mine(q)).filter(l=>at[l.a]&&at[l.b]).map(l=>{
+      const p=document.createElementNS(ns,'path'),t=document.createElementNS(ns,'title'),a=y(l.a),b=y(l.b);
+      p.setAttribute('class',l.tone+(mine(l)?' on':''));p.setAttribute('stroke-width',Math.min(1.2+Math.log2(l.n+1)*.6,3.6).toFixed(1));
+      p.setAttribute('d','M0,'+a.toFixed(1)+' C'+W*.5+','+a.toFixed(1)+' '+W*.5+','+b.toFixed(1)+' '+W+','+b.toFixed(1));
+      t.textContent=l.title||'';p.append(t);return p}));
+  };
+  if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(()=>{if(w.isConnected)draw();else ro.disconnect()});ro.observe(w)}
+  requestAnimationFrame(draw);return w;
+}
+
+/* a fixed order something goes down until one of them answers: each {title, sub, state: done|now|off, side, hint,
+   tone}. Close together, because it's read as one list; the one that answered is lit in the colour of its answer */
+function kGate(steps){
+  const l=kEl('ol','k-gate');
+  steps.forEach((s,i)=>{const li=kEl('li',(s.state||'')+(s.tone?' '+s.tone:'')),n=kEl('span','k-gate-n'),t=kEl('div','k-row-txt');
+    if(s.state==='done')n.append(kIc('check'));else n.textContent=String(i+1);
+    t.append(kEl('b','',s.title),kEl('span','',s.sub));li.append(n,t);
+    if(s.side){const x=s.tone?kChip(s.side,s.tone):kEl('span','k-gate-c',s.side);if(s.hint)x.title=s.hint;li.append(x)}
+    if(s.state==='now')li.setAttribute('aria-current','step');l.append(li)});
+  return l;
+}
+
 /* every component on one page, made by the builders above: the picture in docs/design/guidelines.md
    and a place to look at a change to the kit on every theme (packaging/dev/projects/run.py shoots it) */
 function kGallery(){
@@ -13815,6 +13630,9 @@ function kGallery(){
       {title:'Starts',lines:['every weekday at 08:00'],state:'done'},
       {title:'What it is told',lines:['Read the page and say what changed.'],on:noop,selected:true,state:'now'},
       {title:'Delivers',lines:['to your Brief']}])),
+    kSplit('1fr',kGate([{title:'Is it stopped?',sub:'Somebody pressed pause.',state:'done'},{title:'Your rules',sub:'What you allowed or refused.',state:'now',tone:'ok',side:'Allowed'},{title:'Anything else',sub:'You\u2019re asked.',state:'off'}]),
+      kReach({label:'Who reaches what',value:'a',on:noop,left:[{id:'a',label:'Researcher',icon:'agent',n:3},{id:'b',label:'Habit tracker',icon:'grid',n:2}],right:[{id:'x',label:'Files',icon:'folder',n:2},{id:'y',label:'Web',icon:'globe',n:3}],
+        links:[{a:'a',b:'x',n:1,tone:'allow'},{a:'a',b:'y',n:2,tone:'deny'},{a:'b',b:'x',n:1,tone:'allow'},{a:'b',b:'y',n:1,tone:'allow'}]})),
     kSplit('1fr',
       kSec({title:'A list'},kList([
         kRow({lead:kMark('k_puzzle','#16a34a','sm'),title:'Supabase',sub:'The database and sign-in',meta:[kChip('Connected · 2 tools','ok')]}),
@@ -22680,7 +22498,7 @@ const APP_CTX={
   logs:()=>'the system log viewer',
   taskmgr:()=>{const c=$('#tm-cpu'),m=$('#tm-mem');return `Task Manager${c?` — CPU ${c.textContent}, RAM ${m?m.textContent:'?'}`:''}`},
   skills:()=>'the skills library (reusable procedures)',
-  permissions:()=>`the policy console, "${typeof PERM!=='undefined'?PERM.tab:'map'}" tab: permission maps, grants, rules, quarantine, the audit ledger`,
+  permissions:()=>`the policy console, "${typeof PERM!=='undefined'?PERM.tab:'home'}" page: what each agent may do, what the person said yes to, what was asked or refused, quarantine, the audit ledger`,
   store:()=>'the Store: app templates, MCP discovery, build-with-AI',
   studio:()=>`App Studio${typeof STUDIO!=='undefined'&&STUDIO.sel?`, editing app "${STUDIO.sel}"`:''}${typeof STUDIO!=='undefined'&&STUDIO.building?' (a build is RUNNING)':''}`,
   themes:()=>`the theme gallery (current theme: ${typeof CURRENT_THEME!=='undefined'?CURRENT_THEME:'agentos'})`,
@@ -22971,9 +22789,10 @@ var PLACES=[
   ['Memory','profile','Profile → Memory',['memory','memories','remember','remembers','forget','pinned'],placeFold('memory')],
   ['Knowledge graph','profile','Profile → Graph',['knowledge graph','graph','kg','entities','facts','connections'],placeFold('kg')],
   ['Soul','profile','Profile → Soul',['soul','identity','personality','who it is'],placeFold('soul')],
-  ['Approvals','permissions','Permissions → Approvals',['approvals','approved','remembered','remember','always allow','asked me','what i allowed'],()=>{if(typeof PERM!=='undefined')PERM.tab='approvals';openApp('permissions');refreshApp('permissions')}],
-  ['Rules','permissions','Permissions → Rules',['policies','policy','rules','always allow','always deny'],placeFold('policies')],
-  ['Ledger','permissions','Permissions → Ledger',['audit','ledger','decisions','history of decisions','who did what'],placeFold('audit')],
+  ['Approvals','permissions','Permissions → Rules → What you said yes to',['approvals','approved','remembered','remember','always allow','asked me','what i allowed'],()=>{if(typeof PERM!=='undefined')PERM.tab='approvals';openApp('permissions');refreshApp('permissions')}],
+  ['Word patterns','permissions','Permissions → Rules → Word patterns',['policies','policy','rules','always allow','always deny'],placeFold('policies')],
+  ['What happened','permissions','Permissions → What happened',['audit','ledger','what happened','decisions','history of decisions','who did what'],placeFold('audit')],
+  ['How a request is decided','permissions','Permissions → How it’s decided',['why was it refused','why did it ask','try a request','gate','trace','order of steps'],()=>permGo('flow')],
   ['Quarantine','permissions','Permissions → Quarantine',['quarantine','held','stopped','blocked','suspended','runaway'],placeFold('quarantine')],
   // apps' own tabs: System Settings (23-syssettings.js) is the machine's, and so is Oversight's Exposure
   ['Remote access','syssettings','System Settings → Remote access',['remote','remote access','access from my phone','access from anywhere','open it on my phone','passphrase','lan','tailscale','cloudflare','https','port','reach it from elsewhere','sign in from another device'],placeSys(1),1],
@@ -42653,58 +42472,16 @@ async function snapRestore(id){
   toast('↩ restoring — reconnecting…');
 }
 async function snapDel(id){await fetch('/api/snapshots/'+id,{method:'DELETE'});refreshApp('snapshots')}
-
-/* ================= policies app ================= */
-async function renderPolicies(body){
-  await loadConfig();
-  const pol=cfg.policies||[];
-  const items=pol.map((p,i)=>`<div class="item" data-f="${esc(p.action+' '+p.match)}">
-      <span class="badge ${p.action==='allow'?'ok':'err'}">${p.action}</span>
-      <div class="grow" style="font-family:var(--mono);font-size:12.5px">${esc(p.match)}</div>
-      <button onclick="delPolicy(${i})">✕</button></div>`).join('');
-  const pb=panelShell(body,{
-    title:'Rules',
-    sub:`${pol.length} rule${pol.length===1?'':'s'} — what the agent may do without asking`,
-    search:{id:'pol-q',placeholder:'Search rules…'},
-  });
-  pb.innerHTML=`
-    ${items||emptyBox('No policies yet','Policies decide what the agent may do without asking — or must never do — matched against the tool + command. The quickest way to create one: click "Always allow" on any approval prompt.')}
-    <div class="sect">New rule</div>
-    <div class="row">
-      <select id="pol-act" style="flex:0 0 110px"><option value="allow">✓ allow</option><option value="deny">✕ deny</option></select>
-      <input id="pol-match" placeholder="pattern, e.g. run_command git *   or   mcp_playwright_*">
-      <button class="pact" style="flex:0 0 80px" onclick="addPolicyUI()">Add</button>
-    </div>
-    <p class="mut" style="margin-top:10px">Patterns use * wildcards and match against <code>&lt;tool&gt; &lt;command/args&gt;</code>.
-    <b>deny</b> rules win over allow; hard-blocked commands (like wiping the disk) stay blocked regardless.</p>`;
-}
-async function addPolicy(action,match){
-  await loadConfig();
-  const pol=cfg.policies||[];
-  pol.push({action,match});
-  await fetch('/api/config',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({policies:pol})});
-  refreshApp('policies');
-}
-function addPolicyUI(){
-  const m=$('#pol-match').value.trim();if(!m)return toast('enter a pattern');
-  addPolicy($('#pol-act').value,m);
-}
-async function delPolicy(i){
-  await loadConfig();
-  const pol=cfg.policies||[];pol.splice(i,1);
-  await fetch('/api/config',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({policies:pol})});
-  refreshApp('policies');
-}
-
-/* ================= audit — the access ledger =================
-   Logs answer "what happened". This answers "who was allowed to do what, arriving
-   on which way in, and under which rule" — the question you cannot grep a JSON
-   blob for. Every PDP decision writes one row, in the same vocabulary grants are
-   written in, so a filter here and a grant in the Permissions app describe the
-   same thing.
-
-   `var`, not `let` — see the note at the top of 25a-gallery.js. */
+/* ================= Permissions: what happened (the ledger) =================
+   Logs answer "what happened on this machine". This answers "who was allowed to do what, arriving which
+   way, and under which rule". Every decision the gate makes is one row (memory.audit_add), and each row
+   here is that row in words: names for ids, where it came from, the chat that asked (ledgerwords.py).
+   The ids, the rule and the exact resource are under each line. Counts and list always use one filter.
+   Drawn inside Permissions (20a-permviews.js). TUI: `bento audit`. `var`: see 25a-gallery.js. */
 var audFilter={effect:'',action:'',principal_kind:'',surface:'',q:'',since:24,here:false};
+var AUD={rows:[],sum:{},sig:'',show:60,t:null,checked:''};
+var AUD_KINDS=['user','app','subagent','flow','team','peer','client','council','system'];
+var AUD_WAYS=[['gui','The desktop'],['tui','The terminal'],['telegram','Telegram'],['whatsapp','WhatsApp'],['api','An app'],['task','A schedule'],['webhook','A webhook'],['team','A linked team'],['netwatch','The connection watcher']];
 
 /* The ledger is hash-chained (memory.audit_verify); this asks the server to walk it.
    Admin-only on a machine with accounts, and the refusal says so. */
@@ -42712,238 +42489,149 @@ async function audVerify(btn){
   if(btn)btn.disabled=true;
   try{
     const v=await apiJSON('/api/audit/verify');
-    if(v.ok)toast('✓ the ledger is intact: '+(v.checked||0)+' rows, each chained to the last');
+    if(v.ok){AUD.checked='Checked just now: all '+(v.checked||0).toLocaleString()+' rows are as they were written.';permPaint()}
     else ledgerFixOpen('');   // what changed, and the way back when there is one (19b-ledgerfix.js)
-  }catch(e){toast('could not check the ledger: '+(e.message||e))}
+  }catch(e){toast('The ledger couldn’t be checked. '+(e.message||e),{kind:'err'})}
   finally{if(btn)btn.disabled=false}
 }
-async function renderAudit(body,w){
-  const qs=new URLSearchParams();
-  Object.entries(audFilter).forEach(([k,v])=>{
-    if(!v)return;
-    if(k==='since')qs.set('since',String(Math.floor(Date.now()/1000-v*3600)));
-    else qs.set(k,v);
-  });
-  // The ledger is the whole record, so it shows every space unless you narrow it to the
-  // one you are in; the counts above and the list below always use the same filter
-  // (they did not, and "2 denied" sat over "Nothing in this period").
-  qs.delete('here');
+async function audLoad(){
+  const qs=new URLSearchParams({limit:'400'});
+  Object.entries(audFilter).forEach(([k,v])=>{if(v&&k!=='here')qs.set(k,k==='since'?String(Math.floor(Date.now()/1000-v*3600)):v)});
+  // Every space unless you narrow it to the one you're in, and the counts above use the same
+  // filter as the list (they did not, and "2 denied" sat over an empty list).
   const sp=audFilter.here&&typeof activeSpace==='function'?activeSpace():'';
   if(sp)qs.set('space',sp);
   const since=audFilter.since?Math.floor(Date.now()/1000-audFilter.since*3600):0;
-  const [d,sum]=await Promise.all([
-    fetch('/api/audit?limit=400&'+qs).then(r=>r.json()).catch(()=>({entries:[]})),
-    fetch('/api/audit/summary?since='+since+(sp?'&space='+encodeURIComponent(sp):'')).then(r=>r.json()).catch(()=>({effects:{}}))]);
-  const e=sum.effects||{};
-  const RANGE=[[1,'1h'],[24,'24h'],[168,'7d'],[720,'30d'],[0,'All']];
-  const pb=panelShell(body,{
-    title:'Ledger',
-    sub:'every capability decision, as it was decided',
-    search:{id:'aud-q',placeholder:'Search resource, reason or detail…'},
-    actions:`<span class="seg">${RANGE.map(([h,l])=>
-        `<button class="${audFilter.since===h?'on':''}" onclick="audRange(${h})">${l}</button>`).join('')}</span>
-      <select onchange="audSet('effect',this.value)" style="flex:0 0 auto">
-        <option value="">every outcome</option>
-        <option value="allow" ${audFilter.effect==='allow'?'selected':''}>allowed</option>
-        <option value="deny" ${audFilter.effect==='deny'?'selected':''}>denied</option>
-        <option value="ask" ${audFilter.effect==='ask'?'selected':''}>asked</option>
-      </select>
-      <select onchange="audSet('principal_kind',this.value)" style="flex:0 0 auto">
-        <option value="">anyone</option>
-        ${['user','app','subagent','flow','team','peer','client','council','system'].map(k=>
-          `<option value="${k}" ${audFilter.principal_kind===k?'selected':''}>${k}</option>`).join('')}
-      </select>
-      <select onchange="audSet('surface',this.value)" style="flex:0 0 auto">
-        <option value="">any way in</option>
-        ${[['gui','the desktop'],['tui','the terminal app'],['telegram','Telegram'],['whatsapp','WhatsApp'],['api','an app'],['task','a schedule'],['webhook','a webhook'],['team','a linked team'],['netwatch','the connection watcher']].map(([k,w])=>
-          `<option value="${k}" ${audFilter.surface===k?'selected':''}>${w}</option>`).join('')}
-      </select>
-      ${typeof activeSpace==='function'&&activeSpace()?`<span class="seg" title="Which space's decisions to show"><button class="${audFilter.here?'':'on'}" onclick="audSet('here',false)">Every space</button><button class="${audFilter.here?'on':''}" onclick="audSet('here',true)">This space</button></span>`:''}
-      <button class="endbtn" onclick="audVerify(this)" title="Every row is chained to the one before it, so an edited or deleted row shows up here">Check the chain</button>`,
-  });
-  const q=$('#aud-q');
-  if(q){q.value=audFilter.q;q.oninput=audSearch}
-  const stat=(n,l,cls)=>`<div class="stat" style="text-align:center"><div class="val ${cls||''}">${n||0}</div><div class="lbl">${l}</div></div>`;
-  // "denied" or "asked" means decisions: a rule written as a deny is a change, not a refusal
-  if(audFilter.effect)d.entries=(d.entries||[]).filter(a=>!String(a.action||'').startsWith('grant.'));
-  AUD_ROWS=d.entries||[];
-  const rows=(d.entries||[]).map(a=>{
-    // a permission change records the rule it wrote; it is not a decision allowed or refused
-    const change=String(a.action||'').startsWith('grant.');
-    const cls=change?'':a.effect==='deny'?'audden':a.effect==='ask'?'audask':'audok';
-    // the row in words (ledgerwords.py): names for ids, where it came from, the chat that asked
-    const sd=a.said||{};
-    const who=sd.who||(a.principal_id?`${a.principal_kind}:${a.principal_id}`:a.principal_kind);
-    const chat=sd.chat?`<div class="aud-chat">In <a href="#" onclick="audChat(event,'${jsq(sd.chat.id)}')">${esc(sd.chat.title)}</a>${sd.chat.asked?`: <q>${esc(sd.chat.asked)}</q>`:''}</div>`:'';
-    const out=a.outcome&&a.outcome!=='ok'?`<span class="badge">${esc(a.outcome)}</span>`:'';
-    const t=new Date(a.ts*1000),today=new Date().toDateString()===t.toDateString();
-    const yest=new Date(Date.now()-864e5).toDateString()===t.toDateString();
-    const day=today?'today':yest?'yesterday':t.toLocaleDateString([],{day:'numeric',month:'short'});
-    const where=!audFilter.here&&a.space_id&&typeof spaceName==='function'?`<span class="badge" title="the space it happened in">${esc(spaceName(a.space_id))}</span>`:'';
-    return `<div class="item aud-row">
-      <div class="aud-when" title="${esc(t.toLocaleString())}"><b>${esc(t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))}</b><span>${esc(day)}</span></div>
-      <span class="audpill ${cls}"${change?` title="a ${esc(a.effect||'')} rule was ${a.action==='grant.revoke'?'removed':'written'}"`:''}>${change?'changed':esc(a.effect||'?')}</span>
-      <div class="grow"><code>${esc(a.action||'')}</code> <span title="${esc(a.resource||'')}">${esc(sd.resource||a.resource||'')}</span> ${out} ${where}${a.machine?'<span class="badge" title="A program the machine started, not an account">the machine</span>':''}
-        ${chat}<div class="sub">${esc(who)} · from ${esc(sd.where||a.surface||'Bento itself')}${sd.for?' · '+esc(sd.for):''} · ${a.stage
-          ?`<a href="#" class="aud-at" onclick="audPath(event,'${jsq(a.id)}')" title="see the path it took through the gate">decided at ${esc(audStage(a.stage))}</a>`
-          :'rule '+esc(a.rule||'default')}
-          ${a.duration_ms?' · '+a.duration_ms+'ms':''}
-          ${(sd.reason||a.reason)?'<br>'+esc(sd.reason||a.reason):''}${a.detail&&!(change&&sd.who)?'<br>'+esc(a.detail.slice(0,200)):''}</div></div></div>`;
-  }).join('');
-  const denied=(sum.top_denied||[]).slice(0,5);
-  pb.innerHTML=`
-    <div class="tmgrid" style="margin-bottom:10px">
-      ${stat(sum.total,'decisions')}${stat(e.allow,'allowed','audok')}
-      ${stat(e.deny,'denied','audden')}${stat(e.ask,'asked','audask')}
-    </div>
-    ${denied.length?`<div class="ptitle">Most refused</div>`+denied.map(t=>
-      `<div class="item"><div class="grow"><code>${esc(t.action)}</code> ${esc(t.resource)}</div>
-       <span class="badge">${t.n}×</span></div>`).join(''):''}
-    <div class="ptitle" style="margin-top:12px">Decisions</div>
-    ${rows||emptyBox('Nothing in this period','Every tool call, MCP call, file write and model choice is recorded here as it is decided.')}`;
-  if(w)winTick(w,()=>refreshApp('audit'),10000,{key:'audit',now:false});
+  const [d,sum]=await Promise.all([apiJSON('/api/audit?'+qs).catch(e=>({entries:[],error:e.message||String(e)})),
+    apiJSON('/api/audit/summary?since='+since+(sp?'&space='+encodeURIComponent(sp):'')).catch(()=>({effects:{}})),pfStages()]);
+  // "refused" or "asked" means decisions: a rule written as a refusal is a change, not one of them
+  AUD.rows=(d.entries||[]).filter(a=>!audFilter.effect||!audChange(a));AUD.sum=sum||{};AUD.error=d.error||'';
+  const sig=AUD.rows.length+'|'+((AUD.rows[0]||{}).id||'')+'|'+((AUD.rows[0]||{}).outcome||'')+JSON.stringify(AUD.sum.effects||{});
+  const news=sig!==AUD.sig;AUD.sig=sig;return news;
 }
-function audSet(k,v){audFilter[k]=v;refreshApp('audit')}
-function audChat(e,cid){e.preventDefault();openApp('chat');setTimeout(()=>{if(typeof openConv==='function')openConv(cid)},200)}
-function audRange(h){audFilter.since=h;refreshApp('audit')}
-var _audT=null;
-function audSearch(ev){clearTimeout(_audT);const v=ev.target.value;
-  _audT=setTimeout(()=>{audFilter.q=v;refreshApp('audit')},220)}
-/* "decided at <step>": the Flow tab, with this row's path lit (20b-permflow.js). */
-var AUD_ROWS=[];
-function audStage(k){const s=((typeof PF!=='undefined'&&PF.stages)||[]).find(x=>x.key===k);
-  return s?s.label:({hard:'hard blocks',builtin:'built-in protection',reach:'hands',folders:'company folders',channel:'channel',
-    taint:'outside content',rate:'speed limit',team:'team matrix',rules:'your rules',
-    default:'default',person:'always a person'}[k]||k)}
-function audPath(ev,id){
-  if(ev)ev.preventDefault();
-  const a=AUD_ROWS.find(x=>x.id===id);if(!a)return;
-  PF.trace=null;PF.pick=a;PF.recent=[a,...PF.recent.filter(x=>x.id!==a.id)].slice(0,12);
-  PERM.tab='flow';openApp('permissions');refreshApp('permissions');
+async function audTick(){if(PERM.tab==='ledger'&&!AUD.busy){AUD.busy=true;try{if(await audLoad()&&PERM.tab==='ledger')permPaint()}finally{AUD.busy=false}}}
+async function audSet(k,v){audFilter[k]=v;AUD.show=60;await audLoad();permPaint()}
+function audRange(h){return audSet('since',h)}
+function audSearch(v){clearTimeout(AUD.t);audFilter.q=v;AUD.t=setTimeout(()=>audSet('q',v),220)}
+function audChange(a){return String(a.action||'').startsWith('grant.')}
+
+function audView(){
+  const f=audFilter,s=AUD.sum,e=s.effects||{},n=(e.allow||0)+(e.ask||0)+(e.deny||0),when={1:'in the last hour',24:'in the last day',168:'in the last week',720:'in the last 30 days',0:'since the start'}[f.since];
+  const other=[f.principal_kind,f.surface].filter(Boolean).length,space=typeof activeSpace==='function'&&activeSpace();
+  const seg=(v,l,c)=>({value:v,label:l+(c?' '+c.toLocaleString():'')});
+  const kids=[kHead({title:n?kCount(n,'decision ','decisions ').replace(/^\d+/,x=>(+x).toLocaleString())+when+', '+(e.deny?(e.deny===1?'one':e.deny.toLocaleString())+' refused.':'none refused.'):'Nothing was decided '+when+'.',
+      sub:'Every step an agent, an app or a mission takes is written down here as it’s decided.',actions:[kBtn('Check nothing was changed',ev=>audVerify(ev.currentTarget),{title:'Each row is tied to the one before it, so an edited or deleted row shows'})]}),
+    AUD.checked?kNote(AUD.checked,'ok'):null,AUD.error?kNote('The list couldn’t be read. '+AUD.error,'warn'):null,
+    kCard({sunk:true},kBar({},kSearch('Find a name, a file or a reason',f.q,v=>{if(v!==audFilter.q)audSearch(v)}),
+        kSeg([[1,'Hour'],[24,'Day'],[168,'Week'],[720,'Month'],[0,'All']].map(([value,label])=>({value,label})),f.since,audRange),
+        kSeg([seg('','All'),seg('allow','Allowed',e.allow),seg('ask','Asked',e.ask),seg('deny','Refused',e.deny)],f.effect,v=>audSet('effect',v))),
+      kFold('Narrow it more'+(other||f.here?' ('+(other+(f.here?1:0))+')':''),{open:!!other||f.here},kBar({},
+        kField('Who',kSelect([{value:'',label:'Anybody'},...AUD_KINDS.map(k=>({value:k,label:{council:'The council',system:'Bento itself',peer:'A shared key',pool:'The community'}[k]||PM_KIND[k]||k}))],f.principal_kind,v=>audSet('principal_kind',v))),
+        kField('Came from',kSelect([{value:'',label:'Anywhere'},...AUD_WAYS.map(([value,label])=>({value,label}))],f.surface,v=>audSet('surface',v)))),
+        space?kCheck('Only what happened in '+spaceName(space),f.here,on=>audSet('here',on)):null))];
+  const top=(s.top_denied||[]).slice(0,5);
+  if(top.length&&!f.effect&&!f.q)kids.push(kFold('Refused most',{},kList(top.map(t=>kRow({title:audDoes(t).replace(/^./,c=>c.toUpperCase()),sub:t.resource,meta:[kChip(kCount(t.n,'time','times'))]})))));
+  if(!AUD.rows.length)kids.push(kEmpty({icon:'shield',title:f.q||f.effect||other?'Nothing matches that':'Nothing yet',body:f.q||f.effect||other?'Try a longer time, or clear what you typed.':'The first thing an agent does is the first line here.'}));
+  // a day at a time, newest first
+  let day='',box=null;
+  let i=0,drawn=0;
+  for(;i<AUD.rows.length&&drawn<AUD.show;i++,drawn++){
+    const a=AUD.rows[i],d=audDay(a.ts);if(d!==day){day=d;box=[];kids.push([d,box])}
+    // switching a mission on or setting up a company writes a whole run of rules: one line, with each of them under it
+    let j=i;while(!f.q&&j<AUD.rows.length&&audChange(AUD.rows[j])&&audDay(AUD.rows[j].ts)===d)j++;
+    if(j-i>3){const run=AUD.rows.slice(i,j).map(audRow);box.push({when:run[0].when,text:(j-i)+' rules changed.',more:run.map(r=>r.text)});i=j-1}else box.push(audRow(a));
+  }
+  const out=kids.map(k=>Array.isArray(k)?kSec({title:k[0]},kLog(k[1])):k);
+  if(i<AUD.rows.length)out.push(kBar({},kBtn('Show more',()=>{AUD.show+=120;permPaint()})));
+  return out;
 }
+function audDay(ts){const t=new Date((ts||0)*1000),now=new Date();return t.toDateString()===now.toDateString()?'Today':t.toDateString()===new Date(now-864e5).toDateString()?'Yesterday':t.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'})}
+function audDoes(a){const said=a.said||{};return pmDoes({action:a.action,resource:a.action==='tool.use'||String(a.action||'').startsWith('fs.')?a.resource:said.resource||a.resource})}
+/* one row in words. A rule that was written or taken back is a change ('changed'), never an answer */
+function audRow(a){
+  const sd=a.said||{},who=a.principal_kind==='user'?(a.rule==='person'||audChange(a)?'You':pmWho('user')):a.principal_kind==='app'||!sd.who?pmWho(a.principal_kind,a.principal_id):sd.who.replace(/ \((app|specialist|mission)\)$/,'');
+  let text,tone='';
+  if(audChange(a)){
+    const m=/^([a-z]+):(\S*)\s+(\S+)\s*(.*)$/.exec(String(a.resource||''));
+    const line=m?pmWho(m[1],m[2].replace(/^\*$/,''))+' '+pmLine({action:m[3],resource:m[4],effect:a.effect}):sd.resource||a.resource||'';
+    text=(a.action==='grant.revoke'?'A rule was taken back: ':'A rule changed: ')+line+'.';
+  }else{
+    const does=audDoes(a);
+    text=a.rule==='person'&&a.principal_kind==='user'?'You: '+does+'.':a.effect==='deny'?who+' was not allowed to '+does+'.':a.effect==='ask'?who+' asked to '+does+'. '+permEnded(a)[0]+'.':who+' was allowed to '+does+(a.outcome==='error'?', and it failed.':'.');
+    tone=a.effect==='deny'?'err':a.effect==='ask'?'warn':'';
+  }
+  const reason=sd.reason||a.reason||'',chat=sd.chat;
+  const more=[reason?reason.charAt(0).toUpperCase()+reason.slice(1):'',chat?'In the chat “'+chat.title+'”'+(chat.asked?', after you wrote: “'+chat.asked+'”':'')+'.':'',
+    'Came from '+(sd.where||a.surface||'Bento itself')+(sd.for?', '+sd.for:'')+(a.stage?'. Decided at “'+pfStage(a.stage)+'”':'')+(a.duration_ms?', took '+(a.duration_ms<1000?a.duration_ms+' ms':(a.duration_ms/1000).toFixed(1)+' s'):'')+'.',
+    a.machine?'A program the machine started, not an account.':'',!audFilter.here&&a.space_id&&typeof spaceName==='function'?'In '+spaceName(a.space_id)+'.':'',a.detail?String(a.detail).slice(0,300):''].filter(Boolean);
+  more.push(kEl('div','k-hint',(a.action||'')+'  '+(a.resource||'')+(a.rule?'  rule '+a.rule:'')));
+  return {when:new Date((a.ts||0)*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),text,tone,more,act:kBar({},chat?kBtn('Open the chat',()=>audChat(chat.id),{size:'sm'}):null,a.stage?kBtn('See how it was decided',()=>audPath(a),{size:'sm'}):null)};
+}
+function audChat(cid){openApp('chat');setTimeout(()=>{if(typeof openConv==='function')openConv(cid)},200)}
+/* the steps, with this row's path lit (20b-permflow.js) */
+function audPath(a){PF.trace=null;PF.pick=a;PERM.tab='flow';const had=typeof winsOf==='function'&&winsOf('permissions').length;openApp('permissions');if(had)refreshApp('permissions')}
 /* ================= The ledger's check, explained, and put back where that can be proved =================
-   agentos/ledgerfix.py decides everything (/api/audit/diagnose, /api/audit/repair): which kind of break
-   it is, the row as it reads now, what it said when a copy kept on this machine proves it, and which
-   repair fits. This page only shows that and asks for the typed word. Opened by the Ledger's Verify and
-   by a "The ledger's chain does not verify" alert in Settings → Permissions → Security.
-   Everything is text nodes: a row's words are whatever was written into it, possibly by an attacker.
-   TUI: `bento audit --verify` and `bento audit --repair`. SUI: the same page. */
+   agentos/ledgerfix.py decides everything (/api/audit/diagnose, /api/audit/repair): which kind of break it is,
+   the row as it reads now, what it said when a copy kept on this machine proves it, and which repair fits. This
+   sheet only shows that and asks for the typed word. Opened by the ledger's check and by a "The ledger's chain
+   does not verify" alert in Settings, Permissions, Security. A row's words are whatever was written into it,
+   possibly by an attacker, so everything is text. TUI: `bento audit --verify` and `--repair`. SUI: the same. */
 var LEDGERFIX={busy:false};
-
-function lfEl(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=String(text);return e}
-
-function lfRow(r,title){
-  const box=lfEl('div','lf-row');
-  box.appendChild(lfEl('div','lf-h',title));
-  [['When',r.when],['Who',r.who],['Did',r.action],['On',r.resource],['Decision',r.effect],['Ended',r.outcome]]
-    .forEach(([k,v])=>{if(!v)return;const l=lfEl('div','lf-kv');l.appendChild(lfEl('span','mut',k));l.appendChild(lfEl('span','',v));box.appendChild(l)});
-  return box;
-}
 
 async function ledgerFixOpen(who){
   who=who==='machine'?'machine':(who||'');
-  const scr=lfEl('div','dlg-scrim'),dlg=lfEl('div','dlg lf-dlg');
-  dlg.setAttribute('role','dialog');dlg.setAttribute('aria-modal','true');
-  scr.appendChild(dlg);document.body.appendChild(scr);
-  const close=()=>scr.remove();
-  scr.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
-  scr.addEventListener('click',e=>{if(e.target===scr)close()});
-  dlg.appendChild(lfEl('div','dlg-t','Checking the ledger…'));
+  const box=kStack(kText('Checking the ledger…')),sh=kSheet({title:who==='machine'?'The machine’s own ledger':'The ledger’s check'},box);
   let d;
   try{d=await apiJSON('/api/audit/diagnose'+(who?'?who='+encodeURIComponent(who):''))}
-  catch(e){dlg.replaceChildren(lfEl('div','dlg-t','Could not check the ledger'),lfEl('div','dlg-m',e.message||String(e)),
-    lfButtons([['Close',close]]));return}
-  lfPaint(dlg,d,who,close);
+  catch(e){return box.replaceChildren(kNote('The ledger couldn’t be checked. '+(e.message||e),'err'),kBar({end:true},kBtn('Close',sh.close)))}
+  lfPaint(box,d,who,sh.close);
 }
-
-function lfButtons(list){
-  const b=lfEl('div','dlg-b');
-  list.forEach(([label,fn,cls])=>{const x=lfEl('button',cls||'dlg-cancel',label);x.onclick=fn;b.appendChild(x)});
-  return b;
-}
-
-function lfPaint(dlg,d,who,close){
-  const kids=[];
+function lfPaint(box,d,who,close){
   const title=d.ok?'The ledger is intact':d.kind==='restarted'?'The ledger was started again':
     d.kind==='altered'?'A row in the ledger was changed':d.kind==='deleted'?'Rows are missing from the ledger':'The ledger does not check out';
-  kids.push(lfEl('div','dlg-t',title));
-  if(who==='machine')kids.push(lfEl('div','lf-who mut','The machine’s own ledger'));
-  kids.push(lfEl('div','dlg-m lf-words',d.words||''));
+  const kids=[kNote(title,d.ok?'ok':'err'),d.words?kText(d.words):null];
   if(!d.ok&&d.row&&d.row.seq){
     if(d.changes&&d.changes.length){
-      const t=lfEl('div','lf-diff');
-      t.appendChild(lfEl('div','lf-h','Row '+d.row.seq+': what changed'));
-      const head=lfEl('div','lf-d lf-dh');['','Now','Recorded'].forEach(x=>head.appendChild(lfEl('span','',x)));t.appendChild(head);
-      d.changes.forEach(c=>{const l=lfEl('div','lf-d');l.appendChild(lfEl('span','mut',c.label));
-        l.appendChild(lfEl('span','lf-now',c.now==null||c.now===''?'(empty)':c.now));
-        l.appendChild(lfEl('span','lf-was',c.was==null||c.was===''?'(empty)':c.was));t.appendChild(l)});
-      kids.push(t);
-      if(d.source)kids.push(lfEl('div','lf-src mut','Recorded copy: '+d.source.split('/').slice(-2).join('/')));
-    }else kids.push(lfRow(d.row,d.kind==='restarted'?'Its first row':'Row '+d.row.seq+' as it reads now'));
+      const say=v=>v==null||v===''?'(empty)':String(v);
+      kids.push(kCard({sunk:true,title:'Row '+d.row.seq+': what changed'},d.changes.map(c=>kLines([c.label+' now: '+say(c.now),'It was recorded as: '+say(c.was)]))));
+      if(d.source)kids.push(kText('Recorded copy: '+d.source.split('/').slice(-2).join('/')));
+    }else{const r=d.row;
+      kids.push(kCard({sunk:true,title:d.kind==='restarted'?'Its first row':'Row '+r.seq+' as it reads now'},
+        kLines([['When',r.when],['Who',r.who],['Did',r.action],['On',r.resource],['Decision',r.effect],['Ended',r.outcome]].filter(x=>x[1]).map(([k,v])=>k+': '+v))))}
   }
-  if(d.repair){
-    kids.push(lfEl('div','lf-fix',d.fix_words||''));
-    const inp=lfEl('input','dlg-in');inp.placeholder='Type repair to go ahead';inp.autocomplete='off';inp.spellcheck=false;
-    const msg=lfEl('div','lf-err');
-    const ok=lfEl('button','dlg-ok',d.repair==='row'?'Restore the row':'Check from row 1');ok.disabled=true;
-    inp.oninput=()=>{ok.disabled=inp.value.trim().toLowerCase()!=='repair'||LEDGERFIX.busy};
-    ok.onclick=async()=>{
-      if(LEDGERFIX.busy)return;LEDGERFIX.busy=true;ok.disabled=true;msg.textContent='';
-      try{
-        const r=await apiJSON('/api/audit/repair',{method:'POST',headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({who,how:d.repair,confirm:inp.value})});
-        toast(r.ok?'✓ The ledger checks out again.':'Repaired, but: '+((r.now||{}).words||''),{kind:r.ok?'ok':'warn'});
-        lfPaint(dlg,r.now||{ok:r.ok,words:r.did||''},who,close);
-        if(typeof secCardPaint==='function')secCardPaint();
-      }catch(e){msg.textContent=e.message||String(e)}
-      finally{LEDGERFIX.busy=false;ok.disabled=inp.value.trim().toLowerCase()!=='repair'}
-    };
-    inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!ok.disabled)ok.onclick()});
-    kids.push(inp,msg,lfButtons([['Cancel',close]]));
-    kids[kids.length-1].appendChild(ok);
-    dlg.replaceChildren(...kids);inp.focus();return;
+  if(!d.repair){
+    if(!d.ok&&d.why_not)kids.push(kText(d.why_not));
+    kids.push(kBar({end:true},kBtn('Close',close)));
+    return box.replaceChildren(...kids.filter(Boolean));
   }
-  if(!d.ok&&d.why_not)kids.push(lfEl('div','lf-fix',d.why_not));
-  kids.push(lfButtons([['Close',close,'dlg-ok']]));
-  dlg.replaceChildren(...kids);
+  const ok=kBtn(d.repair==='row'?'Restore the row':'Check from row 1',null,{kind:'primary',disabled:true}),err=kStack();
+  const inp=kInput({placeholder:'repair',label:'Type repair to go ahead',on:()=>{ok.disabled=!typed()||LEDGERFIX.busy},enter:()=>{if(!ok.disabled)ok.onclick()}}),typed=()=>inp.value.trim().toLowerCase()==='repair';
+  inp.autocomplete='off';inp.spellcheck=false;
+  ok.onclick=async()=>{
+    if(LEDGERFIX.busy)return;LEDGERFIX.busy=true;ok.disabled=true;err.replaceChildren();
+    try{
+      const r=await apiJSON('/api/audit/repair',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({who,how:d.repair,confirm:inp.value})});
+      toast(r.ok?'✓ The ledger checks out again.':'Repaired, but: '+((r.now||{}).words||''),{kind:r.ok?'ok':'warn'});
+      lfPaint(box,r.now||{ok:r.ok,words:r.did||''},who,close);
+      if(typeof secCardPaint==='function')secCardPaint();
+    }catch(e){err.replaceChildren(kNote(e.message||String(e),'err'))}
+    finally{LEDGERFIX.busy=false;ok.disabled=!typed()}
+  };
+  kids.push(d.fix_words?kText(d.fix_words):null,kField('Type repair to go ahead',inp),err,kBar({end:true},kBtn('Cancel',close),ok));
+  box.replaceChildren(...kids.filter(Boolean));inp.focus();
 }
-/* ================= permissions app: the policy console ================= */
-var PERM={tab:'flow',sel:null,q:'',showRevoked:false,grants:[],apps:[],opts:{principals:[],actions:[],resources:{}},att:null,_attPs:[],_mapPs:[],held:[],qhistory:[]};
+/* ================= Permissions: what your agents may do, and what they did =================
+   This file holds the state, what each button does, and the consent screen (showConsent), which many
+   other files open. The pages are on the kit: 20a (the first page, rules, apps, what was stopped),
+   20b (how a request is decided), 20c (who may do what), 19a (what happened).
+   TUI: `bento grants`, `bento audit`. SUI: the same page.
+   `var`: 04-wm.js reads PERM before this file has run. */
+var PERM={tab:'home',sel:null,q:'',showRevoked:false,grants:[],apps:[],opts:{principals:[],actions:[],resources:{}},att:null,held:[],qhistory:[],appr:null,sum:null,lately:[],w:null};
 function globMatch(pat,val){pat=(pat==null||pat==='')?'*':String(pat);
   return new RegExp('^'+pat.split('*').map(s=>s.replace(/[.+?^${}()|[\]\\]/g,'\\$&')).join('.*')+'$').test(val||'')}
-async function renderPermissions(body,w){
-  PERM.w=w||null;       // the Ledger tab ticks on the window, and sleeps with it
-  try{PERM.grants=(await (await fetch('/api/grants'+(PERM.showRevoked?'?all=1':''))).json()).grants||[]}catch(e){PERM.grants=[]}
-  try{PERM.opts=await (await fetch('/api/policy/options')).json()}catch(e){}
-  try{PERM.apps=(await (await fetch('/api/apps')).json()).apps||[]}catch(e){PERM.apps=[]}
-  try{PERM.appr=await (await fetch('/api/approvals')).json()}catch(e){PERM.appr={remembered:[],asked:[]}}
-  try{const q=await (await fetch('/api/quarantine?history=1')).json();
-      PERM.held=q.held||[];PERM.qhistory=(q.history||[]).filter(r=>r.released_at)}catch(e){PERM.held=[]}
-  await loadConfig();
-  const pending=PERM.apps.filter(a=>(a.manifest_status||'none')==='proposed').length;
-  // Seven views and one action. The tabs are a segmented control (one row, scrolls on a
-  // phone), the counts are badges, and adding a rule is a button, not a tab.
-  const tabs=[['flow','Flow'],['map','Map'],['approvals','Approvals',(PERM.appr&&PERM.appr.remembered||[]).length,''],
-    ['grants','Rules',PERM.grants.filter(g=>!g.revoked_at).length+((cfg&&cfg.policies)||[]).length,''],
-    ['review','Apps',pending,'warn'],['quarantine','Quarantine',PERM.held.length,'err'],['ledger','Ledger'],['rules','Patterns']];
-  body.innerHTML=`<div class="apptop perm-top">
-    <span class="seg perm-seg" role="tablist">${tabs.map(([t,l,n,tone])=>`<button class="perm-tab${PERM.tab===t?' on':''}" data-t="${t}" role="tab" aria-selected="${PERM.tab===t}">${l}${n?`<i class="perm-n ${tone||''}">${n}</i>`:''}</button>`).join('')}</span>
-    <input id="perm-q" class="perm-q" placeholder="Search apps, agents, rules…" value="${esc(PERM.q)}">
-    <button class="endbtn perm-add${PERM.tab==='attach'?' on':''}" data-t="attach">＋ Add a rule</button>
-  </div>
-  <div id="perm-body" style="flex:1;overflow-y:auto;padding:12px 14px"></div>`;
-  body.querySelectorAll('.perm-tab,.perm-add').forEach(b=>b.onclick=()=>{PERM.tab=b.dataset.t;renderPermissions(body)});
-  $('#perm-q').oninput=e=>{PERM.q=e.target.value;permBody()};
-  permBody();
-}
-function permBody(){
-  const box=$('#perm-body');if(!box)return;
-  // Rules (the old Policies app) and Ledger (the old Audit app) are tabs here now:
-  // one place answers "what may it do, and what did it do" (APP_FOLD in 04-wm.js)
-  ({flow:permFlow,map:permMap,approvals:permApprovals,grants:permGrantsView,review:permReview,quarantine:permQuarantine,
-    rules:b=>renderPolicies(b),ledger:b=>renderAudit(b,PERM.w),
-    attach:permAttachView}[PERM.tab]||permFlow)(box);
-}
+
+/* everybody the gate knows here, each with the rules that are about them */
 function permPrincipals(){
   const map=new Map();
   (PERM.opts.principals||[]).forEach(p=>map.set(p.kind+':'+p.id,{...p,label:p.label||p.id||p.kind}));
@@ -42952,213 +42640,64 @@ function permPrincipals(){
     if(!map.has(k))map.set(k,{kind:g.principal_kind,id:g.principal_id||'',label:permPrincipalLabel(g.principal_kind,g.principal_id)})});
   const out=[...map.values()].map(p=>({...p,
     grants:PERM.grants.filter(g=>!g.revoked_at&&g.principal_kind===p.kind&&globMatch(g.principal_id||'*',p.id))}));
-  // the system principal: the main agent acting as you — legacy policies live here
-  out.unshift({kind:'user',id:'',label:'System — main agent',system:true,
+  // your own agent, acting as you: the old word patterns are its rules too
+  out.unshift({kind:'user',id:'',label:'your agent',system:true,
     grants:[...PERM.grants.filter(g=>!g.revoked_at&&g.principal_kind==='user'),
-            ...((cfg&&cfg.policies)||[]).map((p,i)=>({id:'legacy:'+i,action:'legacy policy',
+            ...((cfg&&cfg.policies)||[]).map((p,i)=>({id:'legacy:'+i,action:'legacy policy',principal_kind:'user',principal_id:'',
               resource:p.match,effect:p.action==='deny'?'deny':'allow',source:'Rules tab',readonly:true}))]});
   return out;
 }
-/* The policy map is 20c-permmap.js. */
-/* How long a remembered grant lasts: one chat, until a time, or (no badge) until revoked. */
+/* how long a remembered yes lasts: one chat, until a time, or '' for until you take it back */
 function permLasts(g){
-  if(String(g.source_ref||'').startsWith('conv:'))return '<span class="badge" title="applies inside one conversation">one chat</span>';
+  if(String(g.source_ref||'').startsWith('conv:'))return 'In one chat';
   if(!g.expires_at)return '';
+  if(g.expires_at*1000<Date.now())return 'Ended';
   const t=new Date(g.expires_at*1000);
-  if(g.expires_at*1000<Date.now())return '<span class="badge err">expired</span>';
-  return `<span class="badge" title="${esc(t.toLocaleString())}">until ${esc(t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))}</span>`;
+  return 'Until '+(t.toDateString()===new Date().toDateString()?t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):t.toLocaleDateString([],{day:'numeric',month:'short'}));
 }
-/* Rules: every grant, grouped by who it is for, each a sentence (pmRuleRow, shared with
-   the map). Filters are by effect and by where the rule came from, which is the
-   question people actually ask ("what did that mission give itself?"). A group of
-   team-matrix cells is folded, because they are most of the rows on a machine with a
-   company and say one thing: who may ask whom. */
-var PERM_SRC=[['all','Everything'],['user','You'],['definition','Missions'],['matrix','Team matrix'],['manifest','App manifests'],['remembered','Remembered']];
-function permSrcKey(g){const ref=String(g.source_ref||'');
-  if(ref.startsWith('conv:')||g.source==='remembered')return 'remembered';
-  return ['user','definition','matrix','manifest'].includes(g.source||'user')?(g.source||'user'):'other'}
-function permGrantsView(box){
-  PERM.gf=PERM.gf||{eff:'all',src:'all'};
-  const f=PERM.gf,q=PERM.q.toLowerCase();
-  const ps=permPrincipals().map(p=>({...p,name:pmWhoLabel(p)}));
-  // revoked rows are only in PERM.grants when "show removed" is on; permPrincipals drops them
-  const dead=PERM.showRevoked?PERM.grants.filter(g=>g.revoked_at):[];
-  const keep=g=>(f.eff==='all'||(f.eff==='deny')===(g.effect==='deny'))&&(f.src==='all'||permSrcKey(g)===f.src)
-    &&(!q||(pmSay(g)+' '+g.action+' '+g.resource+' '+(g.note||'')+' '+pmSource(g)).toLowerCase().includes(q));
-  const counts={};PERM_SRC.forEach(([k])=>counts[k]=0);
-  ps.forEach(p=>p.grants.forEach(g=>{counts.all++;counts[permSrcKey(g)]=(counts[permSrcKey(g)]||0)+1}));
-  const groups=ps.map(p=>{
-    const mine=dead.filter(g=>g.principal_kind===p.kind&&(g.principal_id||'')===(p.id||''));
-    const gs=[...p.grants,...mine].filter(g=>keep(g)||(q&&p.name.toLowerCase().includes(q)&&(f.eff==='all'||(f.eff==='deny')===(g.effect==='deny'))));
-    return {p,gs}}).filter(x=>x.gs.length);
-  const total=groups.reduce((n,x)=>n+x.gs.length,0);
-  const openAll=!!q||groups.length<=4||f.src!=='all'||f.eff!=='all';
-  const kind={user:'your agent',subagent:'specialist',flow:'mission',app:'app',team:'linked team'};
-  box.innerHTML=`<div class="pr-bar">
-      <span class="seg">${[['all','All'],['allow','Allows'],['deny','Refuses']].map(([k,l])=>`<button class="${f.eff===k?'on':''}" onclick="PERM.gf.eff='${jsq(k)}';permBody()">${l}</button>`).join('')}</span>
-      <span class="pr-chips">${PERM_SRC.filter(([k])=>k==='all'||counts[k]).map(([k,l])=>`<button class="pr-chip${f.src===k?' on':''}" onclick="PERM.gf.src='${jsq(k)}';permBody()">${l} <i>${counts[k]}</i></button>`).join('')}</span>
-      <label class="pr-rev"><input type="checkbox" id="perm-rev" ${PERM.showRevoked?'checked':''}> show removed</label>
-    </div>
-    <p class="mut pr-sum">${total} rule${total===1?'':'s'} for ${groups.length} ${groups.length===1?'agent or app':'agents and apps'}. Tap ✓ or ✕ to switch a rule; anything not listed asks first.</p>
-    ${groups.map(({p,gs},i)=>{
-      const live=gs.filter(g=>!g.revoked_at),d=live.filter(g=>g.effect==='deny').length;
-      const cells=gs.filter(g=>g.source==='matrix'),rest=gs.filter(g=>g.source!=='matrix');
-      const fold=cells.length>6&&f.src!=='matrix';
-      return `<details class="pr-grp"${openAll||i<2?' open':''}>
-        <summary><span class="pm-av" style="background:${tileBg(p.id||p.kind)}">${esc((p.name[0]||'?').toUpperCase())}</span>
-          <b>${esc(p.name)}</b><span class="mut">${esc(kind[p.kind]||p.kind)}</span>
-          <span class="pm-ct">${live.length-d?`<i class="ok">${live.length-d} allow</i>`:''}${d?`<i class="no">${d} refuse</i>`:''}</span></summary>
-        <div class="pr-rows">${(fold?rest:gs).map(g=>pmRuleRow(g)).join('')}
-          ${fold?`<details class="pr-cells"><summary>Team matrix: may ask ${cells.filter(g=>g.effect!=='deny').length} agent${cells.length===1?'':'s'}${cells.some(g=>g.effect==='deny')?`, may not ask ${cells.filter(g=>g.effect==='deny').length}`:''}</summary>${cells.map(g=>pmRuleRow(g)).join('')}</details>`:''}</div>
-      </details>`}).join('')||emptyBox('Nothing matches','Try another filter, or clear the search.')}`;
-  const cb=$('#perm-rev');if(cb)cb.onchange=e=>{PERM.showRevoked=e.target.checked;refreshApp('permissions')};
+/* the ways in a rule can be limited to: anywhere else, the same step is refused and written down */
+var PERM_SURFACES=['gui','tui','telegram','whatsapp','api','task','webhook'];
+var PERM_SURF_WORDS={gui:'The desktop',tui:'The terminal',telegram:'Telegram',whatsapp:'WhatsApp',api:'Apps',task:'Schedules',webhook:'Webhooks'};
+
+/* ---- what the buttons do: each one asks the server, and says so when it refuses ---- */
+async function permSend(url,method,body,said){
+  try{const r=await apiJSON(url,{method,headers:{'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
+    if(r.ok===false)throw new Error('That rule isn’t there any more.')}
+  catch(e){toast(e.message||String(e),{kind:'err'});refreshApp('permissions');return false}
+  if(said)toast(said,{kind:'ok'});
+  refreshApp('permissions');return true;
 }
-/* Approvals: every yes you asked it to remember (from an approval card, here or on a phone),
-   how long each lasts, and the questions asked lately with how each ended. Asked for as "all
-   these approvals should be listed somewhere to review and change". Change = keep it for good,
-   switch it to refuse, or remove it (the same rows as Rules: one grant, two views). */
-function permApprovals(box){
-  const a=PERM.appr||{remembered:[],asked:[]},q=PERM.q.toLowerCase();
-  const rem=(a.remembered||[]).filter(g=>!q||(pmSay(g)+' '+g.action+' '+g.resource+' '+(g.note||'')).toLowerCase().includes(q));
-  const ask=(a.asked||[]).filter(r=>!q||(r.action+' '+r.resource+' '+r.reason+' '+r.who).toLowerCase().includes(q));
-  const ans={allowed:['ok','allowed'],'not done':['no','not done'],waiting:['run','waiting']};
-  box.innerHTML=`<p class="mut pr-sum">Every yes you asked Bento to remember, from a card here or on your phone. Switch one to refuse, keep it for good, or remove it.</p>
-    <h3 class="pa-h">Remembered <i>${rem.length}</i></h3>
-    ${rem.length?`<div class="pr-rows">${rem.map(g=>`<div class="pa-row">${pmRuleRow(g,permPrincipalLabel(g.principal_kind,g.principal_id))}${g.kept||g.expired?'':`<button class="endbtn pa-keep" onclick="permKeep('${jsq(g.id)}')" title="Keep this yes until you remove it">Keep for good</button>`}</div>`).join('')}</div>`
-      :emptyBox('Nothing remembered yet','When an approval card offers Remember and you pick it, it is listed here.')}
-    <h3 class="pa-h">Asked lately <i>${ask.length}</i></h3>
-    ${ask.length?`<div class="pa-asked">${ask.map(r=>{const [tone,word]=ans[r.answer]||['',r.answer];
-      return `<div class="pa-ask"><span class="pa-when">${esc(pmWhen(r.ts||0))}</span>
-        <span class="pa-what"><b>${esc(permPrincipalLabel(r.principal_kind,r.principal_id))}</b> ${esc(pmSay({action:r.action,resource:r.resource,effect:'allow',principal_kind:r.principal_kind,principal_id:r.principal_id}))}
-        ${r.reason?`<small>${esc(r.reason.slice(0,180))}</small>`:''}</span>
-        <span class="badge ${tone==='ok'?'ok':tone==='no'?'err':'run'}">${esc(word)}</span>
-        ${r.conversation_id?`<button class="endbtn" onclick="openApp('chat');setTimeout(()=>{try{openConv('${jsq(r.conversation_id)}')}catch(e){}},400)">Open the chat</button>`:''}</div>`}).join('')}</div>`
-      :emptyBox('Nothing asked lately','')}`;
-}
-async function permKeep(gid){
-  const r=await fetch('/api/grants/'+encodeURIComponent(gid),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({keep:true})});
-  const j=await r.json().catch(()=>({}));
-  if(!r.ok)return toast(j.error||'could not keep it',{kind:'err'});
-  toast('✓ kept until you remove it');refreshApp('permissions');
-}
-/* Apps: what each app asked for. Waiting for you first (that is the only thing here that
-   needs a decision), then approved, then the ones that never declared anything, folded. */
-function permReview(box){
-  const q=PERM.q.toLowerCase();
-  const apps=PERM.apps.filter(a=>!q||(a.name||'').toLowerCase().includes(q)||(a.description||'').toLowerCase().includes(q));
-  const live=a=>PERM.grants.filter(g=>!g.revoked_at&&g.principal_kind==='app'&&g.principal_id===a.id);
-  const row=(a,kind)=>{
-    const gs=live(a),full=gs.some(g=>g.action==='*'&&g.source==='legacy');
-    return `<div class="pa-row">
-      <span class="pm-av" style="background:${tileBg(a.id)}">${esc(((a.name||'?')[0]).toUpperCase())}</span>
-      <div class="pa-txt"><span class="pa-name"><b>${esc(a.name)}</b>${full?'<span class="badge err">full access</span>':''}</span>
-        <span class="mut">${a.description?esc(a.description):''}</span>
-        <span class="pa-meta">${gs.length?gs.length+' rule'+(gs.length===1?'':'s')+' · '+esc(pmSay(gs[0]).replace(/^may /,'can '))+(gs.length>1?' and more':''):'no rules: asks first for everything'}</span></div>
-      <span class="pa-acts">
-        ${kind==='wait'?`<button class="endbtn pa-go" onclick="reviewManifest('${jsq(a.id)}')">Review</button>`:''}
-        ${gs.length?`<button class="endbtn" onclick="PERM.sel='who:app:${jsq(a.id)}';PERM.tab='map';refreshApp('permissions')">Its rules</button>`:''}
-        <button class="endbtn" title="${kind==='none'?'Read the app and draft the permissions it needs':'Read the app again and draft its permissions'}" onclick="permRescan('${jsq(a.id)}')">${kind==='none'?'Scan':'Rescan'}</button>
-        <button class="pm-x" title="Export ${esc(a.name)}" aria-label="Export" onclick="window.open('/api/apps/${jsq(a.id)}/export')">⤓</button>
-      </span></div>`};
-  const wait=apps.filter(a=>(a.manifest_status||'none')==='proposed');
-  const ok=apps.filter(a=>a.manifest_status==='approved');
-  const none=apps.filter(a=>!['proposed','approved'].includes(a.manifest_status||'none'));
-  box.innerHTML=`<p class="mut pr-sum">Each app says what it needs in a manifest. You approve it once, and it can then do exactly that and nothing more.</p>
-    ${wait.length?`<div class="pa-sec warn"><div class="pm-sech">Waiting for you <span class="mut">${wait.length}</span></div>${wait.map(a=>row(a,'wait')).join('')}</div>`:''}
-    ${ok.length?`<div class="pa-sec"><div class="pm-sech">Approved <span class="mut">${ok.length}</span></div>${ok.map(a=>row(a,'ok')).join('')}</div>`:''}
-    ${none.length?`<details class="pa-sec"${q||(!wait.length&&!ok.length)?' open':''}><summary class="pm-sech">No manifest yet <span class="mut">${none.length}</span></summary>${none.map(a=>row(a,'none')).join('')}</details>`:''}
-    ${apps.length?'':emptyBox('No apps','Apps you build or install show up here with what they asked for.')}`;
-}
+function permKeep(gid){return permSend('/api/grants/'+encodeURIComponent(gid),'PUT',{keep:true},'✓ Kept until you take it back')}
+function permToggle(gid,effect){return permSend('/api/grants/'+encodeURIComponent(gid),'PUT',{effect},effect==='deny'?'Refused from now on':'✓ Allowed from now on')}
+function permSurfaces(gid,surfaces){return permSend('/api/grants/'+encodeURIComponent(gid),'PUT',{surfaces:surfaces||'*'},'✓ Saved')}
+function permRevoke(gid){return permSend('/api/grants/'+encodeURIComponent(gid),'DELETE',null,'✓ Taken back. It asks again from now on.')}
 async function permRescan(aid){
-  const r=await fetch('/api/apps/'+aid+'/manifest/propose',{method:'POST'});
-  if(r.ok){toast('manifest drafted from the app source');reviewManifest(aid)}else toast('scan failed');
+  try{await apiJSON('/api/apps/'+encodeURIComponent(aid)+'/manifest/propose',{method:'POST'})}
+  catch(e){return toast(e.message||'The app could not be read.',{kind:'err'})}
+  reviewManifest(aid);
 }
-function permAttachView(box){
-  const o=PERM.opts;
-  PERM.att=PERM.att||{p:null,action:'tool.use',res:new Set(),effect:'allow',surf:new Set()};
-  PERM.att.surf=PERM.att.surf||new Set();
-  const att=PERM.att,q=PERM.q.toLowerCase();
-  const ps=(o.principals||[]).filter(p=>!q||(p.label||'').toLowerCase().includes(q));
-  PERM._attPs=ps;
-  const resOpts=(o.resources&&o.resources[att.action])||[];
-  box.innerHTML=`<p class="mut" style="margin-bottom:10px">Attach a policy by picking — nothing to type blind. Choose who, what capability, and which resources.</p>
-  <div style="display:grid;grid-template-columns:250px 1fr 1.4fr;gap:14px;align-items:start">
-    <div><div class="tmsec" style="margin:0 0 6px">1 · Who</div>
-      <div style="max-height:360px;overflow-y:auto">${ps.map((p,i)=>`<div class="item" style="cursor:pointer;${att.p&&att.p.kind===p.kind&&att.p.id===p.id?'outline:1px solid var(--acc,#5eead4)':''}" onclick="permAttSel(${i})">
-        <span style="width:22px;height:22px;border-radius:6px;background:${tileBg(p.id)};flex:0 0 22px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700">${esc((p.label[0]||'?').toUpperCase())}</span>
-        <div class="grow" style="min-width:0"><span style="font-size:12.5px">${esc(p.label)}</span><div class="mut" style="font-size:10px">${esc(p.kind)}</div></div></div>`).join('')||'<p class="mut">none yet</p>'}</div></div>
-    <div><div class="tmsec" style="margin:0 0 6px">2 · Capability</div>
-      ${(o.actions||[]).map(a=>`<button class="endbtn" style="margin:0 4px 4px 0;${att.action===a?'border-color:var(--acc,#5eead4);color:var(--acc,#5eead4)':''}" onclick="PERM.att.action='${jsq(a)}';PERM.att.res=new Set();permBody()">${a}</button>`).join('')}
-      <div style="display:flex;gap:8px;margin-top:14px;align-items:center">
-        <span class="mut" style="font-size:12px">Effect:</span>
-        <button class="endbtn" onclick="PERM.att.effect=PERM.att.effect==='allow'?'deny':'allow';permBody()" style="color:${att.effect==='deny'?'var(--err,#f87171)':'var(--ok,#5eead4)'};border-color:${att.effect==='deny'?'var(--err,#f87171)':'var(--ok,#5eead4)'}">${att.effect==='deny'?'✕ deny':'✓ allow'}</button>
-        <span class="mut" style="font-size:11px">${att.effect==='deny'?'blocks even things allowed elsewhere':'runs without asking'}</span>
-      </div>
-      <div style="margin-top:14px">
-        <span class="mut" style="font-size:12px">IO gates <span style="font-size:10px">(none picked = every surface)</span>:</span><div style="margin-top:5px">
-        ${PERM_SURFACES.map(s=>`<button class="endbtn" style="margin:0 4px 4px 0;${att.surf.has(s)?'border-color:var(--acc2,#22d3ee);color:var(--acc2,#22d3ee)':''}" onclick="PERM.att.surf.has('${jsq(s)}')?PERM.att.surf.delete('${jsq(s)}'):PERM.att.surf.add('${jsq(s)}');permBody()">${s}</button>`).join('')}</div>
-        <span class="mut" style="font-size:11px">the rule only applies to calls arriving via these surfaces — elsewhere the IO is denied and logged</span>
-      </div></div>
-    <div><div class="tmsec" style="margin:0 0 6px">3 · Resources <span class="mut">(${att.res.size} picked)</span></div>
-      <div style="max-height:300px;overflow-y:auto">${resOpts.map(r=>`<label class="item" style="cursor:pointer;display:flex;gap:8px;align-items:flex-start">
-        <input type="checkbox" ${att.res.has(r.value)?'checked':''} onchange="permAttRes(this.dataset.v,this.checked)" data-v="${esc(r.value)}" style="margin-top:3px;accent-color:var(--acc,#5eead4)">
-        <div class="grow" style="min-width:0"><div style="font-size:12.5px">${esc(r.label)}</div><div class="mut" style="font-family:var(--mono);font-size:10.5px;word-break:break-all">${esc(r.value)}</div></div></label>`).join('')||'<p class="mut">nothing available for this capability yet — connect servers / install skills first, or use a custom pattern below</p>'}</div>
-      <input id="att-custom" placeholder="custom pattern (optional), e.g. tool:run_command git *" style="width:100%;margin-top:8px">
-      <button class="save" style="margin-top:10px" onclick="permAttachGo()">Attach ${att.res.size?att.res.size+' rule'+(att.res.size===1?'':'s'):'rule'}${att.p?' to '+esc(att.p.label):''}</button>
-    </div>
-  </div>`;
+/* let something that was stopped go: once and still watched, for good, or delete it. Every one is recorded */
+async function permRelease(qid,mode){
+  const q=(PERM.held||[]).find(x=>x.id===qid)||{};
+  const name=q.label||q.principal_id||'it';
+  const ask={once:['Let “'+name+'” run again?','It stays watched. If it does this again, it’s stopped again.'],
+    forever:['Allow “'+name+'” for good?','It’s never stopped for going too fast again. Your decision is recorded.'],
+    deleted:['Delete “'+name+'”?','This removes it for good.']}[mode];
+  if(!await osConfirm(ask[0],ask[1],{danger:mode==='deleted',
+      confirmText:{once:'Let it run',forever:'Allow for good',deleted:'Delete'}[mode]}))return;
+  try{await apiJSON('/api/quarantine/'+encodeURIComponent(qid)+'/release',{method:'POST',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({mode})})}
+  catch(e){return toast(e.message||String(e),{kind:'err'})}
+  toast({once:'It runs again, and it’s still watched.',forever:'✓ Allowed for good',deleted:'Deleted'}[mode]);
+  refreshApp('permissions');refreshApp('quarantine');refreshApp('apps');refreshApp('fabric');
 }
-function permAttSel(i){PERM.att.p=PERM._attPs[i];permBody()}
-function permAttRes(v,on){if(on)PERM.att.res.add(v);else PERM.att.res.delete(v);permBody()}
-async function permAttachGo(){
-  const att=PERM.att;
-  if(!att.p)return toast('pick who first (step 1)');
-  const custom=($('#att-custom')?.value||'').trim();
-  const resources=[...att.res];if(custom)resources.push(custom);
-  if(!resources.length)return toast('pick at least one resource (step 3)');
-  const surfaces=att.surf&&att.surf.size?[...att.surf].join(','):'*';
-  for(const r of resources)
-    await fetch('/api/grants',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({principal_kind:att.p.kind,principal_id:att.p.id,action:att.action,
-        resource:r,effect:att.effect,surfaces,note:'attached from the policy console'})});
-  toast(resources.length+' rule(s) attached to '+att.p.label+(surfaces!=='*'?' (gates: '+surfaces+')':''));
-  PERM.att={p:att.p,action:att.action,res:new Set(),effect:att.effect,surf:new Set()};
-  PERM.tab='map';PERM.sel='who:'+att.p.kind+':'+att.p.id;
-  refreshApp('permissions');
-}
-async function permToggle(gid,effect){
-  await fetch('/api/grants/'+gid,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({effect})});
-  refreshApp('permissions');
-}
-/* IO gates: a grant can be scoped to the surfaces a call arrives on (import/export gates).
-   Permitted on all three (GUI, TUI, channels)? it flows everywhere; scoped, it only flows
-   there — anywhere else the call is denied and logged as an IO error. */
-const PERM_SURFACES=['gui','tui','telegram','whatsapp','api','task','webhook'];
-function permSurfBadge(g){
-  const scoped=g.surfaces&&g.surfaces!=='*';
-  return `<button class="endbtn" style="font-size:10px;${scoped?'color:var(--acc2,#22d3ee);border-color:var(--acc2,#22d3ee)':''}"
-    title="IO gates — which ways in this rule applies on (desktop, terminal, Telegram, WhatsApp, API, tasks, webhooks). Click to change."
-    onclick="permSurfaces('${jsq(g.id)}','${jsq(g.surfaces||'*')}')">⛩ ${scoped?esc(g.surfaces):'all'}</button>`;
-}
-async function permSurfaces(gid,cur){
-  const v=await osPrompt('IO gates for this rule',{message:'Comma-separated from: '+PERM_SURFACES.join(', ')+' (* = every surface)',value:cur||'*'});
-  if(v===null)return;
-  const clean=v.trim()==='*'?'*':v.split(',').map(s=>s.trim()).filter(s=>PERM_SURFACES.includes(s)).join(',');
-  if(v.trim()!=='*'&&!clean)return toast('no valid surfaces — use: '+PERM_SURFACES.join(', '));
-  await fetch('/api/grants/'+gid,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({surfaces:clean||'*'})});
-  toast('rule now applies on: '+(clean||'every surface'));
-  refreshApp('permissions');
-}
-async function permRevoke(gid){
-  await fetch('/api/grants/'+gid,{method:'DELETE'});
-  toast('revoked'); refreshApp('permissions');
-}
+
 async function reviewManifest(aid){
   let r; try{r=await (await fetch('/api/apps/'+aid+'/manifest')).json()}catch(e){return toast('failed to load manifest')}
   showConsent(r.manifest,[],async granted=>{
     await fetch('/api/apps/'+aid+'/manifest/approve',{method:'POST',
       headers:{'Content-Type':'application/json'},body:JSON.stringify({granted})});
-    toast('permissions granted — legacy access retired'); refreshApp('permissions');
+    toast('✓ It may do what you ticked, and nothing else.'); refreshApp('permissions');
   });
 }
 /* consent modal: manifest permissions with required/optional toggles + prerequisite installs.
@@ -43255,277 +42794,387 @@ function reloadAppFrames(){ // a revoked capability shouldn't live on in an open
   // the attribute as written, so the next lookup by "/api/apps/<id>/page" still finds it (05d-appver.js)
   document.querySelectorAll('iframe[src^="/api/apps/"]').forEach(f=>{f.setAttribute('src',f.getAttribute('src'))});
 }
+/* ================= Permissions: the pages, on the kit =================
+   Somebody comes here to ask two things: what may my agents do, and what did they do? So the first page
+   answers both in words, from the same records the gate reads: how much they ask, what waits for you, what you
+   said yes to (each one tap from being taken back), what was asked or refused lately, and who has rules.
+   Everything else is a tab. What only a few people need (how a request is decided, word patterns) is still
+   here, and is not what the page opens on.
 
+   Every name, path and reason here may be a stranger's words (an app's publisher, a page, a linked team), so
+   all of it is drawn with the kit's text nodes. State and buttons: 20-permissions.js.
+   GUI and SUI: this. Phone: one column. TUI: `bento grants`, `bento audit`. */
+var PERM_TABS=[['home','Overview'],['rules','Rules'],['review','Apps'],['quarantine','Quarantine'],['ledger','What happened'],['flow','How it’s decided']];
+/* four ways to read the rules, and the page that writes one, all under the Rules tab */
+var PERM_RULES=[['map','By name'],['approvals','What you said yes to'],['grants','Every rule'],['rules','Word patterns']];
+/* every name a door may ask for (permGo, APP_FOLD, places), and what draws it */
+var PERM_VIEWS={home:()=>permHome(),map:()=>permMap(),approvals:()=>permApprovals(),grants:()=>permGrantsView(),rules:()=>permPatterns(),attach:()=>permAttachView(),
+  review:()=>permReview(),quarantine:()=>permQuarantine(),ledger:()=>audView(),flow:()=>permFlow()};
 
-/* ================= quarantine: what the OS stopped, and why =================
-   A held thing plus the evidence for holding it, so the answer to "why has my app
-   stopped working" is on screen with numbers rather than in a log somebody has to
-   go and find. Three ways out, and every one of them is recorded. */
-function permQuarantine(box){
-  const when=t=>new Date(t*1000).toLocaleString();
-  const kindIcon={app:'▢',subagent:'◈',flow:'▲',permission:'⏸'};
-  const held=(PERM.held||[]).map(q=>{
-    const ev=q.evidence||{};
+function permBox(sel){const w=typeof winsOf==='function'?winsOf('permissions')[0]:null,b=w&&w.el.querySelector('.wbody');return b?(sel?b.querySelector(sel):b):null}
+function permTab(t){PERM.tab=t;refreshApp('permissions')}
+/* the tab row says which of its six a view belongs to */
+function permTabOf(t){return ['map','approvals','grants','rules','attach'].includes(t)?'rules':t}
+
+async function renderPermissions(body,w){
+  PERM.w=w||PERM.w;
+  if(!PERM_VIEWS[PERM.tab])PERM.tab='home';
+  if(!body.querySelector('[data-perm]'))body.replaceChildren(kRoot(kPage({},kText('Reading what your agents may do…'))));
+  const day=Math.floor(Date.now()/1000-864e2),get=(u,d)=>apiJSON(u).catch(()=>d);
+  const [g,o,a,ap,q,sum,ask,deny]=await Promise.all([get('/api/grants'+(PERM.showRevoked?'?all=1':''),null),get('/api/policy/options',null),get('/api/apps',null),get('/api/approvals',null),
+    get('/api/quarantine?history=1',null),get('/api/audit/summary?since='+day,null),get('/api/audit?effect=ask&limit=40',{entries:[]}),get('/api/audit?effect=deny&limit=40',{entries:[]}),loadConfig()]);
+  PERM.failed=!g;
+  if(g)PERM.grants=g.grants||[];if(o)PERM.opts=o;if(a)PERM.apps=a.apps||[];
+  PERM.appr=ap||{remembered:[],asked:[]};PERM.held=(q&&q.held)||[];PERM.qhistory=((q&&q.history)||[]).filter(r=>r.released_at);PERM.sum=sum;
+  PERM.lately=[...(ask.entries||[]),...(deny.entries||[])].filter(r=>!String(r.action||'').startsWith('grant.')).sort((x,y)=>(y.ts||0)-(x.ts||0));
+  if(PERM.tab==='ledger')await audLoad();
+  if(PERM.tab==='flow')await pfLoad();
+  permPaint();
+  // what happened grows while you read it: look again every ten seconds, and draw only when there is more
+  if(PERM.w)winTick(PERM.w,audTick,10000,{key:'audit',now:false});
+}
+function permBody(){permPaint()}
+function permPaint(){
+  const body=permBox();if(!body)return;
+  if(PERM.qTab!==PERM.tab){PERM.q='';PERM.qTab=PERM.tab}        // what you searched for on one page isn't what you want on the next
+  const old=body.querySelector('[data-perm]'),same=old&&old.dataset.perm===PERM.tab,keep=same?kKeep(body):null,top=same?old.scrollTop:0;
+  const wait=PERM.apps.filter(a=>(a.manifest_status||'none')==='proposed').length,n={review:wait,quarantine:PERM.held.length};
+  const tabs=kTabs(PERM_TABS.map(([id,label])=>({id,label,n:n[id]||null})),permTabOf(PERM.tab),t=>permTab(t==='rules'?'map':t));
+  let kids;
+  if(PERM.failed&&!PERM.grants.length)kids=[kEmpty({icon:'shield',title:'The rules couldn’t be read',body:'Bento didn’t answer.',action:kBtn('Try again',()=>refreshApp('permissions'))})];
+  else kids=PERM_VIEWS[PERM.tab]();
+  const r=kRoot(kPage({},tabs,kids));r.dataset.perm=PERM.tab;
+  body.replaceChildren(r);r.scrollTop=top;if(keep)keep(body);
+}
+/* the four ways to read the rules, and the door to writing one */
+function permRulesBar(){
+  return kBar({},kSeg(PERM_RULES.map(([value,label])=>({value,label})),PERM.tab,permTab),kBtn('Add a rule',()=>permTab('attach'),{icon:'plus'}));
+}
+function permFind(placeholder){return kSearch(placeholder,PERM.q,v=>{PERM.q=v;clearTimeout(PERM._t);PERM._t=setTimeout(permPaint,160)})}
+function permHit(...words){const q=PERM.q.trim().toLowerCase();return !q||words.some(x=>String(x||'').toLowerCase().includes(q))}
+
+/* ---- the first page ---- */
+var PERM_MODE={paranoid:['Your agents ask before changing anything.','They read on their own. Everything else waits for your yes.'],
+  balanced:['Your agents ask before anything risky.','They read and do small things on their own. A command, a message or a payment waits for your yes.'],
+  full:['Your agents get on with it.','They ask only when a step has to be yours, like after reading a page from outside.']};
+function permHome(){
+  const paused=typeof OVERSIGHT!=='undefined'&&OVERSIGHT.paused,m=PERM_MODE[(cfg&&cfg.autonomy)||'balanced']||PERM_MODE.balanced;
+  const e=(PERM.sum&&PERM.sum.effects)||{},all=permPrincipals(),out=[];
+  const day=(e.allow||0)+(e.ask||0)+(e.deny||0),did=day?'In the last day they went ahead '+kCount(e.allow||0,'time','times')+', asked you '+(e.ask?kCount(e.ask,'time','times'):'nothing')+' and '+(e.deny?'were refused '+kCount(e.deny,'time','times'):'nothing was refused')+'.':'They did nothing in the last day.';
+  out.push(kHead({title:paused?'Every agent is paused.':m[0],sub:paused?'Nothing runs until somebody resumes them.':m[1],
+    actions:[paused?kBtn('Resume them',()=>ovResume(),{kind:'primary'}):kBtn('Change how much they ask',()=>placeSettings('permissions')())]}));
+  // what only you can settle
+  const wait=PERM.apps.filter(a=>(a.manifest_status||'none')==='proposed'),full=all.filter(p=>p.kind!=='user'&&p.grants.some(g=>g.action==='*'&&(g.resource||'*')==='*'&&g.effect!=='deny'));
+  const asks=PERM.held.slice(0,3).map(q=>kAsk({title:permHeldTitle(q),sub:permHeldWhy(q)},[kBtn('Decide',()=>permTab('quarantine'))]));
+  if(wait.length)asks.push(kAsk({title:wait.length===1?wait[0].name+' is waiting for your yes.':wait.length+' apps are waiting for your yes.',sub:wait.length===1?'It has said what it needs.':wait.slice(0,4).map(a=>a.name).join(', ')+(wait.length>4?' and '+(wait.length-4)+' more':'')+' have said what they need.'},
+    [kBtn(wait.length===1?'Read it':'Read them',()=>wait.length===1?reviewManifest(wait[0].id):permTab('review'))]));
+  if(full.length)asks.push(kAsk({title:full.map(p=>pmWhoLabel(p)).join(', ')+' can do anything.',sub:'A rule gives full access to everything here.'},[kBtn('See the rule',()=>{PERM.sel='who:'+full[0].kind+':'+full[0].id;permTab('map')})]));
+  if(asks.length)out.push(kStack(asks));
+  // what you said yes to
+  const yes=(PERM.appr.remembered||[]).filter(g=>!g.expired&&g.effect!=='deny'),L=5;
+  out.push(kSec({title:yes.length?'You said yes to '+(yes.length===1?'one thing':yes.length+' things'):'You haven’t said yes to anything for good',
+      sub:yes.length?'They do '+(yes.length===1?'it':'these')+' without asking you again. Take one back and they ask.':'When a card asks you something, pick Remember and it’s listed here, to take back whenever you like.',
+      actions:yes.length>L?[kBtn('All '+yes.length,()=>permTab('approvals'),{size:'sm'})]:null},
+    yes.length?kList(yes.slice(0,L).map(g=>pmRuleRow(g,true,true))):null));
+  // what was asked and refused
+  const late=permLately();
+  out.push(kSec({title:'Asked and refused lately',sub:did,actions:[kBtn('Everything that happened',()=>permTab('ledger'),{size:'sm'})]},
+    late.length?kList(late.slice(0,7).map(permLateRow)):kText('Nothing had to be asked, and nothing was refused.')));
+  // who has rules, most to say first
+  const only=p=>p.grants.every(g=>g.action==='agent.message'),who=all.filter(p=>p.grants.length&&!only(p)),talk=all.filter(p=>p.grants.length&&only(p)),none=all.filter(p=>!p.grants.length);
+  const rank={user:0,app:1,flow:2};who.sort((a,b)=>(rank[a.kind]??3)-(rank[b.kind]??3)||b.grants.length-a.grants.length);
+  if(who.length)out.push(kSec({title:'Who has rules of their own',sub:[talk.length?kCount(talk.length,'specialist may','specialists may')+' only ask a colleague':'',none.length?kCount(none.length,'other has','others have')+' no rules, so '+(none.length===1?'it asks':'they ask')+' you':''].filter(Boolean).join('. ')+(talk.length||none.length?'.':''),
+      actions:[kBtn('All of them',()=>permTab('map'),{size:'sm'})]},
+    kGrid(300,who.slice(0,6).map(permWhoCard))));
+  return out;
+}
+function permWhoCard(p){
+  const yes=p.grants.filter(g=>g.effect!=='deny'&&g.action!=='agent.message'),no=p.grants.filter(g=>g.effect==='deny'),say=(gs,n)=>{const x=[...new Set(gs.map(pmDoes))];return x.slice(0,n).join(', ')+(x.length>n?' and '+(x.length-n)+' more':'')};
+  return kCard({mark:pmFace(p.kind,p.id,1),title:pmWhoLabel(p),sub:PM_KIND[p.kind]||p.kind,body:[yes.length?'May '+say(yes,3)+'.':'',no.length?'May not '+say(no,2)+'.':''].filter(Boolean).join(' '),
+    on:()=>{PERM.sel='who:'+p.kind+':'+p.id;permTab('map')}});
+}
+/* the same thing asked five times is one line that says so */
+function permLately(){
+  const seen=new Map();
+  PERM.lately.forEach(r=>{const k=[r.effect,r.principal_kind,r.principal_id,r.action,r.resource].join('|');const o=seen.get(k);if(o)o.n++;else seen.set(k,{r,n:1})});
+  return [...seen.values()];
+}
+function permLateRow({r,n}){
+  const [word,tone]=permEnded(r),chat=r.said&&r.said.chat,why=(r.said&&r.said.reason)||r.reason||'';
+  return kRow({lead:pmFace(r.principal_kind,String(r.principal_id||'').replace(/-master$/,'')),title:pmWho(r.principal_kind,r.principal_id)+' wanted to '+pmDoes(r),
+    sub:[why.length>150?why.slice(0,150).replace(/\s+\S*$/,'')+'…':why,pmWhen(r.ts||0)+(n>1?', '+n+' times':'')+(chat?', in '+chat.title:'')].filter(Boolean).join(' · '),
+    meta:[kChip(word,tone)],on:()=>audPath(r)});
+}
+/* how a question or a refusal ended, in the words of whoever was asked */
+function permEnded(r){
+  if(r.effect==='deny')return ['Refused','err'];
+  if(r.effect==='allow')return r.outcome==='error'?['Tried, and failed','warn']:['Went ahead','ok'];
+  const o=String(r.outcome||'');
+  return o==='ok'?['You said yes','ok']:o==='error'?['You said yes, it failed','warn']:o==='parked'?['Waiting in your Brief','warn']:o?['Didn’t happen','']:Date.now()/1000-(r.ts||0)<3600?['Waiting for you','warn']:['No answer',''];
+}
+
+/* ---- what you said yes to ---- */
+function permApprovals(){
+  const a=PERM.appr,rem=(a.remembered||[]).filter(g=>permHit(pmLine(g),g.action,g.resource,g.note,pmWho(g.principal_kind,g.principal_id)));
+  const live=rem.filter(g=>!g.expired),gone=rem.filter(g=>g.expired),n=(a.remembered||[]).filter(g=>!g.expired).length,ask=permLately().filter(x=>x.r.effect==='ask'&&permHit(pmDoes(x.r),x.r.resource,x.r.reason,pmWho(x.r.principal_kind,x.r.principal_id)));
+  return [kHead({title:n?'You said yes to '+(n===1?'one thing.':n+' things.'):'Nothing is remembered yet.',sub:n?'From a card here or on your phone. They do these without asking again.':'When a card asks you something and you pick Remember, it’s listed here.'}),permRulesBar(),
+    n>6||PERM.q?permFind('Find one of them'):null,
+    live.length?kList(live.map(g=>pmRuleRow(g,true,true))):n?kText('Nothing matches that.'):null,
+    gone.length?kFold('Ended ('+gone.length+')',{},kList(gone.map(g=>pmRuleRow(g,true)))):null,
+    ask.length?kSec({title:'What they asked you'},kList(ask.slice(0,30).map(permLateRow))):null];
+}
+
+/* ---- every rule, by who it's for ---- */
+var PERM_SRC=[['all','From anywhere'],['remembered','Said yes on a card'],['user','Written by you'],['definition','From a mission'],['matrix','Who may ask whom'],['manifest','Approved with an app'],['other','Anything else']];
+function permSrcKey(g){const ref=String(g.source_ref||'');
+  if(ref.startsWith('conv:')||ref==='card'||g.source==='remembered'||/^allowed (for|until)/.test(g.note||''))return 'remembered';
+  return ['user','definition','matrix','manifest'].includes(g.source||'user')?(g.source||'user'):'other'}
+function permGrantsView(){
+  const f=PERM.gf=PERM.gf||{eff:'all',src:'all'},q=PERM.q.trim();
+  const dead=PERM.showRevoked?PERM.grants.filter(g=>g.revoked_at):[],counts={all:0};
+  const ps=permPrincipals();ps.forEach(p=>p.grants.forEach(g=>{counts.all++;const k=permSrcKey(g);counts[k]=(counts[k]||0)+1}));
+  if(!counts[f.src])f.src='all';
+  const keep=(g,p)=>(f.eff==='all'||(f.eff==='deny')===(g.effect==='deny'))&&(f.src==='all'||permSrcKey(g)===f.src)&&permHit(pmLine(g),g.action,g.resource,g.note,pmFrom(g),pmWhoLabel(p));
+  const groups=ps.map(p=>({p,gs:[...p.grants,...dead.filter(g=>g.principal_kind===p.kind&&(g.principal_id||'')===(p.id||''))].filter(g=>keep(g,p))})).filter(x=>x.gs.length);
+  const total=groups.reduce((n,x)=>n+x.gs.length,0),narrow=q||f.src!=='all'||f.eff!=='all';
+  return [kHead({title:counts.all?kCount(counts.all,'rule','rules')+' in all.':'No rules yet.',sub:'Press one to change it, limit where it counts, or take it back.'}),permRulesBar(),
+    kCard({sunk:true},kBar({},permFind('Find a rule, an agent or an app'),kSeg([{value:'all',label:'All'},{value:'allow',label:'May'},{value:'deny',label:'May not'}],f.eff,v=>{f.eff=v;permPaint()}),
+      kSelect(PERM_SRC.filter(([k])=>k==='all'||counts[k]).map(([value,l])=>({value,label:l+' ('+(counts[value]||0)+')'})),f.src,v=>{f.src=v;permPaint()}),
+      kCheck('Show what I took back',PERM.showRevoked,on=>{PERM.showRevoked=on;refreshApp('permissions')}))),
+    groups.length?null:kText('Nothing matches that.'),
+    groups.map(({p,gs},i)=>{const list=kList(gs.slice(0,60).map(g=>pmRuleRow(g))),label=pmWhoLabel(p)+', '+(PM_KIND[p.kind]||p.kind).toLowerCase()+': '+kCount(gs.length,'rule','rules');
+      return kFold(label,{open:!!narrow&&total<80||i===0||groups.length<4},list,gs.length>60?kText('And '+(gs.length-60)+' more. Search to find one.'):null)})];
+}
+
+/* ---- apps: what each one asked for ---- */
+function permReview(){
+  const apps=PERM.apps.filter(a=>permHit(a.name,a.description)),st=a=>a.manifest_status||'none';
+  const live=a=>PERM.grants.filter(g=>!g.revoked_at&&g.principal_kind==='app'&&g.principal_id===a.id);
+  const has=a=>{const gs=live(a),x=[...new Set(gs.map(pmDoes))];return gs.some(g=>g.action==='*'&&g.effect!=='deny')?'May do anything. This is an old full access rule.':x.length?'May '+x.slice(0,3).join(', ')+(x.length>3?' and '+(x.length-3)+' more':'')+'.':''};
+  const wants=a=>{let m={};try{m=JSON.parse(a.manifest||'{}')}catch(e){}const x=[...new Set((m.permissions||[]).map(p=>pmDoes({action:p.action,resource:p.resource})))];
+    return x.length?'Asks to '+x.slice(0,3).join(', ')+(x.length>3?' and '+(x.length-3)+' more':'')+'.':m.database?'Asks for a database of its own.':''};
+  const more=a=>{let sh;const go=fn=>()=>{sh.close();fn()},gs=live(a);
+    sh=kSheet({title:a.name,sub:a.description||''},kText(has(a)||(st(a)==='proposed'?wants(a)+' You haven’t answered yet.':'It has no rules, so it asks you first for nearly everything.')),
+      kText('Reading it again looks through the app and drafts what it needs. Nothing is allowed until you say so.'),
+      kBar({},gs.length?kBtn('Its rules',go(()=>{PERM.sel='who:app:'+a.id;permTab('map')})):null,kBtn('Read it again',go(()=>permRescan(a.id))),kBtn('Export it',null,{href:'/api/apps/'+encodeURIComponent(a.id)+'/export',icon:'download'})))};
+  const row=a=>kRow({lead:kAppMark(a.icon,a.name,a.id),title:a.name,sub:st(a)==='proposed'?wants(a)||'Asks for nothing special.':has(a)||a.description||'It asks you first for nearly everything.',
+    meta:[st(a)==='proposed'?kBtn('Answer it',()=>reviewManifest(a.id),{size:'sm'}):live(a).length?kBtn('Its rules',()=>{PERM.sel='who:app:'+a.id;permTab('map')},{size:'sm'}):kBtn('Work out what it needs',()=>permRescan(a.id),{size:'sm'}),
+      kBtn('More',()=>more(a),{size:'sm',kind:'quiet'})]});
+  const wait=apps.filter(a=>st(a)==='proposed'),ok=apps.filter(a=>st(a)==='approved'),none=apps.filter(a=>!['proposed','approved'].includes(st(a))),n=PERM.apps.filter(a=>st(a)==='proposed').length;
+  if(!PERM.apps.length)return [kEmpty({icon:'grid',title:'No apps yet',body:'An app you build or add shows up here with what it asks for.',action:kBtn('Open the Store',()=>openApp('store'))})];
+  return [kHead({title:n?(n===1?'One app is':n+' apps are')+' waiting for your yes.':'Every app has had its answer.',sub:'An app says what it needs once. You approve it, and it can do that and nothing more.'}),
+    PERM.apps.length>7?permFind('Find an app'):null,
+    wait.length?kSec({title:'Waiting for you'},kList(wait.map(row))):null,ok.length?kSec({title:'Approved'},kList(ok.map(row))):null,
+    none.length?kFold('Never said what '+(none.length===1?'it needs':'they need')+' ('+none.length+')',{open:!wait.length&&!ok.length||!!PERM.q},kText('They ask you first for nearly everything.'),kList(none.map(row))):null,
+    apps.length?null:kText('Nothing matches that.')];
+}
+
+/* ---- what was stopped, and why: the numbers behind it, and three ways out ---- */
+function permHeldTitle(q){
+  if(q.principal_kind==='permission')return 'One permission is on hold: '+(q.label||q.principal_id);
+  return (q.label||pmWho(q.principal_kind,q.principal_id))+' is stopped.';
+}
+function permHeldWhy(q){
+  const ev=q.evidence||{},r=String(q.reason||'');
+  if(ev.count)return 'It made '+ev.count+' '+(ev['class']==='llm'?'calls to your AI':'calls')+' in '+Math.round(ev.window)+' seconds. The limit is '+ev.allowed+'.';
+  return r?r.charAt(0).toUpperCase()+r.slice(1)+(/[.!?]$/.test(r)?'':'.'):'It was stopped until you decide.';
+}
+function permQuarantine(){
+  const held=PERM.held,kind={app:'App',subagent:'Specialist',flow:'Mission',permission:'One permission'};
+  const card=q=>{
+    const ev=q.evidence||{},one=q.principal_kind==='permission',since=(kind[q.principal_kind]||PM_KIND[q.principal_kind]||q.principal_kind)+', stopped '+pmWhen(q.created_at);
     // one permission held on its own (policy._perm_hold): the rest of its block keeps working
-    if(q.principal_kind==='permission')return `<div class="provbox" style="border-color:var(--warn,#d97706)">
-      <div class="ptitle" style="margin-top:0;flex-wrap:wrap">⏸ ${esc(q.label||q.principal_id)}
-        <span class="sub">one permission · held ${when(q.created_at)}</span></div>
-      <div class="sub" style="margin:2px 0 6px">It was ${esc(q.reason||'asked for again and again')}. Only this
-        permission is held: everything else keeps working, and nothing asks you about it until you decide.</div>
-      <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">
-        <button class="pact" onclick="permRelease('${jsq(q.id)}','once')" title="it may ask you again, and is held again if it keeps asking">Let it ask again</button>
-        <button class="endbtn" onclick="permRelease('${jsq(q.id)}','forever')" title="never hold this permission for being asked often; recorded as your decision">Never hold it</button>
-      </div></div>`;
-    return `<div class="provbox" style="border-color:var(--err,#f87171)">
-      <div class="ptitle" style="margin-top:0">${kindIcon[q.principal_kind]||'•'}
-        ${esc(q.label||q.principal_id)}
-        <span class="sub">· ${esc(q.principal_kind)} · held ${when(q.created_at)}</span></div>
-      <div class="sub" style="margin:2px 0 6px">${esc(q.reason||'')}</div>
-      ${ev.count?`<div class="sub">it made <b>${ev.count}</b> ${ev.class==='llm'?'model':'tool'}
-        call${ev.count===1?'':'s'} in ${Math.round(ev.window)}s — the limit is ${ev.allowed}${
-        ev.tool?', calling <code>'+esc(String(ev.tool).split('→').pop())+'</code>':''}</div>`:''}
-      <div class="sub" style="margin-top:6px">Nothing it asks for runs while it is held.</div>
-      <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">
-        <button onclick="permRelease('${jsq(q.id)}','once')"
-          title="let it run again — it can be held again if it does this once more">Let it run once</button>
-        <button onclick="permRelease('${jsq(q.id)}','forever')"
-          title="never hold this again for going too fast — recorded as your decision">Allow forever</button>
-        <button style="color:var(--err,#f87171)" onclick="permRelease('${jsq(q.id)}','deleted')"
-          title="delete it">Delete it</button>
-      </div></div>`;
-  }).join('')||`<p class="mut">Nothing is quarantined. If an app, agent or flow starts calling
-    in a loop — too many model calls or too many tool calls in a short window — the OS stops it
-    here and tells you why, rather than letting it run all night.</p>`;
-  const past=(PERM.qhistory||[]).map(q=>{
-    const said={once:'let it run once',forever:'allowed forever',deleted:'deleted'}[q.release_mode]
-      ||esc(q.release_mode||'released');
-    return `<div class="sub">${when(q.created_at)} · <b>${esc(q.label||q.principal_id)}</b>
-      (${esc(q.principal_kind)}) — ${esc(q.reason||'')} → <b>${said}</b> by ${esc(q.released_by||'user')}</div>`;
-  }).join('');
-  box.innerHTML=`<div class="ptitle" style="margin-top:0">Held now</div>${held}
-    ${past?`<div class="ptitle" style="margin-top:14px">Earlier decisions</div>
-      <div class="sub" style="margin-bottom:6px">Kept on the record — "allow forever" is an
-      exemption somebody made, and it should stay visible.</div>${past}`:''}`;
+    if(one)return kCard({mark:{icon:'lock'},title:q.label||q.principal_id,sub:since,body:'It was '+(q.reason||'asked for again and again')+'. Only this permission waits. Everything else keeps working, and nothing asks you about it until you decide.'},
+      kBar({},kBtn('Let it ask again',()=>permRelease(q.id,'once'),{title:'It may ask you again, and waits again if it keeps asking'}),kBtn('Never hold it',()=>permRelease(q.id,'forever'),{title:'Never hold this permission for being asked often. Recorded as your decision'})));
+    return kCard({mark:pmFace(q.principal_kind,q.principal_id,1),title:q.label||pmWho(q.principal_kind,q.principal_id),sub:since,body:permHeldWhy(q)+' Nothing it asks for runs until you decide.'},
+      ev.tool?kFold('More about it',{},kText(String(q.reason||'')),kText('It was calling '+String(ev.tool).split('→').pop().trim()+'.')):null,
+      kBar({},kBtn('Let it run again',()=>permRelease(q.id,'once'),{title:'It can be stopped again if it does this once more'}),kBtn('Allow it for good',()=>permRelease(q.id,'forever'),{title:'Never stop it for going too fast again. Recorded as your decision'}),
+        kBtn('Delete it',()=>permRelease(q.id,'deleted'),{kind:'danger'})));
+  };
+  const past=PERM.qhistory.map(q=>({when:pmWhen(q.created_at),text:(q.label||pmWho(q.principal_kind,q.principal_id))+': '+({once:'you let it run again',forever:'you allowed it for good',deleted:'you deleted it'}[q.release_mode]||'it was let go')+'.',
+    more:[q.reason?'Why it was stopped: '+q.reason:'',q.released_at?'Decided '+pmWhen(q.released_at)+' by '+(q.released_by==='user'||!q.released_by?'you':q.released_by):''].filter(Boolean)}));
+  return [kHead({title:held.length?(held.length===1?permHeldTitle(held[0]).replace(/([^.])$/,'$1.'):held.length+' things are stopped.'):'Nothing is stopped.',
+      sub:'When an app, an agent or a mission calls in a loop, Bento stops it here and says why, so it can’t run all night.'}),
+    held.length?kStack(held.map(card)):null,past.length?kSec({title:'What you decided before',sub:'Something allowed for good stays on this list.'},kLog(past)):null];
 }
-/* Quarantine as an app in its own right.
 
-   It was only ever a tab inside the policy console, which is the wrong place to keep
-   it: Permissions is where you go to think about rules, and quarantine is where you
-   go when something has ALREADY stopped working and you want to know why. Nobody
-   whose app just went quiet thinks "I should check the policy console" — so the
-   answer has to be somewhere you can find without knowing the architecture.
-
-   Same renderer, two homes. `permQuarantine` still draws the tab; this only loads the
-   data the tab gets for free from `renderPermissions` and hands it the same box. A
-   second copy of the list would drift, and the drift would be in the screen that
-   explains why the OS stopped something. */
-async function permRelease(qid,mode){
-  const q=(PERM.held||[]).find(x=>x.id===qid)||{};
-  const name=q.label||q.principal_id||'it';
-  const ask={once:['Let “'+name+'” run again?','It stays watched — if it does this again it is held again.'],
-    forever:['Allow “'+name+'” forever?','It will never be held for going too fast again. Your decision is recorded.'],
-    deleted:['Delete “'+name+'”?','This removes it for good.']}[mode];
-  if(!await osConfirm(ask[0],ask[1],{danger:mode==='deleted',
-      confirmText:{once:'Let it run',forever:'Allow forever',deleted:'Delete'}[mode]}))return;
-  const r=await fetch('/api/quarantine/'+qid+'/release',{method:'POST',
-    headers:{'Content-Type':'application/json'},body:JSON.stringify({mode})}).then(r=>r.json());
-  if(r.error)return toast(r.error);
-  toast({once:'released — still watched',forever:'allowed forever',deleted:'deleted'}[mode]);
-  refreshApp('permissions');refreshApp('quarantine');refreshApp('apps');refreshApp('fabric');
+/* ---- write a rule by picking: who, what, on what ---- */
+var PM_CAN={'tool.use':'Use a tool','mcp.use':'Use a connected service','skill.use':'Use a skill','model.use':'Use an AI model','net.fetch':'Open web addresses','fs.read':'Read files','fs.write':'Change files','memory.read':'Look things up in memory','memory.write':'Remember things',
+  'kg.read':'Read the knowledge graph','kg.write':'Add to the knowledge graph','agent.invoke':'Start an agent','flow.read':'Read missions','flow.write':'Make or change missions','app.data.read':'Read an app’s data','app.data.write':'Change an app’s data','*':'Anything at all'};
+function permAttachView(){
+  const o=PERM.opts,att=PERM.att=PERM.att||{};
+  att.action=att.action||'tool.use';att.effect=att.effect||'allow';att.res=att.res||new Set();att.surf=att.surf||new Set();
+  const ps=[{kind:'user',id:'',label:agentName()},...(o.principals||[])],who=ps.find(p=>p.kind+':'+p.id===att.who)||null;
+  const list=(o.resources&&o.resources[att.action])||[],q=(att.q||'').toLowerCase(),shown=list.filter(r=>att.res.has(r.value)||!q||(r.label+' '+r.value+' '+pmDoes({action:att.action,resource:r.value})).toLowerCase().includes(q));
+  const all=[...att.res];if((att.custom||'').trim())all.push(att.custom.trim());
+  const says=()=>who&&all.length?pmWho(who.kind,who.id)+' '+(att.effect==='deny'?'may not ':'may ')+all.slice(0,3).map(r=>pmDoes({action:att.action,resource:r})).join(', ')+(all.length>3?' and '+(all.length-3)+' more':'')+'.':who?'Pick what the rule is about.':'Pick who it’s for.';
+  const line=kText(says(),true),go=kBtn('Add the rule',permAttachGo,{kind:'primary',disabled:!who||!all.length});
+  const custom=kInput({value:att.custom||'',placeholder:'tool:run_command git *',label:'A pattern of your own',on:v=>{att.custom=v;all.length=0;all.push(...att.res);if(v.trim())all.push(v.trim());line.textContent=says();go.disabled=!who||!all.length}});
+  const pick=r=>kCheck(att.action==='*'?'Everything, with no limit':att.action==='tool.use'?pmToolPick(r.label):r.label,att.res.has(r.value),on=>{on?att.res.add(r.value):att.res.delete(r.value);permPaint()});
+  const box=shown.slice(0,60).map(r=>{const c=pick(r);c.title=r.value;return c});
+  return [kHead({back:{label:'Rules',on:()=>permTab('map')},title:'What should the rule say?',sub:'A “may” runs without asking. A “may not” is refused, whatever else allows it.'}),
+    kCard({},kField('Who it’s for',kSelect([{value:'',label:'Pick somebody'},...ps.map(p=>({value:p.kind+':'+p.id,label:(p.label||p.id)+', '+(PM_KIND[p.kind]||p.kind).toLowerCase()}))],att.who||'',v=>{att.who=v;permPaint()})),
+      kField('',kSeg([{value:'allow',label:'May'},{value:'deny',label:'May not'}],att.effect,v=>{att.effect=v;permPaint()})),
+      kField('Do what',kSelect((o.actions||[]).map(a=>({value:a,label:PM_CAN[a]||a})),att.action,v=>{att.action=v;att.res=new Set();att.q='';permPaint()}))),
+    kSec({title:'On what'},list.length>12?kSearch('Find it',att.q||'',v=>{att.q=v;clearTimeout(PERM._t);PERM._t=setTimeout(permPaint,160)}):null,
+      kCard({},list.length?box.length?kGrid(260,box):kText('Nothing matches that.'):kText('Nothing here to pick from yet. Connect a service or add a skill first, or write a pattern below.'),shown.length>60?kText('And '+(shown.length-60)+' more. Search to find one.'):null),
+      kFold('Write a pattern instead',{open:!!att.custom},kField('A pattern of your own',custom,'A star stands for anything. The word before the colon is the kind of thing.')),
+      kFold('Only from some places'+(att.surf.size?' ('+att.surf.size+')':''),{open:!!att.surf.size},kText('Leave them all empty and the rule counts everywhere.'),kBar({},PERM_SURFACES.map(s=>kCheck(PERM_SURF_WORDS[s],att.surf.has(s),on=>{on?att.surf.add(s):att.surf.delete(s)}))))),
+    kCard({sunk:true},line,kBar({},go))];
 }
-/* ================= Permissions → Flow: how a request is decided =================
-   The gate (policy.PDP._decide) takes the same steps every time and stops at the first
-   one that decides. The other tabs list rules; this one draws the steps in order, so a
-   person can see WHERE something was allowed, asked or refused:
-   - the steps, each with how many of the last day's decisions it made (from the Ledger)
-   - Try it: a pretend call traced through them (/api/policy/trace, nothing runs or is
-     recorded), lighting the steps it passed and the one that decided
+async function permAttachGo(){
+  const att=PERM.att||{},i=String(att.who||'').indexOf(':');
+  if(i<0)return toast('Pick who it’s for first.');
+  const kind=att.who.slice(0,i),id=att.who.slice(i+1),resources=[...(att.res||[])];if((att.custom||'').trim())resources.push(att.custom.trim());
+  if(!resources.length)return toast('Pick what the rule is about.');
+  const surfaces=att.surf&&att.surf.size?[...att.surf].join(','):'*';
+  try{for(const r of resources)await apiJSON('/api/grants',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({principal_kind:kind,principal_id:id,action:att.action,resource:r,effect:att.effect,surfaces,note:'written in Permissions'})})}
+  catch(e){return toast(e.message||String(e),{kind:'err'})}
+  toast('✓ '+(resources.length===1?'The rule counts from now on.':resources.length+' rules count from now on.'));
+  PERM.att={who:att.who};PERM.sel='who:'+kind+':'+id;permTab('map');
+}
+
+/* ---- word patterns: the older rules for your own agent, matched on the tool and its words ---- */
+function permPatterns(){
+  const pol=(cfg&&cfg.policies)||[],at=PERM.pat=PERM.pat||{action:'allow'};
+  const field=kInput({placeholder:'run_command git *',label:'A pattern',enter:()=>add()}),add=async()=>{const m=field.value.trim();if(!m)return field.focus();kUsed(field);await permPolicies(l=>[...l,{action:at.action,match:m}],'✓ Added')};
+  return [kHead({title:pol.length?kCount(pol.length,'word pattern','word patterns')+' for '+agentName()+'.':'No word patterns.',sub:'An older kind of rule: words matched against a tool and what it was given. Most people never need one.'}),permRulesBar(),
+    pol.length?kList(pol.map((p,i)=>kRow({title:(p.action==='deny'?'May not ':'May ')+pmPattern(p.match),sub:p.match,meta:[kBtn('Take back',()=>permPolicies(l=>l.filter(x=>x.match!==p.match||x.action!==p.action),'✓ Taken back'),{size:'sm'})]}))):null,
+    kCard({title:'Add a pattern'},kBar({},kSeg([{value:'allow',label:'May'},{value:'deny',label:'May not'}],at.action,v=>{at.action=v;permPaint()})),kField('',field,'The tool’s name, then what it’s given. A star stands for anything: mcp_playwright_*'),kBar({},kBtn('Add it',add))),
+    kText('A “may not” wins over a “may”. What Bento never allows, like wiping the disk, stays refused whatever is written here.')];
+}
+async function permPolicies(change,said){
+  await loadConfig();const policies=change((cfg&&cfg.policies)||[]);      // whatever is there now, not what this page was drawn from
+  try{await apiJSON('/api/config',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({policies})})}
+  catch(e){return toast(e.message||String(e),{kind:'err'})}
+  toast(said);refreshApp('permissions');
+}
+/* ================= Permissions: how a request is decided =================
+   The gate (policy.PDP._decide) takes the same steps every time and stops at the first one that answers. This
+   page draws them in order, so somebody can see WHERE a thing was allowed, asked or refused:
+   - the steps, each with how many of the last day's decisions it made
+   - Try a request: a pretend one, traced through the steps (/api/policy/trace, nothing runs or is recorded)
    - the latest decisions, each one tap from its own path.
-   The steps come from the server (policy.STAGES), never a second list on the page.
-   TUI: `bento grants why <who> <tool> [detail]`, and `bento audit` names the step.
-   SUI: the same page. `var` state: the bundle's TDZ rule. */
+   The steps and their words come from the server (policy.STAGES), never a second list on the page.
+   TUI: `bento grants why <who> <tool> [detail]`. SUI: the same page. `var` state: the bundle's TDZ rule. */
 var PF={stages:null,recent:[],counts:{},trace:null,pick:null,
   who:'user:',tool:'run_command',detail:'',surface:'gui',web:false,busy:false};
 
-async function permFlow(box){
-  box.innerHTML='<p class="mut">Reading the gate…</p>';
+async function pfStages(){if(!PF.stages)try{PF.stages=(await apiJSON('/api/policy/stages')).stages||null}catch(e){}}
+async function pfLoad(){
   const since=Math.floor(Date.now()/1000-24*3600);
-  const [st,au]=await Promise.all([
-    PF.stages?Promise.resolve({stages:PF.stages}):fetch('/api/policy/stages').then(r=>r.json()).catch(()=>({stages:[]})),
-    fetch('/api/audit?limit=400&since='+since).then(r=>r.json()).catch(()=>({entries:[]}))]);
-  PF.stages=st.stages||[];
+  const [au]=await Promise.all([apiJSON('/api/audit?limit=400&since='+since).catch(()=>({entries:[]})),pfStages()]);
   const rows=(au.entries||[]).filter(a=>a.stage);
-  PF.recent=rows.slice(0,12);
+  PF.recent=rows.slice(0,8);
   if(PF.pick&&!PF.recent.some(x=>x.id===PF.pick.id))PF.recent.unshift(PF.pick);
   PF.counts={};rows.forEach(a=>{PF.counts[a.stage]=(PF.counts[a.stage]||0)+1});
-  pfPaint(box);
 }
+function pfStage(k){return ((PF.stages||[]).find(s=>s.key===k)||{}).label||k}
+function pfWord(e){return {allow:'Allowed',ask:'Asks you',deny:'Refused'}[e]||e}
+function pfTone(e){return e==='deny'?'err':e==='ask'?'warn':'ok'}
 
-/* What a lit path shows: a trace, or a ledger row picked from the list. */
-function pfPath(){
-  if(PF.trace)return {stage:PF.trace.stage,effect:PF.trace.effect};
-  if(PF.pick)return {stage:PF.pick.stage,effect:PF.pick.effect};
-  return null;
+function permFlow(){
+  if(!(PF.stages||[]).length)return [kHead({title:'How a request is decided.'}),kText('The steps couldn’t be read. Bento may be starting up.'),kBar({},kBtn('Try again',()=>refreshApp('permissions')))];
+  const path=PF.trace||PF.pick,at=path?PF.stages.findIndex(s=>s.key===path.stage):-1;
+  const steps=kGate(PF.stages.map((s,i)=>({title:s.label,sub:s.about,state:at<0?'':i<at?'done':i===at?'now':'off',tone:i===at?pfTone(path.effect):'',
+    side:i===at?pfWord(path.effect):at<0&&PF.counts[s.key]?String(PF.counts[s.key]):'',hint:i===at?'':'Decided here in the last day'})));
+  const side=kStack(path?pfWhy():null,pfTry(),
+    kSec({title:'The latest decisions',sub:'Press one to see its path.'},PF.recent.length?kList(PF.recent.map(a=>kRow({title:pmWho(a.principal_kind,a.principal_id)+': '+pmDoes(a),sub:pfWord(a.effect)+' at “'+pfStage(a.stage)+'”, '+pmWhen(a.ts||0),
+      noChev:true,on:()=>{PF.trace=null;PF.pick=PF.pick&&PF.pick.id===a.id?null:a;permPaint();pfShow()}}))):kText('Nothing was decided in the last day.')));
+  return [kHead({title:'How a request is decided.',sub:'Every request goes down these steps, in this order, and stops at the first one that has an answer.'}),kAside(steps,side,440)];
 }
-function pfEffWord(e){return {allow:'Allowed',ask:'Asks you',deny:'Refused'}[e]||e}
-function pfEffCls(e){return e==='deny'?'pf-deny':e==='ask'?'pf-ask':'pf-allow'}
+/* the answer may be above what was pressed, or under the steps on a narrow page: bring it into view */
+function pfShow(){const d=permBox('[data-pf-why]');if(d)d.scrollIntoView({block:d.closest('.k').clientWidth<1000?'center':'nearest'})}
 
-function pfPaint(box){
-  box=box||$('#perm-body');if(!box)return;
-  const path=pfPath();
-  const at=path?PF.stages.findIndex(s=>s.key===path.stage):-1;
-  const steps=PF.stages.map((s,i)=>{
-    const state=at<0?'':i<at?' passed':i===at?' decided '+pfEffCls(path.effect):' skipped';
-    const n=PF.counts[s.key]||0;
-    return `<div class="pf-step${state}" data-k="${esc(s.key)}">
-      <div class="pf-num">${i<at?'✓':i+1}</div>
-      <div class="pf-txt"><b>${esc(s.label)}</b><span>${esc(s.about)}</span></div>
-      ${i===at?`<span class="pf-out ${pfEffCls(path.effect)}">${esc(pfEffWord(path.effect))}</span>`
-        :n?`<span class="pf-n" title="decisions made at this step in the last 24 hours">${n}</span>`:''}
-    </div>`}).join('<div class="pf-arrow" aria-hidden="true"></div>');
-  const ps=[{kind:'user',id:'',label:(typeof agentName==='function'?agentName():'Your agent')+' (your agent)'},
-    ...(PERM.opts.principals||[]).map(p=>({kind:p.kind,id:p.id,label:p.label+' · '+(p.kind==='subagent'?'specialist':p.kind)}))];
+function pfTry(){
+  const ps=[{kind:'user',id:'',label:agentName()},...(PERM.opts.principals||[])];
   const tools=((PERM.opts.resources||{})['tool.use']||[]).map(r=>r.label);
   if(tools.length&&!tools.includes(PF.tool))PF.tool=tools[0];
-  const opt=(v,l,on)=>`<option value="${esc(v)}" ${on?'selected':''}>${esc(l)}</option>`;
-  const recent=PF.recent.map((a,i)=>{
-      const who=a.principal_id?a.principal_id:(a.principal_kind==='user'?'your agent':a.principal_kind);
-      const st=(PF.stages.find(s=>s.key===a.stage)||{}).label||a.stage;
-      return `<button class="pf-row${PF.pick&&PF.pick.id===a.id?' on':''}" data-i="${i}">
-        <span class="audpill ${a.effect==='deny'?'audden':a.effect==='ask'?'audask':'audok'}">${esc(a.effect)}</span>
-        <span class="pf-rw"><b>${esc(who)}</b> ${esc(a.action)} <code>${esc(String(a.resource||'').slice(0,60))}</code></span>
-        <span class="pf-at">at ${esc(st)}</span></button>`}).join('')
-      ||'<p class="mut">Nothing decided in the last day yet.</p>';
-  box.innerHTML=`<p class="mut pf-lead">Every request goes down these steps in order and stops at the first one that decides. Try one, or tap a recent decision to see its path.</p>
-  <div class="pf">
-    <div class="pf-left">
-      <div class="pf-h">The steps <span class="mut">· decided in the last day</span></div>
-      <div class="pf-steps">${steps}</div>
-      <div class="pf-ends"><span class="pf-out pf-allow">Allowed</span><span class="pf-out pf-ask">Asks you</span><span class="pf-out pf-deny">Refused</span></div>
-    </div>
-    <div class="pf-right">
-      <div class="pf-try">
-        <div class="pf-h">Try a request</div>
-        <label>Who<select id="pf-who">${ps.map(p=>opt(p.kind+':'+p.id,p.label,PF.who===p.kind+':'+p.id)).join('')}</select></label>
-        <div class="pf-pair"><label>Does<select id="pf-tool">${tools.map(t=>opt(t,t,PF.tool===t)).join('')}</select></label>
-          <label>Via<select id="pf-surf">${PERM_SURFACES.map(s=>opt(s,s,PF.surface===s)).join('')}</select></label></div>
-        <label>On<input id="pf-detail" placeholder="a command, file or address (optional)" value="${esc(PF.detail)}"></label>
-        <div class="pf-pair"><label class="pf-chk"><input type="checkbox" id="pf-web" ${PF.web?'checked':''}> after reading a web page</label>
-          <button class="save" id="pf-go" ${PF.busy?'disabled':''}>Trace it</button></div>
-      </div>
-      <div id="pf-why">${pfWhy()}</div>
-      <div class="pf-h" style="margin-top:14px">Latest decisions</div>
-      <div class="pf-recent">${recent}</div>
-    </div>
-  </div>`;
-  const g=id=>box.querySelector(id);
-  g('#pf-who').onchange=e=>{PF.who=e.target.value};
-  g('#pf-tool').onchange=e=>{PF.tool=e.target.value};
-  g('#pf-detail').oninput=e=>{PF.detail=e.target.value};
-  g('#pf-detail').onkeydown=e=>{if(e.key==='Enter')pfTrace()};
-  g('#pf-surf').onchange=e=>{PF.surface=e.target.value};
-  g('#pf-web').onchange=e=>{PF.web=e.target.checked};
-  g('#pf-go').onclick=pfTrace;
-  box.querySelectorAll('.pf-row').forEach(b=>b.onclick=()=>{
-    const a=PF.recent[+b.dataset.i];PF.trace=null;PF.pick=PF.pick&&PF.pick.id===a.id?null:a;pfPaint(box)});
+  const say=t=>pmToolPick(t)+(pmToolPick(t).toLowerCase()===t.replace(/_/g,' ')?'':' ('+t+')');
+  const opts=tools.map(t=>({value:t,label:say(t)})).sort((a,b)=>a.label.localeCompare(b.label));
+  return kCard({title:'Try a request',sub:'Nothing runs and nothing is written down.'},
+    kField('Who',kSelect(ps.map(p=>({value:p.kind+':'+p.id,label:(p.label||p.id)+', '+(PM_KIND[p.kind]||p.kind).toLowerCase()})),PF.who,v=>{PF.who=v})),
+    kField('Wants to',kSelect(opts,PF.tool,v=>{PF.tool=v})),
+    kField('On what',kInput({value:PF.detail,placeholder:'A command, a file or an address',on:v=>{PF.detail=v},enter:pfTrace})),
+    kField('Coming from',kSelect(PERM_SURFACES.map(s=>({value:s,label:PERM_SURF_WORDS[s]})),PF.surface,v=>{PF.surface=v})),
+    kCheck('It has just read a page from outside',PF.web,on=>{PF.web=on}),
+    kBar({},kBtn('See what happens',pfTrace,{kind:'primary',disabled:PF.busy})));
 }
 
-/* The sentence under the steps: what decided it, and the door to change it. */
+/* what decided it, why, and the door to change it */
 function pfWhy(){
-  const t=PF.trace,a=PF.pick;
-  if(!t&&!a)return '';
-  const eff=t?t.effect:a.effect,stage=t?t.stage:a.stage;
-  const label=(PF.stages.find(s=>s.key===stage)||{}).label||stage;
-  const reason=(t?t.reason:a.reason)||{allow:'Nothing stopped it.',ask:'A person is asked first.',deny:'It was refused.'}[eff]||'';
-  const what=t?`${esc(t.action)} <code>${esc(t.resource)}</code> · risk ${esc(t.risk)}${t.autonomy?' · autonomy '+esc(t.autonomy):''}`
-    :`${esc(a.action)} <code>${esc((a.said||{}).resource||a.resource)}</code> · from ${esc((a.said||{}).where||a.surface||'Bento itself')} · ${new Date(a.ts*1000).toLocaleString()}`;
-  let doors='';
-  const gid=t?(t.grant&&t.grant.id):(/^[0-9a-f]{12}$/.test(a.rule||'')?a.rule:'');
-  if(gid){
-    const g=t&&t.grant;
-    doors=`<div class="pf-rule">Decided by a rule${g?`: <b>${esc(g.effect)}</b> ${esc(g.action)} <code>${esc(g.resource)}</code> <span class="badge">${esc(g.source||'user')}</span>`:''}
-      <button class="endbtn" onclick="permRevoke('${jsq(gid)}')">Remove this rule</button></div>`;
-  }else if(stage==='default'){
-    doors=`<div class="pf-rule">No rule covers this yet.
-      <button class="endbtn" onclick="pfAttach('allow')">Always allow it</button>
-      <button class="endbtn" onclick="pfAttach('deny')">Always refuse it</button></div>`;
-  }else if(stage==='reach'){
-    doors=`<div class="pf-rule"><button class="endbtn" onclick="placeSettings('executors')()">Change its hands</button></div>`;
-  }else if(stage==='folders'){
-    doors=`<div class="pf-rule"><button class="endbtn" onclick="openApp('office');setTimeout(()=>officeCompany(true),300)">The company's folders</button></div>`;
-  }else if(stage==='ethics'){
-    doors=`<div class="pf-rule">No rule or autonomy level reaches past this step.
-      <button class="endbtn" onclick="placeSettings('permissions','Ethics')()">Ethics settings</button></div>`;
-  }else if(stage==='channel'){
-    doors=`<div class="pf-rule"><button class="endbtn" onclick="placeSettings('channels')()">Channel settings</button></div>`;
-  }else if(stage==='rate'){
-    doors=`<div class="pf-rule"><button class="endbtn" onclick="PERM.tab='quarantine';refreshApp('permissions')">Open Quarantine</button></div>`;
-  }else if(stage==='team'){
-    doors=`<div class="pf-rule"><button class="endbtn" onclick="placeSettings('agent')()">Who may ask whom</button></div>`;
-  }
-  return `<div class="pf-why ${pfEffCls(eff)}">
-    <div class="pf-verdict"><b>${esc(pfEffWord(eff))}</b> at <b>${esc(label)}</b></div>
-    <div class="pf-what">${what}</div>
-    <div class="pf-reason">${esc(reason)}</div>${doors}</div>`;
+  const t=PF.trace,a=PF.pick,x=t||a,eff=x.effect,stage=x.stage,said=(a&&a.said)||{};
+  const who=t?pmWho(PF.who.split(':')[0],PF.who.split(':').slice(1).join(':')):pmWho(a.principal_kind,a.principal_id);
+  const reason=(t?t.reason:said.reason||a.reason)||{allow:'Nothing stopped it.',ask:'You’re asked first.',deny:'It was refused.'}[eff]||'';
+  const gid=t?(t.grant&&t.grant.id):(/^[0-9a-f]{12}$/.test(a.rule||'')?a.rule:''),g=(t&&t.grant)||PERM.grants.find(r=>r.id===gid);
+  const door=(label,on)=>kBtn(label,on,{size:'sm'});
+  const acts=gid?[g&&g.action?door('Open the rule',()=>pmRuleSheet(PERM.grants.find(r=>r.id===gid)||g)):null,door('Take the rule back',()=>permRevoke(gid))]
+    :({default:()=>[door('Always allow it',()=>pfAttach('allow')),door('Always refuse it',()=>pfAttach('deny'))],
+      reach:()=>[door('Change what it can reach',()=>placeSettings('executors')())],
+      folders:()=>[door('The company’s folders',()=>{openApp('office');setTimeout(()=>officeCompany(true),300)})],
+      ethics:()=>[door('Ethics settings',()=>placeSettings('permissions','Ethics')())],
+      channel:()=>[door('Channel settings',()=>placeSettings('channels')())],
+      rate:()=>[door('See what’s in quarantine',()=>permTab('quarantine'))],
+      paused:()=>[door('Open Oversight',()=>openApp('oversight'))],
+      team:()=>[door('Who may ask whom',()=>placeSettings('agent')())]}[stage]||(()=>[]))();
+  const c=kCard({title:pfWord(eff)+' at “'+pfStage(stage)+'”',sub:who+' wanted to '+pmDoes(t?{action:t.action,resource:t.resource}:a)+(a?', '+pmWhen(a.ts||0):''),
+      side:kChip(pfWord(eff),pfTone(eff)),body:reason.charAt(0).toUpperCase()+reason.slice(1)},
+    g&&g.action?kText('The rule: '+pmLine(g)+'. '+pmFrom(g)+'.'):null,stage==='ethics'?kText('No rule and no setting for how much they ask reaches past this step.'):null,
+    kBar({},acts),
+    kFold('Exactly what was asked',{},kCode((x.action||'')+'\n'+(x.resource||'')),kText(t?'Risk: '+t.risk+(t.autonomy?', asks: '+t.autonomy:''):'Came from '+(said.where||a.surface||'Bento itself')+(a.rule?', rule '+a.rule:'')+'.')));
+  c.dataset.pfWhy='1';return c;
 }
 
 async function pfTrace(){
   if(PF.busy)return;PF.busy=true;
   const [kind,...rest]=PF.who.split(':');
   try{
-    const r=await fetch('/api/policy/trace',{method:'POST',headers:{'Content-Type':'application/json'},
+    PF.trace=await apiJSON('/api/policy/trace',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({principal_kind:kind,principal_id:rest.join(':'),tool:PF.tool,
         detail:PF.detail,surface:PF.surface,after_web:PF.web})});
-    const j=await r.json();
-    if(j.error)toast(j.error);else{PF.trace=j;PF.pick=null}
-  }catch(e){toast('could not reach the server')}
-  PF.busy=false;pfPaint();
+    PF.pick=null;
+  }catch(e){toast(e.message||String(e),{kind:'err'})}
+  PF.busy=false;permPaint();pfShow();
 }
 
-/* "Always allow / refuse it": the Attach tab with who and the exact resource filled in. */
-function pfAttach(effect){
+/* Always allow or refuse it: for your own agent the rule is written here; for anybody else the page that
+   writes a rule opens, filled in, because a rule for one of them is worth reading first */
+async function pfAttach(effect){
   const t=PF.trace,a=PF.pick;
-  const kind=t?PF.who.split(':')[0]:a.principal_kind;
-  const id=t?PF.who.split(':').slice(1).join(':'):(a.principal_id||'');
+  const kind=t?PF.who.split(':')[0]:a.principal_kind,id=t?PF.who.split(':').slice(1).join(':'):(a.principal_id||'');
   const action=t?t.action:a.action,res=t?t.resource:a.resource;
   if(kind==='user'&&!id){
-    // the main agent is not in the Attach list; write the rule directly
-    fetch('/api/grants',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({principal_kind:'user',principal_id:'',action,resource:res,effect,
-        note:'written from the Flow tab'})}).then(()=>{toast(effect==='deny'?'refused from now on':'allowed from now on');
-        PF.trace=null;PF.pick=null;refreshApp('permissions')});
-    return;
+    if(!await osConfirm((effect==='deny'?'Always refuse this?':'Always allow this?'),agentName()+' '+pmLine({action,resource:res,effect})+'.',{confirmText:effect==='deny'?'Always refuse':'Always allow'}))return;
+    PF.trace=null;PF.pick=null;
+    return permSend('/api/grants','POST',{principal_kind:'user',principal_id:'',action,resource:res,effect,note:'written from how a request is decided'},effect==='deny'?'Refused from now on':'✓ Allowed from now on');
   }
-  const p=(PERM.opts.principals||[]).find(x=>x.kind===kind&&x.id===id)||{kind,id,label:id||kind};
-  PERM.att={p,action,res:new Set(),effect,surf:new Set()};
-  PERM.tab='attach';refreshApp('permissions');
-  setTimeout(()=>{const c=$('#att-custom');if(c)c.value=res},50);
+  PERM.att={who:kind+':'+id,action,effect,custom:res};permTab('attach');
 }
-/* ================= Permissions → Policy map: who reaches what =================
-   A map in two columns: on the left who has rules (your agent, specialists, missions,
-   apps, linked teams), on the right what those rules reach (tools, files, the web,
-   agents…), and one line per pair, green when it only allows, red when it only refuses,
-   amber when it does both. Tap either end and the other lines step back, and the rules
-   behind it are listed under the map in plain words, with the switches to change them.
-   Everyone with no rules is one line: they ask first for everything, so there is
-   nothing to draw.
-   It reads the same grants as All grants (PERM.grants via permPrincipals), never a
-   copy. Phone: no lines (a 390px screen has no room for two columns), the lists and
-   the rules stay. TUI: `bento grants list`. `var` state: the bundle's TDZ rule. */
+/* ================= Permissions: a rule in words, and who may do what =================
+   One rule is one sentence wherever it is shown. pmSay is the exact one the consent screen reads out (it
+   keeps a tool's own name). pmLine is the plainer one these pages use: "may open a web page", "may change
+   files in the notes folder". The exact action and resource are always one tap away, on the rule's sheet.
+   The map: on the left who has rules, on the right what they reach, a line for each pair. It reads the
+   grants the other pages read (permPrincipals), never a copy.
+   GUI and SUI: this. Phone: the same two lists with no lines between. TUI: `bento grants list`. */
 var PM_AREAS=[
-  ['Everything','✱',a=>a==='*'],
-  ['Tools','⚒',a=>a==='tool.use'||a==='legacy policy'],
-  ['Files','▤',a=>a.startsWith('fs.')],
-  ['Web','◎',a=>a.startsWith('net.')||a.startsWith('browser.')],
-  ['Agents','◈',a=>a.startsWith('agent.')||a.startsWith('team.')||a.startsWith('pool.')],
-  ['Memory','◉',a=>a.startsWith('memory.')||a.startsWith('kg.')],
-  ['Connections','⧉',a=>a.startsWith('mcp.')||a.startsWith('skill.')||a.startsWith('plugin.')],
-  ['Mail & calendar','✉',a=>a.startsWith('mail.')||a.startsWith('calendar.')],
-  ['Models','✦',a=>a.startsWith('model.')],
-  ['App data','▢',a=>a.startsWith('app.data')],
+  ['Everything','sparkles',a=>a==='*'],
+  ['Tools','sliders',a=>a==='tool.use'||a==='legacy policy'||a.startsWith('code.')||a==='net.connect'],
+  ['Files','folder',a=>a.startsWith('fs.')||a==='file.send'],
+  ['Web','globe',a=>a.startsWith('net.')||a.startsWith('browser.')||a.startsWith('recording.')],
+  ['Agents','team',a=>a.startsWith('agent.')||a.startsWith('team.')||a.startsWith('pool.')],
+  ['Memory','k_book',a=>a.startsWith('memory.')||a.startsWith('kg.')],
+  ['Connected services','k_puzzle',a=>a.startsWith('mcp.')||a.startsWith('skill.')||a.startsWith('plugin.')],
+  ['Mail and calendar','accounts',a=>a.startsWith('mail.')||a.startsWith('calendar.')],
+  ['AI models','zap',a=>a.startsWith('model.')||a.startsWith('speech.')],
+  ['Missions and projects','k_target',a=>/^(flow|project|company|schedule|goal|bento|space)\./.test(a)],
+  ['Devices','k_server',a=>a.startsWith('device.')],
+  ['An app’s own data','grid',a=>a.startsWith('app.')],
 ];
 function pmArea(action){const a=PM_AREAS.find(x=>x[2](action||''));return a?a[0]:'Other'}
-var PM_GROUPS=[['user','Your agent'],['subagent','Specialists'],['flow','Missions'],['app','Apps'],['team','Linked teams']];
+var PM_GROUPS=[['user','Your agent'],['app','Apps'],['flow','Missions'],['subagent','Specialists'],['team','Linked teams']];
+var PM_KIND={user:'Your agent',subagent:'Specialist',flow:'Mission',app:'App',team:'Linked team',client:'Connected AI app',peer:'Shared key',pool:'Community'};
 
 /* An old command pattern ("run_command git *", "mcp_memory_*") as words. */
 function pmPattern(m){
@@ -43535,7 +43184,7 @@ function pmPattern(m){
   if(tool==='run_command')return rest&&rest!=='*'?'run '+tidy(rest):'run any command';
   return 'use '+tidy(tool)+(rest&&rest!=='*'?' with '+tidy(rest):'');
 }
-/* One rule in a sentence: "may run git status…", "may not write files in /etc". */
+/* One rule in a sentence, as the consent screen says it: "may run git status…", "may not write files in /etc". */
 function pmSay(g){
   const a=g.action||'',r=String(g.resource||''),v=r.replace(/^(tool|fs|net|agent|mcp|skill|model|memory|kg|app|mail|calendar|site):/,'');
   const glob=x=>x.replace(/\*$/,'…')||'anything';
@@ -43565,157 +43214,103 @@ function pmSay(g){
     :a+' '+r;
   return (g.effect==='deny'?'may not ':'may ')+what;
 }
+
+/* the tools people meet most, in words. The rest are the phrases an approval card uses (PERM.opts.words) */
+var PM_TOOLS={run_command:'run any command',read_file:'read files',list_dir:'look through folders',search_files:'search your files',recall:'look things up in memory',remember:'remember things',forget:'forget things',
+  notify:'send you a notice',llm_generate:'use your AI',telegram_send:'message you on Telegram',whatsapp_send:'message you on WhatsApp',generate_image:'make a picture',save_report:'save a report',
+  kg_query:'look things up in the knowledge graph',kg_add:'add to the knowledge graph',brief_item:'put something in your Brief',fetch_url:'open web pages',read_app_data:'read an app’s data',update_app_data:'change an app’s data'};
+var PM_ACTS={'memory.read':'look things up in memory','memory.write':'remember things','kg.read':'read the knowledge graph','kg.write':'add to the knowledge graph','mail.read':'read your mail','calendar.read':'read your calendar',
+  'flow.read':'read your missions','flow.write':'make or change missions','flow.enable':'switch a mission on','agent.huddle':'call the team together','agent.write':'change an agent','agent.read':'read who your agents are','company.read':'read your company',
+  'company.write':'change your company','company.people':'add people to your company','project.read':'read your projects','project.create':'start a project','project.write':'change a project','schedule.write':'change a schedule','goal.write':'change your goals',
+  'mcp.install':'connect a new service','skill.install':'install a skill','plugin.install':'install a plugin','plugin.enable':'switch a plugin on','capability.grant':'give an agent a new ability','media.read':'look at your pictures','media.generate':'make pictures and videos','space.write':'change your spaces','avatar.write':'change how an agent looks',
+  'model.train':'train a model','recording.write':'keep browser steps as a recording','flow.run':'run a mission'};
+function pmTool(name){
+  if(PM_TOOLS[name])return PM_TOOLS[name];
+  const w=((typeof PERM!=='undefined'&&PERM.opts&&PERM.opts.words)||{})[name];
+  return w?w.charAt(0).toLowerCase()+w.slice(1):'use the tool “'+name.replace(/_/g,' ')+'”';
+}
+/* a tool as a choice in a list: its phrase, or its plain name when nobody has written one */
+function pmToolPick(name){const w=pmTool(name),t=w.startsWith('use the tool “')?name.replace(/_/g,' '):w;return t.charAt(0).toUpperCase()+t.slice(1)}
+/* a path as somebody would say it: what is in their own workspace needs no path at all */
+function pmFiles(v,any){
+  const ws=String((typeof cfg!=='undefined'&&cfg&&cfg.workspace)||'').replace(/\/+$/,'');
+  if(!v||v==='*')return any?'files anywhere it can reach':'any file';
+  const glob=v.endsWith('*'),p=v.replace(/\*$/,'').replace(/\/+$/,'');
+  const mine=ws&&(p===ws||p.startsWith(ws+'/'))?p.slice(ws.length+1):p.startsWith('/')||p.startsWith('~')?null:p;
+  if(mine===null)return glob?'files in '+p:p;
+  if(!mine)return 'files in your workspace';
+  return glob?'files in the '+mine+' folder':mine;
+}
+/* the plain half of a rule: what it's about, with no "may" in front */
+function pmDoes(g){
+  const a=g.action||'',r=String(g.resource||''),v=r.replace(/^(tool|fs|net|agent|mcp|skill|model|memory|kg|app|mail|calendar|site|browser|device|project|recording|conn|flow|company):/,'');
+  const all=!v||v==='*',at=v.replace(/\*$/,'').replace(/\/$/,'');
+  const agent=x=>x==='main'||x==='lead'?'your agent':x.startsWith('flow/')?'the mission '+x.slice(5):x.replace(/^subagent\//,'')||'anybody';
+  if(a==='*')return all?'do anything':'do anything with '+at;
+  if(a==='tool.use'){
+    const i=v.search(/\s/),name=(i<0?v:v.slice(0,i)).replace(/\*$/,''),rest=i<0?'':v.slice(i+1).trim();
+    if(!name)return 'use any tool';
+    if(name==='run_command')return rest&&rest!=='*'?'run '+rest.replace(/\*$/,'…'):'run any command';
+    return pmTool(name)+(rest&&rest!=='*'?': '+rest.replace(/\*$/,'…'):'');
+  }
+  if(a==='fs.read')return 'read '+pmFiles(v,1);
+  if(a==='fs.write')return 'change '+pmFiles(v,1);
+  if(a==='net.fetch')return all?'open any web address':'open '+at.replace(/^https?:\/\//,'').replace(/\/$/,'');
+  if(a==='net.connect')return 'connect to '+(all?'anywhere':v.replace(/^\*\./,'').replace(/:\*?$/,''));
+  if(a==='agent.invoke')return at==='main'?'start your agent':at.startsWith('flow/')?'start '+agent(at):'hand work to '+agent(at);
+  if(a==='agent.message')return 'ask '+agent(at);
+  if(a==='mcp.use'){const [s,...t]=v.split('/'),n=t.join('/').replace(/\*$/,'');return !n?'use everything in '+(s||'any connected service'):n.replace(/_/g,' ')+' in '+s}
+  if(a==='skill.use')return all?'use any skill':'use the skill '+at;
+  if(a==='model.use')return all?'use any AI model':'use the model '+at;
+  if(a==='mail.send')return all?'send mail':'send mail to '+at;
+  if(a==='browser.read')return 'read '+(all?'any site':at)+' in your browser';
+  if(a==='browser.act')return 'click and type on '+(all?'any site':at);
+  if(a==='browser.commit')return 'press a button that sends or posts on '+(all?'any site':at);
+  if(a==='project.preview')return 'open pull requests for '+(all?'any project':at);
+  if(a==='recording.replay')return 'replay '+(all?'any recording':'a recording');
+  if(a==='device.get')return 'read '+(all?'any device':at);
+  if(a==='device.set')return 'switch '+(all?'any device':at);
+  if(PM_ACTS[a])return PM_ACTS[a];
+  const said=pmSay({...g,effect:'allow'}).slice(4);
+  return said===a+' '+r?a.replace(/[._]/g,' ')+(all?'':' ('+at+')'):said;
+}
+function pmLine(g){return (g.effect==='deny'?'may not ':'may ')+pmDoes(g)}
 function pmSource(g){
   const s=g.source||'user',ref=String(g.source_ref||'');
   if(ref.startsWith('conv:'))return 'remembered in a chat';
   if(s==='definition'&&ref.startsWith('flow:'))return 'mission '+ref.slice(5);
   return ({user:'you',manifest:'its manifest',matrix:'team matrix',legacy:'old full access',
-    definition:'its definition',remembered:'remembered',pass:'guest pass','Rules tab':'a pattern'})[s]||s;
+    definition:'its definition',remembered:'remembered',pass:'guest pass',project:'a project','Rules tab':'a pattern'})[s]||s;
 }
-function pmWhoLabel(p){
-  if(p.kind==='user')return (typeof agentName==='function'?agentName():'Your agent');
-  if(p.kind==='team')return String(p.id||'').replace(/\/\*$/,'')||'a linked team';
-  return p.label&&!/^(flow|subagent|app) "/.test(p.label)?p.label:(p.id||p.kind);
+/* where a rule came from, as the line under it */
+function pmFrom(g){
+  const s=g.source||'user',ref=String(g.source_ref||''),deny=g.effect==='deny';
+  const how=ref.startsWith('conv:')?'You said '+(deny?'no':'yes')+' in a chat':ref==='card'||/^allowed (for|until)/.test(g.note||'')?'You said '+(deny?'no':'yes')+' on a card'
+    :s==='definition'&&ref.startsWith('flow:')?'From the mission '+ref.slice(5)
+    :({user:deny?'You wrote this':'You allowed it',manifest:'You approved it with the app',matrix:'Who may ask whom',legacy:'From before apps had to ask',definition:'From its definition',pass:'A guest pass',project:'From a project','Rules tab':'A word pattern'})[s]||'From '+s;
+  return how+(g.created_at?', '+pmWhen(g.created_at):'');
 }
-function pmTone(gs){const d=gs.filter(g=>g.effect==='deny').length;return d===gs.length?'deny':d?'mixed':'allow'}
-
-function permMap(box){
-  const q=PERM.q.toLowerCase();
-  const all=permPrincipals().map(p=>({...p,name:pmWhoLabel(p)}));
-  const ruled=all.filter(p=>p.grants.length&&(!q||p.name.toLowerCase().includes(q)||p.kind.includes(q)));
-  const idle=all.filter(p=>!p.grants.length);
-  PERM._mapPs=ruled;
-  // (who, area) → rules: the lines
-  const pairs={},areas={};
-  ruled.forEach((p,i)=>p.grants.forEach(g=>{const ar=pmArea(g.action);
-    (pairs[i+'|'+ar]=pairs[i+'|'+ar]||[]).push(g);(areas[ar]=areas[ar]||[]).push(g)}));
-  const areaList=[...PM_AREAS.map(a=>a[0]),'Other'].filter(a=>areas[a]);
-  const sel=PERM.sel||'';
-  if(sel.startsWith('who:')&&!ruled.some(p=>'who:'+p.kind+':'+p.id===sel))PERM.sel=null;
-  const pending=PERM.apps.filter(a=>(a.manifest_status||'none')==='proposed').length;
-  const full=ruled.filter(p=>p.grants.some(g=>g.action==='*'&&(g.resource||'*')==='*'&&g.effect!=='deny'));
-  const icon=a=>(PM_AREAS.find(x=>x[0]===a)||[0,'•'])[1];
-  const groups=PM_GROUPS.map(([k,l])=>[l,ruled.map((p,i)=>[p,i]).filter(([p])=>p.kind===k)])
-    .concat([['Others',ruled.map((p,i)=>[p,i]).filter(([p])=>!PM_GROUPS.some(g=>g[0]===p.kind))]])
-    .filter(g=>g[1].length);
-  box.innerHTML=`<p class="mut pm-lead">Who has rules, and what they reach. Tap a name or a place to see its rules in plain words.</p>
-    ${full.length?`<div class="pm-note pm-bad">${full.map(p=>esc(p.name)).join(', ')} ${full.length===1?'has':'have'} full access to everything.</div>`:''}
-    ${pending?`<div class="pm-note">${pending} app${pending===1?' is':'s are'} waiting for you to review ${pending===1?'its':'their'} permissions. <button class="endbtn" onclick="PERM.tab='review';refreshApp('permissions')">Review</button></div>`:''}
-    <div class="pm-map" id="pm-map">
-      <div class="pm-col pm-who">${groups.map(([l,ps])=>`<div class="pm-grp">${esc(l)}</div>`+ps.map(([p,i])=>{
-        const k='who:'+p.kind+':'+p.id;
-        return `<button class="pm-node${sel===k?' on':''}" data-who="${i}">
-          <span class="pm-av" style="background:${tileBg(p.id||p.kind)}">${esc((p.name[0]||'?').toUpperCase())}</span>
-          <span class="pm-nm">${esc(p.name)}</span><span class="pm-ct">${p.grants.length}</span></button>`}).join('')).join('')
-        ||'<p class="mut">Nobody has rules yet.</p>'}
-        ${idle.length&&!q?`<div class="pm-idle" title="${esc(idle.map(p=>pmWhoLabel(p)).join(', '))}">${idle.length} more with no rules: they ask you first for everything.</div>`:''}
-      </div>
-      <svg class="pm-lines" id="pm-lines" aria-hidden="true"></svg>
-      <div class="pm-col pm-what">${areaList.map(a=>{
-        const gs=areas[a],d=gs.filter(g=>g.effect==='deny').length;
-        return `<button class="pm-node pm-area${sel==='area:'+a?' on':''}" data-area="${esc(a)}">
-          <span class="pm-ic">${icon(a)}</span><span class="pm-nm">${esc(a)}</span>
-          <span class="pm-ct">${gs.length-d?`<i class="ok">${gs.length-d}</i>`:''}${d?`<i class="no">${d}</i>`:''}</span></button>`}).join('')}
-        <div class="pm-legend"><span><i class="pm-sw allow"></i>allows</span><span><i class="pm-sw deny"></i>refuses</span><span><i class="pm-sw mixed"></i>both</span></div>
-        <div id="pm-detail"></div>
-      </div>
-    </div>`;
-  box.querySelectorAll('.pm-node[data-who]').forEach(b=>b.onclick=()=>{
-    const p=PERM._mapPs[+b.dataset.who],k='who:'+p.kind+':'+p.id;PERM._pmAll=false;PERM.sel=PERM.sel===k?null:k;permMap(box);pmShowDetail()});
-  box.querySelectorAll('.pm-node[data-area]').forEach(b=>b.onclick=()=>{
-    const k='area:'+b.dataset.area;PERM._pmAll=false;PERM.sel=PERM.sel===k?null:k;permMap(box);pmShowDetail()});
-  PERM._pairs=pairs;
-  pmDetail();
-  pmLines();
-  pmShowDetail();
-  // the lines follow the layout: a window resized, a font that arrived late
-  try{if(PERM._ro)PERM._ro.disconnect();PERM._ro=new ResizeObserver(()=>pmLines());PERM._ro.observe($('#pm-map'))}catch(e){}
-  // the places column is sticky, so its end of every line moves as the names scroll
-  const sc=box.closest('#perm-body')||box;
-  try{if(PERM._ro2)PERM._ro2.disconnect();PERM._ro2=new ResizeObserver(()=>pmShowDetail());PERM._ro2.observe(sc)}catch(e){}
-  if(!sc._pmScroll){let raf=0;sc._pmScroll=()=>{if(raf||PERM.tab!=='map')return;raf=requestAnimationFrame(()=>{raf=0;pmLines();pmShowDetail()})};
-    sc.addEventListener('scroll',sc._pmScroll,{passive:true})}
+function pmWhoLabel(p){return pmWho(p.kind,p.id)}
+/* anybody the gate knows, by the name you know them by */
+function pmWho(kind,id){
+  id=String(id||'');
+  if(kind==='user'||!kind)return typeof agentName==='function'?agentName():'Your agent';
+  if(kind==='app'){const a=((typeof PERM!=='undefined'&&PERM.apps)||[]).find(x=>x.id===id);return a?a.name:id||'an app'}
+  if(kind==='subagent')return id||'a specialist';
+  if(kind==='flow')return id.replace(/-master$/,'')||'a mission';
+  if(kind==='team')return id.replace(/\/\*$/,'')||'a linked team';
+  if(kind==='system')return 'Bento';
+  const t=typeof permPrincipalLabel==='function'?permPrincipalLabel(kind,id):id;
+  return t.charAt(0).toUpperCase()+t.slice(1);
 }
-/* The rules sit in the sticky column under the places, so they are in view wherever the
-   names are scrolled; their own box scrolls, sized to what is left of the window. */
-function pmShowDetail(){
-  const d=$('#pm-detail'),sc=$('#perm-body');if(!d||!sc)return;
-  if(document.body.classList.contains('dev-mobile')){d.style.maxHeight='';
-    if(d.firstElementChild)d.scrollIntoView({block:'nearest',behavior:'smooth'});return}
-  const top=d.getBoundingClientRect().top-sc.getBoundingClientRect().top;
-  d.style.maxHeight=Math.max(220,sc.clientHeight-Math.max(0,top)-20)+'px';
+function pmFace(kind,id,big){
+  const off=typeof AVATARS!=='undefined'&&AVATARS.off;
+  if((kind==='user'||!kind)&&!off)return kFace(avatarSrc('@agent'),big);
+  if(kind==='subagent'&&id&&!off)return kFace(avatarSrc(id),big);
+  if(kind==='app'){const a=(PERM.apps||[]).find(x=>x.id===id);if(a)return kAppMark(a.icon,a.name,a.id,big?44:30)}
+  return kMark({flow:'k_target',team:'team',app:'grid',system:'shield'}[kind]||'agent',null,big?'':'sm');
 }
-
-function pmLines(){
-  const svg=$('#pm-lines'),map=$('#pm-map');if(!svg||!map)return;
-  const mr=map.getBoundingClientRect(),sr=svg.getBoundingClientRect();
-  if(!sr.width){svg.innerHTML='';return}
-  svg.setAttribute('viewBox',`0 0 ${sr.width} ${sr.height}`);
-  const sel=PERM.sel||'';
-  const who={},area={};
-  map.querySelectorAll('.pm-node[data-who]').forEach(n=>{const r=n.getBoundingClientRect();who[n.dataset.who]=r.top+r.height/2-sr.top});
-  map.querySelectorAll('.pm-node[data-area]').forEach(n=>{const r=n.getBoundingClientRect();area[n.dataset.area]=r.top+r.height/2-sr.top});
-  const w=sr.width,out=[];
-  Object.entries(PERM._pairs||{}).forEach(([k,gs])=>{
-    const [i,a]=k.split('|');if(who[i]==null||area[a]==null)return;
-    const p=PERM._mapPs[+i],me=sel==='who:'+p.kind+':'+p.id||sel==='area:'+a;
-    const cls='pm-ln '+pmTone(gs)+(sel?(me?' hi':' lo'):'');
-    const y1=who[i],y2=area[a],sw=Math.min(1.2+Math.log2(gs.length+1),5);
-    out.push(`<path class="${cls}" stroke-width="${sw.toFixed(1)}" d="M0,${y1.toFixed(1)} C${w*.5},${y1.toFixed(1)} ${w*.5},${y2.toFixed(1)} ${w},${y2.toFixed(1)}"><title>${esc(pmWhoLabel(p))} → ${esc(a)}: ${gs.length} rule${gs.length===1?'':'s'}</title></path>`);
-  });
-  // the highlighted lines last, so they are drawn over the faded ones
-  out.sort((x,y)=>(x.includes(' hi')?1:0)-(y.includes(' hi')?1:0));
-  svg.innerHTML=out.join('');
-}
-
-/* Under the map: the selected end's rules, each a sentence with its switches. */
-function pmDetail(){
-  const el=$('#pm-detail');if(!el)return;
-  const sel=PERM.sel||'';
-  if(!sel){el.innerHTML='<p class="mut pm-empty">Tap a name or a place to see its rules.</p>';return}
-  const row=pmRuleRow;
-  const CAP=40;
-  const block=(title,gs,whoOf)=>{
-    const more=gs.length>CAP&&!PERM._pmAll;
-    return `<div class="pm-sec"><div class="pm-sech">${esc(title)} <span class="mut">${gs.length}</span></div>
-      ${(more?gs.slice(0,CAP):gs).map(g=>row(g,whoOf&&whoOf(g))).join('')}
-      ${more?`<button class="endbtn" onclick="PERM._pmAll=true;pmDetail()">Show all ${gs.length}</button>`:''}</div>`};
-  if(sel.startsWith('who:')){
-    const p=PERM._mapPs.find(p=>'who:'+p.kind+':'+p.id===sel);if(!p){el.innerHTML='';return}
-    const by={};p.grants.forEach(g=>{const a=pmArea(g.action);(by[a]=by[a]||[]).push(g)});
-    const order=[...PM_AREAS.map(a=>a[0]),'Other'].filter(a=>by[a]);
-    const traceable=p.kind==='user'||p.kind==='subagent'||p.kind==='app';
-    el.innerHTML=`<div class="pm-card">
-      <div class="pm-cardh"><b>${esc(pmWhoLabel(p))}</b> <span class="mut">${esc({user:'your agent',subagent:'specialist',flow:'mission',app:'app',team:'linked team'}[p.kind]||p.kind)} · ${p.grants.length} rule${p.grants.length===1?'':'s'}</span>
-        <span class="pm-acts">${traceable?`<button class="endbtn" onclick="pmTrace()">Trace a request</button>`:''}
-        ${p.kind!=='user'&&p.kind!=='flow'&&p.kind!=='team'?`<button class="endbtn" onclick="pmAdd()">＋ Add a rule</button>`:''}</span></div>
-      <p class="mut pm-hint">Anything not listed here goes to the default: ${p.kind==='user'?'your autonomy setting decides, or you are asked':'you are asked first'}.</p>
-      ${order.map(a=>block(a,by[a])).join('')}</div>`;
-  }else{
-    const a=sel.slice(5),gs=[];
-    PERM._mapPs.forEach(p=>p.grants.forEach(g=>{if(pmArea(g.action)===a)gs.push([p,g])}));
-    el.innerHTML=`<div class="pm-card"><div class="pm-cardh"><b>${esc(a)}</b> <span class="mut">who has a rule here · ${gs.length}</span></div>
-      ${block('Rules',gs.map(x=>x[1]),g=>{const x=gs.find(y=>y[1]===g);return x?pmWhoLabel(x[0]):''})}</div>`;
-  }
-}
-/* One rule as a row: the switch, the sentence, where it came from, remove. Shared by
-   the map and the Rules tab so a rule reads the same wherever it is shown; the raw
-   action and resource are the tooltip, for whoever needs them. */
-function pmRuleRow(g,whoName){
-  const ro=g.readonly||String(g.id||'').startsWith('legacy:');
-  const dead=!!g.revoked_at;
-  const deny=g.effect==='deny';
-  const tech=(g.action||'')+' · '+(g.resource||'')+(g.note?' — '+g.note:'');
-  return `<div class="pm-rule ${deny?'deny':'allow'}${dead?' dead':''}" title="${esc(tech)}">
-    ${ro||dead?`<span class="pm-eff">${deny?'✕':'✓'}</span>`
-      :`<button class="pm-eff" title="switch to ${deny?'allow':'refuse'}" aria-label="switch to ${deny?'allow':'refuse'}" onclick="permToggle('${jsq(g.id)}','${jsq(deny?'allow':'deny')}')">${deny?'✕':'✓'}</button>`}
-    <div class="pm-say">${whoName?`<b>${esc(whoName)}</b> `:''}${esc(pmSay(g))}
-      <span class="pm-src">${esc(pmSource(g))}${g.created_at?` · <span title="${esc(new Date(g.created_at*1000).toLocaleString())}">${deny?'set':'approved'} ${esc(pmWhen(g.created_at))}</span>`:''}</span>${permLasts(g)}${dead?`<span class="badge" title="${esc(new Date(g.revoked_at*1000).toLocaleString())}">removed ${esc(pmWhen(g.revoked_at))}</span>`:''}</div>
-    ${dead?'':ro?`<button class="pm-x" title="Edit in Patterns" aria-label="Edit in Patterns" onclick="PERM.tab='rules';refreshApp('permissions')">↗</button>`
-      :`${g.surfaces&&g.surfaces!=='*'?permSurfBadge(g):''}<button class="pm-x" title="Remove this rule" aria-label="Remove this rule" onclick="permRevoke('${jsq(g.id)}')">✕</button>`}
-  </div>`;
-}
-/* "today 20:41", "yesterday 09:12", "18 Oct", "3 Mar 2025": when a rule was made. */
+/* "today 20:41", "yesterday 09:12", "18 Oct", "3 Mar 2025" */
 function pmWhen(ts){
   const t=new Date(ts*1000),now=new Date();
   const hm=t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
@@ -43723,17 +43318,85 @@ function pmWhen(ts){
   if(new Date(now-864e5).toDateString()===t.toDateString())return 'yesterday '+hm;
   return t.toLocaleDateString([],t.getFullYear()===now.getFullYear()?{day:'numeric',month:'short'}:{day:'numeric',month:'short',year:'numeric'});
 }
-function pmSelP(){return PERM._mapPs.find(p=>'who:'+p.kind+':'+p.id===PERM.sel)}
-function pmTrace(){
-  const p=pmSelP();if(!p)return;
-  PF.who=p.kind+':'+(p.kind==='user'?'':p.id);PF.trace=null;PF.pick=null;
-  PERM.tab='flow';refreshApp('permissions');
+
+/* ---- who may do what ---- */
+function pmTone(gs){const d=gs.filter(g=>g.effect==='deny').length;return d===gs.length?'deny':d?'both':'allow'}
+var PM_CAP=12;
+function permMap(){
+  const all=permPrincipals(),ruled=all.filter(p=>p.grants.length),idle=all.filter(p=>!p.grants.length);
+  const rank=p=>PM_GROUPS.findIndex(g=>g[0]===p.kind);
+  // people whose only rules are "may ask a colleague" come last: on a machine with a company they are most of the list
+  const only=p=>p.grants.every(g=>g.action==='agent.message')?1:0;
+  ruled.sort((a,b)=>only(a)-only(b)||(rank(a)<0?9:rank(a))-(rank(b)<0?9:rank(b)));
+  const key=p=>'who:'+p.kind+':'+p.id,pick=x=>{PERM.sel=x;PERM.pmAll=false;permPaint();const d=permBox('[data-perm-detail]');if(d&&d.closest('.k').clientWidth<1000)d.scrollIntoView({block:'start'})};
+  if(!ruled.length)return [kHead({title:'Nobody has a rule yet.',sub:'So everybody asks you first. Say yes on an approval card and pick Remember, and the rule is listed here.'}),permRulesBar()];
+  const areas={},links=[];
+  ruled.forEach(p=>{const by={};p.grants.forEach(g=>{const a=pmArea(g.action);(by[a]=by[a]||[]).push(g);(areas[a]=areas[a]||[]).push([p,g])});
+    Object.entries(by).forEach(([a,gs])=>links.push({a:key(p),b:'area:'+a,tone:pmTone(gs),n:gs.length,title:pmWhoLabel(p)+', '+a+': '+kCount(gs.length,'rule','rules')}))});
+  if(!ruled.some(p=>key(p)===PERM.sel)&&!areas[String(PERM.sel||'').replace(/^area:/,'')])PERM.sel=key(ruled[0]);
+  const at=ruled.findIndex(p=>key(p)===PERM.sel),show=PERM.pmMore||at>=PM_CAP?ruled:ruled.slice(0,PM_CAP);
+  const order=[...PM_AREAS.map(a=>a[0]),'Other'].filter(a=>areas[a]);
+  const reach=kReach({label:'Who may do what',value:PERM.sel,on:pick,
+    left:show.map(p=>({id:key(p),label:pmWhoLabel(p),lead:pmFace(p.kind,p.id),n:p.grants.length})),
+    right:order.map(a=>({id:'area:'+a,label:a,icon:(PM_AREAS.find(x=>x[0]===a)||[0,'more'])[1],n:areas[a].length})),
+    links:links.filter(l=>show.some(p=>key(p)===l.a))});
+  const main=kStack(reach,ruled.length>show.length?kBar({},kBtn('Show all '+ruled.length,()=>{PERM.pmMore=true;permPaint()},{size:'sm'})):null,
+    idle.length?kText(kCount(idle.length,'other has','others have')+' no rules at all, so '+(idle.length===1?'it asks':'they ask')+' you first: '+idle.slice(0,12).map(pmWhoLabel).join(', ')+(idle.length>12?' and more':'')+'.'):null);
+  const d=pmDetail(ruled,areas,key);d.dataset.permDetail='1';
+  return [kHead({title:kCount(ruled.length,'agent or app has a rule of its own.','agents and apps have rules of their own.'),sub:'Pick somebody, or a kind of thing, to read what they may do.'}),permRulesBar(),kAside(main,d,420)];
 }
-function pmAdd(){
-  const p=pmSelP();if(!p)return;
-  PERM.att={p,action:'tool.use',res:new Set(),effect:'allow',surf:new Set()};
-  PERM.tab='attach';refreshApp('permissions');
+/* the one you picked, in words */
+function pmDetail(ruled,areas,key){
+  const cap=30,rows=(gs,named)=>{const more=gs.length>cap&&!PERM.pmAll;
+    return kStack(kList((more?gs.slice(0,cap):gs).map(g=>pmRuleRow(g,named))),more?kBar({},kBtn('Show all '+gs.length,()=>{PERM.pmAll=true;permPaint()},{size:'sm'})):null)};
+  const p=ruled.find(x=>key(x)===PERM.sel);
+  if(!p){const a=PERM.sel.slice(5);
+    return kStack(kSec({title:a,sub:kCount(areas[a].length,'rule','rules')+' about this'}),rows(areas[a].map(x=>x[1]),true))}
+  const talk=p.grants.filter(g=>g.action==='agent.message'),rest=p.grants.filter(g=>g.action!=='agent.message');
+  const no=rest.filter(g=>g.effect==='deny'),yes=rest.filter(g=>g.effect!=='deny');
+  const add=p.kind!=='flow'&&p.kind!=='team'?kBtn('Add a rule',()=>pmAdd(p),{size:'sm',icon:'plus'}):null;
+  const tryIt=['user','subagent','app'].includes(p.kind)?kBtn('Try a request',()=>pmTrace(p),{size:'sm',kind:'quiet'}):null;
+  return kStack(kCard({mark:pmFace(p.kind,p.id,1),title:pmWhoLabel(p),sub:PM_KIND[p.kind]||p.kind,
+      body:p.kind==='app'?'It asks you first for nearly everything else.':'Anything else goes by how much your agents ask you.'},add||tryIt?kBar({},add,tryIt):null),
+    yes.length?kSec({title:'May, without asking'},rows(yes)):null,no.length?kSec({title:'May not'},rows(no)):null,
+    talk.length?kFold(talk.some(g=>g.effect!=='deny')?'Colleagues it may ask ('+talk.length+')':'Colleagues it may not ask ('+talk.length+')',{open:!rest.length},rows(talk)):null);
 }
+/* which ways in a limited rule counts from, said the shorter way round */
+function pmWays(surfaces){
+  const on=surfaces.split(','),say=l=>l.map(s=>(PERM_SURF_WORDS[s]||s).replace(/^(The|Apps|Schedules|Webhooks)/,w=>w.toLowerCase())).join(', '),off=PERM_SURFACES.filter(s=>!on.includes(s));
+  return off.length&&off.length<on.length?'Not from '+say(off):'Only from '+say(on);
+}
+/* One rule: a sentence and where it came from. Pressing it opens the rule, with everything there is to know
+   about it and what can be changed. `take` puts Take back on the row itself. */
+function pmRuleRow(g,named,take){
+  const ro=g.readonly||String(g.id||'').startsWith('legacy:'),dead=!!g.revoked_at,line=pmLine(g),last=permLasts(g);
+  const say=named?pmWho(g.principal_kind,g.principal_id)+' '+line:line.charAt(0).toUpperCase()+line.slice(1);
+  const meta=[last&&!dead?kChip(last):null,dead?kChip('Taken back '+pmWhen(g.revoked_at)):null,g.surfaces&&g.surfaces!=='*'&&!dead?kChip(pmWays(g.surfaces)):null,
+    take&&!ro&&!dead?kBtn('Take back',()=>permRevoke(g.id),{size:'sm'}):null,
+    take&&!dead?kBtn('More',()=>pmRuleSheet(g),{size:'sm',kind:'quiet'}):null].filter(Boolean);
+  const r=kRow({lead:named?pmFace(g.principal_kind,g.principal_id):null,title:say,sub:pmFrom(g),meta,on:take?null:()=>pmRuleSheet(g)});
+  r.dataset.rule=g.id||'';return r;
+}
+function pmRuleSheet(g){
+  const ro=g.readonly||String(g.id||'').startsWith('legacy:'),dead=!!g.revoked_at,deny=g.effect==='deny',line=pmLine(g),last=permLasts(g);
+  let sh;const go=fn=>()=>{sh.close();fn()};
+  const exact=kFold('Exactly what the rule says',{},kCode((g.effect||'allow')+'  '+(g.action||'')+'\n'+(g.resource||'*')),g.note?kText(g.note):null);
+  const kids=[kText(pmFrom(g)+'.'+(last?' '+(last==='In one chat'?'It counts in one chat only.':last==='Ended'?'It has ended.':'It lasts '+last.toLowerCase()+'.'):dead?'':' It lasts until you take it back.'))];
+  if(dead)kids.push(kNote('You took this back '+pmWhen(g.revoked_at)+'.'));
+  if(ro)kids.push(kText('This is one of your word patterns. Change it there.'));
+  if(!ro&&!dead){
+    const cur=!g.surfaces||g.surfaces==='*'?new Set(PERM_SURFACES):new Set(g.surfaces.split(',')),save=kBtn('Save where it counts',go(()=>permSurfaces(g.id,PERM_SURFACES.every(x=>cur.has(x))?'*':[...cur].join(','))),{size:'sm'});
+    save.disabled=true;
+    kids.push(kFold('Where the request may come from',{open:cur.size!==PERM_SURFACES.length},kText('Coming from anywhere else, the same step is refused and written down.'),
+      kBar({},PERM_SURFACES.map(s=>kCheck(PERM_SURF_WORDS[s],cur.has(s),on=>{on?cur.add(s):cur.delete(s);save.disabled=!cur.size}))),kBar({},save)));
+  }
+  kids.push(exact);
+  const acts=ro?[kBtn('Open the word patterns',go(()=>permTab('rules')))]:dead?[]:[!last||last==='Ended'||!/^(conv:|card$)/.test(String(g.source_ref||''))?null:kBtn('Keep for good',go(()=>permKeep(g.id))),
+    kBtn(deny?'Allow it instead':'Refuse it instead',go(()=>permToggle(g.id,deny?'allow':'deny'))),kBtn('Take it back',go(()=>permRevoke(g.id)),{kind:'danger'})];
+  sh=kSheet({title:pmWho(g.principal_kind,g.principal_id)+' '+line,actions:acts.filter(Boolean)},kids);
+}
+function pmTrace(p){PF.who=p.kind+':'+(p.kind==='user'?'':p.id);PF.trace=null;PF.pick=null;permTab('flow')}
+function pmAdd(p){PERM.att={who:p.kind+':'+p.id};permTab('attach')}
 /* ================= skills app ================= */
 /* Curated open-source skills — every entry is MIT or Apache-2.0 licensed.
    src is either a git repo (pack — installs every SKILL.md) or a raw SKILL.md URL (single skill). */
