@@ -247,6 +247,7 @@ def press(p, base, size):
     ok(until("()=>/handled/.test(document.querySelector('[data-brief] .k-fold:last-of-type summary').textContent)"), "Done moves the item under handled")
     st = {i["title"]: i["state"] for i in http(base, "/api/brief")["items"]}
     ok(st.get("Reply to Dana about the June delivery") == "done", "and the server says done")
+    p.evaluate("() => document.querySelectorAll('#toasts .toast').forEach(x => x.remove())")      # a notice passes by itself; this doesn't wait for it
     p.click("[data-brief] .k-card.sunk button")
     p.fill(".k-sheet .k-in", "08:15")
     p.click(".k-sheet button:has-text('Save')")
