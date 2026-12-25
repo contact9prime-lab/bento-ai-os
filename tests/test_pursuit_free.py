@@ -116,3 +116,18 @@ def test_no_agent_can_give_itself_this():
 def test_an_approved_script_that_goes_online_takes_only_plain_inputs_after_the_web(value, ok):
     from agentos.policy import _plain_inputs
     assert _plain_inputs({"symbol": value}) is ok
+
+
+def test_its_orchestrator_asks_in_one_place_too(w):
+    from agentos import fabric
+    p = start(w)
+    assert "brief_item" not in fabric.master_reads(w.store, w.store.get_flow(p["flow"]))
+    assert "brief_item" in fabric.master_reads(w.store, {"name": "morning-round", "permissions": {}})          # an ordinary mission still files
+
+
+def test_whoever_does_a_step_hears_that_sealed_code_has_no_internet(w, monkeypatch):
+    sealed(monkeypatch, True)
+    p = start(w)
+    assert "no internet" in pf.brief(w.cfg, w.store, p["flow"]) and "save_script" in pf.brief(w.cfg, w.store, p["flow"])
+    sealed(monkeypatch, False)
+    assert "no internet" not in pf.brief(w.cfg, w.store, p["flow"])

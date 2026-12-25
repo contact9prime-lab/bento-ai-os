@@ -48,6 +48,17 @@ HEARTBEAT_PERSIST_EVERY = 6  # persist 1 of every N beats (avoid write spam)
 SALVAGED = ("error", "timeout")
 SALVAGE_CHARS = 24000
 MASTER_READONLY = ["recall", "kg_query", "brief_item"]
+
+
+def master_reads(store, flow: dict) -> list[str]:
+    """What a mission's orchestrator holds besides handing work out. One that works by itself has no Brief of its
+    own: it asks in one place, its page, as its people do. With real Claude Code it had put "3 drafts ready, waiting
+    for your approval" in the Brief beside the question the mission was already asking."""
+    from . import flows as _flows, pursuit as _ps
+    got = MASTER_READONLY + (["mission_db_query", "mission_db_run"] if _flows.db_note(flow) else [])
+    return [t for t in got if t != "brief_item"] if _ps.by_flow(store, flow["name"]) else got
+
+
 # Appended to the system prompt of a run on the bridge: the executor sees our tools
 # under its MCP naming, and it must not go looking for the native ones it has not got.
 BRIDGE_NOTE = ("\n\nYOUR TOOLS: every tool you have is served by the MCP server "
@@ -3569,7 +3580,7 @@ class ControlPlane(usersmod.Scoped):
         # a mission with a database of its own: its master reads and writes it too, so it can
         # decide from what earlier runs left before handing anything out
         from . import flows as _flowsmod
-        readonly = MASTER_READONLY + (["mission_db_query", "mission_db_run"] if _flowsmod.db_note(flow) else [])
+        readonly = master_reads(self.store, flow)
         # the mission's own executor: the tools it uses itself, decided as the flow principal
         try:
             readonly = readonly + [t for t in _flowsmod.own_tool_names(flow, self.toolbox.schemas())

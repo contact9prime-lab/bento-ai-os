@@ -51,7 +51,7 @@ def test_it_says_in_a_few_words_what_it_is_doing(world):
     store, cfg, p = world
     now = time.time()
     st = lambda **k: mind.status(store, pm.get(store, p["id"]), now, **k)            # noqa: E731
-    assert st()["state"] == "asleep" and st()["title"].startswith("Asleep until ") and "answers take two days" in st()["line"]
+    assert st()["state"] == "asleep" and st()["title"].startswith("Asleep ") and "answers take two days" in st()["line"]
     pm._set(store, p["id"], next_look=now + 5)
     assert st()["title"] == "Waking up"                                             # never "asleep until now"
     pm._set(store, p["id"], next_look=now + 7200)
@@ -59,7 +59,7 @@ def test_it_says_in_a_few_words_what_it_is_doing(world):
     assert st(live={"stage": "judge", "now": "Looking at what came of it"})["title"] == "Looking back"
     assert st(live={"stage": "prepare"})["state"] == "studying"
     q = pm.add_ask(store, p["id"], "question", "Would you hold a second class?", now=now, args=json.dumps({"choices": ["Yes", "No"]}))
-    assert st()["state"] == "question" and st()["ask"] == q and "sleeps until" in st()["also"]
+    assert st()["state"] == "question" and st()["ask"] == q and "looks again" in st()["also"]
     s = step(store, p)
     w = st()
     assert w["state"] == "working" and w["line"] == s["title"] and w["also"] == "It also has a question for you."

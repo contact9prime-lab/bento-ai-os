@@ -168,8 +168,8 @@ store.save_subagent({{"name": "analyst", "soul": "Counts and compares what worke
 company.add_person(cfg, store, cfg["company"]["id"], "analyst", "Numbers")
 c.save_config(cfg)
 from agentos import scripts
-CODE = {{"price-test": "# What each price brought in, evening by evening\nimport argparse, csv\na = argparse.ArgumentParser(); a.add_argument('--file'); a.add_argument('--cost', type=float)\ng = a.parse_args()\nrows = list(csv.DictReader(open(g.file)))\nfor p in sorted({{r['price'] for r in rows}}):\n    got = [int(r['came']) for r in rows if r['price'] == p]\n    print(p, sum(got) / len(got) * float(p) - g.cost)\n",
-        "class-list-check": "# Names that are on the list twice\nimport argparse, csv, collections\na = argparse.ArgumentParser(); a.add_argument('--file')\ng = a.parse_args()\nprint([n for n, c in collections.Counter(r['evening'] for r in csv.DictReader(open(g.file))).items() if c > 1])\n"}}
+CODE = {{"price-test": "# What each price brought in, evening by evening\\nimport argparse, csv\\na = argparse.ArgumentParser(); a.add_argument('--file'); a.add_argument('--cost', type=float)\\ng = a.parse_args()\\nrows = list(csv.DictReader(open(g.file)))\\nfor p in sorted({{r['price'] for r in rows}}):\\n    got = [int(r['came']) for r in rows if r['price'] == p]\\n    print(p, sum(got) / len(got) * float(p) - g.cost)\\n",
+        "class-list-check": "# Names that are on the list twice\\nimport argparse, csv, collections\\na = argparse.ArgumentParser(); a.add_argument('--file')\\ng = a.parse_args()\\nprint([n for n, c in collections.Counter(r['evening'] for r in csv.DictReader(open(g.file))).items() if c > 1])\\n"}}
 for n, h, w, i in (("price-test", "Prices", "What an evening makes at each price", [{{"name": "file", "kind": "file", "about": "the class list"}}, {{"name": "cost", "kind": "number", "about": "what an evening costs"}}]),
                    ("class-list-check", "Class list", "Finds names that are on the list twice", [{{"name": "file", "kind": "file", "about": "the class list"}}])):
     got = scripts.save(cfg, store, n, h, CODE[n], w, i, by="analyst")

@@ -193,7 +193,7 @@ async def shoot(pw, size, ids):
     await shot("list", "JOBS.view='list';JOBS.tab='run';winRoom(openApp('jobs'),1240);refreshApp('jobs')", wait=2500)
     await shot("one", f"pursuitOpen('{ids['class']}')", wait=2500)
     text = await p.inner_text(".win .k")
-    check(any(w in text for w in ("Waiting for your yes", "Asleep until", "It has a question")) and "40 students" in text and "What it thinks" in text and "Ask it anything" in text,
+    check(any(w in text for w in ("Waiting for your yes", "Asleep ", "It has a question")) and "40 students" in text and "What it thinks" in text and "Ask it anything" in text,
           f"{size}: the page says what it is doing now, how it stands, what it thinks, and takes a question")
     for k in (1, 2, 3) if size == "phone" else (1,):
         await shot(f"one-{k + 1}", f"{root}.scrollTop={700 * k}")

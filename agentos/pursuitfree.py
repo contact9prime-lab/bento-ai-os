@@ -64,6 +64,15 @@ def state(cfg: dict, store, flow: str) -> dict:
     return {"on": is_on, "open": is_open, "sealed": not why, "asks": bool(not is_on or (why and not is_open)), "gap": why, "words": covers(not why, is_on and is_open)}
 
 
+def brief(cfg: dict, store, flow: str) -> str:
+    """What whoever does the step should know about code, so a script isn't written to fetch a page it can't reach."""
+    s = state(cfg, store, flow)
+    keep = "Code you will run again goes in a saved script with inputs (save_script, run_script). "
+    if s["on"] and s["sealed"]:
+        return keep + "Code here has no internet: look things up with the web tools first, and hand it the numbers or a file. "
+    return keep
+
+
 def covers(sealed: bool, open_: bool = True) -> str:
     """What the yes means on this computer, in one or two short sentences."""
     if sealed:

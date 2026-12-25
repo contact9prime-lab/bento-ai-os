@@ -14666,7 +14666,10 @@ async def api_approvals(limit: int = 80):
                       "reason": r.get("reason") or "", "conversation_id": r.get("conversation_id") or "",
                       "answer": ("allowed" if out == "ok" else "waiting" if not out
                                  else "not done" if out in ("denied", "error") else out)})
-    return {"remembered": remembered, "asked": asked}
+    from . import pursuit as _pm
+    _pm.ensure(store)
+    names = {x["flow"]: x["title"] for x in store.db.execute("SELECT flow, title FROM pursuits")}
+    return {"remembered": remembered, "asked": asked, "missions": names}
 
 
 @app.put("/api/grants/{gid}")

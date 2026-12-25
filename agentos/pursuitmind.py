@@ -77,11 +77,16 @@ def status(store, p: dict, now: float, live: dict | None = None, cards: list[dic
     if a:
         q = a["kind"] in ("question", "measure", "finish")
         return {**out, "state": "question" if q else "yes", "title": "It has a question for you" if q else "Check what it understood" if a["kind"] == "turn" else "Waiting for your yes",
-                "line": a["title"], "since": a["at"], "ask": a["id"], "also": f"Meanwhile it sleeps until {when_wakes(p, now)}." if p["next_look"] > now else ""}
+                "line": a["title"], "since": a["at"], "ask": a["id"], "also": f"Meanwhile it sleeps, and looks again {when_wakes(p, now)}." if p["next_look"] > now else ""}
     if p["next_look"] <= now + 45:                             # its next minute is this one
         return {**out, "state": "thinking", "title": "Waking up", "line": pm.plain(p["look_why"], 200) or "It looks at where things stand."}
     why = pm.inside(p["look_why"]) if p["look_why"] else ""
-    return {**out, "title": f"Asleep until {when_wakes(p, now)}", "line": f"Then: {why}." if why else "Then it looks again.", "since": 0}
+    return {**out, "title": asleep_words(p, now), "line": f"Then: {why}." if why else "Then it looks again.", "since": 0}
+
+
+def asleep_words(p: dict, now: float) -> str:
+    w = when_wakes(p, now)
+    return "Asleep for " + w[3:] if w.startswith("in ") else f"Asleep until {w}"
 
 
 def when_wakes(p: dict, now: float) -> str:
@@ -151,7 +156,7 @@ def steps_now(store, p: dict, now: float) -> dict | None:
         if not r or p["state"] != "active":
             return None
         s = {"id": "", "title": "Finding out from what's here", "why": "", "expect": {}, "started_at": r["started_at"], "run_id": r["id"]}
-    rows = rows_of(store, s, now, 40)
+    rows = rows_of(store, s, now, 150)
     return {"id": s["id"], "title": s["title"], "why": s["why"], "expect": pm.expect_words(s["expect"]), "since": s["started_at"],
             "who": next((x["who"] for x in rows[::-1] if x["who"] != "Bento"), "Bento"), "rows": rows}
 

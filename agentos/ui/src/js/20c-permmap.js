@@ -31,6 +31,8 @@ function pmPattern(m){
   if(tool==='run_command')return rest&&rest!=='*'?'run '+tidy(rest):'run any command';
   return 'use '+tidy(tool)+(rest&&rest!=='*'?' with '+tidy(rest):'');
 }
+/* a mission's own words for its name, when Missions has been read */
+function pmMission(n){const p=((typeof PERM!=='undefined'&&PERM.names)||{})[n];return p||n.replace(/-/g,' ')}
 /* One rule in a sentence, as the consent screen says it: "may run git status…", "may not write files in /etc". */
 function pmSay(g){
   const a=g.action||'',r=String(g.resource||''),v=r.replace(/^(tool|fs|net|agent|mcp|skill|model|memory|kg|app|mail|calendar|site):/,'');
@@ -53,7 +55,7 @@ function pmSay(g){
     :a==='model.use'?'use the model '+glob(v)
     :a==='script.run'?(m=>'run the script '+(m?m[1]:'')+(m&&m[2]?', as you approved it and with those inputs':', as you approved it'))(String(r).match(/^script:([\w-]+)@\w+(#\w+)?/))
     :a==='script.write'?'keep the script '+String(r).replace(/^script:/,'')
-    :a==='mission.free'?'run its calculations without asking in the mission '+r.replace(/^flow:|#open$/g,'')
+    :a==='mission.free'?'run its calculations without asking in the mission '+pmMission(r.replace(/^flow:|#open$/g,''))
     :a==='code.sealed'?'run code in the sealed sandbox in that '+(r.startsWith('flow:')?'mission':'chat')+', with no network'
     :a.startsWith('app.db')?'keep its own database'
     :a.startsWith('app.data')?(a.endsWith('read')?'read':a.endsWith('write')?'write':'read and write')+' its own data'
@@ -92,6 +94,12 @@ function pmFiles(v,any){
   return glob?'files in the '+mine+' folder':mine;
 }
 /* the plain half of a rule: what it's about, with no "may" in front */
+/* what a piece of code is, from its first comment; the code itself is one tap away in the row's details */
+function pmCode(x){
+  let code=x;try{code=JSON.parse(x).code||x}catch(e){const m=x.match(/"code":\s*"([\s\S]*)/);if(m)code=m[1].replace(/\\n/g,'\n')}
+  const say=(code.match(/^\s*#\s*(\S.*)$/m)||[])[1],n=code.trim().split('\n').length;
+  return say?'run a calculation: '+say.slice(0,90):'run '+n+' line'+(n===1?'':'s')+' of Python';
+}
 function pmDoes(g){
   const a=g.action||'',r=String(g.resource||''),v=r.replace(/^(tool|fs|net|agent|mcp|skill|model|memory|kg|app|mail|calendar|site|browser|device|project|recording|conn|flow|company):/,'');
   const all=!v||v==='*',at=v.replace(/\*$/,'').replace(/\/$/,'');
@@ -100,6 +108,7 @@ function pmDoes(g){
   if(a==='tool.use'){
     const i=v.search(/\s/),name=(i<0?v:v.slice(0,i)).replace(/\*$/,''),rest=i<0?'':v.slice(i+1).trim();
     if(!name)return 'use any tool';
+    if(name==='run_python'&&rest)return pmCode(rest);
     if(name==='run_command')return rest&&rest!=='*'?'run '+rest.replace(/\*$/,'…'):'run any command';
     return pmTool(name)+(rest&&rest!=='*'?': '+rest.replace(/\*$/,'…'):'');
   }
@@ -139,6 +148,7 @@ function pmWho(kind,id){
   id=String(id||'');
   if(kind==='user'||!kind)return typeof agentName==='function'?agentName():'Your agent';
   if(kind==='app'){const a=((typeof PERM!=='undefined'&&PERM.apps)||[]).find(x=>x.id===id);return a?a.name:id||'an app'}
+  if(kind==='*'||(id==='*'&&kind!=='app'))return 'Any of your agents';
   if(kind==='subagent')return id||'a specialist';
   if(kind==='flow')return id.replace(/-master$/,'')||'a mission';
   if(kind==='team')return id.replace(/\/\*$/,'')||'a linked team';
