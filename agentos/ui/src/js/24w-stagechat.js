@@ -23,6 +23,7 @@
 var STAGE_CHAT={el:null,cid:'',open:null,key:'',want:null,counts:{},names:{},lastAt:null};
 
 function stageChatWanted(){
+  if(typeof bigIsFull==='function'&&bigIsFull())return !!BIGV.chat;      // a picture that fills the screen keeps it until asked
   if(STAGE_CHAT.open!==null)return STAGE_CHAT.open;
   let v=null;try{v=localStorage.getItem('stage.chat')}catch(e){}
   // a phone keeps the scene to itself until asked; a desk has the room
@@ -30,8 +31,9 @@ function stageChatWanted(){
   return STAGE_CHAT.open;
 }
 function stageChatSet(on,focus){
-  STAGE_CHAT.open=!!on;try{localStorage.setItem('stage.chat',on?'1':'0')}catch(e){}
-  stagePaint();
+  const full=typeof bigIsFull==='function'&&bigIsFull();
+  if(full)BIGV.chat=!!on;else{STAGE_CHAT.open=!!on;try{localStorage.setItem('stage.chat',on?'1':'0')}catch(e){}}
+  if(!(typeof bigChat==='function'&&bigChat(!!on)))stagePaint();
   if(on&&focus)setTimeout(()=>{const i=STAGE_CHAT.el&&STAGE_CHAT.el.querySelector('.cp-in');if(i)i.focus()},60);
 }
 function stageChatPanel(){

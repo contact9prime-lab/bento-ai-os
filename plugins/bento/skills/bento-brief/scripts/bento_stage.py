@@ -817,6 +817,8 @@ def text(sc: dict) -> str:
             if sh.get("points"):
                 out.append("       " + ", ".join(p["label"] or f"{p['lat']:.1f}, {p['lon']:.1f}"
                                                 for p in sh["points"]))
+    elif k == "big":
+        out.append(f"  ◉ a picture to stand in: bento stage pictures {sc.get('big', '')}")
     elif k == "model":
         out.append("  ◈ " + model_line(sc["solids"]))
         extra = [w for w in (sc.get("ground"), sc.get("weather")) if w and w != "none"]
@@ -905,14 +907,15 @@ def _ensure(store) -> None:
     store._stage_ready = True
 
 
-def add(store, conversation_id: str, scene: dict) -> dict:
-    """File a cleaned scene under the question it answers. Returns the row the page gets."""
+def add(store, conversation_id: str, scene: dict, answer_to: str = "") -> dict:
+    """File a cleaned scene under the question it answers. Returns the row the page gets.
+    `answer_to`: a question already known (a BIG picture asked for later, big.py)."""
     if not conversation_id:
         raise ValueError("this run has no chat to show it in, so put it in words instead")
     _ensure(store)
     row = store.db.execute("SELECT id FROM messages WHERE conversation_id=? AND role='user' "
                            "ORDER BY created_at DESC LIMIT 1", (conversation_id,)).fetchone()
-    answer_to = row[0] if row else ""
+    answer_to = answer_to or (row[0] if row else "")
     n = store.db.execute("SELECT COUNT(*) FROM stage_scenes WHERE conversation_id=? AND answer_to=?",
                          (conversation_id, answer_to)).fetchone()[0]
     if n >= MAX_PER_ANSWER:
@@ -1091,17 +1094,18 @@ def library(store, limit: int = 200) -> list[dict]:
     for cid, ans, n, first, last, question, title in rows:
         top = store.db.execute("SELECT scene FROM stage_scenes WHERE conversation_id=? AND answer_to=? "
                                "ORDER BY seq LIMIT 4", (cid, ans)).fetchall()
-        kinds, titles = [], []
+        kinds, titles, big = [], [], ""
         for (raw,) in top:
             try:
                 sc = json.loads(raw)
             except ValueError:
                 continue
             kinds.append(sc.get("kind", ""))
+            big = big or str(sc.get("big") or "")
             titles.append(sc.get("title", ""))
         out.append({"conversation_id": cid, "answer_to": ans or "", "scenes": n,
                     "question": _s(_question(question or ""), 160), "chat": title or "",
-                    "kinds": kinds, "titles": [t for t in titles if t],
+                    "kinds": kinds, "titles": [t for t in titles if t], **({"big": big} if big else {}),
                     "first_at": first, "last_at": last})
     return out
 
@@ -1236,6 +1240,51 @@ def settings(cfg: dict) -> dict:
     return {"big": bool(st.get("big", DEFAULTS["big"])), "app": str(st.get("app") or "")}
 
 
+#: How the live Stage may be drawn, and "auto": what the device's own timing says.
+LEVELS = ("auto", "light", "full", "cinematic")
+MAX_DEVICES = 12
+
+
+def clean_device(d) -> dict | None:
+    """One screen's look and its timings, read field by field. The page measures them (24zm-big.js);
+    they are numbers and a short name, kept so the choice holds on that device and can be read back."""
+    if not isinstance(d, dict) or not re.fullmatch(r"[a-z0-9]{6,24}", str(d.get("id") or "")):
+        return None
+    t = d.get("t") if isinstance(d.get("t"), dict) else {}
+
+    def ms(k):
+        try:
+            v = float(t[k])
+        except (KeyError, TypeError, ValueError):
+            return None
+        return round(v, 1) if 0 <= v < 60000 else None
+    word = lambda v, n: "".join(c for c in str(v or "") if c.isprintable())[:n].strip()     # noqa: E731
+    return {"id": d["id"], "name": word(d.get("name"), 60) or "A browser", "level": d.get("level") if d.get("level") in LEVELS else "auto", "asked": bool(d.get("asked")),
+            "t": {"full": ms("full"), "cine": ms("cine"), "none": bool(t.get("none")), "soft": bool(t.get("soft")), "card": word(t.get("card"), 90), "size": word(t.get("size"), 16), "at": _when(t.get("at"))}}
+
+
+def _when(v) -> int:
+    try:
+        return max(0, int(v))
+    except (TypeError, ValueError):
+        return 0
+
+
+def devices(cfg: dict) -> list[dict]:
+    st = cfg.get("stage") if isinstance(cfg.get("stage"), dict) else {}
+    return [x for x in (clean_device(d) for d in st.get("devices") or []) if x][:MAX_DEVICES]
+
+
+def keep_device(cfg: dict, d) -> dict | None:
+    """The newest first; one row a device."""
+    x = clean_device(d)
+    if x:
+        st = dict(cfg.get("stage") or {})
+        st["devices"] = [x, *[y for y in devices(cfg) if y["id"] != x["id"]]][:MAX_DEVICES]
+        cfg["stage"] = st
+    return x
+
+
 BP_LINE = ("Asked what is inside something, how a building, a machine, a body, an organisation or a "
            "system is built, or for a blueprint, show ONE blueprint scene, and make it the main scene: it "
            "takes the thing apart so the person can open any part on their screen. form is tower for "
@@ -1323,6 +1372,17 @@ ASKED_LINE = ("show_scene puts a chart, a map, key numbers, a timeline, steps, a
               "whole story again with the change; the old version is kept.")
 
 
+#: How an answer worth seeing gets made: words first, then the offer (big.py). `SHOW` is the tool's name.
+OFFER_LINE = ("Answer in words first, short and complete. Then, when SEEING it would tell this person more than the words did, "
+              "call show_big with their question, your short answer and the facts: a place and where something is in it, what "
+              "happened somewhere, a journey, how much of each, how something works or grew, how their own week or money or mission "
+              "is going. Bento draws a real place for that one question, and it asks them first with a button under your answer, so "
+              "never ask it in words yourself. When they already said show me, or BIG, pass now: true. Give it the facts you have "
+              "looked up with where each came from, and for their own things (files, sales, tables) the actual figures, because the "
+              "picture may show nothing else. Not for a fact, a yes or no, small talk, or something you did for them. For a quick "
+              "chart, map, table or video they ask for by name, use show_scene, which is instant. When they want something shown changed, "
+              "call the same tool again with the change: it is kept as a new version. ")
+
 PHONE_LINE = ("This person is on their phone ({surface}). They do not see the Stage live: right after "
               "your reply, every scene you show is sent to them as pictures with a caption each, so "
               "show it exactly as you would at the desk; it is how they see charts, maps, pictures "
@@ -1342,13 +1402,17 @@ FILE_LINE = ("Asked for a story as a deck, slides, a presentation, a Word docume
              "shown here: a deck or a document they ask for on its own is make_deck or make_document.")
 
 
-def note(cfg: dict, tool: str = "show_scene", surface: str = "") -> str:
+def note(cfg: dict, tool: str = "show_scene", surface: str = "", offer: bool = True) -> str:
     """What the lead is told, built-in or forwarded (`tool` is the name it calls it by). On a
     phone channel the Stage line said "the person watches your answers on the Stage", which
     was not true there, and Claude Code answered a Nifty question in words: the phone line
     says where the scenes go instead."""
     # asking for a blueprint is asking to see one, so its guidance goes with Answer BIG off too
     line = BIG_LINE if settings(cfg)["big"] else ASKED_LINE + " " + BP_LINE + " " + MODEL_LINE
+    if offer and tool.endswith("show_scene") and surface not in ("telegram", "whatsapp", "task"):
+        line = (OFFER_LINE if settings(cfg)["big"] else OFFER_LINE.replace("Then, when SEEING it would tell this person more than the words did, call show_big",
+                "When they ask to see it BIG, call show_big")) + ASKED_LINE + " " + BP_LINE + " " + MODEL_LINE
+        line = line.replace("show_big", tool[:-len("show_scene")] + "show_big")
     out = "THE STAGE. " + line.replace("show_scene", tool)
     if tool.endswith("show_scene"):
         from . import maker
@@ -1463,8 +1527,9 @@ def still_views(sc: dict) -> list:
 
 
 def still_items(scenes: list) -> list:
-    """(scene, view) for each picture of a story, in order, at most STILL_MAX."""
-    return [(sc, v) for sc in scenes for v in still_views(sc)][:STILL_MAX]
+    """(scene, view) for each picture of a story, in order, at most STILL_MAX. A BIG answer is not one of
+    them: it isn't drawn by this painter, and it has finished pictures of its own (big.still)."""
+    return [(sc, v) for sc in scenes if sc.get("kind") != "big" for v in still_views(sc)][:STILL_MAX]
 
 
 def _inline_picture(store, sc: dict) -> dict:

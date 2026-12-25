@@ -1554,6 +1554,34 @@ things rather than presenting the chart". Six rules:
   never sits over the part it is about, and Details scrolls the art, never `scrollIntoView` (which scrolled
   the Stage's own room).
 
+**A BIG answer is a place made for one question, drawn by the AI in a locked box** (`agentos/big.py` the offer, direction, drawing and
+records, `bigsource.py` maps, photographs and scans, `bigscene.py` the box and the checks, `bigshoot.py` the photographer,
+`ui/assets/stage/{engine,surfaces,place,map}.js` + `GUIDE.md`, `stage_examples/`, `24zm-big.js`, `54-big.css`, `/api/stage/big*`, `show_big`, `bento
+stage pictures`; `docs/stage.md`, design `docs/design/the-stage.md`, `tests/test_big.py`, live `packaging/dev/big/run.py` (every screen, only the AI
+scripted) and `real.py` (one question with real Claude Code)). Two earlier Stages were rejected ("too stiff", "it doesn't look very good still") because every
+subject was put into one look. Part B1 of the brief; B2 to B6 are in the design. Fourteen rules:
+- **Words first, then an offer** (`stage.OFFER_LINE`, the card under the answer). Nothing is spent before the person's yes, except when they already
+  said show me. A phone channel, a board's refresh and a schedule keep `show_scene` (`note(offer=False)`).
+- **There is no template.** The AI decides the subject, the light and the eye, then writes the scene. The engine is ours: light, camera, labels, checks.
+  A look that keeps coming back means an example is being copied; change `GUIDE.md`, never add a style.
+- **The code it writes is a stranger's.** Three walls: `bigscene.refuse` (names), `CSP` (sandbox, no network) and the desktop's sandboxed frame. The page
+  takes a message only from that frame and reads it field by field. Never add `allow-same-origin`, a network source or a file path to it.
+- **Its AI has three tools** (`scene_ask`, `scene_try`, `scene_done`), through the gate, with no other tool of Bento's or its own.
+- **Every number is traced** (`check`): a fact, one measured on the real map (`B.measured`), or a sum of facts (`work_out`, ast only). `scene_done` refuses
+  while anything must be fixed. What is drawn is said on the picture.
+- **Real first.** A photograph, a map or a scan beats a drawing; OpenStreetMap is ODbL, so it is fetched and credited, never bundled.
+- **A photograph is shown as it was taken** (`B.asTaken` undoes the film curve, and the light meter looks past it): lit with the scene, an Apollo boulder burned to white.
+  An archive wants two to four words (`bigsource.shorter`): six exact ones found nothing where two find a hundred. The artist sees its photographs before it draws (`scene_ask` with no code).
+- **Every view is seen before it's signed** (`Studio._walk`): the first is judged hardest, and the others went out crowded.
+- **It has to look at its own picture.** `mcpbridge.open_session(pictures=True)` hands the photograph to a CLI's model. At least three tries, `TRIES` at most.
+- **Failures are lessons for the engine**: read `tries/N.txt` after a live run. A scene threw on purpose to read the map (now `scene_ask`), and one used
+  `color2` for `B`; every stumble the engine prevents is a minute saved.
+- **Ready means BIG**: it takes the whole screen, with the chat one press away (`bigArrive`, `bigChat`). Waiting never takes it. A repaint or the chat
+  opening never restarts the frame (`bigHolds`): a frame that is moved in the page starts again.
+- **The finished pictures are the same scene** at `still`: a machine with no graphics card, a slow one and a phone card show those, whole over a soft copy, never cropped.
+- **The type is loaded before the layout** (`document.fonts.load`): a line that wrapped after it put the bar over the shots.
+- **On software rendering everything is slower by tens of times**: judge the look from the pictures here and the smoothness only on a real graphics card.
+
 ## Bento skills: the Stage, Blueprint, Brief and Mission as downloads
 
 `agentos/skillpack` (the builder and the skills' sources) writes `plugins/bento` (a Claude Code

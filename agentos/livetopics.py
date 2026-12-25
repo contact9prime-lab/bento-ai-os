@@ -89,7 +89,7 @@ TOOLS: dict[str, tuple[str, ...]] = {
     "registry_publish": ("registry",),
     "set_office": ("company",), "new_company": ("company", "agents", "missions"), "add_to_company": ("company", "agents"),
     "open_company": ("company", "agents", "missions"),
-    "show_scene": ("stage",),
+    "show_scene": ("stage",), "show_big": ("stage",),
     "write_file": ("files",), "save_report": ("files",), "make_document": ("files",), "make_deck": ("files",), "make_sheet": ("files",), "make_page": ("files",),
 }
 

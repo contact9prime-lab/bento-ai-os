@@ -29,7 +29,7 @@ _I = r"\b(?:i|we)(?:'ve|’ve| have)? (?:just |now |already |also )?"
 CLAIMS = (
     ("called a huddle", ("huddle",),
      _I + r"(?:called|convened|held|started|run|ran|organi[sz]ed|set up) (?:a|the) huddle"),
-    ("made a blueprint or a visual story", ("show_scene",),
+    ("made a blueprint or a visual story", ("show_scene", "show_big"),
      r"\bblueprint (?:is|has been) (?:now |already )?(?:\w+ and )?(?:ready|complete|completed|available|done|created|built|saved)"
      r"|" + _I + r"(?:created|built|drawn|generated|made|prepared|put together) (?:a|an|the|your) "
      r"(?:[\w-]+ ){0,4}(?:blueprint|chart|map|timeline|scene|visual story)"),

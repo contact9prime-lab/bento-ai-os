@@ -1471,7 +1471,7 @@ class Agent:
             args = {**{k: v for k, v in args.items() if k != "_conv"}, "_conv": self.conversation_id or ""}
         if name == "work_plan":
             args = {**{k: v for k, v in args.items() if k != "_conv"}, "_conv": self.conversation_id or ""}
-        if name == "show_scene":
+        if name in ("show_scene", "show_big"):
             # the chat the scene is shown in and kept with: the agent's, never the model's
             args = {**{k: v for k, v in args.items() if k != "_conv"},
                     "_conv": self.conversation_id or ""}

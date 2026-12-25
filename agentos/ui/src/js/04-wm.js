@@ -312,7 +312,7 @@ function winMenu(e,w){
   showCtxItems(e,items);
 }
 /* true full screen: over the menu bar, dock and everything else */
-function toggleFullWin(w){
+function toggleFullWin(w,quiet){
   w.fs=!w.fs;
   if(w.fs&&!w.prev)w.prev={l:w.el.style.left,t:w.el.style.top,w:w.el.style.width,h:w.el.style.height};
   flipWin(w.el,()=>{
@@ -320,7 +320,7 @@ function toggleFullWin(w){
     if(!w.fs&&w.prev){w.el.style.left=w.prev.l;w.el.style.top=w.prev.t;
       w.el.style.width=w.prev.w;w.el.style.height=w.prev.h;w.prev=null}
   });
-  if(w.fs)toast('full screen — Esc or F to exit');
+  if(w.fs&&!quiet)toast('Full screen. Press Esc or F to leave it.');
   focusWin(w);      // focusWin → fullwinSync decides has-fullwin
 }
 /* Ctrl+↓ organises whatever is on this desktop: grid → cascade → back where

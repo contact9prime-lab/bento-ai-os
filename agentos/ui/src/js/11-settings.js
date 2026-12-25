@@ -615,9 +615,10 @@ function setTab(body,all){
         +`<button class="endbtn" onclick="openApp('themes')">Gallery</button>`,{f:'theme appearance'}),
       pRow('Answer BIG',pSwitch('s-stage-big',typeof STAGE==='undefined'||STAGE.settings.big!==false)
         +`<button class="endbtn" onclick="openApp('stage')">Stage</button>`,
-        {desc:'Shows answers on the Stage as maps, charts and numbers while they are written.',
-         more:'Off, the agent shows something only when you ask to see it. Every story is kept in the Stage, and you can choose one of your own apps to draw them. In a terminal, bento stage shows them as text.',
+        {desc:'Offers to show an answer when seeing it would tell you more.',
+         more:'Bento answers in words first, then asks. On a yes it makes a picture for that one question, which takes several minutes. Off, it only does that when you ask. Every picture is kept in the Stage. In a terminal, bento stage pictures tells them in words.',
          f:'answer big stage show map chart visual story immersive answers'}),
+      typeof bigSettingsRows==='function'?bigSettingsRows():'',
       pRow('Immersive experience',pSwitch('s-imm',typeof immersiveOn==='function'&&immersiveOn()),
         {desc:'Adds depth, glass and richer colour on top of your theme.',
          more:'On by default and remembered by this browser. Themes → Effects tones it down on a slow machine. The TUI has no wallpaper or glass, so it has no switch.',
@@ -799,6 +800,8 @@ function setTab(body,all){
     toast(tw.checked?'agents answer on their own providers':'every agent uses this machine\u2019s brain')};
   const sc=main.querySelector('#s-imm-scene');
   if(sc)sc.onchange=()=>setImmersiveScene(sc.value);
+  const sl=main.querySelector('#s-stage-look');
+  if(sl)sl.onchange=()=>{bigUse(sl.value);toast('\u2713 Saved for this device')};
   if(main.querySelector('#sc-list')){scLoad();scRender()}
   if(main.querySelector('#loc-box'))locRender();
   // autonomy applies on the spot, like the chat header's selector it mirrors

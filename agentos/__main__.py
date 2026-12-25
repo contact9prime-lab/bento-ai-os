@@ -11767,6 +11767,33 @@ def _stage_cli(args) -> int:
     cfg, store = _open_store(getattr(args, "user", ""))
     act, what = args.action, args.what
     when = lambda t: _dt.datetime.fromtimestamp(t).strftime("%d %b %H:%M") if t else "never"
+    if act == "live":
+        # the live scene in words: every fact the 3D one shows, with how sure it is and where it came from
+        from . import livescene, pursuit as _pm
+        rows = _pm.listing(store)
+        p = _pm.get(store, what) or next((x for x in rows if what.lower() in x["title"].lower()), None) if what else rows[0] if len(rows) == 1 else None
+        if p:
+            print(livescene.text(livescene.mission(store, p, cfg)))
+            return 0
+        if what:
+            print(f"✗ no mission here called '{what}'")
+        elif not rows:
+            print("No mission is working on a goal by itself yet. Say one: bento mission new \"…\"")
+        for x in rows:
+            print(f"  {x['id']}  {x['title']}  ({x['state']})")
+        return 2 if what else 0
+    if act == "pictures":
+        # the BIG pictures in words: every fact they show and where it came from
+        from . import big as bigmod
+        rows = bigmod.listing(store)
+        got = [r for r in rows if r["id"] == what] if what else rows[-1:] if len(rows) == 1 else []
+        for r in got:
+            print(bigmod.text(r))
+        if not got:
+            print(f"✗ no picture here called '{what}'" if what else "Pictures:" if rows else "No BIG picture yet. Ask something worth seeing in chat.")
+            for r in rows[::-1]:
+                print(f"  {r['id']}  {r.get('point') or r['question']}  ({bigmod.STATES.get(r['state'], r['state'])})")
+        return 2 if what and not got else 0
     if act == "big":
         if what not in ("on", "off"):
             st = stagemod.settings(cfg)
@@ -14985,10 +15012,11 @@ def main():
     p_sk.add_argument("--replace", action="store_true", help="install: overwrite a copy that is there")
     p_st = verb("stage", help="answers shown, not only written: the Stage's stories, boards and Answer BIG")
     p_st.add_argument("action", nargs="?", default="show",
-                      choices=["show", "list", "boards", "big", "keep", "drop", "xray", "contact", "export"])
+                      choices=["show", "list", "boards", "big", "keep", "drop", "xray", "live", "pictures", "contact", "export"])
     p_st.add_argument("what", nargs="?", default="",
                       help="show: a chat id (the last chat with a story by default) · big: on|off · "
-                           "keep: the chat id · drop: a board id · xray: a chat, a run, a mission or a flow")
+                           "keep: the chat id · drop: a board id · xray: a chat, a run, a mission or a flow · "
+                           "live: a mission that works on a goal by itself")
     p_st.add_argument("--answer", default="", help="xray: the question (message id) to take apart; the last by default")
     p_st.add_argument("--every", default="", choices=["", "hour", "day", "week"],
                       help="keep: ask the question again this often (needs the server running)")

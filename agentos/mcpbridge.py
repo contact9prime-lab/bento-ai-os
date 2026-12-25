@@ -73,6 +73,7 @@ class Session:
     run_id: str = ""
     label: str = ""
     max_calls: int = 25
+    pictures: bool = False          # a tool's image goes to the model too (a Stage scene judged by eye)
     calls: int = 0
     # A chat opens a new session every turn, and "mcp1" in the second turn updated the first
     # turn's card on the page. Random and never the token, which is a credential.
@@ -131,12 +132,12 @@ def _connected(agent, args: dict) -> tuple[str, dict, str]:
 
 
 def open_session(agent, schemas: list, run_id: str = "", label: str = "",
-                 max_calls: int = 25) -> str:
+                 max_calls: int = 25, pictures: bool = False) -> str:
     """Mint a token for one run and remember its Agent. Returns the token."""
     token = secrets.token_urlsafe(24)
     SESSIONS[token] = Session(token=token, agent=agent, schemas=list(schemas or []),
                               uid=usersmod.current() or "", run_id=run_id, label=label,
-                              max_calls=max(1, int(max_calls or 25)))
+                              max_calls=max(1, int(max_calls or 25)), pictures=pictures)
     return token
 
 
@@ -246,11 +247,26 @@ async def handle(token: str, msg: dict) -> tuple[int, dict | None]:
                 return 200, _text(rid, refusal, is_error=True)
         s.seen.append(name)
         # `offered`: held against this run's list above, the same check the loop makes itself
-        output, ok, _image, _untrusted = await s.agent.call_tool(name, args, call_id, offered=True)
+        output, ok, image, _untrusted = await s.agent.call_tool(name, args, call_id, offered=True)
         # what the person sent into this chat while it works goes back with the answer: a CLI
         # reads one prompt, so this is the one place its model hears anything mid-run
         extra = await _asides_for(s)
-    return 200, _text(rid, str(output or "") + extra, is_error=not ok)
+    out = _text(rid, str(output or "") + extra, is_error=not ok)
+    if s.pictures and image:
+        pic = _picture(image)
+        if pic:
+            out["result"]["content"].append(pic)
+    return 200, out
+
+
+def _picture(path: str) -> dict | None:
+    """An image a tool of ours made, as MCP carries one."""
+    from .agent import _image_data_url
+    url = _image_data_url(path)
+    if not url:
+        return None
+    head, data = url.split(",", 1)
+    return {"type": "image", "data": data, "mimeType": head[5:].split(";")[0]}
 
 
 async def _asides_for(s: Session) -> str:
