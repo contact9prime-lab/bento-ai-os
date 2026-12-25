@@ -277,7 +277,7 @@ picks each step, writes down what it expects, does it, sees what came of it, sle
 there. Anything that would leave your computer waits for your yes.
 [How that works →](docs/missions.md#a-goal-it-works-on-by-itself)
 
-![A mission working on a goal: how it stands, an invitation waiting for a yes, the number against what was expected, and what it believes](docs/screenshots/mission-goal.png)
+![A mission working on a goal: it says it is waiting for your yes and what for, what it just did, what comes next, and a box to ask it anything](docs/screenshots/mission-goal.png)
 
 A mission is a flow run by a master agent that picks specialists as it goes. It can start on a
 schedule, a message, a webhook, something happening on the machine, or another mission finishing.
