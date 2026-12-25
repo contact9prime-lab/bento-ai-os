@@ -26261,7 +26261,7 @@ def _project_ext_live(rows: list) -> None:
 
 
 @app.get("/api/projects")
-async def api_projects():
+async def api_projects(request: Request):
     pm = _projects_mod()
     from . import company as companymod, projtemplates
     cfg, store = state["cfg"], state["store"]
@@ -26270,6 +26270,8 @@ async def api_projects():
     rows = await asyncio.to_thread(lambda: [pm.view(cfg, store, p, belongs=m) for p in pm.load_all()])
     for r in rows:
         _project_ext_live(r.get("extensions"))
+        if r.get("site"):                # its card shows the page itself; one ticket per project, used again
+            r["site_url"] = f"/api/site/{_site_ticket(request, r['name'])}/"
     return {"connections": await asyncio.to_thread(pm.connections, cfg),
             "projects": rows,
             "goals": [{"id": g["id"], "title": g["title"]} for g in goals.listing(store) if g["state"] in ("active", "paused")],

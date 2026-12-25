@@ -483,6 +483,22 @@ function kDocParts(doc){
 /* a real picture of a thing on its card: what it looks like. One that isn't there takes itself away. */
 function kPhoto(src,alt){const i=kEl('img','k-photo');i.loading='lazy';i.alt=alt||'';i.onerror=()=>{const p=i.parentElement;if(p&&p.classList.contains('k-pic'))p.remove();else i.remove()};i.src=src;return i}
 
+/* What is inside a file, seen small on its card: the picture itself, the first page of something Bento made (sandboxed,
+   as everywhere), the opening words of a text, or its kind. o: {src, text, page, kind}. */
+function kPeek(o){
+  if(o.src)return kPhoto(o.src,'');
+  const p=kEl('div','k-peek'+(o.text?'':' none'));p.setAttribute('aria-hidden','true');
+  if(o.page){const f=kEl('iframe');f.setAttribute('sandbox','');f.setAttribute('referrerpolicy','no-referrer');f.loading='lazy';f.tabIndex=-1;f.src=o.page;p.append(f)}
+  else p.append(kEl('div','k-peek-t',o.text||String(o.kind||'file').toUpperCase()));
+  return p;
+}
+
+/* a picture, a video or a sound at its full size */
+function kPlayer(kind,src){
+  if(kind==='image'){const i=kEl('img','k-shown');i.src=src;i.alt='';return i}
+  const v=kEl(kind==='audio'?'audio':'video',kind==='audio'?'':'k-video');v.src=src;v.controls=true;v.preload='metadata';return v;
+}
+
 /* A team, seen from above as a bento box: a compartment for each department in its own colour, its people sitting in it.
    rooms: [{name, tint, people:[{src, busy}], note}]. `small` for a card. */
 function kRooms(rooms,small){

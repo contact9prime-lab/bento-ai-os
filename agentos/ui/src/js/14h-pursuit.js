@@ -40,9 +40,10 @@ function pursuitChip(p){
   if((p.waiting||[]).length)return kChip('Waiting for you','warn');
   const s=p.standing.state;return ['none','going'].includes(s)?kChip('Working','ok'):kChip(s.charAt(0).toUpperCase()+s.slice(1),PURSUIT_TONE[s]||'');
 }
+function pursuitPic(p){return gbPic(p.goal&&p.goal.tied?'goal:'+p.goal.id:'mission:'+p.id)}
 function pursuitCard(p){
   const now=p.doing||{};
-  const c=kCard({on:()=>pursuitOpen(p.id),mark:{icon:'k_flag',tint:JOB_TINT},title:p.title,sub:p.company||(p.due?'By '+pursuitDay(p.due):'Your own agents'),label:'Open '+p.title,
+  const c=kCard({on:()=>pursuitOpen(p.id),pic:pursuitPic(p),title:p.title,sub:p.company||(p.due?'By '+pursuitDay(p.due):'Your own agents'),label:'Open '+p.title,
     foot:[pursuitChip(p)]},p.standing.frac!=null?kMeter(p.standing.frac,p.standing.words):kText(p.say),
     p.state==='active'&&now.title?kText(now.title==='Sleeping'&&p.next?p.next.title+'.':'Now: '+now.title):null);
   c.dataset.pursuit=p.id;return c;

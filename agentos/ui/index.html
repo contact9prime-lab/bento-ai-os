@@ -965,38 +965,6 @@ select.modelchip option{background:var(--bg2);color:var(--txt)}
    16-glass.css must stay last, so anything numbered 17+ would land after it and
    could re-enable the blur the base .win rule must never have. */
 
-/* ---- gallery ---- */
-.galgrid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));padding:2px}
-.galtile{display:flex;flex-direction:column;gap:6px;padding:6px;border-radius:10px;
-  background:var(--surface2,rgba(255,255,255,.04));border:1px solid transparent;
-  cursor:pointer;text-align:left;width:100%}
-.galtile:hover{border-color:var(--accent,#6ea8fe)}
-.galtile.on{border-color:var(--accent,#6ea8fe);box-shadow:0 0 0 1px var(--accent,#6ea8fe) inset}
-.galart{position:relative;display:flex;align-items:center;justify-content:center;
-  aspect-ratio:16/10;border-radius:7px;overflow:hidden;background:rgba(0,0,0,.25)}
-.galart img{width:100%;height:100%;object-fit:cover;display:block}
-.galmark{font-size:26px;opacity:.5}
-.galbadge{position:absolute;right:5px;bottom:5px;font-size:10px;line-height:1;
-  padding:3px 5px;border-radius:5px;background:rgba(0,0,0,.6);color:#fff}
-.galcap{display:flex;flex-direction:column;gap:2px;min-width:0}
-.galname{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.galmeta{font-size:10px;opacity:.6}
-.galnote{margin-top:12px;padding:10px 12px;border-radius:9px;font-size:12px;
-  background:rgba(255,190,80,.10);border:1px solid rgba(255,190,80,.25)}
-
-/* The detail pane holds a playing <video>. Every translucent surface above a
-   moving picture makes the compositor re-blur it EVERY FRAME, so this pane opts
-   out of glass explicitly — the cost is per-frame, not per-window. */
-.galdetail{margin-top:14px;display:flex;gap:14px;flex-wrap:wrap;
-  padding:12px;border-radius:11px;background:var(--surface2,rgba(255,255,255,.05));
-  backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
-.galplayer{flex:1 1 320px;max-width:100%;max-height:340px;border-radius:9px;
-  background:#000;display:block}
-.galinfo{flex:1 1 220px;min-width:0}
-.galrow{display:flex;gap:10px;font-size:12px;padding:3px 0;border-bottom:1px solid rgba(128,128,128,.14)}
-.galrow span:first-child{flex:0 0 96px;opacity:.6}
-.galrow span:last-child{flex:1;min-width:0;overflow-wrap:anywhere}
-
 /* ---- the space chip in the menu bar ----
    Inline and height-neutral on purpose: in SUI the band is a layer-shell
    exclusive zone whose height the page measures and reports to the host. A chip
@@ -8553,8 +8521,7 @@ body.mb-rail #ccpop,body.mb-rail #netpop,body.mb-rail #notifpanel,body.mb-rail #
 
 /* ---- the hero: one question ---- */
 .trn-hero{text-align:center;padding:18px 0 6px}
-.trn-hero h1{font-size:clamp(26px,3.6cqw,40px);line-height:1.1;font-weight:750;letter-spacing:-.02em;margin:0 0 10px;
-  background:linear-gradient(180deg,var(--txt),color-mix(in srgb,var(--txt) 62%,var(--acc)));-webkit-background-clip:text;background-clip:text;color:transparent}
+.trn-hero h1{font:450 clamp(28px,3.6cqw,40px)/1.1 Fraunces,Georgia,serif;letter-spacing:-.022em;margin:0 0 10px;color:var(--txt)}
 .trn-hero p{color:var(--dim);font-size:var(--fs-md);max-width:560px;margin:0 auto 22px;line-height:1.5}
 .trn-ask{text-align:left;max-width:760px;margin:0 auto;border-radius:20px;padding:14px;background:var(--bg2);
   border:1px solid color-mix(in srgb,var(--acc) 38%,var(--line));
@@ -8574,7 +8541,7 @@ body.mb-rail #ccpop,body.mb-rail #netpop,body.mb-rail #notifpanel,body.mb-rail #
 .trn-how b{font-size:var(--fs-md)}
 .trn-how span{color:var(--dim);font-size:var(--fs-sm);line-height:1.4}
 
-.trn-sec{font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.08em;color:var(--dim2);font-weight:700;margin:30px 0 10px}
+.trn-sec{font:470 21px/1.25 Fraunces,Georgia,serif;letter-spacing:-.014em;color:var(--txt);margin:30px 0 10px}
 .trn-pane>*{max-width:1040px;margin-left:auto;margin-right:auto}
 .trn-sec.first{margin-top:0}
 .trn-sec .mut{text-transform:none;letter-spacing:0;font-weight:400;margin-left:6px}
@@ -8582,7 +8549,7 @@ body.mb-rail #ccpop,body.mb-rail #netpop,body.mb-rail #notifpanel,body.mb-rail #
 /* ---- the plan: teacher → student → this machine ---- */
 .trn-plan{margin-top:22px;border:1px solid var(--line);border-radius:var(--r-lg,16px);background:var(--trn-soft);padding:20px}
 .trn-planhead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-.trn-planhead h2{font-size:var(--fs-lg,17px);margin:0}
+.trn-planhead h2{font:470 21px/1.25 Fraunces,Georgia,serif;margin:0}
 .trn-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px}
 .trn-flow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:stretch;margin-top:16px}
 .trn-node{border:1px solid var(--line);border-radius:var(--r-lg,14px);background:var(--bg2);padding:14px;display:flex;flex-direction:column;gap:6px;min-width:0}
@@ -8715,7 +8682,7 @@ body.mb-rail #ccpop,body.mb-rail #netpop,body.mb-rail #notifpanel,body.mb-rail #
 .trn-mk{display:inline-block;width:1.2em;color:var(--dim2)}
 .trn-live{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc)}
 .trn-detail{min-width:0}
-.trn-jt{font-size:var(--fs-xl,20px);margin:0 0 2px}
+.trn-jt{font:470 24px/1.2 Fraunces,Georgia,serif;margin:0 0 2px}
 .trn-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
 .trn-tile{border:1px solid var(--line);border-radius:var(--r-md);background:var(--trn-soft);padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .trn-tile span{font-size:var(--fs-2xs);text-transform:uppercase;letter-spacing:.06em;color:var(--dim2);font-weight:700}
@@ -10801,6 +10768,19 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 .k .k-rooms.sm{gap:4px;padding:6px}.k .k-rooms.sm .k-room{min-height:0;padding:7px 8px 0;border-radius:6px}.k .k-rooms.sm .k-room-n{font-size:12px}.k .k-rooms.sm .k-room-w img{width:27px;height:27px}
 .k .k-head.k-hero>.k-pic:has(>.k-rooms){min-height:300px}.k .k-card>.k-pic:has(>.k-rooms){height:150px}
 @container k (max-width:760px){.k .k-head.k-hero>.k-pic:has(>.k-rooms){height:auto;min-height:220px}.k .k-room{flex-basis:40%}.k .k-room-w img{width:38px;height:38px}}
+
+/* inside a file (kPeek): a sheet of paper on a quiet desk */
+.k .k-peek{width:100%;height:100%;box-sizing:border-box;padding:16px 26px 0;background:color-mix(in srgb,var(--txt) 5%,var(--k-sunk));overflow:hidden}
+.k .k-peek-t{height:100%;box-sizing:border-box;padding:12px 14px 0;background:var(--k-surface);border-radius:5px 5px 0 0;box-shadow:0 1px 8px color-mix(in srgb,var(--txt) 13%,transparent);font:450 9.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow:hidden;color:color-mix(in srgb,var(--txt) 80%,transparent);text-align:left}
+.k .k-peek.none .k-peek-t{display:grid;place-items:center;padding:0 0 12px;font:500 20px/1 var(--k-face);color:var(--k-mute);letter-spacing:.02em}
+.k .k-peek:has(iframe){padding:0}.k .k-peek iframe{display:block;border:0;width:250%;height:250%;transform:scale(.4);transform-origin:0 0;pointer-events:none;background:var(--k-surface)}
+.k .k-card>.k-pic:has(>.k-peek,>.k-photo){height:148px;border-bottom:1px solid var(--k-line)}
+.k .k-play{position:absolute;inset:0;margin:auto;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--txt) 72%,transparent);color:var(--bg)}
+.k .k-video,.k .k-shown{display:block;width:100%;max-height:56vh;object-fit:contain;border-radius:12px;background:var(--k-sunk)}
+.k .k-hero>.k-pic>.k-peek iframe{width:170%;height:170%;transform:scale(.5882)}
+/* a few rooms in a head: the people in them are larger, and a head beside a list keeps inside its own column */
+.k .k-hero>.k-pic>.k-rooms:not(:has(>:nth-child(5))) .k-room-w img{width:78px;height:78px}
+.k .k-side .k-head.k-hero{margin:0;border:1px solid var(--k-line);border-radius:var(--k-r-hero);overflow:hidden}.k .k-side .k-head.k-hero .k-head-w{padding-left:26px}
 /* ================= The kit, for the screens that came before it =================
    Projects, Missions, the graph, the Store and the Brief are built from the kit (52-kit.css). Settings,
    Chat, App Studio's editor and the Registry's cards still build their own markup out of the shared
@@ -13888,6 +13868,22 @@ function kDocParts(doc){
 }
 /* a real picture of a thing on its card: what it looks like. One that isn't there takes itself away. */
 function kPhoto(src,alt){const i=kEl('img','k-photo');i.loading='lazy';i.alt=alt||'';i.onerror=()=>{const p=i.parentElement;if(p&&p.classList.contains('k-pic'))p.remove();else i.remove()};i.src=src;return i}
+
+/* What is inside a file, seen small on its card: the picture itself, the first page of something Bento made (sandboxed,
+   as everywhere), the opening words of a text, or its kind. o: {src, text, page, kind}. */
+function kPeek(o){
+  if(o.src)return kPhoto(o.src,'');
+  const p=kEl('div','k-peek'+(o.text?'':' none'));p.setAttribute('aria-hidden','true');
+  if(o.page){const f=kEl('iframe');f.setAttribute('sandbox','');f.setAttribute('referrerpolicy','no-referrer');f.loading='lazy';f.tabIndex=-1;f.src=o.page;p.append(f)}
+  else p.append(kEl('div','k-peek-t',o.text||String(o.kind||'file').toUpperCase()));
+  return p;
+}
+
+/* a picture, a video or a sound at its full size */
+function kPlayer(kind,src){
+  if(kind==='image'){const i=kEl('img','k-shown');i.src=src;i.alt='';return i}
+  const v=kEl(kind==='audio'?'audio':'video',kind==='audio'?'':'k-video');v.src=src;v.controls=true;v.preload='metadata';return v;
+}
 
 /* A team, seen from above as a bento box: a compartment for each department in its own colour, its people sitting in it.
    rooms: [{name, tint, people:[{src, busy}], note}]. `small` for a card. */
@@ -38402,14 +38398,33 @@ function jobGo(view){JOBS.view=view;JOBS.answers=null;JOBS.pick='';JOBS.want=nul
 
 /* Your missions, then your agent on a schedule: one list, one word (docs/design/blocks.md) */
 function jobListView(body){
-  const s=JOBS.summary||{};
-  jobPaint(body,jobTop(kBtn('New mission',()=>jobGo('new'),{kind:'primary',icon:'plus'})),
+  jobPaint(body,jobListHead(),
     jobReady(),
-    JOBS.installed.length?kGrid(150,kStat(s.enabled+' of '+s.missions,'missions on'),kStat(s.runs_7d||0,'runs this week',()=>jobSetTab('history')),
-      kStat(s.ok_7d||0,'delivered this week'),kStat(s.failed_7d||0,'failed this week',()=>{JOBS.histShow='failed';jobSetTab('history')})):null,
     pursuitList(),
     jobGroups(JOBS.installed.filter(j=>!pursuitOf(j.name))),
     jobSchedules(JOBS.tasks||[]));
+}
+/* The page opens with how things stand and who is on them: a room for each mission, whoever works on it inside,
+   lit while it runs. The week's runs are facts under it, not a row of counters. */
+function jobShortName(j){const t=j.title||j.name;return j.kind==='desk'?t.split(':')[0]:t}
+var JOB_ROOM_TINTS=['#c2410c','#0f766e','#6d5bd0','#1d4ed8','#be185d','#4d7c0f'];
+function jobListHead(){
+  const s=JOBS.summary||{},goals=((PURSUIT.d||{}).pursuits||[]).filter(p=>!['ended','reached'].includes(p.state)),all=JOBS.installed;
+  const wait=all.filter(j=>j.waiting&&!pursuitOf(j.name)).length+goals.filter(p=>(p.waiting||[]).length).length,run=all.filter(j=>j.running),on=all.filter(j=>j.enabled||goals.some(p=>p.flow===j.name&&p.state==='active'));
+  const next=on.filter(j=>j.next_run).sort((a,b)=>a.next_run-b.next_run)[0],n=k=>kNumWord(k),many=k=>k===1?' mission':' missions';
+  const lead=goals.find(p=>p.state==='active')||goals[0],one=wait+run.length?null:lead;
+  const say=wait?n(wait)+many(wait)+(wait===1?' waits':' wait')+' for you.':run.length===1?(run[0].title||run[0].name)+' is running now.':run.length?n(run.length)+many(run.length)+' are running now.'
+    :one&&one.state==='active'?one.title+(one.standing&&one.standing.frac!=null?' is '+Math.round(one.standing.frac*100)+'% there.':' is under way.')
+    :on.length?n(on.length)+many(on.length)+(on.length===1?' is':' are')+' on.':one?one.title+' is paused.':all.length?'Every mission is switched off.':'Give Bento a job of its own.';
+  const mine=all.filter(j=>j.company_open),show=[...run,...on,...mine.filter(j=>j.kind!=='desk'),...mine,...all].filter((j,i,l)=>l.indexOf(j)===i&&(j.people||[]).length).slice(0,6);
+  const rooms=show.map((j,i)=>({name:jobShortName(j),tint:JOB_ROOM_TINTS[i%6],people:j.people.map(p=>({src:avatarSrc(p),busy:j.running}))}));
+  return [kHead({say:true,eyebrow:'Missions',title:say,
+      sub:next&&!run.length?'Next is '+(next.title||next.name)+', '+jobHistWhen(next.next_run)+'.':JOB_TAB_WORDS.run,
+      pic:one?pursuitPic(one):rooms.length?kRooms(rooms):null,
+      actions:[kBtn('New mission',()=>jobGo('new'),{kind:'primary',icon:'plus'})],
+      facts:s.runs_7d?[kBtn(kCount(s.runs_7d,'run','runs')+' this week',()=>jobSetTab('history'),{size:'sm',kind:'quiet'}),
+        s.failed_7d?kBtn(s.failed_7d+' failed',()=>{JOBS.histShow='failed';jobSetTab('history')},{size:'sm',kind:'quiet',icon:'k_alert'}):null].filter(Boolean):null}),
+    kTabs(JOB_TABS.map(id=>({id,label:JOB_TAB_NAMES[id],n:id==='run'&&all.length?all.length:null})),JOBS.tab,jobSetTab)];
 }
 /* Grouped by the company each belongs to (company.of_flow), the open one first. */
 function jobGroups(rows){
@@ -38434,7 +38449,7 @@ function jobState(j){
 function jobCard(j){
   const last=j.last||{};
   const said=last.status?(last.said||'Ran with nothing to say.'):'Hasn\u2019t run yet.';
-  return kCard({on:()=>jobStudio(j.name),mark:{icon:JOB_ICON[j.recipe]||(j.kind==='desk'?'team':'zap'),tint:JOB_TINT},title:j.title||j.name,
+  return kCard({on:()=>jobStudio(j.name),side:(j.people||[]).length?kFaces(j.people.map(p=>avatarSrc(p)),4):null,mark:{icon:JOB_ICON[j.recipe]||(j.kind==='desk'?'team':'zap'),tint:JOB_TINT},title:j.title||j.name,
     sub:j.enabled?'Next: '+j.next:'Switched off',body:said,label:'Open '+(j.title||j.name),
     foot:[jobState(j),last.at?jobAgo(last.at):null,j.kind==='desk'?'A department\u2019s desk':j.kind==='builtin'?'Comes with Bento':null].filter(Boolean)});
 }
@@ -39835,7 +39850,9 @@ function msHead(d){
     {kind:d.enabled?'':'primary',title:d.enabled?'Stops it and takes back its permissions':'Grants its permissions and lets it start by itself'});
   const run=j.kind==='desk'?null:kBtn('Run now',()=>jobRunNow(d.name),{kind:d.enabled?'primary':'',icon:'zap'});
   const dr=!d.enabled&&d.draft;
-  return kStack(kHead({back:{label:'All missions',on:()=>{MSTUDIO.sel='';jobGo('list')}},tint:JOB_TINT,mark:{icon:JOB_ICON[d.recipe]||(j.kind==='desk'?'team':'zap')},
+  return kStack(kHead({back:{label:'All missions',on:()=>{MSTUDIO.sel='';jobGo('list')}},tint:JOB_TINT,mark:{icon:JOB_ICON[d.recipe]||(j.kind==='desk'?'team':'zap')},say:true,
+      pic:(j.people||[]).length?kRooms([{name:agentName(),note:'Hands out the work',tint:JOB_ROOM_TINTS[2],people:[{src:avatarSrc('@agent'),busy:j.running}]},
+        ...(d.roster||[]).slice(0,5).map((m,i)=>({name:m.name,note:m.title||m.why||'',tint:JOB_ROOM_TINTS[(i*2+1)%6],people:[{src:avatarSrc(m.name),busy:j.running}]}))]):null,
       title:j.title||d.title||d.name,sub:d.summary,
       facts:[j.running?kChip('Running','acc',true):d.enabled?kChip('On','ok'):kChip('Off'),j.waiting?kChip('Waiting for you','warn'):null,((d.belongs||{}).project||{}).title===j.company?null:j.company||null,...belongsBack(d.belongs),d.name].filter(Boolean),
       actions:[run,sw,kBtn('Edit',()=>jobEdit(d.name),{title:'Change what it is told, its team and when it starts'}),
@@ -40602,9 +40619,10 @@ function pursuitChip(p){
   if((p.waiting||[]).length)return kChip('Waiting for you','warn');
   const s=p.standing.state;return ['none','going'].includes(s)?kChip('Working','ok'):kChip(s.charAt(0).toUpperCase()+s.slice(1),PURSUIT_TONE[s]||'');
 }
+function pursuitPic(p){return gbPic(p.goal&&p.goal.tied?'goal:'+p.goal.id:'mission:'+p.id)}
 function pursuitCard(p){
   const now=p.doing||{};
-  const c=kCard({on:()=>pursuitOpen(p.id),mark:{icon:'k_flag',tint:JOB_TINT},title:p.title,sub:p.company||(p.due?'By '+pursuitDay(p.due):'Your own agents'),label:'Open '+p.title,
+  const c=kCard({on:()=>pursuitOpen(p.id),pic:pursuitPic(p),title:p.title,sub:p.company||(p.due?'By '+pursuitDay(p.due):'Your own agents'),label:'Open '+p.title,
     foot:[pursuitChip(p)]},p.standing.frac!=null?kMeter(p.standing.frac,p.standing.words):kText(p.say),
     p.state==='active'&&now.title?kText(now.title==='Sleeping'&&p.next?p.next.title+'.':'Now: '+now.title):null);
   c.dataset.pursuit=p.id;return c;
@@ -61590,83 +61608,6 @@ async function bigMission(id){
     const r=await fetch('/api/stage/big',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mission:id})}),q=await r.json();if(!r.ok)throw new Error(q.error||r.status);bigNews(q.big);stageOpen(q.big.conversation_id,q.big.answer_to,0);
   }catch(e){toast('That didn\u2019t work: '+(e.message||e))}
 }
-/* ================= file manager app ================= */
-async function renderFiles(body,w){
-  w.path=w.path||'';w.place=w.place||'';
-  const FCOLORS={html:'#38BDF8',htm:'#38BDF8',md:'#a5b4fc',txt:'#8a94a6',json:'#fbbf24',csv:'#4ade80',
-    log:'#8a94a6',pdf:'#f87171',sh:'#94a3b8',py:'#60a5fa'};
-  const IMG_EXT=new Set(['png','jpg','jpeg','gif','webp','svg']);
-  const icon=e=>{
-    const s='width:17px;height:17px;display:block';
-    if(e.dir)return `<svg viewBox="0 0 24 24" style="${s}"><path d="M3.5 7c0-.9.7-1.6 1.5-1.6h4.2l2 2.4h7.8c.8 0 1.5.7 1.5 1.6v8c0 .9-.7 1.6-1.5 1.6H5c-.8 0-1.5-.7-1.5-1.6Z" fill="#5EA3F7"/></svg>`;
-    if(IMG_EXT.has(e.ext))return `<svg viewBox="0 0 24 24" fill="none" stroke="#2DD4BF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="${s}"><rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M4.4 16.4l4.3-3.8 3.4 2.9 3-2.5 4.5 3.6"/></svg>`;
-    const c=FCOLORS[e.ext]||'#8a94a6';
-    return `<svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="${s}"><path d="M6.5 4h7l4 4v12h-11Z"/><path d="M13.5 4v4h4"/></svg>`;
-  };
-  const fmt=n=>n<1024?n+' B':n<1e6?(n/1024).toFixed(0)+' KB':(n/1e6).toFixed(1)+' MB';
-  const q='/api/files?path='+encodeURIComponent(w.path)+(w.place?'&root='+encodeURIComponent(w.place):'');
-  let d;try{
-    const r=await fetch(q);d=await r.json();
-    /* a share that was removed while this window was open: back to the workspace */
-    if(!r.ok&&w.place){w.place='';w.path='';return renderFiles(body,w)}
-  }catch(e){body.innerHTML='<p class="mut" style="padding:16px">could not read files</p>';return}
-  w.path=d.path;
-  /* Shared folders (Users → Shared folders) are places of their own, beside the
-     workspace. A select and not tabs: it stays one control on a phone however many
-     folders are shared. */
-  const places=d.places||[];
-  const here=places.find(p=>p.root===w.place)||{label:'Workspace',mode:'rw'};
-  const picker=places.length>1?`<select class="f-place" title="Shared folders">${places.map(p=>
-    `<option value="${esc(p.root)}"${p.root===w.place?' selected':''}>${esc(p.label)}</option>`).join('')}</select>`:'';
-  const crumbs=[`<span class="fcrumb" data-p="">${esc(w.place?here.label:'workspace')}</span>`];
-  let acc='';d.path.split('/').filter(Boolean).forEach(seg=>{acc=acc?acc+'/'+seg:seg;crumbs.push('<span class="fsep">/</span><span class="fcrumb" data-p="'+esc(acc)+'">'+esc(seg)+'</span>')});
-  body.innerHTML=`<div class="apptop">
-      ${picker}
-      ${w.path?'<button class="endbtn f-up">Up</button>':''}
-      <div style="flex:1;font-size:var(--fs-sm)" class="f-crumbs">${crumbs.join('')}${here.mode==='ro'?'<span class="dim"> · read only</span>':''}</div>
-      <span class="psearch" style="flex:0 0 220px">${SVG_SEARCH}<input class="f-search" placeholder="Search by meaning…" autocomplete="off"></span>
-      <button class="endbtn" onclick="refreshApp('files')">⟳</button>
-    </div>
-    <div class="f-list" style="flex:1;overflow-y:auto;padding:6px 8px;user-select:text">
-      ${d.error?`<p class="mut" style="padding:14px">${esc(d.error)}</p>`:''}
-      ${d.entries.length?d.entries.map(e=>`<div class="fitem" data-rel="${esc(e.rel)}" data-full="${esc(e.full||'')}" data-dir="${e.dir?1:0}" data-ext="${esc(e.ext)}">
-        <span class="fi">${icon(e)}</span><span class="fn">${esc(e.name)}</span>
-        <span class="fmeta">${e.dir?'':fmt(e.size)+' · '+new Date(e.mtime*1000).toLocaleDateString()}</span>
-      </div>`).join(''):'<p class="mut" style="padding:14px">empty folder</p>'}
-    </div>`;
-  // scoped lookups — Files is multi-instance, so no bare $('#…') in here
-  body.querySelector('.f-crumbs').querySelectorAll('.fcrumb').forEach(c=>c.onclick=()=>{w.path=c.dataset.p;renderFiles(body,w)});
-  const up=body.querySelector('.f-up');if(up)up.onclick=()=>{w.path=w.path.split('/').slice(0,-1).join('/');renderFiles(body,w)};
-  const pick=body.querySelector('.f-place');if(pick)pick.onchange=()=>{w.place=pick.value;w.path='';renderFiles(body,w)};
-  const wire=()=>body.querySelectorAll('.fitem').forEach(it=>it.onclick=()=>{
-    const rel=it.dataset.rel;
-    if(it.dataset.dir==='1'){w.path=rel;renderFiles(body,w)}
-    /* a shared folder's file goes by its full path, through the same door as a
-       chat's file chip (shown here on a phone, opened on the host at the machine) */
-    else if(w.place&&it.dataset.full)fileOpen(it.dataset.full,it.dataset.ext);
-    else openFile(rel,it.dataset.ext);
-  });
-  wire();
-  // semantic search: meaning-ranked over the workspace + docs, substring fallback server-side
-  const si=body.querySelector('.f-search');let st;
-  si.oninput=()=>{
-    clearTimeout(st);
-    const q=si.value.trim();
-    const list=body.querySelector('.f-list');
-    if(!q){renderFiles(body,w);return}
-    st=setTimeout(async()=>{
-      list.innerHTML='<p class="mut" style="padding:14px">searching…</p>';
-      let d2;try{d2=await (await fetch('/api/search?q='+encodeURIComponent(q))).json()}catch(e){d2={results:[]}}
-      const res=d2.results||[];
-      list.innerHTML=res.length?res.map(r=>`<div class="fitem fhit" data-path="${esc(r.path)}">
-          <span class="fi">${icon({ext:(r.path.split('.').pop()||'').toLowerCase()})}</span>
-          <span class="fn">${esc(r.path.split('/').pop())}<div class="fsnip">${esc(r.snippet)}</div></span>
-          <span class="fmeta">${r.kind}</span>
-        </div>`).join(''):'<p class="mut" style="padding:14px">nothing matched — the index may still be warming up</p>';
-      list.querySelectorAll('.fhit').forEach(h=>h.onclick=()=>openHost({path:h.dataset.path}));
-    },300);
-  };
-}
 function openFile(rel,ext){
   // open the real file in the HOST OS default app (browser for html/pdf, viewer for images, etc.)
   openHost({path:rel});
@@ -61798,94 +61739,8 @@ var galQ='';
 var galSel=null;
 var galCap=null;
 
-async function renderGallery(body,w){
-  const qs=new URLSearchParams();
-  if(galKind)qs.set('kind',galKind);
-  if(galQ)qs.set('q',galQ);
-  if(typeof activeSpace==='function'&&activeSpace())qs.set('space',activeSpace());
-  const d=await fetch('/api/assets?'+qs).then(r=>r.json()).catch(()=>({assets:[]}));
-  galCap=d.capability||{};
-  const items=d.assets||[];
-  const KINDS=['','image','video','audio','doc'];
-  const LABEL={'':'All','image':'Images','video':'Video','audio':'Audio','doc':'Docs'};
-  const pb=panelShell(body,{
-    title:'Gallery',
-    sub:items.length?`${items.length} item${items.length===1?'':'s'}`:'',
-    search:{id:'gal-q',placeholder:'Search title, prompt or source…'},
-    actions:`<span class="seg" id="gal-kinds">${KINDS.map(k=>
-        `<button class="${k===galKind?'on':''}" onclick="galSetKind('${jsq(k)}')">${LABEL[k]}</button>`).join('')}</span>
-      <button class="pghost" onclick="galPick()">Upload</button>`,
-  });
-  const q=$('#gal-q');
-  if(q){q.value=galQ;q.oninput=galSearch}
-  pb.innerHTML=(items.length?`<div class="galgrid">${items.map(galTile).join('')}</div>`
-      :emptyBox('Nothing here yet',
-        'Images, video and audio land here when the agent generates them, when a connected MCP server returns them, or when you upload a file.',
-        '','gallery','Generate an image of something and put it in my gallery.'))
-    +galCapNote()
-    +(galSel?galDetail(items.find(a=>a.id===galSel)):'');
-  // a poll, not a bare setInterval: it stops when the window is minimised, on
-  // another desktop, or covered
-  if(w)winTick(w,()=>refreshApp('gallery'),8000,{key:'gallery',now:false});
-}
-
-function galTile(a){
-  const badge=a.kind==='video'?'▶':a.kind==='audio'?'♪':a.kind==='doc'?'▤':'';
-  // no thumbnail is a real answer, not a broken tile: images fall back to the
-  // original scaled by CSS, everything else to its kind mark
-  const art=a.thumb_url
-    ? `<img loading="lazy" src="${a.thumb_url}" alt="">`
-    : (a.kind==='image'?`<img loading="lazy" src="${a.url}" alt="">`
-       :`<span class="galmark">${badge||'●'}</span>`);
-  const meta=[a.duration?galDur(a.duration):'',a.width?a.width+'×'+a.height:'',
-              Math.round((a.bytes||0)/1024)+' KB'].filter(Boolean).join(' · ');
-  return `<button class="galtile ${galSel===a.id?'on':''}" onclick="galOpen('${jsq(a.id)}')" title="${esc(a.title||'')}">
-    <span class="galart">${art}${badge?`<span class="galbadge">${badge}</span>`:''}</span>
-    <span class="galcap"><span class="galname">${esc(a.title||a.kind)}</span><span class="galmeta">${esc(meta)}</span></span>
-  </button>`;
-}
-
 function galDur(s){s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 
-function galCapNote(){
-  if(!galCap||galCap.ffmpeg)return '';
-  // an honest sentence naming the component that would fix it — never a dead control
-  return `<div class="galnote"><b>Previews and measurements are limited.</b> ${esc(galCap.why||'')}
-    ${galCap.component?`<button class="pghost" style="margin-left:8px" onclick="openApp('syssettings')">Install ${esc(galCap.component)}${galCap.licence?' ('+esc(galCap.licence)+')':''}</button>`:''}
-    <div class="mut" style="margin-top:4px">Media a service generated still arrives, is kept, and plays.</div></div>`;
-}
-
-function galDetail(a){
-  if(!a)return '';
-  const player=a.kind==='video'?`<video class="galplayer" src="${a.url}" controls preload="metadata"></video>`
-    :a.kind==='audio'?`<audio class="galplayer" src="${a.url}" controls preload="metadata"></audio>`
-    :a.kind==='image'?`<img class="galplayer" src="${a.url}" alt="">`
-    :`<div class="mut" style="padding:18px">No inline preview for ${esc(a.mime||a.kind)}.</div>`;
-  const row=(k,v)=>v?`<div class="galrow"><span>${k}</span><span>${esc(String(v))}</span></div>`:'';
-  const when=a.created_at?new Date(a.created_at*1000).toLocaleString():'';
-  return `<div class="galdetail">
-    ${player}
-    <div class="galinfo">
-      <div class="ptitle" style="margin:0 0 6px">${esc(a.title||a.kind)}</div>
-      ${row('Kind',a.kind+(a.mime?' · '+a.mime:''))}
-      ${row('Size',Math.round((a.bytes||0)/1024)+' KB')}
-      ${row('Dimensions',a.width?a.width+'×'+a.height:'')}
-      ${row('Duration',a.duration?galDur(a.duration):'')}
-      ${row('Made by',a.source)}
-      ${row('From prompt',a.prompt)}
-      ${row('When',when)}
-      <div class="row" style="margin-top:10px">
-        <button class="endbtn" onclick="window.open('${jsq(a.url)}','_blank')">Open</button>
-        <a class="endbtn" href="${a.url}" download style="text-decoration:none;text-align:center">Download</a>
-        <button class="endbtn" onclick="galDelete('${jsq(a.id)}')">Delete</button>
-      </div>
-    </div></div>`;
-}
-
-function galSetKind(k){galKind=k;galSel=null;refreshApp('gallery')}
-function galOpen(id){galSel=(galSel===id?null:id);refreshApp('gallery')}
-var _galT=null;
-function galSearch(e){clearTimeout(_galT);const v=e.target.value;_galT=setTimeout(()=>{galQ=v;refreshApp('gallery')},220)}
 async function galDelete(id){
   if(!await osConfirm('Delete this asset?','Its file is removed from disk too.',
                       {confirmText:'Delete',danger:true}))return;
@@ -63379,6 +63234,91 @@ async function storeImportFile(field){
   const f=field.files[0];if(!f)return field.click();
   let pkg;try{pkg=JSON.parse(await f.text())}catch(e){return toast('That isn’t an app package',{kind:'err'})}
   await storeImportStage({package:pkg});
+}
+/* ================= Files and Gallery, on the kit =================
+   Asked for as "everything else is looking bland". Files opened on a bare list of folders. It opens now on what was made
+   lately, each one showing what is inside it (kPeek), with the folders under them. The Gallery is a wall of the things
+   themselves. Nothing new is read: /api/files/recent, /api/files, /api/search and /api/assets, and a file opens through
+   fileOpen, the same door as a chat's file chip. TUI: `bento files`. Phone: the same page in one column. */
+var FILE_TEXT=/^(md|txt|csv|json|log|py|js|ts|css|sh|yaml|yml|toml|ini|html|htm|xml|sql)$/,FILE_IMG=/^(png|jpe?g|gif|webp)$/,FILE_MADE=/^(docx|pptx|xlsx|pdf)$/;
+var FILE_PEEKS={};
+function fileKB(n){return n<1024?n+' B':n<1e6?Math.round(n/1024)+' KB':(n/1e6).toFixed(1)+' MB'}
+function fileWhen(ts){const d=new Date(ts*1000),s=(Date.now()-d)/1000;return s<90?'Just now':s<5400?Math.round(s/60)+' min ago':s<86400&&d.getDate()===new Date().getDate()?'Today':s<172800?'Yesterday':d.toLocaleDateString(undefined,{day:'numeric',month:'short'})}
+/* what is inside, put on the card once it is known; asked for once per version of a file */
+function filePeek(f){
+  const ext=String(f.ext||'').toLowerCase(),url='/api/files/get?path='+encodeURIComponent(f.path),k=f.path+'|'+f.mtime;
+  if(FILE_IMG.test(ext))return kPeek({src:url});
+  const p=kPeek({kind:ext}),put=o=>{if(o){FILE_PEEKS[k]=o;p.replaceWith(kPeek(o))}};
+  if(FILE_PEEKS[k])return kPeek(FILE_PEEKS[k]);
+  if(FILE_TEXT.test(ext)&&(f.size||0)<400000)fetch(url).then(r=>r.ok?r.text():'').then(t=>put(t.trim()?{text:t.replace(/^---[\s\S]*?\n---\n/,'').trim().slice(0,700)}:null)).catch(()=>{});
+  else if(FILE_MADE.test(ext))fetch('/api/files/pages?info=1&path='+encodeURIComponent(f.path)).then(r=>r.ok?put({page:madePagesURL(f.path,true,f.mtime)}):0).catch(()=>{});
+  return p;
+}
+function fileCard(f){return kCard({pic:filePeek(f),title:f.name,sub:[fileWhen(f.mtime),fileKB(f.size||0)].join(' \u00b7 '),on:()=>fileOpen(f.path,f.ext),label:'Open '+f.name})}
+function fileRow(e,w,body){
+  const go=()=>{if(e.dir){w.path=e.rel;return renderFiles(body,w)}
+    if(w.place&&e.full)fileOpen(e.full,e.ext);else openFile(e.rel,e.ext)};
+  return {lead:kMark(e.dir?'folder':'k_book','','sm'),title:e.name,sub:e.dir?'':[fileWhen(e.mtime),fileKB(e.size)].join(' \u00b7 '),on:go};
+}
+async function renderFiles(body,w){
+  w.path=w.path||'';w.place=w.place||'';
+  const keep=kKeep(body),old=body.querySelector('[data-files]'),top=old&&old.dataset.files===w.place+'/'+w.path?old.scrollTop:0,home=!w.path&&!w.place;
+  let d,lately=[],all=[];
+  try{
+    const [r,l]=await Promise.all([fetch('/api/files?path='+encodeURIComponent(w.path)+(w.place?'&root='+encodeURIComponent(w.place):'')),home?apiJSON('/api/files/recent?limit=100').catch(()=>({})):{}]);
+    d=await r.json();all=l.files||[];lately=all.slice(0,8);
+    if(!r.ok&&w.place){w.place='';w.path='';return renderFiles(body,w)}      // a share taken away while this window was open
+  }catch(e){return body.replaceChildren(kRoot(kPage({},kEmpty({icon:'folder',title:'Your files couldn\u2019t be read',body:'The server didn\u2019t answer.',action:kBtn('Try again',()=>renderFiles(body,w))}))))}
+  w.path=d.path||'';
+  const again=(path,place)=>{w.path=path;if(place!==undefined)w.place=place;renderFiles(body,w)};
+  const places=d.places||[],here=places.find(p=>p.root===w.place)||{label:'Workspace',mode:'rw'},segs=w.path.split('/').filter(Boolean);
+  const week=all.filter(f=>Date.now()/1000-f.mtime<7*86400).length,hits=kStack(),rest=kStack();hits.hidden=true;
+  const find=kSearch('Find a file by what it\u2019s about',w.q||'',v=>{w.q=v;clearTimeout(w.qt);w.qt=setTimeout(()=>fileFind(w,hits,rest),300)});
+  const where=segs.length||w.place?kLinks('',[[here.label,''],...segs.map((s,i)=>[s,segs.slice(0,i+1).join('/')])].map(([t,p])=>kInLink(t,()=>again(p)))):null;
+  const list=d.error?kNote(d.error,'warn'):d.entries.length?kList(d.entries.map(e=>fileRow(e,w,body))):kEmpty({icon:'folder',title:'Nothing in here yet',body:'What you or '+agentName()+' save in this folder shows here.'});
+  const pick=places.length>1?kTabs(places.map(p=>({id:p.root||'-',label:p.label})),w.place||'-',id=>again('',id==='-'?'':id)):null;
+  rest.append(...[home&&lately.length?kSec({title:'Lately'},kGrid(230,lately.map(fileCard))):null,
+    kSec({title:home?'Folders':segs[segs.length-1]||here.label,sub:here.mode==='ro'?'You can read these. Changing them is off.':''},where,list)].filter(Boolean));
+  const root=kRoot(kPage({},home?kHead({say:true,title:lately.length?(week>99?'A hundred files or more made or changed this week.':week?kNumWord(week)+(week===1?' file':' files')+' made or changed this week.':'Everything you\u2019ve kept.'):'Your files will be here.',
+      sub:'Your workspace, and what '+agentName()+' and your agents make in it.'}):null,pick,find,hits,rest));
+  root.dataset.files=w.place+'/'+w.path;body.replaceChildren(root);root.scrollTop=top;if(keep)keep(body);if(w.q)fileFind(w,hits,rest);
+}
+async function fileFind(w,hits,rest){
+  const q=(w.q||'').trim();hits.hidden=!q;rest.hidden=!!q;if(!q)return hits.replaceChildren();
+  if(!hits.childNodes.length)hits.append(kText('Looking\u2026'));
+  let r=[];try{r=(await apiJSON('/api/search?q='+encodeURIComponent(q))).results||[]}catch(e){}
+  if((w.q||'').trim()!==q)return;
+  hits.replaceChildren(r.length?kList(r.map(x=>({lead:kMark('k_book','','sm'),title:x.path.split('/').pop(),sub:x.snippet,on:()=>openHost({path:x.path})}))):kEmpty({icon:'search',title:'Nothing like that',body:'Try another word. New files take a moment to be readable here.'}));
+}
+
+/* ---- Gallery ---- */
+var GAL_KINDS=[['','All'],['image','Pictures'],['video','Videos'],['audio','Sound'],['doc','Documents']];
+async function renderGallery(body,w){
+  const qs=new URLSearchParams(),keep=kKeep(body),old=body.querySelector('[data-gallery]'),top=old?old.scrollTop:0;
+  if(galKind)qs.set('kind',galKind);if(galQ)qs.set('q',galQ);
+  if(typeof activeSpace==='function'&&activeSpace())qs.set('space',activeSpace());
+  const d=await apiJSON('/api/assets?'+qs).catch(()=>({assets:[]})),items=d.assets||[];galCap=d.capability||{};
+  if(!body.isConnected)return;
+  const all=!galKind&&!galQ,ask=kBtn('Ask '+agentName()+' for one',()=>copilotAsk('gallery','Generate an image of something and put it in my gallery.'),{kind:'primary',icon:'sparkles'});
+  const pics=items.filter(a=>a.kind==='image').length;
+  const root=kRoot(kPage({},kHead({say:true,title:items.length||!all?(pics?kNumWord(pics)+(pics===1?' picture':' pictures')+(items.length>pics?' and '+(items.length-pics)+' more.':' to look at.'):items.length?kCount(items.length,'thing','things')+' to look at.':'Nothing matches that.'):'A wall for what you make.',
+      sub:'Pictures, videos and sounds '+agentName()+' makes, and the ones you add.',actions:[kBtn('Add your own',galPick,{icon:'plus'})]}),
+    items.length||!all?kSeg(GAL_KINDS.map(([value,label])=>({value,label})),galKind,v=>{galKind=v;refreshApp('gallery')}):null,
+    items.length||!all?kSearch('Find by name or by what was asked for',galQ,v=>{clearTimeout(galT);galT=setTimeout(()=>{galQ=v;refreshApp('gallery')},250)}):null,
+    items.length?kGrid(220,items.map(galCard)):all?kEmpty({icon:'k_camera',title:'Nothing on it yet',body:'Ask for a picture, or add some of your own.',action:ask}):null,
+    galCap.ffmpeg?null:kNote('Videos and sounds play, but have no preview here. '+(galCap.why||''))));
+  root.dataset.gallery='1';body.replaceChildren(root);root.scrollTop=top;if(keep)keep(body);
+  if(w)winTick(w,()=>refreshApp('gallery'),8000,{key:'gallery',now:false});
+}
+var galT=0;
+function galCard(a){
+  const src=a.thumb_url||(a.kind==='image'?a.url:'');
+  return kCard({pic:src?kPhoto(src,''):kPeek({kind:a.kind==='doc'?(a.mime||'').split('/').pop():a.kind}),title:a.title||a.kind,sub:[a.duration?galDur(a.duration):'',a.created_at?fileWhen(a.created_at):''].filter(Boolean).join(' \u00b7 '),on:()=>galOpen(a),label:'Open '+(a.title||a.kind)});
+}
+function galOpen(a){
+  const facts=[a.width?a.width+' \u00d7 '+a.height:'',a.duration?galDur(a.duration):'',fileKB(a.bytes||0),a.source?'From '+a.source:''].filter(Boolean);
+  const s=kSheet({title:a.title||a.kind,sub:a.created_at?new Date(a.created_at*1000).toLocaleString():'',actions:[kBtn('Delete',async()=>{s.close();galDelete(a.id)},{kind:'quiet'}),kBtn('Open it',()=>window.open(a.url,'_blank','noopener'),{kind:'primary'})]},
+    a.kind==='doc'?kText('It opens in its own page.'):kPlayer(a.kind,a.url),kBar({},facts.map(f=>kChip(f))),a.prompt?kField('What was asked for',kText(a.prompt)):null);
 }
 /* ================= app studio (agentic builder) =================
 
@@ -66946,21 +66886,43 @@ function projPaint(){
 /* ---- the list ---------------------------------------------------------------------------- */
 function projList(page){
   const d=PROJ.d,rows=d.projects||[];
-  page.append(kHead({title:'Projects',sub:'What you want to make, with a team that works on it, its own knowledge, a repository and the extensions it needs.',
-    actions:[kBtn('New project',()=>projStartNew(),{kind:'primary',icon:'plus'})]}));
+  const make=kBtn('New project',()=>projStartNew(),{kind:rows.length?'':'primary',icon:'plus'}),top=rows[0];
+  if(top)page.append(kHead({say:true,eyebrow:rows.length===1?'Projects':'Projects \u00b7 newest: '+(top.title||top.name),title:rows.length===1?projStands(top):kNumWord(rows.length)+' things in the making.',
+    sub:rows.length===1?(top.brief||{}).goal||top.line||'':'Each has its own team, knowledge and files.',pic:projPic(top),
+    actions:[kBtn('Carry on with '+(top.title||top.name),()=>projOpen(top.name),{kind:'primary'}),make]}));
+  else page.append(kHead({say:true,eyebrow:'Projects',title:'What do you want to make?',sub:'It gets a team that works on it, a place for its files and a memory of its own.'}));
   if(!rows.length){
-    page.append(kSec({title:'Start from what you want to make',sub:'Pick one. You can change everything before anything is made.'},projKinds(id=>projStartNew(id))));
-  }else{
+    page.append(kSec({title:'Pick one to start from',sub:'You can change everything before anything is made.'},projKinds(id=>projStartNew(id))));
+  }else if(rows.length>1){
     page.append(kSec({title:'Your projects'},kGrid(300,...rows.map(projCard))));
   }
-  page.append(projGitHub());
+  /* GitHub is one line until somebody asks for it: a project works without it */
+  const gh=d.connections.github;
+  page.append(gh.connected||PROJ.gh?projGitHub():kSec({title:'Where the files live'},kList([kRow({lead:kMark('k_git','#24292f','sm'),title:'On this computer',
+    sub:'Connect GitHub and a project gets a repository there, with pull requests you can read.',
+    meta:[kBtn('Connect GitHub',()=>{PROJ.gh={step:0,way:''};projPaint()},{size:'sm'})]})])));
+}
+/* The thing itself: its page when there is one, else its team, department by department */
+function projPic(p,small){
+  if(p.site&&p.site_url)return kPeek({page:p.site_url});
+  const by=new Map();(p.team||[]).forEach(t=>{const k=t.department||'Its team';by.has(k)||by.set(k,[]);by.get(k).push({src:avatarSrc(t.name)})});
+  return by.size?kRooms([...by].map(([name,people],i)=>({name,people,tint:JOB_ROOM_TINTS[i%6]})),small):null;
+}
+/* How it stands, in one line made of what is there */
+function projStands(p){
+  const t=p.title||p.name,on=(p.missions||[]).filter(m=>m.enabled).length,n=(p.team||[]).length;
+  if(p.broken)return t+' stopped while it was being made.';
+  if((p.pulls||[]).length)return kNumWord(p.pulls.length)+(p.pulls.length===1?' change waits':' changes wait')+' for you to read.';
+  if(p.site)return t+' has a page to look at.';
+  if(on)return t+' has '+kCount(on,'mission','missions')+' running for it.';
+  return n?t+' has a team, ready to start.':t+' needs a team.';
 }
 
 function projCard(p){
   const ex=p.extensions||[],ready=ex.filter(e=>e.added&&e.status!=='error').length,on=(p.missions||[]).filter(m=>m.enabled).length;
   const foot=[kCount((p.team||[]).length||(p.people||[]).length,'person','people'),(p.company||{}).name||'No company',
     ex.length?(ready+' of '+ex.length+' extensions'):'No extensions',on+' of '+(p.missions||[]).length+' missions on'];
-  const c=kCard({on:()=>projOpen(p.name),tint:p.tint,mark:{icon:projIcon(p.kind_icon),tint:p.tint},title:p.title||p.name,sub:p.kind_label||'',
+  const c=kCard({on:()=>projOpen(p.name),pic:projPic(p,true),title:p.title||p.name,sub:p.kind_label||'',
     body:(p.brief||{}).goal||p.line||'',foot,label:'Open '+(p.title||p.name)});
   if(p.broken)c.append(kNote('Stopped while being made: '+p.broken,'warn'));
   return c;
@@ -67270,12 +67232,12 @@ function projOne(page){
   const p=PROJ.one;
   if(!p||p.error){page.append(kHead({back:{label:'Projects',on:projBack},title:PROJ.name}),p?kNote(p.error,'err'):kText('loading…'));return}
   const co=p.company||{};
-  const acts=[kBtn('Open in Chat',()=>projChat(p.name,''),{icon:'k_chat'}),
-    kBtn('Edit',()=>projEditSheet(p),{icon:'k_edit'}),kBtn('Delete',()=>projDeleteSheet(p),{kind:'quiet',icon:'k_trash'})];
-  page.append(kHead({back:{label:'Projects',on:projBack},tint:p.tint,mark:{icon:projIcon(p.kind_icon)},eyebrow:p.kind_label,
-    title:p.title||p.name,sub:(p.brief||{}).goal||p.line||'',actions:acts,
-    facts:[p.goal?kBtn(p.goal.title,()=>goalOpen(p.goal.id),{size:'sm',icon:'k_flag'}):'No goal yet',co.name?((co.made?'Its own company: ':'In ')+co.name):'No company',kCount((p.team||[]).length,'person','people'),
-      kCount((p.knowledge||{}).memories||0,'thing it knows','things it knows'),p.repo?p.repo:'Repository on this computer']}));
+  const acts=[p.site?kBtn('Open its page',null,{href:p.site_url||projUrl(p.name,'/site/'),kind:'primary',out:true}):null,kBtn('Open in Chat',()=>projChat(p.name,''),{icon:'k_chat'}),
+    kBtn('Edit',()=>projEditSheet(p),{icon:'k_edit'}),kBtn('Delete',()=>projDeleteSheet(p),{kind:'quiet',icon:'k_trash'})].filter(Boolean);
+  page.append(kHead({back:{label:'Projects',on:projBack},say:true,pic:projPic(p),eyebrow:(p.title||p.name)+' \u00b7 '+p.kind_label,
+    title:projStands(p),sub:(p.brief||{}).goal||p.line||'',actions:acts,
+    facts:[p.goal?kBtn(p.goal.title,()=>goalOpen(p.goal.id),{size:'sm',icon:'k_flag'}):null,co.name?((co.made?'Its own company: ':'In ')+co.name):'No company',kCount((p.team||[]).length,'person','people'),
+      (p.knowledge||{}).memories?kCount(p.knowledge.memories,'thing it knows','things it knows'):null,p.repo?p.repo:'Repository on this computer'].filter(Boolean)}));
   if(p.broken)page.append(kNote('Stopped while being made: '+p.broken+'. What was made is kept.','warn'));
   const n={team:(p.team||[]).length,extensions:(p.extensions||[]).length,missions:(p.missions||[]).length};
   /* its chat, right here: the same conversation as Chat's Projects tab. Beside every tab on a wide
@@ -67315,9 +67277,8 @@ function projOverview(page,p){
 
   /* what it built, to look at here */
   let look;
-  if(p.site){
-    look=kSec({title:'Its page',sub:'The team starts from this and builds yours from your answers in the chat.'},kFrame(p.site_url||projUrl(p.name,'/site/'),p.preview_path+'/index.html',{open:p.site_url||projUrl(p.name,'/site/'),title:'The page this project built',height:520}));
-  }else if(p.code){
+  if(p.site)look=null;            // it is at the top of this page already, with a button that opens it
+  else if(p.code){
     look=kSec({title:'What it built'},kEmpty({icon:'k_layout',title:'Nothing built to look at yet',
       body:p.preview_path?('When the team builds it, the page shows here.'+(p.build?' Built with: '+p.build+'.':'')):'This kind has no page to look at here.',
       action:kBtn('Ask the team to build it',()=>projChat(p.name,'Build the project and tell me when the page is ready to look at.'),{kind:'primary'})}));
@@ -67325,19 +67286,19 @@ function projOverview(page,p){
     look=kSec({title:'Its work'},kEmpty({icon:'k_book',title:'Plans, drafts and reports',body:'They are files in its repository, one commit each.',
       action:kBtn('See the files',()=>{PROJ.tab='code';projPaint()})}));
   }
-  page.append(kSplit('1.15fr',brief,look));
+  if(look)page.append(kSplit('1.15fr',brief,look));
 
   const ex=p.extensions||[],on=(p.missions||[]).filter(m=>m.enabled).length;
   /* the goal it works towards, and what was made for it wherever it was asked for */
   const goals=(PROJ.d||{}).goals||[],has=belongsRows({apps:p.apps,missions:p.missions,schedules:p.schedules},{tint:p.tint,
     off:a=>projDo('app-off',()=>projApi(projUrl(p.name,'/link'),'PUT',{drop_app:a.id}))});
   const mine=new Set((p.apps||[]).map(a=>a.id)),apps=((PROJ.d||{}).apps||[]).filter(a=>!mine.has(a.id));
-  page.append(kSplit('1fr',
-    kSec({title:'The goal it works towards'},p.goal?kList([kRow({lead:kMark('k_flag',p.tint,'sm'),title:p.goal.title,sub:p.goal.due?'By '+(p.goal.due_words||p.goal.due):'',on:()=>goalOpen(p.goal.id)})]):null,
+  const goal=kSec({title:'The goal it works towards'},p.goal?kList([kRow({lead:kMark('k_flag',p.tint,'sm'),title:p.goal.title,sub:p.goal.due?'By '+(p.goal.due_words||p.goal.due):'',on:()=>goalOpen(p.goal.id)})]):null,
       goals.length?kField(p.goal?'Work towards another':'Pick one of your goals',projGoalPick(p.goal?p.goal.id:'',v=>projDo('goal',()=>projApi(projUrl(p.name,'/link'),'PUT',{goal:v})))):kText('You keep no goals yet. Say what you want to reach in Goals, and link it here.')),
-    kSec({title:'What was made for it',sub:has.length?'Apps, missions and schedules, wherever you asked for them.':''},
+      made=kSec({title:'What was made for it',sub:has.length?'Apps, missions and schedules, wherever you asked for them.':''},
       has.length?kList(has):kText('Ask in its chat for a tool or a daily check. What gets made shows here.'),
-      apps.length?kBar({},kSelect([{value:'',label:'Add an app you have'},...apps.map(a=>({value:a.id,label:a.name}))],'',v=>{if(v)projDo('app-on',()=>projApi(projUrl(p.name,'/link'),'PUT',{add_app:v}))})):null)));
+      apps.length?kBar({},kSelect([{value:'',label:'Add an app you have'},...apps.map(a=>({value:a.id,label:a.name}))],'',v=>{if(v)projDo('app-on',()=>projApi(projUrl(p.name,'/link'),'PUT',{add_app:v}))})):null);
+  page.append(look?kSplit('1fr',goal,made):kSplit('1.15fr',brief,kStack(goal,made)));
   page.append(kGrid(170,
     kStat(String((p.team||[]).length),'people on it',()=>{PROJ.tab='team';projPaint()}),
     kStat(ex.filter(e=>e.added).length+' of '+ex.length,'extensions set up',()=>{PROJ.tab='extensions';projPaint()}),

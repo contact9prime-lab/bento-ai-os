@@ -132,6 +132,8 @@ SCREENS += [("docs-guide", "()=>{docsCur='goals.md';openApp('docs');refreshApp('
             ("profile-graph", "()=>{PROFILE_TAB='graph';openApp('profile');refreshApp('profile')}", "profile"), ("profile-soul", "()=>{PROFILE_TAB='soul';openApp('profile');refreshApp('profile')}", "profile")]
 SCREENS += [("company-new", "()=>{openApp('settings');placeSettings('companies','New company')();setTimeout(()=>{COSET.adding=true;coSetDraw();setSubShow('New company')},900)}", "settings")]
 SCREENS += [("office-company", "()=>{openApp('office');setTimeout(()=>officeCompany(true),900)}", "office"), ("company-kept", "()=>{openApp('spaces');setTimeout(()=>{COPG.sel=(SPCO.data.companies.find(c=>!c.active&&c.departments_list.length>2)||{}).id;refreshApp('spaces')},900)}", "spaces")]
+SCREENS += [("project-one", "()=>{openApp('projects');setTimeout(()=>projOpen(PROJ.d.projects[0].name),900)}", "projects"), ("mission-new", "()=>{openApp('jobs');setTimeout(()=>jobGo('new'),900)}", "jobs"),
+            ("mission-one", "()=>{openApp('jobs');setTimeout(()=>jobStudio(JOBS.installed[0].name),900)}", "jobs")]
 SCREENS += [("brief-" + t, f"()=>{{openApp('brief');try{{briefTab('{t}')}}catch(e){{}}}}", "brief") for t in ("today",)]
 
 MEASURE = """(phone)=>{const w=[...WM.wins.values()].filter(x=>!x.minimized).pop();if(!w)return['no window'];const root=w.el.querySelector('.wbody')||w.el,out=[];
@@ -235,6 +237,8 @@ def shoot(size):
                 break
             except Exception:                                 # noqa: BLE001
                 time.sleep(.2)
+        for f, name in (("shelf.png", "The shelf at Corner Shop"), ("evening.png", "Evening light for the card")):
+            urllib.request.urlopen(urllib.request.Request(base + "/api/assets/raw?name=" + name.replace(" ", "%20") + ".png", data=(home / "work/photos" / f).read_bytes(), method="PUT", headers={"Content-Type": "image/png", "Origin": base}), timeout=30)
         apps = http(base, "/api/apps")
         apps = apps if isinstance(apps, list) else apps.get("apps", [])
         convs = http(base, "/api/conversations")
