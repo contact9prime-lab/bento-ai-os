@@ -562,6 +562,8 @@ function kGallery(){
     kHead({eyebrow:'Design kit',title:'Every component',sub:'What an app on the kit is built from. One primary action per view, colour that means something, short words.',
       mark:{icon:'k_layout'},tint:'#6d5bd0',actions:[kBtn('Primary',noop,{kind:'primary',icon:'plus'}),kBtn('Secondary',noop)],
       facts:['A fact','Another fact',kChip('Working','ok'),kChip('Needs you','warn')]}),
+    kHead({eyebrow:'With who it is about',title:'I know '+kSpell(6)+' things about you.',sub:'Whole characters from the one painter.',
+      pic:kFigures([{src:avatarSrc('@me',{crop:''}),name:'You'},{src:avatarSrc('@agent',{crop:''}),name:'Bento'}])}),
     kTabs([{id:'a',label:'Overview'},{id:'b',label:'People',n:4},{id:'c',label:'Settings'}],'a',noop),
     kStepper(['What','Name and goal','Who','Files','Make it'],2,noop),
     kBar({},kSearch('Search the graph','',noop),kBtn('Edit',noop,{icon:'k_edit'}),kBtn('Delete',noop,{kind:'danger',icon:'k_trash'}),
