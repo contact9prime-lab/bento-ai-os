@@ -58,11 +58,9 @@ Each one has a way back on the same row (**Let the network reach it**). Every ch
 ledger row, and no agent can make it. From a terminal: `bento oversight doors web|team local|network`
 and `bento oversight doors discovery off|on`.
 
-![Exposure: Stop listening on UDP 5353 and This computer only on the linked-teams port](screenshots/oversight-doors.png)
+![Exposure opens on how many ports are open to your network. Stop listening is beside UDP 5353, and This computer only beside the linked-teams port](screenshots/oversight-doors.png)
 
 <img src="screenshots/oversight-doors-phone.png" alt="The ports on a phone after the linked-teams port moved to this computer, with Let the network reach it" width="300">
-
-![The Exposure tab: three ports with who can reach each, ufw on, the open jail with Make it strict, and the folders allowed and never shown](screenshots/oversight-exposure.png)
 
 **What agents reach on the disk.** The folders the file tools and commands may use (the workspace and any
 shared folders, each read-write or read-only) and the ones a command never sees: every home, `/tmp`, `/run`
@@ -80,10 +78,6 @@ and Bento's own data. Then which jail commands run in:
 Press **Make it strict** on the tab, or run `bento oversight strict on`. An admin's, on a machine with
 accounts. Each change is a ledger row, and the jail reads it at its next command. Strict needs bubblewrap
 (Linux); on macOS the jail has no such mode and the tab says so.
-
-On a phone the ports read as cards:
-
-<img src="screenshots/oversight-exposure-phone.png" alt="The Exposure tab on a 390px phone" width="300">
 
 The overview now carries the firewall and the ports under Doors, and how far commands reach under Protection:
 

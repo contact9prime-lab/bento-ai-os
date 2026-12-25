@@ -110,12 +110,14 @@ def main():
                 pg.wait_for_timeout(1500)
                 pg.evaluate("()=>{try{obClose()}catch(e){};const w=document.getElementById('ob-wiz');if(w)w.remove()}")
                 pg.evaluate("() => openApp('audit')")
-                pg.wait_for_selector(".aud-row", timeout=20000)
+                pg.wait_for_selector(".k-log details", timeout=20000)
                 pg.wait_for_timeout(800)
-                txt = pg.inner_text(".aud-row >> nth=0")
                 if name == "desk":
                     check("via unknown" not in pg.content(), "no row says via unknown")
-                pg.locator(".aud-chat").first.scroll_into_view_if_needed()
+                # a line opens on where it came from, with the door to the chat it happened in
+                line = pg.locator('.k-log details:has(button:has-text("Open the chat"))').first
+                line.locator("summary").click()
+                line.locator("button").first.scroll_into_view_if_needed()
                 pg.screenshot(path=str(OUT / f"ledger-{name}.png"))
                 ctx.close()
             b.close()
