@@ -7,7 +7,7 @@
    GUI and SUI: this. Phone: the same two lists with no lines between. TUI: `bento grants list`. */
 var PM_AREAS=[
   ['Everything','sparkles',a=>a==='*'],
-  ['Tools','sliders',a=>a==='tool.use'||a==='legacy policy'||a.startsWith('code.')||a==='net.connect'],
+  ['Tools','sliders',a=>a==='tool.use'||a==='legacy policy'||a.startsWith('code.')||a.startsWith('script.')||a==='net.connect'],
   ['Files','folder',a=>a.startsWith('fs.')||a==='file.send'],
   ['Web','globe',a=>a.startsWith('net.')||a.startsWith('browser.')||a.startsWith('recording.')],
   ['Agents','team',a=>a.startsWith('agent.')||a.startsWith('team.')||a.startsWith('pool.')],
@@ -15,7 +15,7 @@ var PM_AREAS=[
   ['Connected services','k_puzzle',a=>a.startsWith('mcp.')||a.startsWith('skill.')||a.startsWith('plugin.')],
   ['Mail and calendar','accounts',a=>a.startsWith('mail.')||a.startsWith('calendar.')],
   ['AI models','zap',a=>a.startsWith('model.')||a.startsWith('speech.')],
-  ['Missions and projects','k_target',a=>/^(flow|project|company|schedule|goal|bento|space)\./.test(a)],
+  ['Missions and projects','k_target',a=>/^(flow|project|company|schedule|goal|bento|space|mission)\./.test(a)],
   ['Devices','k_server',a=>a.startsWith('device.')],
   ['An app’s own data','grid',a=>a.startsWith('app.')],
 ];
@@ -53,7 +53,8 @@ function pmSay(g){
     :a==='model.use'?'use the model '+glob(v)
     :a==='script.run'?(m=>'run the script '+(m?m[1]:'')+(m&&m[2]?', as you approved it and with those inputs':', as you approved it'))(String(r).match(/^script:([\w-]+)@\w+(#\w+)?/))
     :a==='script.write'?'keep the script '+String(r).replace(/^script:/,'')
-    :a==='code.sealed'?'run code in the sealed sandbox in that chat, with no network'
+    :a==='mission.free'?'run its calculations without asking in the mission '+r.replace(/^flow:|#open$/g,'')
+    :a==='code.sealed'?'run code in the sealed sandbox in that '+(r.startsWith('flow:')?'mission':'chat')+', with no network'
     :a.startsWith('app.db')?'keep its own database'
     :a.startsWith('app.data')?(a.endsWith('read')?'read':a.endsWith('write')?'write':'read and write')+' its own data'
     :a==='bento.read'?'read your '+r.replace(/^part:/,''):a==='bento.change'?'ask to change your '+r.replace(/^part:/,'')

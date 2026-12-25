@@ -591,6 +591,10 @@ def create(cfg: dict, store, d: dict, now: float | None = None) -> dict:
     if lo is not None:
         for paper in (0, 1) if p["paper"] else (0,):
             store.db.execute("INSERT INTO pursuit_points (pid,at,n,src,sure,paper) VALUES (?,?,?,?,?,?)", (p["id"], now, lo, "you", "said", paper))
+    from . import pursuitfree
+    gap = pursuitfree.gap(cfg)                    # what the start screen and the card say when nothing was changed on them
+    if d.get("free", not gap):
+        pursuitfree.on(store, name, bool(gap), "its start")
     note(store, p["id"], "you", f"You started it: {title}" + (f", by {p['due']}" if p["due"] else "") + ".", now)
     if plain(d.get("answer"), 400):
         note(store, p["id"], "you", plain(d["answer"], 400), now)
@@ -636,7 +640,9 @@ def offer(cfg: dict, store, d: dict, now: float) -> dict:
     who = people_for(cfg, store, (co or {}).get("id") or "", f"{d.get('title')} {d.get('target') or ''}")
     lim = clean_limits(d.get("limits"))
     have, use = services(cfg), services_for(cfg, d)
-    return {**d, "limits": lim, "services": use, "connected": have, "limit_words": {k: limit_words(k, v) for k, v in lim.items()}, "hours_words": hours_words(d.get("hours") or {}),
+    from . import pursuitfree
+    gap = pursuitfree.gap(cfg)
+    return {**d, "free": bool(d.get("free", not gap)), "open": bool(gap and d.get("open")), "free_words": pursuitfree.covers(not gap), "free_gap": gap, "limits": lim, "services": use, "connected": have, "limit_words": {k: limit_words(k, v) for k, v in lim.items()}, "hours_words": hours_words(d.get("hours") or {}),
             "risk_words": [{"id": r, "words": RISKS[r]} for r in d.get("risks") or []], "company": (co or {}).get("name") or "",
             "people": [r["subagent"] for r in who], "may": grant_words(d, who) if who else []}
 
@@ -652,7 +658,7 @@ def summary(o: dict) -> str:
            f"Worked on by: {', '.join(o['people'][:6])}" + (f" at {o['company']}" if o.get("company") else "") if o.get("people") else "",
            f"May use: {', '.join(o['services'])}. Looking runs by itself; anything that changes something asks." if o.get("services") else "",
            "Money starts on paper: it practises, and nothing is bought or sold until you say so." if "money" in (o.get("risks") or []) and o.get("paper") is not False else "",
-           f"First: {o['first']}" if o.get("first") else "", "Works " + ("day and night" if o["hours_words"] == "any time" else f"at any hour; what needs it open waits for {o['hours_words']}") + ", " + limit_words("looks_day", lim["looks_day"]) + ".",
+           o["free_words"] if o.get("free") else "", f"First: {o['first']}" if o.get("first") else "", "Works " + ("day and night" if o["hours_words"] == "any time" else f"at any hour; what needs it open waits for {o['hours_words']}") + ", " + limit_words("looks_day", lim["looks_day"]) + ".",
            ("Asks you every time before " + ", ".join(x["words"] for x in o["risk_words"]) + "." if o.get("risk_words") else
             "Asks you before anything that leaves this computer.")]
     return "\n".join(x for x in out if x)
@@ -1761,7 +1767,7 @@ def view(store, p: dict, cfg: dict | None = None, now: float | None = None, full
          "did": {**_did(last, now, held_back(store, last["id"])), "file": file_of(cfg, last["file"])} if last else None, "doing": _doing(p, doing, now, live, _held_up(store, p)), "next": _next(p, now, bool(doing or live), _held_up(store, p)), "end_why": p["end_why"],
          "reading": bool(p["turn_said"]), "created_at": p["created_at"], "at": now}
     if full:
-        from . import goalwork, pursuitallow, pursuitsteer as steer, pursuitwatch, pursuitclear
+        from . import goalwork, pursuitallow, pursuitfree, pursuitsteer as steer, pursuitwatch, pursuitclear
         g = goalwork.goal_of(store, p)
         near = None if g or p["state"] not in OPEN_STATES else goalwork.goal_for(store, p)
         d["goal"] = {"id": (g or near)["id"], "title": (g or near)["title"], "tied": bool(g)} if g or near else None
@@ -1769,7 +1775,7 @@ def view(store, p: dict, cfg: dict | None = None, now: float | None = None, full
         d.update({"target": p["target"], "measure": p["measure"], "approach": p["approach"], "hours": p["hours"], "hours_words": hours_words(p["hours"]),
                   "limits": p["limits"], "limit_words": {k: limit_words(k, v) for k, v in p["limits"].items()}, "risks": p["risks"],
                   "used": {"looks": looks_today(store, p["id"], now), "tokens": tokens_today(store, p, now), "sends": sends_today(store, p["id"], now)},
-                  "allows": pursuitallow.view(store, p, now), "ready": bool(p["prepared_at"] and (p["brief_at"] or not p["cleared_at"])), "paper": bool(p["paper"]), "paper_words": pursuitallow.paper_words(store, p["id"]) if p["paper"] else "",
+                  "allows": pursuitallow.view(store, p, now), "free": pursuitfree.state(cfg or {}, store, p["flow"]), "ready": bool(p["prepared_at"] and (p["brief_at"] or not p["cleared_at"])), "paper": bool(p["paper"]), "paper_words": pursuitallow.paper_words(store, p["id"]) if p["paper"] else "",
                   "clear": pursuitclear.view(cfg or {}, store, p), "services": p["services"], "connected": services(cfg or {}), "floor": p["floor"], "reads": pursuitwatch.choices(store, p["id"], now),
                   "beliefs": [steer.belief_view(b) for b in beliefs(store, p["id"])], "confirms": p["confirms"], "confirm_words": steer.CONFIRMS,
                   "approaches": steer.plans_view(store, p, now), "live": live_rows(store, doing, now), "study": study, "loop": loop_view(store, p, ss, study, now, live), "wakes": wakes_words(store, p, now, bool(doing or live)),

@@ -60,6 +60,7 @@ def state(cfg: dict, store, flow: str) -> dict:
     """How it stands, in the words the page, the start screen and the terminal show."""
     gs, why = rows(store, flow), gap(cfg)
     is_on, is_open = bool(gs), any(str(g["resource"]).endswith("#open") for g in gs)
+    # a mission whose sandbox works is asked nothing; one that needs the wider yes says so
     return {"on": is_on, "open": is_open, "sealed": not why, "asks": bool(not is_on or (why and not is_open)), "gap": why, "words": covers(not why, is_on and is_open)}
 
 

@@ -271,7 +271,7 @@ function buildApprovalBox(ev,cur){
     +((card.means||[]).length?`<div class="ameans${card.hidden?' warn':''}">${(card.means||[]).map(m=>`<p>${esc(m)}</p>`).join('')}</div>`:'')
     +(card.body?`<div class="acmd${long?' clip':''}">${esc(card.body)}</div>`:'')
     +`<button class="amore" type="button"${long?'':' hidden'}>Show all · ${card.lines} line${card.lines===1?'':'s'}</button>${cut}`
-    +`<div class="areason">${esc(ev.reason||'')}</div><div class="btns">${o&&o.script
+    +`<div class="areason">${esc(ev.reason||'')}</div><div class="btns">${o&&(o.script||o.mission)
       // a kept script (scripts.py): the yes is for the script, so that is the button; once is the smaller one
       ?`<button class="allow always" data-rem="always">${esc(o.label)}</button><button class="deny always" data-rem="once">Only this once</button><button class="deny">Deny</button>`
       :`<button class="allow">${o?'Allow once':'Allow'}</button><button class="deny">Deny</button>${rem}`}</div>`;

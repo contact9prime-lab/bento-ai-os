@@ -527,7 +527,7 @@ def choices(offer: dict | None, who: str) -> dict:
     if not offer:
         return {"allow": "It runs now. This kind of step asks you every time.",
                 "deny": f"Nothing runs, and {_lc(who)} is told you said no."}
-    if offer.get("script"):
+    if offer.get("script") or offer.get("mission"):
         return {"allow": "It runs now, this once. Next time it asks again.",
                 "deny": f"Nothing runs, and {_lc(who)} is told you said no.", "always": str(offer.get("note") or "")}
     if offer.get("label"):

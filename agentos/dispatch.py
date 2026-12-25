@@ -49,7 +49,7 @@ import time
 #: Looking (reading a file the person named) and handing over stay.
 OWN_WORK_CLI = frozenset({"Bash", "Write", "Edit", "MultiEdit", "NotebookEdit", "WebSearch", "WebFetch"})
 LOOK_CLI = ("Read", "Glob", "Grep")
-OWN_WORK = frozenset({"run_command", "run_python", "write_file", "fetch_url", "browser_open",
+OWN_WORK = frozenset({"run_command", "run_python", "run_script", "write_file", "fetch_url", "browser_open",
                       "browser_read", "browser_click", "browser_type", "generate_image", "generate_video",
                       "save_report", "llm_generate"})
 HAND = frozenset({"department_task", "delegate", "huddle"})

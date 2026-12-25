@@ -62,7 +62,7 @@ FILE_TOOLS = ("write_file", "save_report", "update_soul", "make_document", "make
 #: Tools that change the agent's memory, graph or skills (journalled by the triggers).
 MEMORY_TOOLS = ("remember", "forget", "kg_add", "save_skill", "update_memory")
 #: A step that changes things this module cannot see.
-UNSEEN_TOOLS = ("run_command", "run_python", "git_commit", "git_pull", "git_clone", "git_init")
+UNSEEN_TOOLS = ("run_command", "run_python", "run_script", "git_commit", "git_pull", "git_clone", "git_init")
 STATE = ("live", "rewound")
 
 

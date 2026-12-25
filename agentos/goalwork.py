@@ -94,7 +94,7 @@ def start(cfg: dict, store, gid: str, change: dict | None = None, now: float | N
     if not g:
         raise pm.PursuitError("that goal is no longer here")
     d = from_goal(cfg, store, g, now=now)
-    return pm.create(cfg, store, {**d, "company": d["company"] or "none", **{k: v for k, v in (change or {}).items() if k in ("measure", "limits", "hours")}}, now)
+    return pm.create(cfg, store, {**d, "company": d["company"] or "none", **{k: v for k, v in (change or {}).items() if k in ("measure", "limits", "hours", "free")}}, now)
 
 
 def may_start(store, gid: str) -> None:

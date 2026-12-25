@@ -7,7 +7,7 @@
 var SCRIPT_CHIP={approved:['Approved','ok'],changed:['Changed, asks again','warn'],new:['Asks first',''],missing:['File is gone','err']};
 function scriptChip(s){const c=SCRIPT_CHIP[s.state]||SCRIPT_CHIP.new;return kChip(c[0],c[1])}
 function scriptRow(s){
-  return {lead:kMark('gear','','sm'),title:s.name,sub:s.about||'',meta:[scriptChip(s)],on:()=>scriptOpen(s.name)};
+  return {lead:kMark('terminal','','sm'),title:s.name,sub:s.about||'',meta:[scriptChip(s)],on:()=>scriptOpen(s.name)};
 }
 /* the section, or null when nothing is kept: an empty shelf is one more thing to read */
 function scriptsSec(list){

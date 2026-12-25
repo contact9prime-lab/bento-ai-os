@@ -1330,6 +1330,11 @@ _OUT_PROGRAMS = re.compile(r"(?<![\w./-])(dig|host|nslookup|ping|ping6|tracerout
 _OPAQUE = re.compile(r"[A-Za-z0-9+/=_%-]{32,}")
 
 
+def _plain_inputs(values: dict) -> bool:
+    """Inputs too short and plain to carry something out of here: a symbol, a date, a number, a few words."""
+    return len(values) <= 12 and all(re.fullmatch(r"[\w][\w ,.:+-]{0,59}|", str(v)) and ".." not in str(v) for v in values.values())
+
+
 def carries_out(tool: str, args: dict, taint) -> str:
     """The host a step would carry data to, when this turn has read private mail or calendar
     and the address looks like it holds data. '' otherwise."""
@@ -1913,7 +1918,14 @@ class PDP(usersmod.Scoped):
         if not sealed_gap(self.cfg) and "connects to the internet" not in does:
             ctx["_sealed"] = True
             return True
-        return all(d == "reads files" for d in does)
+        if all(d == "reads files" for d in does):
+            return True
+        # It goes online and the person approved exactly that. What a page could still do is send something out
+        # through an input, so the inputs have to be short plain values, and nothing private was read. A page is
+        # opened under the same rule (carries_out).
+        vals = (ctx.get("args") or {}).get("_values") or {}
+        return set(does) <= {"reads files", "connects to the internet"} and _plain_inputs(vals) \
+            and not any((t or {}).get("tool") in PRIVATE_UNTRUSTED for t in ctx.get("taint") or [])
 
     def _standing_offer(self, principal: Principal, action: str, resource: str, taint) -> dict | None:
         """What "Always allow" on the card would write: this agent, this action, and for a

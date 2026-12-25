@@ -376,7 +376,7 @@ def _scene(store, cfg, cid, question, t0, end, meta, reply, runs, ledger, scenes
 # says where it runs, and its status is how the last run went. Nothing is guessed: a part the
 # record says nothing about has no status.
 
-WHERE = {"run_python": "this machine, in the sandbox", "run_command": "this machine, in the sandbox",
+WHERE = {"run_python": "this machine, in the sandbox", "run_script": "this machine, in the sandbox", "run_command": "this machine, in the sandbox",
          "save_report": "this machine, in your Reports", "notify": "this screen",
          "telegram_send": "your Telegram", "whatsapp_send": "your WhatsApp",
          "fetch_url": "the web, read through the gate", "web_search": "the web, read through the gate",

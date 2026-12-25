@@ -27547,10 +27547,18 @@ async def api_pursuit_do(pid: str, body: dict):
         elif act == "disallow":
             if not pursuitallow.off(store, p["id"], str(b.get("id") or ""), now=now):
                 raise pm.PursuitError("that isn't allowed any more already")
+        elif act in ("free", "ask"):
+            # its calculations: one yes for the mission, or a question each time (pursuitfree.py)
+            from . import pursuitfree
+            if act == "free":
+                pursuitfree.on(store, p["flow"], bool(pursuitfree.gap(state["cfg"])))
+            else:
+                pursuitfree.off(store, p["flow"])
+            pm.note(store, p["id"], "you", "You let it work without asking, inside its limits." if act == "free" else "You asked to be asked before each calculation.", now)
         elif act == "floor":
             pursuitallow.set_floor(store, p["id"], str(b.get("read") or ""), str(b.get("path") or ""), b.get("low"), now)
         else:
-            raise pm.PursuitError("pause, resume, wake, end, reached, say, redirect, back, next, skip, confirms, paper, real, disallow or floor")
+            raise pm.PursuitError("pause, resume, wake, end, reached, say, redirect, back, next, skip, confirms, paper, real, disallow, floor, free or ask")
     except pm.PursuitError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
     return _pursuit_changed(p, act)

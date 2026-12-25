@@ -216,8 +216,10 @@ async def run_tui():
                                                           "approved": bool(typed), "typed": typed}))
                                 continue
                             # a kept script (scripts.py): `a` is a yes to it until it changes
-                            script = bool((ev.get("offer") or {}).get("script"))
-                            ans = (await _ainput(f"{C['warn']}  allow? [{'a: this script from now on / ' if script else ''}y/N] {C['r']}")).strip().lower()
+                            o = ev.get("offer") or {}
+                            script = bool(o.get("script") or o.get("mission"))
+                            wide = "a: this script from now on / " if o.get("script") else "a: don’t ask again in this mission / " if script else ""
+                            ans = (await _ainput(f"{C['warn']}  allow? [{wide}y/N] {C['r']}")).strip().lower()
                             keep = script and ans in ("a", "always")
                             await ws.send(json.dumps({"type": "approval", "id": ev["id"], "approved": keep or ans in ("y", "yes"),
                                                       **({"remember": "always"} if keep else {})}))
