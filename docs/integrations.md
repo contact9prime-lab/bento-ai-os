@@ -98,7 +98,6 @@ console that bypassed policy would be a second, unaudited way to use the machine
 works while it is busy**, because "what is it doing" is exactly the question you ask when it is
 in the middle of something.
 
-
 **Adding people.** There are three ways, and they all end in the same allowed chat:
 
 - They write to the bot. You get a message with **Allow** and **Block** buttons, and a toast on the
@@ -226,9 +225,6 @@ $ bento mcp claude
 $ bento mcp claude all
 ```
 
-![From your Claude: each connector with what bringing it in does](screenshots/mcp-from-claude.png)
-![From your Claude on a 390px phone, with Bring in all](screenshots/mcp-from-claude-phone.png)
-
 Only an admin can do this: the Claude Code on the machine is signed in as its owner.
 
 ## MCP tool servers ("channels")
@@ -254,7 +250,6 @@ The Store's **Connectors** tab lists the services Bento can connect right away, 
 servers — and turns any result into a working integration:
 
 ![The Store's Connectors tab: a search, then services as cards with a Connect button](screenshots/store-connectors-desk.png)
-
 
 1. **Search as you type** for a capability ("weather", "postgres", "calendar"…). The public
    registry API is slow (15-25s per request), so Bento syncs the whole catalog into a local
@@ -307,9 +302,6 @@ Servers app. Every entry was probed live before being added, and
 | INDmoney | Finance & markets | net worth, holdings, mutual funds and SIPs, prices and option chains; it reads and can't place orders |
 | Upstox | Finance & markets | holdings, positions, funds, orders, quotes; asks you to sign in again about once a day |
 | Runway | Media & creative | video and images from text, a picture or a character reference |
-
-![Supermetrics in the Store's Connectors tab](screenshots/mcp-supermetrics.png)
-![Supermetrics in the Store's Connectors tab on a 390px phone](screenshots/mcp-supermetrics-phone.png)
 
 All twelve sign in with **OAuth in your browser** — there is no key to paste. Two rules keep
 the list honest, and both are enforced by review rather than by hope:
@@ -402,8 +394,6 @@ bento mcp disconnect canva     # forget the tokens and the registration
 
 Press **Sign in** on a server's card. The service's page opens in a new tab, and once you
 approve it sends you back to Bento, which keeps the tokens.
-
-![Higgsfield in the Store's Connectors tab, waiting for a sign-in, with a toast offering Sign in](screenshots/mcp-signin-toast-desk.png)
 
 - **It comes back to the address you're using.** When you reach Bento over https (remote
   access, Railway), the service sends you back there. Otherwise it's this machine's own

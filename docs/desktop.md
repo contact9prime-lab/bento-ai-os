@@ -427,7 +427,6 @@ unlock pages, the app icons you add to a phone's home screen and the Raspberry P
 
 ![The five built-in design-language themes: Bento, Liquid Glass, Spatial, Claymorphism and Minimalism](screenshots/themes.png)
 
-
 Five themes go further than a palette — each one re-cuts the whole shell (surfaces, radii,
 elevation, blur and type) into a different visual language:
 
@@ -1049,15 +1048,12 @@ bento voice voices system          # the voices this computer has
 bento voice try "hello" --agent researcher -o hello.mp3
 ```
 
-
 ## Windows stay up to date
 
 When something changes (an app is built, a skill or a mission is added, something is installed from the
 registry, a setting is saved), every open window that shows it repaints by itself. Your own change and
 your agent's both count. The window you're working in isn't repainted under you, one you're typing in
 waits until you leave the field, and each window keeps its scroll position.
-
-![Skills listing a skill added from elsewhere, beside the Store, without a reload](screenshots/live-refresh-skills.png)
 
 A conversation follows new text only while you're at its end. Scroll up to read something earlier and it
 stays there; **↓ Latest** takes you back. Sending a message or opening a chat goes to the end.

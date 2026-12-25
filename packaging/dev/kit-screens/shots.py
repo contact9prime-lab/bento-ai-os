@@ -316,6 +316,7 @@ def shoot(size):
                 if ONLY and not any(name.startswith(o) for o in ONLY):
                     continue
                 try:
+                    p.evaluate("() => document.querySelectorAll('.k-scrim').forEach(x => x.remove())")      # a sheet the last screen left open
                     p.evaluate("(a) => { [...WM.wins.values()].filter(w => (w.id || w.key || w.app) !== a && !String(w.key || '').startsWith(a)).forEach(w => closeWin(w)) }", app)
                     p.evaluate(go)
                     p.evaluate("() => { const w = [...WM.wins.values()].pop(); if (w && !w.max && !document.body.classList.contains('phone')) toggleMax(w) }")
