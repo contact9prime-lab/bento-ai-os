@@ -291,6 +291,15 @@ Pin any app to the desktop as a **live tile**:
 Because widgets are full apps, they can poll on a schedule, call the OS, run tools, and update in
 real time.
 
+### What an app opens with
+
+Each app starts with the one thing to know, in large type, beside a picture of the real thing: the goal a mission
+works on, the page a project is making, the people in a company, what's inside your latest files. The words and the
+numbers come from your own records. Pictures are taken or drawn from what is there; when there is nothing yet, the page
+says what to do first.
+
+![Missions opens with how things stand, beside the goal it works on](screenshots/missions-list-desk.png)
+
 ### The Goals scene
 
 **Goals** shows what you're after as a bento box seen from above. Each goal and each mission has a

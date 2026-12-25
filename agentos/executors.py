@@ -1967,7 +1967,7 @@ def brains(cfg: dict, models: list[dict], engine: str = "") -> dict:
             # The sentence that would fix it, and it has to read the same over SSH
             # as it does in the panel — a TUI told to "click Settings" is a dead end.
             "reason": "" if mods else (
-                "Nothing here yet — Ollama is not running, or has no models pulled."
+                "Nothing here yet. Ollama isn’t running, or has no models."
                 if pid == "ollama" else
                 "No model here yet — switch it on and add a key (AI providers, "
                 "or `bento config`)." if pid != "custom" else

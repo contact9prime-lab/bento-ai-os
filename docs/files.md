@@ -98,6 +98,17 @@ bento make sheet budget.json                       # {"title": â€¦, "sheets": [â
 bento make show documents/pitch.pptx               # what a file was made from, to change and make again
 ```
 
+## The Files app and the Gallery
+
+**Files** opens on what was made or changed lately. Each card shows what's inside: the picture, the first page of a
+document Bento made, or the first lines of a text. Your folders are under it, and the search finds a file by what it's
+about.
+
+![Files: the latest files, each showing what is inside it, with the folders below](screenshots/files-lately.png)
+
+**Gallery** is a wall of the pictures, videos and sounds your agent made or you added. Tap one to see it large, what was
+asked for, and to open or delete it.
+
 ## Where files live
 
 Everything your agents make goes in **your workspace**, the folder the Files app shows. That
