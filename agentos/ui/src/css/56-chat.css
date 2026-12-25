@@ -1,0 +1,112 @@
+/* ================= Chat, at the level of the rest: read the answer, not the interface =================
+   Asked for after the Goals scene: "everything else is looking bland". Four moves:
+   - the header says what the chat is about and nothing else; what's used now and then is behind one button
+   - who answers, on what, and how much it asks sit in the composer, where the question is typed
+   - an empty chat opens on today, with the goal as it stands (chatHero, 10-chat.js)
+   - an answer is set like a page: a reading size and measure, headings in Fraunces, steps as one quiet line each
+   Loads late, so it wins ties with the immersive look. Tokens only. */
+.chatwrap{--c-line:color-mix(in srgb,var(--txt) 10%,transparent);--c-mute:color-mix(in srgb,var(--txt) 60%,var(--bg2));--c-tone:color-mix(in srgb,var(--txt) 6%,transparent);--c-face:Fraunces,Georgia,serif}
+
+/* ---- header ---- */
+.chatwrap #topbar,body.immersive .chatwrap #topbar{position:relative;flex-wrap:nowrap;gap:8px;padding:10px 16px;border-bottom:0;background:none;z-index:4}
+.chatwrap #topbar>#cs-toggle,.chatwrap #topbar>#tb-more,body.immersive .chatwrap #topbar>#tb-more,body.immersive .chatwrap #topbar>#cs-toggle{flex:none;display:inline-flex;align-items:center;justify-content:center;width:34px;min-width:34px;height:34px;min-height:34px;padding:0;border:0;border-radius:10px;background:none;box-shadow:none;color:color-mix(in srgb,var(--txt) 76%,var(--bg2));opacity:1}
+.chatwrap #topbar>button svg{width:18px;height:18px}
+.chatwrap #cs-toggle:hover,.chatwrap #tb-more:hover,.chatwrap #topbar.more #tb-more{background:var(--c-tone);color:var(--txt)}
+.ctitle{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.ctitle b{font:500 16px/1.3 var(--c-face);letter-spacing:-.005em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctitle span{display:none;font-size:var(--fs-xs);color:var(--c-mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmain:has(#welcome) .ctitle b{visibility:hidden}
+#topbar .tb-menu{display:none;position:absolute;right:14px;top:calc(100% - 4px);z-index:20;width:250px;padding:6px;border-radius:14px;border:1px solid var(--c-line);background:var(--bg2);box-shadow:0 18px 50px color-mix(in srgb,#000 22%,transparent),0 2px 8px color-mix(in srgb,#000 10%,transparent);flex-direction:column;gap:2px}
+#topbar.more .tb-menu{display:flex}
+#topbar .tb-menu .endbtn,body.immersive #topbar .tb-menu .endbtn{display:flex!important;width:100%;margin:0;justify-content:flex-start;text-align:left;min-height:38px;padding:8px 12px;border:0;border-radius:9px;background:none;box-shadow:none;color:var(--txt);font-size:var(--fs-md);font-weight:500}
+#topbar .tb-menu .endbtn:hover,body.immersive #topbar .tb-menu .endbtn:hover{background:var(--c-tone)}
+#topbar .tb-menu #clearses,body.immersive #topbar .tb-menu #clearses{color:var(--err)}
+
+/* ---- the list ---- */
+body.immersive .cside,.cside{width:248px;background:color-mix(in srgb,var(--txt) 3%,var(--bg2));border-right:1px solid var(--c-line)}
+.cside #newchat,body.immersive .cside #newchat{margin:12px 12px 8px;min-height:38px;border:1px solid color-mix(in srgb,var(--txt) 16%,transparent);border-radius:11px;background:var(--bg2);color:var(--txt);font-weight:600;box-shadow:0 1px 2px color-mix(in srgb,#000 6%,transparent)}
+.cside #newchat:hover,body.immersive .cside #newchat:hover{border-color:color-mix(in srgb,var(--txt) 30%,transparent);background:var(--bg2)}
+.cside .conv,body.immersive .cside .conv{min-height:36px;padding:7px 10px;border-radius:9px;font-size:var(--fs-md);color:color-mix(in srgb,var(--txt) 78%,var(--bg2))}
+.cside .conv.active,body.immersive .cside .conv.active{background:var(--bg2);color:var(--txt);font-weight:600;box-shadow:0 0 0 1px var(--c-line),0 1px 3px color-mix(in srgb,#000 7%,transparent)}
+.cside .convgrp{padding:16px 10px 5px;font-size:var(--fs-xs);font-weight:600;letter-spacing:0;text-transform:none;color:var(--c-mute)}
+
+/* ---- the talk ---- */
+body.immersive .chatwrap .inner,.chatwrap .inner{max-width:752px}
+.chatwrap #chat{padding-top:10px}
+.chatwrap .msg,body.immersive .chatwrap .msg{margin-bottom:30px}
+.chatwrap .msg.assistant .body,body.immersive .chatwrap .msg.assistant .body{font-size:15.5px;line-height:1.68}
+.chatwrap .msg.assistant .body>:first-child{margin-top:0}
+.chatwrap .msg .body :is(h1,h2,h3){font-family:var(--c-face);font-weight:500;letter-spacing:-.012em;line-height:1.25;margin:1.35em 0 .45em;padding:0;border:0}
+.chatwrap .msg .body h1{font-size:25px}.chatwrap .msg .body h2{font-size:21px}.chatwrap .msg .body h3{font-size:18px}
+.chatwrap .msg .body :is(ul,ol){margin:.4em 0 1em;padding-left:1.4em}.chatwrap .msg .body li{margin:.3em 0}.chatwrap .msg .body li::marker{color:var(--c-mute)}
+.chatwrap .msg .body table,body.immersive .chatwrap .msg .body table{border-collapse:collapse;border:0;margin:.6em 0 1.2em;font-size:var(--fs-base);font-variant-numeric:tabular-nums;background:none;box-shadow:none}
+.chatwrap .msg .body :is(th,td),body.immersive .chatwrap .msg .body :is(th,td){padding:9px 26px 9px 0;border:0;border-bottom:1px solid var(--c-line);background:none;text-align:left}
+.chatwrap .msg .body th,body.immersive .chatwrap .msg .body th{font-weight:600;font-size:var(--fs-sm);color:var(--c-mute)}
+.chatwrap .msg .who,body.immersive .chatwrap .msg .who{font-size:var(--fs-sm);font-weight:600;color:var(--c-mute);margin-bottom:7px;text-transform:none;letter-spacing:0}
+.chatwrap .msg.user .who{display:none}.chatwrap .msg.user.from-machine .who,body.immersive .chatwrap .msg.user.from-machine .who{display:flex}
+body.immersive .win .chatwrap .msg.user:not(.from-machine):not(.own-start) .bubble,.chatwrap .msg.user:not(.from-machine):not(.own-start) .bubble{padding:11px 17px;border:0;border-radius:20px 20px 6px 20px;background:color-mix(in srgb,var(--txt) 7%,var(--bg2));box-shadow:none;font-size:15.5px;line-height:1.5}
+
+/* what it did on the way: one quiet line a step, opened for what came back */
+.chatwrap .msg .tool,body.immersive .chatwrap .msg .tool{margin:0 0 2px;border:0;border-radius:9px;background:none;box-shadow:none;font-size:var(--fs-md);color:var(--c-mute)}
+.chatwrap .msg .tool .head,body.immersive .chatwrap .msg .tool .head{padding:6px 8px;margin-left:-8px;border-radius:9px;gap:9px}
+.chatwrap .msg .tool .head:hover{background:var(--c-tone)}
+.chatwrap .msg .tool .tname2,body.immersive .chatwrap .msg .tool .tname2{font-family:inherit;font-weight:550;color:color-mix(in srgb,var(--txt) 82%,var(--bg2))}
+.chatwrap .msg .tool .tstat,body.immersive .chatwrap .msg .tool .tstat{background:none;padding:0;font-size:var(--fs-xs)}
+.chatwrap .msg .tool .tstat.ok{opacity:0}.chatwrap .msg .tool:is(:hover,:focus-within,.open) .tstat.ok{opacity:1}   /* the green dot has said it */
+.chatwrap .msg .tool.open,body.immersive .chatwrap .msg .tool.open{margin:4px 0 12px}
+.chatwrap .msg .tool .out,body.immersive .chatwrap .msg .tool .out{border:0;border-radius:11px;background:var(--c-tone)}
+.chatwrap .msg .tool+.body,.chatwrap .msg .tool+.handoff{margin-top:14px}
+
+/* ---- the opening ---- */
+.cmain:has(#welcome){justify-content:center}
+.cmain:has(#welcome) #topbar{position:absolute;left:0;right:0;top:0}
+.chatwrap .cmain{position:relative}
+.cmain:has(#welcome) #chat{flex:0 1 auto;padding:52px 0 0}
+.chatwrap #welcome,body.immersive .chatwrap #welcome{text-align:left;padding:0}
+.chatwrap #welcome h1,body.immersive .chatwrap #welcome h1{font:450 46px/1.06 var(--c-face);letter-spacing:-.028em;margin:0 0 4px;background:none;color:var(--txt);-webkit-text-fill-color:currentColor}
+.chatwrap #welcome p,body.immersive .chatwrap #welcome p{font-size:18px;color:var(--c-mute);margin:0 0 20px}
+.chatwrap #welcome.has-goal>h1{display:none}.chatwrap #welcome.has-goal>p,body.immersive .chatwrap #welcome.has-goal>p{font:450 24px/1.2 var(--c-face);letter-spacing:-.012em;color:var(--txt);margin:0 0 12px}
+.chatwrap #welcome.has-goal{display:flex;flex-direction:column}.chatwrap #welcome.has-goal>.wl-goal{order:-1}
+.chatwrap #welcome .wl-goal{max-width:none;margin:0 0 28px}
+.chatwrap #welcome .k .k-head.k-hero{margin:0;border:1px solid var(--c-line);border-radius:20px;overflow:hidden;min-height:232px}
+.chatwrap #welcome .k .k-head-w{padding:24px 26px}.chatwrap #welcome .k .k-head-w .k-title{font-size:32px}
+.chatwrap #welcome .chips,body.immersive .chatwrap #welcome .chips{max-width:none;justify-content:flex-start;gap:8px;margin:0 0 16px}
+.chatwrap #welcome .chip,body.immersive .chatwrap #welcome .chip{padding:8px 14px;border-radius:999px;font-size:var(--fs-md);border:1px solid var(--c-line);background:none;color:color-mix(in srgb,var(--txt) 80%,var(--bg2));box-shadow:none;transform:none}
+.chatwrap #welcome .chip:hover,body.immersive .chatwrap #welcome .chip:hover{background:var(--c-tone);color:var(--txt)}
+.chatwrap #welcome .errmsg,body.immersive .chatwrap #welcome .errmsg{max-width:none;margin:0 0 16px}
+
+/* ---- the composer ---- */
+.chatwrap #composer,body.immersive .chatwrap #composer{padding:10px 20px 20px}
+.cmain:has(#welcome) #composer{padding-bottom:5vh}
+.chatwrap #combox,body.immersive .chatwrap #combox{max-width:712px;border-radius:22px;border:1px solid color-mix(in srgb,var(--txt) 16%,transparent);background:var(--bg2);box-shadow:0 1px 2px color-mix(in srgb,#000 5%,transparent),0 12px 34px color-mix(in srgb,#000 8%,transparent)}
+.chatwrap #combox:focus-within,body.immersive .chatwrap #combox:focus-within{border-color:color-mix(in srgb,var(--txt) 34%,transparent);box-shadow:0 1px 2px color-mix(in srgb,#000 5%,transparent),0 14px 40px color-mix(in srgb,#000 12%,transparent)}
+.chatwrap #input{padding:16px 20px 6px;font-size:15.5px}
+.chatwrap .cfoot{display:flex;align-items:center;gap:4px;padding:4px 10px 10px}
+.chatwrap .cfoot>button{position:static;flex:none;width:34px;height:34px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center}
+.chatwrap .cfoot>#attach-btn,.chatwrap .cfoot>#mic:not(.rec){background:none;border:0;box-shadow:none;color:var(--c-mute)}
+.chatwrap .cfoot>#attach-btn:hover,.chatwrap .cfoot>#mic:not(.rec):hover{background:var(--c-tone);color:var(--txt)}
+.chatwrap .cfoot>#send{border-radius:50%}
+.cpick{display:flex;align-items:center;gap:2px;min-width:0;flex:1}
+.cpick select,body.immersive .cpick select{appearance:none;-webkit-appearance:none;flex:0 1 auto;min-width:0;max-width:210px;min-height:32px;height:32px;padding:0 10px;border:0;border-radius:9px;background:none;box-shadow:none;color:var(--c-mute);font-size:var(--fs-sm);font-weight:550;text-overflow:ellipsis;cursor:pointer;field-sizing:content}
+.cpick select:hover,.cpick select:focus-visible{background:var(--c-tone);color:var(--txt)}
+.cpick select.engine{color:var(--c-mute)}
+
+/* ---- phone: the composer is one row, the pickers are under ⋯, and the header says who answers ---- */
+:is(body.phone,body.dev-mobile) .chatwrap .cfoot{display:contents}
+:is(body.phone,body.dev-mobile) .ctitle span{display:block}
+:is(body.phone,body.dev-mobile) .ctitle b{font-size:15.5px}
+:is(body.phone,body.dev-mobile) .chatwrap #topbar>:is(#cs-toggle,#tb-more){width:44px;min-width:44px;height:44px;min-height:44px}
+:is(body.phone,body.dev-mobile) #topbar .tb-menu{left:10px;right:10px;top:100%;width:auto}
+:is(body.phone,body.dev-mobile) #topbar .tb-menu .endbtn{min-height:46px}
+:is(body.phone,body.dev-mobile) .tb-menu .cpick{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:2px 2px 8px;border-bottom:1px solid var(--c-line);margin-bottom:4px}
+:is(body.phone,body.dev-mobile) .tb-menu .cpick select{width:100%;max-width:none;height:44px;min-height:44px;background:var(--c-tone);color:var(--txt)}
+:is(body.phone,body.dev-mobile) .tb-menu .cpick #modesel{grid-column:1/-1}
+:is(body.phone,body.dev-mobile) .cmain:has(#welcome){justify-content:flex-start}
+:is(body.phone,body.dev-mobile) .cmain:has(#welcome) #topbar{position:relative}
+:is(body.phone,body.dev-mobile) .cmain:has(#welcome) .ctitle b{visibility:visible}
+:is(body.phone,body.dev-mobile) .cmain:has(#welcome) #chat{flex:1;padding-top:6px}
+:is(body.phone,body.dev-mobile) .cmain:has(#welcome) #composer{padding-bottom:10px}
+:is(body.phone,body.dev-mobile) .chatwrap #welcome h1{font-size:38px}
+:is(body.phone,body.dev-mobile) .chatwrap #combox{max-width:none}
+:is(body.phone,body.dev-mobile) .chatwrap #welcome .chip{min-height:44px}
+@media (max-height:760px){body:not(.phone) .chatwrap #welcome .k .k-head.k-hero{min-height:180px}}

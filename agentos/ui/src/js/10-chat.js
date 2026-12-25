@@ -30,30 +30,16 @@ function renderChat(body){
               desktop keeps its permanent sidebar. */''}
         <button id="cs-toggle" class="endbtn" data-ic="layers" title="Conversations"
           onclick="chatSideToggle(this)">☰</button>
-        ${/* Two selects, coupled: WHO answers, then WHAT it runs on. One select
-              holding both — engines in an optgroup above the models — could show
-              Claude Code chosen and a Gemini model selected underneath it, which
-              is two answers to the same question disagreeing on screen. The
-              second list belongs to the first: choosing an executor narrows it
-              to the models that executor can actually wake up. */''}
-        <select id="execchip" class="modelchip" title="Which brain answers here"
-          onchange="chatPickExecutor(this.value)"><option>…</option></select>
-        <select id="modelchip" class="modelchip" title="Which model it runs on"
-          onchange="chatPickModel(this.value)"><option>…</option></select>
-        <select id="modesel" class="modechip" title="How much this chat asks you" onchange="chatModeSet(this.value)">
-          <option value="">Account (Auto)</option>
-          <option value="ask">Ask</option>
-          <option value="auto">Auto</option>
-          <option value="dont">Don't ask</option>
-        </select>
+        <div id="ctitle" class="ctitle"><b></b><span></span></div>
         <button id="ethchip" class="endbtn ethchip" hidden title="This conversation's ethics score" onclick="ethChipOpen()"></button>
-        <button id="ttsbtn" class="endbtn" title="Speak replies aloud"></button>
-        <button id="phonebtn" class="endbtn" title="Carry this chat on in Telegram or WhatsApp, or send its last answer or its story there" onclick="phoneSend()">➤ Phone</button>
-        <button id="tracebtn" class="endbtn" title="Download everything this chat did as one JSON file: messages, every run, the gate's decisions, the office and who had which tools (secrets masked). Give it to an AI to find what went wrong." onclick="chatTrace()">⤓ JSON</button>
-        <button id="clearses" class="endbtn" title="Wipe this conversation's messages and start fresh">Clear session</button>
-        ${/* phone only: the three controls past the brain go behind one button —
-              five controls in two rows before any content was the header. */''}
-        <button id="tb-more" class="endbtn" data-ic="more" title="More" onclick="this.parentNode.classList.toggle('more')">⋯</button>
+        <div class="tb-menu" role="group" aria-label="More for this chat">
+          <button id="ttsbtn" class="endbtn" title="Speak replies aloud"></button>
+          <button id="phonebtn" class="endbtn" title="Carry this chat on in Telegram or WhatsApp, or send its last answer or its story there" onclick="phoneSend()">Send to my phone</button>
+          <button id="tracebtn" class="endbtn" title="Everything this chat did as one JSON file: messages, every run, the gate's decisions, who had which tools (secrets masked). Give it to an AI to find what went wrong." onclick="chatTrace()">Download the record</button>
+          <button id="clearses" class="endbtn" title="Wipe this conversation's messages and start fresh">Clear this chat</button>
+        </div>
+        ${/* what is used now and then is behind one button on every screen: seven controls in a row was the header */''}
+        <button id="tb-more" class="endbtn" data-ic="more" title="More" onclick="chatHeadMenu(this)">⋯</button>
       </div>
       <div id="chat"><div class="inner" id="feed"></div></div>
       <div id="composer">
@@ -61,14 +47,32 @@ function renderChat(body){
         <div id="attach" class="att-strip"></div>
         <div id="combox">
           <textarea id="input" rows="1" placeholder="${PLACEHOLDER_IDLE}"></textarea>
-          <button id="attach-btn" class="cp-attach" data-ic="plus" title="Add files, connect a tool, and more (or type /)" aria-haspopup="menu">＋</button>
-          <button id="mic" title="dictate (mic)"></button>
-          <button id="send" data-ic="send" disabled>➤</button>
+          <div class="cfoot">
+            <button id="attach-btn" class="cp-attach" data-ic="plus" title="Add files, connect a tool, and more (or type /)" aria-haspopup="menu">＋</button>
+            ${/* Two selects, coupled: WHO answers, then WHAT it runs on. One select holding both could show
+                  Claude Code chosen and a Gemini model selected underneath it. The second list belongs to the
+                  first. They sit where the question is typed; a phone keeps them behind ⋯ (chatPickPlace). */''}
+            <div class="cpick">
+              <select id="execchip" class="modelchip" title="Which brain answers here"
+                onchange="chatPickExecutor(this.value)"><option>…</option></select>
+              <select id="modelchip" class="modelchip" title="Which model it runs on"
+                onchange="chatPickModel(this.value)"><option>…</option></select>
+              <select id="modesel" class="modechip" title="How much this chat asks you" onchange="chatModeSet(this.value)">
+                <option value="">Auto (my usual)</option>
+                <option value="ask">Ask</option>
+                <option value="auto">Auto</option>
+                <option value="dont">Don't ask</option>
+              </select>
+            </div>
+            <button id="mic" title="dictate (mic)"></button>
+            <button id="send" data-ic="send" disabled>➤</button>
+          </div>
         </div>
       </div>
     </div>
   </div>`;
   feed=$('#feed');chatEl=$('#chat');input=$('#input');sendBtn=$('#send');
+  chatPickPlace();chatTitle();
   sendBtn.onclick=send;
   // Enter sends. While a turn runs, Ctrl+Enter (⌘ on a Mac) sends it INTO the run: whoever is working reads it at their next step
   input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(running&&(e.ctrlKey||e.metaKey))sendNow();else send()}});
@@ -98,6 +102,28 @@ function renderChat(body){
   if(currentConv)openConv(currentConv);else showWelcome();
   setRunning(RUNNING.has(currentConv));
   renderQueue();
+}
+/* The three pickers stand in the composer, where the question is; a phone's composer is one row, so there they open under ⋯ */
+function chatPickPlace(){
+  const p=document.querySelector('.cpick'),phone=document.body.classList.contains('phone')||document.body.classList.contains('dev-mobile');if(!p)return;
+  const home=document.querySelector(phone?'#topbar .tb-menu':'#combox .cfoot');
+  if(home&&p.parentNode!==home)home.insertBefore(p,phone?home.firstChild:home.querySelector('#mic'));
+}
+window.addEventListener('resize',()=>{if(document.querySelector('.cpick'))chatPickPlace()});
+/* ⋯ opens over the talk and closes with the next tap anywhere else */
+function chatHeadMenu(btn){
+  const bar=btn.parentNode,on=bar.classList.toggle('more');btn.setAttribute('aria-expanded',on);
+  if(!on)return;
+  const off=e=>{if(bar.isConnected&&bar.contains(e.target)&&!e.target.closest('.tb-menu .endbtn'))return;bar.classList.remove('more');btn.setAttribute('aria-expanded',false);document.removeEventListener('click',off,true)};
+  setTimeout(()=>document.addEventListener('click',off,true),0);
+}
+/* what this chat is about, and on a phone who answers in it */
+function chatTitle(t){
+  const e=$('#ctitle');if(!e)return;
+  if(t!==undefined)e.dataset.t=t||'';
+  e.firstChild.textContent=e.dataset.t||(currentConv?'':'New chat');e.title=e.dataset.t||'';
+  const x=curExecutor(),m=((x&&x.models)||[]).find(k=>k.id===(BRAINS.current||{}).model);
+  e.lastChild.textContent=x?x.name+(m&&m.name&&m.name!==x.name?' · '+m.name:''):'';
 }
 /* The composer's unsent text, per conversation. Restored when the window opens
    and when you switch back to a thread you were mid-sentence in. */
@@ -294,7 +320,7 @@ async function loadConvs(){
     qe.oninput=()=>{clearTimeout(deb);deb=setTimeout(()=>{CONVQ=qe.value.trim();loadConvs()},250)}}
   const r=await fetch('/api/conversations'+(CONVQ?'?q='+encodeURIComponent(CONVQ):''));const d=await r.json();
   if(!$('#convs'))return;
-  const all=d.conversations||[],tabs=d.tabs||[];
+  const all=d.conversations||[],tabs=d.tabs||[],me=all.find(c=>c.id===currentConv);if(me)chatTitle(me.title);
   const tb=$('#ctabs');
   // the kinds you have chats in; the empty ones are one tap away (seven chips wrapped over three rows)
   const many=t=>d.counts?d.counts[t.id]:all.filter(c=>(c.tabs||[c.tab]).includes(t.id)).length;
@@ -423,6 +449,7 @@ async function openConv(cid){
   if(typeof chatModeLoad==='function')chatModeLoad(cid);
   const r=await fetch('/api/conversations/'+cid);const d=await r.json();
   if(!feed)return;
+  chatTitle((d.conversation||d).title||'');
   curBody=null;curThink=null;curText='';
   feed.innerHTML='';
   const mach=chatMachineOf(d.messages);
@@ -452,7 +479,7 @@ async function openConv(cid){
           const argStr=actDetail(s.name,s.args)
             ||(s.name==='run_command'?(s.args.command||''):JSON.stringify(s.args));
           // a delegation is a PERSON being handed the work: their face is on the card
-          card.innerHTML=`<div class="head">${s.name==='delegate'?avatarImg((s.args||{}).subagent,'av-tool'):''}<span class="tname2">${esc(s.name)}</span><span class="targ">${esc(argStr)}</span><span class="tstat ${s.ok?'ok':'fail'}">${s.ok?'done':'failed'}</span></div><div class="out"></div>`;
+          card.innerHTML=`<div class="head">${s.name==='delegate'?avatarImg((s.args||{}).subagent,'av-tool'):''}${actStepHTML(s.name)}<span class="targ">${esc(argStr)}</span><span class="tstat ${s.ok?'ok':'fail'}">${s.ok?'done':'failed'}</span></div><div class="out"></div>`;
           card.querySelector('.out').textContent=s.output||'';
           card.querySelector('.head').onclick=()=>card.classList.toggle('open');
           m.appendChild(card);
@@ -518,19 +545,27 @@ async function clearSession(){
 function goalWelcome(w){
   w=w||(feed&&feed.querySelector('#welcome'));if(!w)return;
   const chips=w.querySelector('.chips');if(!chips)return;
-  chips.replaceChildren(...homeOpeners(6).map(t=>{const b=document.createElement('button');b.className='chip';b.type='button';b.textContent=t;
+  chips.replaceChildren(...homeOpeners(3).map(t=>{const b=document.createElement('button');b.className='chip';b.type='button';b.textContent=t;
     b.onclick=()=>{input.value=t;input.dispatchEvent(new Event('input'));input.focus()};return b}));
-  const box=w.querySelector('.wl-goal'),cards=typeof goalToday==='function'?goalToday(1):null;
-  if(!box.contains(document.activeElement))box.replaceChildren(...(cards?[kInline(...cards)]:[]));
+  const box=w.querySelector('.wl-goal');
+  if(!box.contains(document.activeElement)){const h=chatHero();box.replaceChildren(...(h?[kInline(h)]:[]));w.classList.toggle('has-goal',!!h)}
   if(typeof goalsList==='function'&&typeof GOALS!=='undefined'&&GOALS&&!w._goals){w._goals=true;goalsList().then(d=>{if(d&&w.isConnected)goalWelcome(w)})}
 }
+/* An empty chat opens on today: the step a goal wants done, beside the goal as it stands in the box (gbPic).
+   With nothing due it is only the greeting. */
+function chatHero(){
+  if(typeof GOALS==='undefined'||!GOALS||!GOALS.d)return null;
+  const g=(GOALS.d.due||[]).find(x=>x.next&&x.next.due_now&&x.next.kind!=='work');
+  if(!g)return (c=>c?c[0]:null)(goalToday(1));
+  return kHead({pic:gbPic('goal:'+g.id),say:true,eyebrow:chatHello()+' '+g.title+(g.left?', '+g.left:'')+'.',title:g.next.title.replace(/[.?!]*$/,m=>m||'.'),
+    actions:[...goalStepCard(g,true).querySelectorAll('button')]});
+}
+function chatHello(){const h=new Date().getHours();return h<5?'Good night.':h<12?'Good morning.':h<17?'Good afternoon.':h<22?'Good evening.':'Good night.'}
 function showWelcome(){
   if(!feed)return;
   const w=document.createElement('div');w.id='welcome';
-  // Immersive: the empty chat greets like the desktop does, and asks the question
-  const imm=typeof immersiveOn==='function'&&immersiveOn();
-  const hr=new Date().getHours(),part=hr<5?'Good night':hr<12?'Good morning':hr<17?'Good afternoon':hr<22?'Good evening':'Good night';
-  w.innerHTML=`<h1>${esc(imm?part:agentName())}</h1><p>What do you want to get done?</p><div class="wl-goal"></div><div class="chips"></div>`;
+  w.innerHTML=`<h1></h1><p>What do you want to get done?</p><div class="wl-goal"></div><div class="chips"></div>`;
+  w.firstChild.textContent=chatHello();chatTitle('');
   goalWelcome(w);
   // The empty chat is where somebody types their first message. If nothing can
   // answer it, say so HERE, before they do — not as a red exception afterwards.
@@ -570,6 +605,7 @@ function curExecutor(){
   return (BRAINS.executors||[]).find(e=>e.id===(BRAINS.current||{}).executor)||null;
 }
 function paintBrainChips(){
+  chatTitle();
   const ex=$('#execchip'),md=$('#modelchip');
   const cur=BRAINS.current||{},list=BRAINS.executors||[];
   if(ex){
@@ -582,7 +618,7 @@ function paintBrainChips(){
       if(!items.length)return '';
       return `<optgroup label="${esc(label)}">`+items.map(e=>
         `<option value="${esc(e.id)}"${e.id===cur.executor?' selected':''}${e.available?'':' disabled'}>`
-        +esc(e.name)+(e.available?(e.detail?' · '+esc(e.detail):''):' — '+esc(e.reason||'not available'))
+        +esc(e.name)+(e.available?'':' — '+esc(e.reason||'not available'))
         +`</option>`).join('')+`</optgroup>`;
     };
     /* Nothing chosen yet is its own state and has to be visible: without a

@@ -1,0 +1,11 @@
+/* The Registry's cards, shown the way the Store shows an app: what it looks like first (regCover, 25b-registry.js).
+   Its publish and get cards keep 45b-registry.css. Tokens only. */
+.reg .reg-grid{grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
+body.immersive .win .reg .reg-card,.reg .reg-card{padding:0 18px 16px;gap:5px;border-radius:16px;overflow:hidden;background:var(--bg2);border:1px solid color-mix(in srgb,var(--txt) 11%,transparent);box-shadow:none}
+.reg .reg-cover{--t:var(--acc);margin:0 -18px 12px;aspect-ratio:16/8.4;display:grid;place-items:center;overflow:hidden;background:color-mix(in srgb,var(--t) 8%,var(--bg));border-bottom:1px solid color-mix(in srgb,var(--txt) 9%,transparent)}
+.reg .reg-cover>img{width:100%;height:100%;object-fit:cover;object-position:top}
+.reg .reg-cover>span{width:62px;height:62px;border-radius:18px;display:grid;place-items:center;font-size:28px;color:color-mix(in srgb,var(--t) 78%,var(--txt));background:var(--bg2);border:1px solid color-mix(in srgb,var(--t) 24%,transparent);box-shadow:0 8px 22px color-mix(in srgb,var(--t) 16%,transparent);overflow:hidden}
+.reg .reg-cover>span>img{width:100%;height:100%;object-fit:cover}
+.reg .reg-cover.k-company{--t:var(--warn)}.reg .reg-cover.k-skill,.reg .reg-cover.k-dataset{--t:var(--ok)}.reg .reg-cover.k-soul{--t:var(--err)}.reg .reg-cover.k-tool{--t:var(--dim)}
+.reg .reg-card-top{margin:0}.reg .reg-card-top .reg-ico{display:none}
+.reg .reg-card .reg-name{font:500 20px/1.2 Fraunces,Georgia,serif;letter-spacing:-.012em;margin:0}

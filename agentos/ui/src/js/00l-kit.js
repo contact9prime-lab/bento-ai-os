@@ -52,6 +52,17 @@ function kMark(icon,tint,size){const m=kEl('span','k-mark'+(size?' '+size:''));k
 /* one of the person's own apps: the icon the dock draws for it (01-app-icons.js) */
 function kAppMark(icon,name,seed){const m=kEl('span','k-appmark');m.append(iconTileEl(icon,name,seed,40));m.setAttribute('aria-hidden','true');return m}
 
+/* An app, shown: its own mark on its ground, and over it what it looks like once there is a picture. `src` is a shipped
+   one; without it the server takes one (apppic.py) and `app_pic` brings it here (09-websocket.js). */
+function kAppPic(a){
+  const p=kEl('span','k-apppic'),m=kAppMark(a.icon,a.name,a.id||a.name);kTint(p,a.tint);p.append(m);
+  const put=()=>{const i=kEl('img','k-photo');i.alt='';i.decoding='async';i.onload=()=>{p.classList.add('on')};i.onerror=()=>i.remove();
+    p.querySelectorAll('img.k-photo').forEach(x=>x.remove());p.append(i);i.src=a.src||'/api/apps/'+encodeURIComponent(a.id)+'/picture?v='+encodeURIComponent(a.v||'')+(p._n=(p._n||0)+1)};
+  if(a.id&&!a.src){p.dataset.appPic=a.id;p._put=put}
+  put();return p;
+}
+function kAppPicNew(id){document.querySelectorAll('[data-app-pic]').forEach(p=>{if(p.dataset.appPic===id&&p._put)p._put()})}
+
 function kHead(o){
   // a picture of the thing itself takes the place of its mark and its wash: the words beside it, larger
   if(o.pic)return kHeadPic(o);

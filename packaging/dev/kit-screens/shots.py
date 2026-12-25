@@ -6,6 +6,7 @@ A real `bento serve` on a throwaway home with five apps, a company, a Brief with
 against the stand-in registry (registry-reel/hub.py). Run it from a frozen copy. It prints FINDINGS: a
 control under 44px on a phone, one over another, anything wider than the screen, an error on the page.
 Two sizes run side by side in two processes, so a whole look is about a minute."""
+import contextlib
 import json
 import os
 import shutil
@@ -44,6 +45,10 @@ B("morning-brief", "d", kind="done", title="Sent the weekly numbers to Bo", body
 c = st.create_conversation("Prices for the notebook box")
 st.add_message(c, "user", "What should the notebook box cost?")
 st.add_message(c, "assistant", "**900 rupees a month** works.\n\n- Paper and binding: 310\n- Packing and delivery: 140\n- The shop keeps 30 percent: 270\n\nThat leaves 180 for you on each box.\n\n| Price | You keep |\n|---|---|\n| 800 | 110 |\n| 900 | 180 |\n| 1,000 | 250 |")
+st.add_message(c, "user", "Look at what the other shops charge and tell me if 900 still holds.")
+st.add_message(c, "assistant", "## 900 still holds\n\nThree shops sell a monthly paper box. You're in the middle, and yours is the only one with a pen in it.\n\n1. **Corner Shop** went up to 950 in March.\n2. **Paper Lane** stays at 880, with no refill.\n3. **Inkwell** asks 1,050 and ships every six weeks.\n\n### If you want to move\n\nRaise it to 950 for new customers only. At your numbers that is about 2,000 a month more by June.\n\n> Paper went up by 6 percent this week, so each box now leaves 126 instead of 180.",
+               meta={"steps": [{"type": "tool", "name": "web_search", "args": {"query": "monthly notebook box price India"}, "ok": True, "output": "3 shops"}, {"type": "tool", "name": "fetch_url", "args": {"url": "https://paperlane.example/box"}, "ok": True, "output": "880 a month"},
+                               {"type": "tool", "name": "read_file", "args": {"path": "prices.csv"}, "ok": True, "output": "small 600"}, {"type": "tool", "name": "run_python", "args": {"code": "126*40"}, "ok": True, "output": "5040"}]})
 st.create_conversation("Holiday reading list"); st.create_conversation("Kitchen quotes")
 # what a few weeks of use leaves behind: goals, a project, things it knows, files, runs and what they cost
 import datetime as dt, random, zlib, struct
@@ -196,7 +201,7 @@ def shoot(size):
     home.mkdir()
     base, hub = f"http://127.0.0.1:{port}", port + 1
     (home / "config.json").write_text(json.dumps({"port": port, "setup_complete": True, "workspace": str(home / "work"), "agent_name": "Bento", "update_check": False,
-                                                  "voice": {"tts": False}, "usage": {"skip": True}}))
+                                                  "voice": {"tts": False}, "usage": {"skip": True}, "engine": "claude-code", "onboarding": {"seen": ["registry"]}}))
     env = {**os.environ, "AGENTOS_HOME": str(home), "AGENTOS_VAULT_KEYRING": "0", "AGENTOS_NO_ACCOUNT_STEP": "1", "TREE": str(ROOT), "AGENTOS_REGISTRY_BASE": f"http://127.0.0.1:{hub}",
            "AGENTOS_BROWSER_DIR": str(home / "br")}
     subprocess.run([sys.executable, "-c", SEED], env=env, cwd=ROOT, check=True)
@@ -249,6 +254,9 @@ def shoot(size):
                 except Exception as e:                        # noqa: BLE001
                     FIND.append(f"{size} {name}: {str(e)[:140]}")
                 p.wait_for_timeout(1300)
+                if name.startswith(("studio-home", "store-")):      # the apps' pictures are taken the first time they're asked for
+                    with contextlib.suppress(Exception):
+                        p.wait_for_function("() => ![...document.querySelectorAll('[data-app-pic]')].slice(0,6).some(x => !x.classList.contains('on'))", timeout=40000)
                 p.screenshot(path=str(out / f"{name}.png"))
                 got = p.evaluate(MEASURE, phone)
                 if got:

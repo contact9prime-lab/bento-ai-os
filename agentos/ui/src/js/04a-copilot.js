@@ -203,7 +203,7 @@ function miniFeed(box,opts){
       const card=document.createElement('div');card.className='tool';card.dataset.mf=ev.call_id;
       // data-t0: actPaintTimers ages it once a second, so a long call is visibly long
       const arg=ev.detail||actDetail(ev.name,ev.args)||argStr;   // words, not JSON
-      card.innerHTML=`<div class="head"><span class="tname2">${esc(ev.name)}</span><span class="targ" title="${esc(argStr)}">${esc(arg)}</span><span class="tstat run"${ev.pending_approval?'':` data-t0="${Date.now()}"`}>${ev.pending_approval?'awaiting approval':'running'}</span></div><div class="out"></div>`;
+      card.innerHTML=`<div class="head">${actStepHTML(ev.name)}<span class="targ" title="${esc(argStr)}">${esc(arg)}</span><span class="tstat run"${ev.pending_approval?'':` data-t0="${Date.now()}"`}>${ev.pending_approval?'awaiting approval':'running'}</span></div><div class="out"></div>`;
       toolCardWire(card,ev);
       box.insertBefore(card,working);scroll();mfPaint();
     },

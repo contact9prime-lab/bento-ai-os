@@ -34,8 +34,19 @@ var ACT_VERB = {
   take_screenshot:'looking at the screen', remember:'remembering',
   recall:'searching its memory', kg_query:'searching what it knows',
   run_tests:'running the tests', schedule_task:'scheduling it',
+  department_task:'asking a department', huddle:'talking it over', brief_item:'putting it in your Brief', web_search:'searching the web',
+  browser_open:'opening a page', browser_read:'reading the page', browser_click:'pressing a button', browser_type:'typing',
+  make_document:'writing the document', make_deck:'making the slides', make_sheet:'making the sheet', make_page:'drawing the page',
+  show_scene:'drawing it', show_big:'drawing it', create_flow:'setting up a mission', find_tools:'looking for what can do this',
   goal_save:'keeping your goal', goal_update:'updating your goal', goal_status:'looking at your goals',
 };
+
+/* A step's name in words, with the tool's own name kept on it (data-tool) for the code that looks for one card. */
+function actStep(name) {
+  const w = ACT_VERB[name] || String(name).replace(/^mcp__[^_]+(?:_[^_]+)*__/, '').replace(/_/g, ' ').trim() || String(name);
+  return w.charAt(0).toUpperCase() + w.slice(1);
+}
+function actStepHTML(name) { return `<span class="tname2" data-tool="${esc(name)}" title="${esc(name)}">${esc(actStep(name))}</span>` }
 
 /* The argument that identifies a call, in a few words. The server sends this as
    `detail` on every tool_start; this mirror exists for events that predate it

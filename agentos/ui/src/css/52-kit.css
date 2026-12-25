@@ -491,3 +491,8 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 .k .k-photo{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}
 .k .k-bar.fill{flex-wrap:nowrap;max-width:640px}.k .k-bar.fill>:first-child{flex:1 1 auto;min-width:0;max-width:none}
 .k .k-grid>button.k-card>.k-card-b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+
+/* an app, shown (kAppPic): its mark on its ground, then what it looks like */
+.k .k-apppic{--t:var(--tint,var(--acc));display:grid;place-items:center;width:100%;height:100%;position:relative;background:color-mix(in srgb,var(--t) 4%,var(--k-sunk))}
+.k .k-apppic>.k-photo{position:absolute;inset:0;opacity:0;transition:opacity .3s}.k .k-apppic.on>.k-photo{opacity:1}
+.k .k-card>.k-pic:has(>.k-apppic){height:auto;aspect-ratio:16/10;border-bottom:1px solid var(--k-line)}

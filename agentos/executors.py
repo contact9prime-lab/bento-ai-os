@@ -1554,7 +1554,7 @@ def source_root() -> str:
 def source_note(root: str) -> str:
     """What the executor needs to know before it edits the OS it is running in."""
     return (
-        f"\nAgentOS's own source is at {root} and you may change it. Read before you "
+        f"\nBento's own source is at {root} and you may change it. Read before you "
         "write; match the surrounding style. Two things are load-bearing here:\n"
         "- The UI is BUILT, not edited. Change `agentos/ui/src/` and run "
         "`python -m agentos.ui.build`; editing `agentos/ui/index.html` directly is "
@@ -1906,11 +1906,11 @@ AGENT_MODELS = {
     # `claude --help` (2.1.325): "an alias for the latest model (e.g. 'fable', 'opus', or
     # 'sonnet')". An alias follows the newest model of its family, so the list needs no
     # refresh when a version number moves.
-    "claude-code": (("", "whatever Claude Code is set to"),
+    "claude-code": (("", "its usual model"),
                     ("fable", "fable"), ("opus", "opus"), ("sonnet", "sonnet"), ("haiku", "haiku")),
     # The model slugs each CLI's own documentation uses for `--model` (`agy models`);
     # newer ones arrive through the empty choice, which is whatever the CLI is set to.
-    "antigravity-cli": (("", "whatever Antigravity CLI is set to"),
+    "antigravity-cli": (("", "its usual model"),
                         ("gemini-4-neon-high", "gemini-4-neon-high"),
                         ("gemini-4-carbon-high", "gemini-4-carbon-high"),
                         ("gemini-3.8-flash-high", "gemini-3.8-flash-high"),
@@ -1919,7 +1919,7 @@ AGENT_MODELS = {
     # 2026-12-15: read from Codex 0.177.4's own model list (the slugs it ships) and OpenAI's
     # "GPT-6.3 Astra" page, which gives `codex -m gpt-6.3-astra`. gpt-5-codex and gpt-5 are no
     # longer in Codex's list; a pin someone saved on them is left as it is (never rewritten).
-    "codex": (("", "whatever Codex is set to"),
+    "codex": (("", "its usual model"),
               ("gpt-6.3-astra", "gpt-6.3-astra (the most capable)"), ("gpt-6.2-astra", "gpt-6.2-astra"),
               ("gpt-6.2-sol", "gpt-6.2-sol"), ("gpt-6.1-sol", "gpt-6.1-sol"),
               ("gpt-6-luna", "gpt-6-luna (fast)")),

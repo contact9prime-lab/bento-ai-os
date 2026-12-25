@@ -2011,7 +2011,7 @@ def _openclaw_cli(args):
         if res.get("error"):
             print(f"\n✗ {res['error']}")
             sys.exit(1)
-        print(f"\nAgentOS: {res['checked']} plugin(s) checked.")
+        print(f"\nBento: {res['checked']} plugin(s) checked.")
         if not res["disabled"]:
             print("  every enabled plugin still has the permission it was given.")
         for d2 in res["disabled"]:

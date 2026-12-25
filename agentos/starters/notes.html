@@ -1,0 +1,27 @@
+<style>
+body{padding:0;display:flex;flex-direction:column;height:100vh;min-height:0}
+#n{flex:1;min-height:0;border:0;border-radius:0;background:none;resize:none;padding:clamp(20px,6vh,44px) clamp(20px,9vw,84px) 20px;font:400 18px/1.7 Fraunces,Georgia,serif;letter-spacing:-.003em}
+#n:focus{box-shadow:none}
+footer{display:flex;gap:8px;align-items:center;padding:12px 18px;border-top:1px solid var(--ln)}
+#st{margin-left:auto;color:var(--mut);font-size:12.5px}
+#ai{margin:0 18px 14px;padding:14px 16px;border-radius:12px;background:var(--s2);white-space:pre-wrap;max-height:34vh;overflow:auto}
+</style>
+<textarea id="n" aria-label="Your note" placeholder="Write anything. It saves itself."></textarea>
+<div id="ai" hidden></div>
+<footer><button id="sum" class="ghost sm">Sum it up</button><button id="tidy" class="ghost sm">Tidy it</button><span id="st" role="status"></span></footer>
+<script>
+const $=i=>document.getElementById(i),n=$('n'),st=$('st'),ai=$('ai');let t;
+(async()=>{try{const d=await appData.get();if(d&&d.note&&!n.value)n.value=d.note}catch(e){}})();
+function save(){st.textContent='Saving';clearTimeout(t);t=setTimeout(async()=>{try{await appData.set({note:n.value});st.textContent='Saved'}catch(e){st.textContent='Not saved'}},400)}
+n.oninput=save;
+async function think(b,system,replace){
+  if(!n.value.trim()){n.focus();return}
+  b.disabled=true;ai.hidden=false;ai.textContent='Thinking';
+  try{const out=await appLLM.stream(n.value,{system,onDelta:(d,all)=>{ai.textContent=all}});
+    if(out.startsWith('[error]'))ai.textContent='No AI can answer yet. Choose one in Settings.';
+    else if(replace){n.value=out;ai.hidden=true;save()}else ai.textContent=out}
+  catch(e){ai.textContent='That didn\u2019t work: '+(e.message||e)}
+  b.disabled=false}
+$('sum').onclick=e=>think(e.target,'Summarize these notes into their key points, as a short bullet list. Reply with only the summary.');
+$('tidy').onclick=e=>think(e.target,'Clean up these notes: fix typos and grammar, keep the meaning and all facts, keep the same language. Reply with ONLY the cleaned-up text.',true);
+</script>

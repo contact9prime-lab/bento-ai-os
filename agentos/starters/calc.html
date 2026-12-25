@@ -1,0 +1,30 @@
+<style>
+body{display:grid;place-items:center;padding:18px}
+main{width:min(100%,330px);display:grid;gap:14px}
+.out{text-align:right;padding:8px 6px 2px;min-height:84px;display:flex;flex-direction:column;justify-content:flex-end}
+#w{color:var(--mut);min-height:21px;font-variant-numeric:tabular-nums;overflow:hidden;white-space:nowrap;direction:rtl}
+#d{font-size:50px;font-weight:300;letter-spacing:-.04em;line-height:1.15;font-variant-numeric:tabular-nums;overflow:hidden}
+#pad{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+#pad button{aspect-ratio:1.12;justify-content:center;font-size:21px;font-weight:450;border-radius:18px;background:var(--s2);color:var(--tx);border:0;box-shadow:none}
+#pad .op{background:color-mix(in srgb,var(--acc) 13%,var(--s2));color:var(--link)}#pad .eq{background:var(--acc-grad);color:var(--on-acc)}#pad .fn{color:var(--mut);background:var(--s)}
+</style>
+<main><div class="out"><div id="w"></div><div id="d" role="status">0</div></div><div id="pad"></div></main>
+<script>
+const $=i=>document.getElementById(i);let a=null,op='',cur='0',fresh=true;
+const KEYS=[['C','fn'],['±','fn'],['%','fn'],['÷','op'],['7'],['8'],['9'],['×','op'],['4'],['5'],['6'],['−','op'],['1'],['2'],['3'],['+','op'],['0'],['.'],['⌫','fn'],['=','eq']];
+const say=n=>Number.isFinite(n)?String(+n.toPrecision(11)):'Can\u2019t';
+const work=(x,o,y)=>o==='+'?x+y:o==='−'?x-y:o==='×'?x*y:x/y;
+function draw(){$('d').textContent=cur;$('d').style.fontSize=cur.length>9?(cur.length>13?'28px':'36px'):'';$('w').textContent=op?say(a)+' '+op:''}
+function press(k){
+  if(/^\d$/.test(k)){cur=fresh||cur==='0'?k:cur.length<14?cur+k:cur;fresh=false}
+  else if(k==='.'){if(fresh){cur='0.';fresh=false}else if(!cur.includes('.'))cur+='.'}
+  else if(k==='C'){a=null;op='';cur='0';fresh=true}
+  else if(k==='⌫'){cur=fresh||cur.length<2?'0':cur.slice(0,-1);if(cur==='-')cur='0'}
+  else if(k==='±')cur=cur.startsWith('-')?cur.slice(1):cur==='0'?cur:'-'+cur;
+  else if(k==='%')cur=say(+cur/100);
+  else{const v=parseFloat(cur)||0;if(op&&!fresh)a=work(a,op,v);else if(!op)a=v;cur=say(a);op=k==='='?'':k;fresh=true}
+  draw()}
+KEYS.forEach(([k,c])=>{const b=document.createElement('button');b.textContent=k;b.className=c||'';b.onclick=()=>press(k);$('pad').append(b)});
+const MAP={'/':'÷','*':'×','-':'−','+':'+',Enter:'=','=':'=',Backspace:'⌫',Escape:'C','%':'%','.':'.',',':'.'};
+addEventListener('keydown',e=>{const k=/^\d$/.test(e.key)?e.key:MAP[e.key];if(k){e.preventDefault();press(k)}});draw();
+</script>

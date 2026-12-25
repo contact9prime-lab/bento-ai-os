@@ -214,9 +214,9 @@ def test_the_final_line_reports_what_was_found_not_what_was_attempted():
     Both sentences on screen at once, and the false one last. That is precisely the
     shape of lie step 5 of this installer exists to prevent.
     """
-    assert re.search(r'^if \[ -n "\$RUNNING" \]; then\n\s*ok "AgentOS is running\."',
+    assert re.search(r'^if \[ -n "\$RUNNING" \]; then\n\s*ok "Bento is running\."',
                      SRC, re.M), (
-        "the closing 'AgentOS is running' is no longer conditional on anything "
+        "the closing 'Bento is running' is no longer conditional on anything "
         "actually listening")
     assert 'RUNNING=1' in SRC, "nothing ever records that the server came up"
 
@@ -544,7 +544,7 @@ def test_the_last_lines_say_what_to_sign_in_with():
 
 def _update_block():
     """The installer's update path, from `say "updating ...` to the pull, as it ships."""
-    start = SRC.index('  say "updating AgentOS in $DIR"')
+    start = SRC.index('  say "updating Bento in $DIR"')
     end = SRC.index('\n', SRC.index('git -C "$DIR" pull --ff-only', start))
     return SRC[start:end]
 

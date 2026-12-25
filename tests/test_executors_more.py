@@ -308,7 +308,7 @@ def test_a_detected_agent_this_os_cannot_drive_is_refused_not_impersonated(monke
         raise AssertionError("no process may start")
     monkeypatch.setattr(execmod, "run_task", never)
     reply, run = asyncio.run(execmod.forward("hermes", "hi", {}, "/tmp/ws"))
-    assert reply.startswith("[error] Hermes is installed, but AgentOS cannot run a turn on it")
+    assert reply.startswith("[error] Hermes is installed, but Bento cannot run a turn on it")
     assert run is None and not started
 
 

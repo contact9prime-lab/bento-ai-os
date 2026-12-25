@@ -10852,6 +10852,11 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 .k .k-photo{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}
 .k .k-bar.fill{flex-wrap:nowrap;max-width:640px}.k .k-bar.fill>:first-child{flex:1 1 auto;min-width:0;max-width:none}
 .k .k-grid>button.k-card>.k-card-b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+
+/* an app, shown (kAppPic): its mark on its ground, then what it looks like */
+.k .k-apppic{--t:var(--tint,var(--acc));display:grid;place-items:center;width:100%;height:100%;position:relative;background:color-mix(in srgb,var(--t) 4%,var(--k-sunk))}
+.k .k-apppic>.k-photo{position:absolute;inset:0;opacity:0;transition:opacity .3s}.k .k-apppic.on>.k-photo{opacity:1}
+.k .k-card>.k-pic:has(>.k-apppic){height:auto;aspect-ratio:16/10;border-bottom:1px solid var(--k-line)}
 /* ================= The kit, for the screens that came before it =================
    Projects, Missions, the graph, the Store and the Brief are built from the kit (52-kit.css). Settings,
    Chat, App Studio's editor and the Registry's cards still build their own markup out of the shared
@@ -11097,6 +11102,129 @@ body.gb-inside .gb-img.now,.gb-ph .gb-img.now{-webkit-mask-image:none;mask-image
 .gb-ph{position:relative;margin:4px 0 18px;border-radius:14px;overflow:hidden;background:#b9ae9b;transition:none}.gb-ph[hidden]{display:none}.gb-ph.night{background:#2a1a10}
 .gb-ph .gb-c.first .gb-p{font-size:20px}.gb-ph .gb-p{font-size:17px}.gb-ph .gb-c{padding:9px calc(5px + var(--r,0px)) 0 calc(9px + var(--l,0px))}.gb-ph .gb-n{font-size:11.5px}.gb-ph .gb-s{font-size:12px}.gb-ph .gb-c.slim .gb-p{font-size:15.5px}
 @media (prefers-reduced-motion:reduce){.gb-in{animation:none}.gb-img,.gb-frame{transition:none}}
+/* ================= Chat, at the level of the rest: read the answer, not the interface =================
+   Asked for after the Goals scene: "everything else is looking bland". Four moves:
+   - the header says what the chat is about and nothing else; what's used now and then is behind one button
+   - who answers, on what, and how much it asks sit in the composer, where the question is typed
+   - an empty chat opens on today, with the goal as it stands (chatHero, 10-chat.js)
+   - an answer is set like a page: a reading size and measure, headings in Fraunces, steps as one quiet line each
+   Loads late, so it wins ties with the immersive look. Tokens only. */
+.chatwrap{--c-line:color-mix(in srgb,var(--txt) 10%,transparent);--c-mute:color-mix(in srgb,var(--txt) 60%,var(--bg2));--c-tone:color-mix(in srgb,var(--txt) 6%,transparent);--c-face:Fraunces,Georgia,serif}
+
+/* ---- header ---- */
+.chatwrap #topbar,body.immersive .chatwrap #topbar{position:relative;flex-wrap:nowrap;gap:8px;padding:10px 16px;border-bottom:0;background:none;z-index:4}
+.chatwrap #topbar>#cs-toggle,.chatwrap #topbar>#tb-more,body.immersive .chatwrap #topbar>#tb-more,body.immersive .chatwrap #topbar>#cs-toggle{flex:none;display:inline-flex;align-items:center;justify-content:center;width:34px;min-width:34px;height:34px;min-height:34px;padding:0;border:0;border-radius:10px;background:none;box-shadow:none;color:color-mix(in srgb,var(--txt) 76%,var(--bg2));opacity:1}
+.chatwrap #topbar>button svg{width:18px;height:18px}
+.chatwrap #cs-toggle:hover,.chatwrap #tb-more:hover,.chatwrap #topbar.more #tb-more{background:var(--c-tone);color:var(--txt)}
+.ctitle{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.ctitle b{font:500 16px/1.3 var(--c-face);letter-spacing:-.005em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctitle span{display:none;font-size:var(--fs-xs);color:var(--c-mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmain:has(#welcome) .ctitle b{visibility:hidden}
+#topbar .tb-menu{display:none;position:absolute;right:14px;top:calc(100% - 4px);z-index:20;width:250px;padding:6px;border-radius:14px;border:1px solid var(--c-line);background:var(--bg2);box-shadow:0 18px 50px color-mix(in srgb,#000 22%,transparent),0 2px 8px color-mix(in srgb,#000 10%,transparent);flex-direction:column;gap:2px}
+#topbar.more .tb-menu{display:flex}
+#topbar .tb-menu .endbtn,body.immersive #topbar .tb-menu .endbtn{display:flex!important;width:100%;margin:0;justify-content:flex-start;text-align:left;min-height:38px;padding:8px 12px;border:0;border-radius:9px;background:none;box-shadow:none;color:var(--txt);font-size:var(--fs-md);font-weight:500}
+#topbar .tb-menu .endbtn:hover,body.immersive #topbar .tb-menu .endbtn:hover{background:var(--c-tone)}
+#topbar .tb-menu #clearses,body.immersive #topbar .tb-menu #clearses{color:var(--err)}
+
+/* ---- the list ---- */
+body.immersive .cside,.cside{width:248px;background:color-mix(in srgb,var(--txt) 3%,var(--bg2));border-right:1px solid var(--c-line)}
+.cside #newchat,body.immersive .cside #newchat{margin:12px 12px 8px;min-height:38px;border:1px solid color-mix(in srgb,var(--txt) 16%,transparent);border-radius:11px;background:var(--bg2);color:var(--txt);font-weight:600;box-shadow:0 1px 2px color-mix(in srgb,#000 6%,transparent)}
+.cside #newchat:hover,body.immersive .cside #newchat:hover{border-color:color-mix(in srgb,var(--txt) 30%,transparent);background:var(--bg2)}
+.cside .conv,body.immersive .cside .conv{min-height:36px;padding:7px 10px;border-radius:9px;font-size:var(--fs-md);color:color-mix(in srgb,var(--txt) 78%,var(--bg2))}
+.cside .conv.active,body.immersive .cside .conv.active{background:var(--bg2);color:var(--txt);font-weight:600;box-shadow:0 0 0 1px var(--c-line),0 1px 3px color-mix(in srgb,#000 7%,transparent)}
+.cside .convgrp{padding:16px 10px 5px;font-size:var(--fs-xs);font-weight:600;letter-spacing:0;text-transform:none;color:var(--c-mute)}
+
+/* ---- the talk ---- */
+body.immersive .chatwrap .inner,.chatwrap .inner{max-width:752px}
+.chatwrap #chat{padding-top:10px}
+.chatwrap .msg,body.immersive .chatwrap .msg{margin-bottom:30px}
+.chatwrap .msg.assistant .body,body.immersive .chatwrap .msg.assistant .body{font-size:15.5px;line-height:1.68}
+.chatwrap .msg.assistant .body>:first-child{margin-top:0}
+.chatwrap .msg .body :is(h1,h2,h3){font-family:var(--c-face);font-weight:500;letter-spacing:-.012em;line-height:1.25;margin:1.35em 0 .45em;padding:0;border:0}
+.chatwrap .msg .body h1{font-size:25px}.chatwrap .msg .body h2{font-size:21px}.chatwrap .msg .body h3{font-size:18px}
+.chatwrap .msg .body :is(ul,ol){margin:.4em 0 1em;padding-left:1.4em}.chatwrap .msg .body li{margin:.3em 0}.chatwrap .msg .body li::marker{color:var(--c-mute)}
+.chatwrap .msg .body table,body.immersive .chatwrap .msg .body table{border-collapse:collapse;border:0;margin:.6em 0 1.2em;font-size:var(--fs-base);font-variant-numeric:tabular-nums;background:none;box-shadow:none}
+.chatwrap .msg .body :is(th,td),body.immersive .chatwrap .msg .body :is(th,td){padding:9px 26px 9px 0;border:0;border-bottom:1px solid var(--c-line);background:none;text-align:left}
+.chatwrap .msg .body th,body.immersive .chatwrap .msg .body th{font-weight:600;font-size:var(--fs-sm);color:var(--c-mute)}
+.chatwrap .msg .who,body.immersive .chatwrap .msg .who{font-size:var(--fs-sm);font-weight:600;color:var(--c-mute);margin-bottom:7px;text-transform:none;letter-spacing:0}
+.chatwrap .msg.user .who{display:none}.chatwrap .msg.user.from-machine .who,body.immersive .chatwrap .msg.user.from-machine .who{display:flex}
+body.immersive .win .chatwrap .msg.user:not(.from-machine):not(.own-start) .bubble,.chatwrap .msg.user:not(.from-machine):not(.own-start) .bubble{padding:11px 17px;border:0;border-radius:20px 20px 6px 20px;background:color-mix(in srgb,var(--txt) 7%,var(--bg2));box-shadow:none;font-size:15.5px;line-height:1.5}
+
+/* what it did on the way: one quiet line a step, opened for what came back */
+.chatwrap .msg .tool,body.immersive .chatwrap .msg .tool{margin:0 0 2px;border:0;border-radius:9px;background:none;box-shadow:none;font-size:var(--fs-md);color:var(--c-mute)}
+.chatwrap .msg .tool .head,body.immersive .chatwrap .msg .tool .head{padding:6px 8px;margin-left:-8px;border-radius:9px;gap:9px}
+.chatwrap .msg .tool .head:hover{background:var(--c-tone)}
+.chatwrap .msg .tool .tname2,body.immersive .chatwrap .msg .tool .tname2{font-family:inherit;font-weight:550;color:color-mix(in srgb,var(--txt) 82%,var(--bg2))}
+.chatwrap .msg .tool .tstat,body.immersive .chatwrap .msg .tool .tstat{background:none;padding:0;font-size:var(--fs-xs)}
+.chatwrap .msg .tool .tstat.ok{opacity:0}.chatwrap .msg .tool:is(:hover,:focus-within,.open) .tstat.ok{opacity:1}   /* the green dot has said it */
+.chatwrap .msg .tool.open,body.immersive .chatwrap .msg .tool.open{margin:4px 0 12px}
+.chatwrap .msg .tool .out,body.immersive .chatwrap .msg .tool .out{border:0;border-radius:11px;background:var(--c-tone)}
+.chatwrap .msg .tool+.body,.chatwrap .msg .tool+.handoff{margin-top:14px}
+
+/* ---- the opening ---- */
+.cmain:has(#welcome){justify-content:center}
+.cmain:has(#welcome) #topbar{position:absolute;left:0;right:0;top:0}
+.chatwrap .cmain{position:relative}
+.cmain:has(#welcome) #chat{flex:0 1 auto;padding:52px 0 0}
+.chatwrap #welcome,body.immersive .chatwrap #welcome{text-align:left;padding:0}
+.chatwrap #welcome h1,body.immersive .chatwrap #welcome h1{font:450 46px/1.06 var(--c-face);letter-spacing:-.028em;margin:0 0 4px;background:none;color:var(--txt);-webkit-text-fill-color:currentColor}
+.chatwrap #welcome p,body.immersive .chatwrap #welcome p{font-size:18px;color:var(--c-mute);margin:0 0 20px}
+.chatwrap #welcome.has-goal>h1{display:none}.chatwrap #welcome.has-goal>p,body.immersive .chatwrap #welcome.has-goal>p{font:450 24px/1.2 var(--c-face);letter-spacing:-.012em;color:var(--txt);margin:0 0 12px}
+.chatwrap #welcome.has-goal{display:flex;flex-direction:column}.chatwrap #welcome.has-goal>.wl-goal{order:-1}
+.chatwrap #welcome .wl-goal{max-width:none;margin:0 0 28px}
+.chatwrap #welcome .k .k-head.k-hero{margin:0;border:1px solid var(--c-line);border-radius:20px;overflow:hidden;min-height:232px}
+.chatwrap #welcome .k .k-head-w{padding:24px 26px}.chatwrap #welcome .k .k-head-w .k-title{font-size:32px}
+.chatwrap #welcome .chips,body.immersive .chatwrap #welcome .chips{max-width:none;justify-content:flex-start;gap:8px;margin:0 0 16px}
+.chatwrap #welcome .chip,body.immersive .chatwrap #welcome .chip{padding:8px 14px;border-radius:999px;font-size:var(--fs-md);border:1px solid var(--c-line);background:none;color:color-mix(in srgb,var(--txt) 80%,var(--bg2));box-shadow:none;transform:none}
+.chatwrap #welcome .chip:hover,body.immersive .chatwrap #welcome .chip:hover{background:var(--c-tone);color:var(--txt)}
+.chatwrap #welcome .errmsg,body.immersive .chatwrap #welcome .errmsg{max-width:none;margin:0 0 16px}
+
+/* ---- the composer ---- */
+.chatwrap #composer,body.immersive .chatwrap #composer{padding:10px 20px 20px}
+.cmain:has(#welcome) #composer{padding-bottom:5vh}
+.chatwrap #combox,body.immersive .chatwrap #combox{max-width:712px;border-radius:22px;border:1px solid color-mix(in srgb,var(--txt) 16%,transparent);background:var(--bg2);box-shadow:0 1px 2px color-mix(in srgb,#000 5%,transparent),0 12px 34px color-mix(in srgb,#000 8%,transparent)}
+.chatwrap #combox:focus-within,body.immersive .chatwrap #combox:focus-within{border-color:color-mix(in srgb,var(--txt) 34%,transparent);box-shadow:0 1px 2px color-mix(in srgb,#000 5%,transparent),0 14px 40px color-mix(in srgb,#000 12%,transparent)}
+.chatwrap #input{padding:16px 20px 6px;font-size:15.5px}
+.chatwrap .cfoot{display:flex;align-items:center;gap:4px;padding:4px 10px 10px}
+.chatwrap .cfoot>button{position:static;flex:none;width:34px;height:34px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center}
+.chatwrap .cfoot>#attach-btn,.chatwrap .cfoot>#mic:not(.rec){background:none;border:0;box-shadow:none;color:var(--c-mute)}
+.chatwrap .cfoot>#attach-btn:hover,.chatwrap .cfoot>#mic:not(.rec):hover{background:var(--c-tone);color:var(--txt)}
+.chatwrap .cfoot>#send{border-radius:50%}
+.cpick{display:flex;align-items:center;gap:2px;min-width:0;flex:1}
+.cpick select,body.immersive .cpick select{appearance:none;-webkit-appearance:none;flex:0 1 auto;min-width:0;max-width:210px;min-height:32px;height:32px;padding:0 10px;border:0;border-radius:9px;background:none;box-shadow:none;color:var(--c-mute);font-size:var(--fs-sm);font-weight:550;text-overflow:ellipsis;cursor:pointer;field-sizing:content}
+.cpick select:hover,.cpick select:focus-visible{background:var(--c-tone);color:var(--txt)}
+.cpick select.engine{color:var(--c-mute)}
+
+/* ---- phone: the composer is one row, the pickers are under ⋯, and the header says who answers ---- */
+:is(body.phone,body.dev-mobile) .chatwrap .cfoot{display:contents}
+:is(body.phone,body.dev-mobile) .ctitle span{display:block}
+:is(body.phone,body.dev-mobile) .ctitle b{font-size:15.5px}
+:is(body.phone,body.dev-mobile) .chatwrap #topbar>:is(#cs-toggle,#tb-more){width:44px;min-width:44px;height:44px;min-height:44px}
+:is(body.phone,body.dev-mobile) #topbar .tb-menu{left:10px;right:10px;top:100%;width:auto}
+:is(body.phone,body.dev-mobile) #topbar .tb-menu .endbtn{min-height:46px}
+:is(body.phone,body.dev-mobile) .tb-menu .cpick{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:2px 2px 8px;border-bottom:1px solid var(--c-line);margin-bottom:4px}
+:is(body.phone,body.dev-mobile) .tb-menu .cpick select{width:100%;max-width:none;height:44px;min-height:44px;background:var(--c-tone);color:var(--txt)}
+:is(body.phone,body.dev-mobile) .tb-menu .cpick #modesel{grid-column:1/-1}
+:is(body.phone,body.dev-mobile) .cmain:has(#welcome){justify-content:flex-start}
+:is(body.phone,body.dev-mobile) .cmain:has(#welcome) #topbar{position:relative}
+:is(body.phone,body.dev-mobile) .cmain:has(#welcome) .ctitle b{visibility:visible}
+:is(body.phone,body.dev-mobile) .cmain:has(#welcome) #chat{flex:1;padding-top:6px}
+:is(body.phone,body.dev-mobile) .cmain:has(#welcome) #composer{padding-bottom:10px}
+:is(body.phone,body.dev-mobile) .chatwrap #welcome h1{font-size:38px}
+:is(body.phone,body.dev-mobile) .chatwrap #combox{max-width:none}
+:is(body.phone,body.dev-mobile) .chatwrap #welcome .chip{min-height:44px}
+@media (max-height:760px){body:not(.phone) .chatwrap #welcome .k .k-head.k-hero{min-height:180px}}
+/* The Registry's cards, shown the way the Store shows an app: what it looks like first (regCover, 25b-registry.js).
+   Its publish and get cards keep 45b-registry.css. Tokens only. */
+.reg .reg-grid{grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
+body.immersive .win .reg .reg-card,.reg .reg-card{padding:0 18px 16px;gap:5px;border-radius:16px;overflow:hidden;background:var(--bg2);border:1px solid color-mix(in srgb,var(--txt) 11%,transparent);box-shadow:none}
+.reg .reg-cover{--t:var(--acc);margin:0 -18px 12px;aspect-ratio:16/8.4;display:grid;place-items:center;overflow:hidden;background:color-mix(in srgb,var(--t) 8%,var(--bg));border-bottom:1px solid color-mix(in srgb,var(--txt) 9%,transparent)}
+.reg .reg-cover>img{width:100%;height:100%;object-fit:cover;object-position:top}
+.reg .reg-cover>span{width:62px;height:62px;border-radius:18px;display:grid;place-items:center;font-size:28px;color:color-mix(in srgb,var(--t) 78%,var(--txt));background:var(--bg2);border:1px solid color-mix(in srgb,var(--t) 24%,transparent);box-shadow:0 8px 22px color-mix(in srgb,var(--t) 16%,transparent);overflow:hidden}
+.reg .reg-cover>span>img{width:100%;height:100%;object-fit:cover}
+.reg .reg-cover.k-company{--t:var(--warn)}.reg .reg-cover.k-skill,.reg .reg-cover.k-dataset{--t:var(--ok)}.reg .reg-cover.k-soul{--t:var(--err)}.reg .reg-cover.k-tool{--t:var(--dim)}
+.reg .reg-card-top{margin:0}.reg .reg-card-top .reg-ico{display:none}
+.reg .reg-card .reg-name{font:500 20px/1.2 Fraunces,Georgia,serif;letter-spacing:-.012em;margin:0}
 </style>
 </head>
 <body>
@@ -13357,6 +13485,17 @@ function kMark(icon,tint,size){const m=kEl('span','k-mark'+(size?' '+size:''));k
 
 /* one of the person's own apps: the icon the dock draws for it (01-app-icons.js) */
 function kAppMark(icon,name,seed){const m=kEl('span','k-appmark');m.append(iconTileEl(icon,name,seed,40));m.setAttribute('aria-hidden','true');return m}
+
+/* An app, shown: its own mark on its ground, and over it what it looks like once there is a picture. `src` is a shipped
+   one; without it the server takes one (apppic.py) and `app_pic` brings it here (09-websocket.js). */
+function kAppPic(a){
+  const p=kEl('span','k-apppic'),m=kAppMark(a.icon,a.name,a.id||a.name);kTint(p,a.tint);p.append(m);
+  const put=()=>{const i=kEl('img','k-photo');i.alt='';i.decoding='async';i.onload=()=>{p.classList.add('on')};i.onerror=()=>i.remove();
+    p.querySelectorAll('img.k-photo').forEach(x=>x.remove());p.append(i);i.src=a.src||'/api/apps/'+encodeURIComponent(a.id)+'/picture?v='+encodeURIComponent(a.v||'')+(p._n=(p._n||0)+1)};
+  if(a.id&&!a.src){p.dataset.appPic=a.id;p._put=put}
+  put();return p;
+}
+function kAppPicNew(id){document.querySelectorAll('[data-app-pic]').forEach(p=>{if(p.dataset.appPic===id&&p._put)p._put()})}
 
 function kHead(o){
   // a picture of the thing itself takes the place of its mark and its wash: the words beside it, larger
@@ -20833,7 +20972,7 @@ function miniFeed(box,opts){
       const card=document.createElement('div');card.className='tool';card.dataset.mf=ev.call_id;
       // data-t0: actPaintTimers ages it once a second, so a long call is visibly long
       const arg=ev.detail||actDetail(ev.name,ev.args)||argStr;   // words, not JSON
-      card.innerHTML=`<div class="head"><span class="tname2">${esc(ev.name)}</span><span class="targ" title="${esc(argStr)}">${esc(arg)}</span><span class="tstat run"${ev.pending_approval?'':` data-t0="${Date.now()}"`}>${ev.pending_approval?'awaiting approval':'running'}</span></div><div class="out"></div>`;
+      card.innerHTML=`<div class="head">${actStepHTML(ev.name)}<span class="targ" title="${esc(argStr)}">${esc(arg)}</span><span class="tstat run"${ev.pending_approval?'':` data-t0="${Date.now()}"`}>${ev.pending_approval?'awaiting approval':'running'}</span></div><div class="out"></div>`;
       toolCardWire(card,ev);
       box.insertBefore(card,working);scroll();mfPaint();
     },
@@ -26133,8 +26272,19 @@ var ACT_VERB = {
   take_screenshot:'looking at the screen', remember:'remembering',
   recall:'searching its memory', kg_query:'searching what it knows',
   run_tests:'running the tests', schedule_task:'scheduling it',
+  department_task:'asking a department', huddle:'talking it over', brief_item:'putting it in your Brief', web_search:'searching the web',
+  browser_open:'opening a page', browser_read:'reading the page', browser_click:'pressing a button', browser_type:'typing',
+  make_document:'writing the document', make_deck:'making the slides', make_sheet:'making the sheet', make_page:'drawing the page',
+  show_scene:'drawing it', show_big:'drawing it', create_flow:'setting up a mission', find_tools:'looking for what can do this',
   goal_save:'keeping your goal', goal_update:'updating your goal', goal_status:'looking at your goals',
 };
+
+/* A step's name in words, with the tool's own name kept on it (data-tool) for the code that looks for one card. */
+function actStep(name) {
+  const w = ACT_VERB[name] || String(name).replace(/^mcp__[^_]+(?:_[^_]+)*__/, '').replace(/_/g, ' ').trim() || String(name);
+  return w.charAt(0).toUpperCase() + w.slice(1);
+}
+function actStepHTML(name) { return `<span class="tname2" data-tool="${esc(name)}" title="${esc(name)}">${esc(actStep(name))}</span>` }
 
 /* The argument that identifies a call, in a few words. The server sends this as
    `detail` on every tool_start; this mirror exists for events that predate it
@@ -26877,6 +27027,7 @@ function handle(ev){
       currentConv=ev.id; officeChatFollow(); loadConvs();
       if(typeof chatModeLoad==='function')chatModeLoad(ev.id);
       break;}
+    case 'app_pic':kAppPicNew(ev.id);break;
     case 'chat_mode':
       if(typeof chatModeLoad==='function'&&ev.conversation_id===currentConv)chatModeLoad(currentConv);
       break;
@@ -26956,7 +27107,7 @@ function handle(ev){
       if(_s){ // mirror into the buffer so switching chats mid-turn is lossless
         if(_s.text.trim())_s.html+='<div class="body">'+md(_s.text)+'</div>';
         _s.text='';
-        _s.html+=`<div class="tool" data-buf="1"><div class="head"><span class="tname2">${esc(ev.name)}</span><span class="targ">${esc(argStr)}</span><span class="tstat run" data-b="${ev.call_id}" data-t0="${Date.now()}">running</span></div>${browserNeedHTML(ev.name,ev.args)}<div class="out"></div></div>`;}
+        _s.html+=`<div class="tool" data-buf="1"><div class="head">${actStepHTML(ev.name)}<span class="targ">${esc(argStr)}</span><span class="tstat run" data-b="${ev.call_id}" data-t0="${Date.now()}">running</span></div>${browserNeedHTML(ev.name,ev.args)}<div class="out"></div></div>`;}
       if(typeof agentHands==='function')agentHands(ev);   // visible hands: glow the affected app
       if(_sk&&_sk.toolStart)_sk.toolStart(ev,argStr);
       if(!_cur)break;
@@ -26966,7 +27117,7 @@ function handle(ev){
       const card=document.createElement('div');card.className='tool';card.id='tc-'+ev.call_id;
       // data-t0 is what makes a four-minute call look different from a four-second
       // one: actPaintTimers ages every open call once a second, wherever it is drawn
-      card.innerHTML=`<div class="head">${ev.name==='delegate'?avatarImg((ev.args||{}).subagent,'av-tool'):''}<span class="tname2">${esc(ev.name)}</span><span class="targ" title="${esc(argFull)}">${esc(argStr)}</span><span class="tstat run"${ev.pending_approval?'':` data-t0="${Date.now()}"`}>${ev.pending_approval?'awaiting approval':'running'}</span></div>${browserNeedHTML(ev.name,ev.args)}<div class="out"></div>`;
+      card.innerHTML=`<div class="head">${ev.name==='delegate'?avatarImg((ev.args||{}).subagent,'av-tool'):''}${actStepHTML(ev.name)}<span class="targ" title="${esc(argFull)}">${esc(argStr)}</span><span class="tstat run"${ev.pending_approval?'':` data-t0="${Date.now()}"`}>${ev.pending_approval?'awaiting approval':'running'}</span></div>${browserNeedHTML(ev.name,ev.args)}<div class="out"></div>`;
       toolCardWire(card,ev);
       curBody.parentNode.insertBefore(card,curBody); scrollDown(); break;}
     case 'app_saved':{
@@ -27683,30 +27834,16 @@ function renderChat(body){
               desktop keeps its permanent sidebar. */''}
         <button id="cs-toggle" class="endbtn" data-ic="layers" title="Conversations"
           onclick="chatSideToggle(this)">☰</button>
-        ${/* Two selects, coupled: WHO answers, then WHAT it runs on. One select
-              holding both — engines in an optgroup above the models — could show
-              Claude Code chosen and a Gemini model selected underneath it, which
-              is two answers to the same question disagreeing on screen. The
-              second list belongs to the first: choosing an executor narrows it
-              to the models that executor can actually wake up. */''}
-        <select id="execchip" class="modelchip" title="Which brain answers here"
-          onchange="chatPickExecutor(this.value)"><option>…</option></select>
-        <select id="modelchip" class="modelchip" title="Which model it runs on"
-          onchange="chatPickModel(this.value)"><option>…</option></select>
-        <select id="modesel" class="modechip" title="How much this chat asks you" onchange="chatModeSet(this.value)">
-          <option value="">Account (Auto)</option>
-          <option value="ask">Ask</option>
-          <option value="auto">Auto</option>
-          <option value="dont">Don't ask</option>
-        </select>
+        <div id="ctitle" class="ctitle"><b></b><span></span></div>
         <button id="ethchip" class="endbtn ethchip" hidden title="This conversation's ethics score" onclick="ethChipOpen()"></button>
-        <button id="ttsbtn" class="endbtn" title="Speak replies aloud"></button>
-        <button id="phonebtn" class="endbtn" title="Carry this chat on in Telegram or WhatsApp, or send its last answer or its story there" onclick="phoneSend()">➤ Phone</button>
-        <button id="tracebtn" class="endbtn" title="Download everything this chat did as one JSON file: messages, every run, the gate's decisions, the office and who had which tools (secrets masked). Give it to an AI to find what went wrong." onclick="chatTrace()">⤓ JSON</button>
-        <button id="clearses" class="endbtn" title="Wipe this conversation's messages and start fresh">Clear session</button>
-        ${/* phone only: the three controls past the brain go behind one button —
-              five controls in two rows before any content was the header. */''}
-        <button id="tb-more" class="endbtn" data-ic="more" title="More" onclick="this.parentNode.classList.toggle('more')">⋯</button>
+        <div class="tb-menu" role="group" aria-label="More for this chat">
+          <button id="ttsbtn" class="endbtn" title="Speak replies aloud"></button>
+          <button id="phonebtn" class="endbtn" title="Carry this chat on in Telegram or WhatsApp, or send its last answer or its story there" onclick="phoneSend()">Send to my phone</button>
+          <button id="tracebtn" class="endbtn" title="Everything this chat did as one JSON file: messages, every run, the gate's decisions, who had which tools (secrets masked). Give it to an AI to find what went wrong." onclick="chatTrace()">Download the record</button>
+          <button id="clearses" class="endbtn" title="Wipe this conversation's messages and start fresh">Clear this chat</button>
+        </div>
+        ${/* what is used now and then is behind one button on every screen: seven controls in a row was the header */''}
+        <button id="tb-more" class="endbtn" data-ic="more" title="More" onclick="chatHeadMenu(this)">⋯</button>
       </div>
       <div id="chat"><div class="inner" id="feed"></div></div>
       <div id="composer">
@@ -27714,14 +27851,32 @@ function renderChat(body){
         <div id="attach" class="att-strip"></div>
         <div id="combox">
           <textarea id="input" rows="1" placeholder="${PLACEHOLDER_IDLE}"></textarea>
-          <button id="attach-btn" class="cp-attach" data-ic="plus" title="Add files, connect a tool, and more (or type /)" aria-haspopup="menu">＋</button>
-          <button id="mic" title="dictate (mic)"></button>
-          <button id="send" data-ic="send" disabled>➤</button>
+          <div class="cfoot">
+            <button id="attach-btn" class="cp-attach" data-ic="plus" title="Add files, connect a tool, and more (or type /)" aria-haspopup="menu">＋</button>
+            ${/* Two selects, coupled: WHO answers, then WHAT it runs on. One select holding both could show
+                  Claude Code chosen and a Gemini model selected underneath it. The second list belongs to the
+                  first. They sit where the question is typed; a phone keeps them behind ⋯ (chatPickPlace). */''}
+            <div class="cpick">
+              <select id="execchip" class="modelchip" title="Which brain answers here"
+                onchange="chatPickExecutor(this.value)"><option>…</option></select>
+              <select id="modelchip" class="modelchip" title="Which model it runs on"
+                onchange="chatPickModel(this.value)"><option>…</option></select>
+              <select id="modesel" class="modechip" title="How much this chat asks you" onchange="chatModeSet(this.value)">
+                <option value="">Auto (my usual)</option>
+                <option value="ask">Ask</option>
+                <option value="auto">Auto</option>
+                <option value="dont">Don't ask</option>
+              </select>
+            </div>
+            <button id="mic" title="dictate (mic)"></button>
+            <button id="send" data-ic="send" disabled>➤</button>
+          </div>
         </div>
       </div>
     </div>
   </div>`;
   feed=$('#feed');chatEl=$('#chat');input=$('#input');sendBtn=$('#send');
+  chatPickPlace();chatTitle();
   sendBtn.onclick=send;
   // Enter sends. While a turn runs, Ctrl+Enter (⌘ on a Mac) sends it INTO the run: whoever is working reads it at their next step
   input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(running&&(e.ctrlKey||e.metaKey))sendNow();else send()}});
@@ -27751,6 +27906,28 @@ function renderChat(body){
   if(currentConv)openConv(currentConv);else showWelcome();
   setRunning(RUNNING.has(currentConv));
   renderQueue();
+}
+/* The three pickers stand in the composer, where the question is; a phone's composer is one row, so there they open under ⋯ */
+function chatPickPlace(){
+  const p=document.querySelector('.cpick'),phone=document.body.classList.contains('phone')||document.body.classList.contains('dev-mobile');if(!p)return;
+  const home=document.querySelector(phone?'#topbar .tb-menu':'#combox .cfoot');
+  if(home&&p.parentNode!==home)home.insertBefore(p,phone?home.firstChild:home.querySelector('#mic'));
+}
+window.addEventListener('resize',()=>{if(document.querySelector('.cpick'))chatPickPlace()});
+/* ⋯ opens over the talk and closes with the next tap anywhere else */
+function chatHeadMenu(btn){
+  const bar=btn.parentNode,on=bar.classList.toggle('more');btn.setAttribute('aria-expanded',on);
+  if(!on)return;
+  const off=e=>{if(bar.isConnected&&bar.contains(e.target)&&!e.target.closest('.tb-menu .endbtn'))return;bar.classList.remove('more');btn.setAttribute('aria-expanded',false);document.removeEventListener('click',off,true)};
+  setTimeout(()=>document.addEventListener('click',off,true),0);
+}
+/* what this chat is about, and on a phone who answers in it */
+function chatTitle(t){
+  const e=$('#ctitle');if(!e)return;
+  if(t!==undefined)e.dataset.t=t||'';
+  e.firstChild.textContent=e.dataset.t||(currentConv?'':'New chat');e.title=e.dataset.t||'';
+  const x=curExecutor(),m=((x&&x.models)||[]).find(k=>k.id===(BRAINS.current||{}).model);
+  e.lastChild.textContent=x?x.name+(m&&m.name&&m.name!==x.name?' · '+m.name:''):'';
 }
 /* The composer's unsent text, per conversation. Restored when the window opens
    and when you switch back to a thread you were mid-sentence in. */
@@ -27947,7 +28124,7 @@ async function loadConvs(){
     qe.oninput=()=>{clearTimeout(deb);deb=setTimeout(()=>{CONVQ=qe.value.trim();loadConvs()},250)}}
   const r=await fetch('/api/conversations'+(CONVQ?'?q='+encodeURIComponent(CONVQ):''));const d=await r.json();
   if(!$('#convs'))return;
-  const all=d.conversations||[],tabs=d.tabs||[];
+  const all=d.conversations||[],tabs=d.tabs||[],me=all.find(c=>c.id===currentConv);if(me)chatTitle(me.title);
   const tb=$('#ctabs');
   // the kinds you have chats in; the empty ones are one tap away (seven chips wrapped over three rows)
   const many=t=>d.counts?d.counts[t.id]:all.filter(c=>(c.tabs||[c.tab]).includes(t.id)).length;
@@ -28076,6 +28253,7 @@ async function openConv(cid){
   if(typeof chatModeLoad==='function')chatModeLoad(cid);
   const r=await fetch('/api/conversations/'+cid);const d=await r.json();
   if(!feed)return;
+  chatTitle((d.conversation||d).title||'');
   curBody=null;curThink=null;curText='';
   feed.innerHTML='';
   const mach=chatMachineOf(d.messages);
@@ -28105,7 +28283,7 @@ async function openConv(cid){
           const argStr=actDetail(s.name,s.args)
             ||(s.name==='run_command'?(s.args.command||''):JSON.stringify(s.args));
           // a delegation is a PERSON being handed the work: their face is on the card
-          card.innerHTML=`<div class="head">${s.name==='delegate'?avatarImg((s.args||{}).subagent,'av-tool'):''}<span class="tname2">${esc(s.name)}</span><span class="targ">${esc(argStr)}</span><span class="tstat ${s.ok?'ok':'fail'}">${s.ok?'done':'failed'}</span></div><div class="out"></div>`;
+          card.innerHTML=`<div class="head">${s.name==='delegate'?avatarImg((s.args||{}).subagent,'av-tool'):''}${actStepHTML(s.name)}<span class="targ">${esc(argStr)}</span><span class="tstat ${s.ok?'ok':'fail'}">${s.ok?'done':'failed'}</span></div><div class="out"></div>`;
           card.querySelector('.out').textContent=s.output||'';
           card.querySelector('.head').onclick=()=>card.classList.toggle('open');
           m.appendChild(card);
@@ -28171,19 +28349,27 @@ async function clearSession(){
 function goalWelcome(w){
   w=w||(feed&&feed.querySelector('#welcome'));if(!w)return;
   const chips=w.querySelector('.chips');if(!chips)return;
-  chips.replaceChildren(...homeOpeners(6).map(t=>{const b=document.createElement('button');b.className='chip';b.type='button';b.textContent=t;
+  chips.replaceChildren(...homeOpeners(3).map(t=>{const b=document.createElement('button');b.className='chip';b.type='button';b.textContent=t;
     b.onclick=()=>{input.value=t;input.dispatchEvent(new Event('input'));input.focus()};return b}));
-  const box=w.querySelector('.wl-goal'),cards=typeof goalToday==='function'?goalToday(1):null;
-  if(!box.contains(document.activeElement))box.replaceChildren(...(cards?[kInline(...cards)]:[]));
+  const box=w.querySelector('.wl-goal');
+  if(!box.contains(document.activeElement)){const h=chatHero();box.replaceChildren(...(h?[kInline(h)]:[]));w.classList.toggle('has-goal',!!h)}
   if(typeof goalsList==='function'&&typeof GOALS!=='undefined'&&GOALS&&!w._goals){w._goals=true;goalsList().then(d=>{if(d&&w.isConnected)goalWelcome(w)})}
 }
+/* An empty chat opens on today: the step a goal wants done, beside the goal as it stands in the box (gbPic).
+   With nothing due it is only the greeting. */
+function chatHero(){
+  if(typeof GOALS==='undefined'||!GOALS||!GOALS.d)return null;
+  const g=(GOALS.d.due||[]).find(x=>x.next&&x.next.due_now&&x.next.kind!=='work');
+  if(!g)return (c=>c?c[0]:null)(goalToday(1));
+  return kHead({pic:gbPic('goal:'+g.id),say:true,eyebrow:chatHello()+' '+g.title+(g.left?', '+g.left:'')+'.',title:g.next.title.replace(/[.?!]*$/,m=>m||'.'),
+    actions:[...goalStepCard(g,true).querySelectorAll('button')]});
+}
+function chatHello(){const h=new Date().getHours();return h<5?'Good night.':h<12?'Good morning.':h<17?'Good afternoon.':h<22?'Good evening.':'Good night.'}
 function showWelcome(){
   if(!feed)return;
   const w=document.createElement('div');w.id='welcome';
-  // Immersive: the empty chat greets like the desktop does, and asks the question
-  const imm=typeof immersiveOn==='function'&&immersiveOn();
-  const hr=new Date().getHours(),part=hr<5?'Good night':hr<12?'Good morning':hr<17?'Good afternoon':hr<22?'Good evening':'Good night';
-  w.innerHTML=`<h1>${esc(imm?part:agentName())}</h1><p>What do you want to get done?</p><div class="wl-goal"></div><div class="chips"></div>`;
+  w.innerHTML=`<h1></h1><p>What do you want to get done?</p><div class="wl-goal"></div><div class="chips"></div>`;
+  w.firstChild.textContent=chatHello();chatTitle('');
   goalWelcome(w);
   // The empty chat is where somebody types their first message. If nothing can
   // answer it, say so HERE, before they do — not as a red exception afterwards.
@@ -28223,6 +28409,7 @@ function curExecutor(){
   return (BRAINS.executors||[]).find(e=>e.id===(BRAINS.current||{}).executor)||null;
 }
 function paintBrainChips(){
+  chatTitle();
   const ex=$('#execchip'),md=$('#modelchip');
   const cur=BRAINS.current||{},list=BRAINS.executors||[];
   if(ex){
@@ -28235,7 +28422,7 @@ function paintBrainChips(){
       if(!items.length)return '';
       return `<optgroup label="${esc(label)}">`+items.map(e=>
         `<option value="${esc(e.id)}"${e.id===cur.executor?' selected':''}${e.available?'':' disabled'}>`
-        +esc(e.name)+(e.available?(e.detail?' · '+esc(e.detail):''):' — '+esc(e.reason||'not available'))
+        +esc(e.name)+(e.available?'':' — '+esc(e.reason||'not available'))
         +`</option>`).join('')+`</optgroup>`;
     };
     /* Nothing chosen yet is its own state and has to be visible: without a
@@ -28549,7 +28736,7 @@ function handoffEmit(ev,cid,sink,inChat){
 var DEPTCARD={runs:{},asked:{}};
 function deptCardIs(c,want){
   const n=c.querySelector('.tname2'),st=c.querySelector('.tstat');
-  return !!(n&&n.textContent==='department_task'&&st&&st.classList.contains('run')
+  return !!(n&&n.dataset.tool==='department_task'&&st&&st.classList.contains('run')
     &&(!want||String(c.querySelector('.targ')&&c.querySelector('.targ').textContent||'').toLowerCase().includes(want)));
 }
 /* The first free card in each place it is drawn (Chat, an agent panel): the lead may hand two
@@ -28611,7 +28798,7 @@ async function deptCardCatchUp(cid,box,before){
     if(root.querySelector(`.tool[data-dept-run="${CSS.escape(t.run_id)}"]`))return;
     const d=DEPTCARD.runs[t.run_id],card=document.createElement('div');card.className='tool';
     const head=document.createElement('div');head.className='head';
-    const nm=document.createElement('span');nm.className='tname2';nm.textContent='department_task';
+    const nm=document.createElement('span');nm.className='tname2';nm.dataset.tool='department_task';nm.textContent=actStep('department_task');
     const ar=document.createElement('span');ar.className='targ';ar.textContent=t.department;
     const st=document.createElement('span');st.className='tstat run';st.textContent='running';
     if(t.started_at)st.dataset.t0=Math.round(t.started_at*1000);
@@ -29313,7 +29500,7 @@ var CHATMODE_OF={paranoid:'ask',balanced:'auto',full:'dont'};
 function chatModeAccount(autonomy){
   CHATMODE.account=CHATMODE_OF[autonomy]||'auto';
   const sel=document.getElementById('modesel');if(!sel)return;
-  const o=sel.querySelector('option[value=""]');if(o)o.textContent='Account ('+CHATMODE_WORDS[CHATMODE.account]+')';
+  const o=sel.querySelector('option[value=""]');if(o)o.textContent=CHATMODE_WORDS[CHATMODE.account]+' (my usual)';
 }
 async function chatModeLoad(cid){
   const sel=document.getElementById('modesel');if(!sel||!cid)return;
@@ -29748,7 +29935,7 @@ function chatMoreLive(m,ev,reply,cid){
   if(!m||cid!==currentConv)return;
   if(ev.message_id){m.dataset.mid=ev.message_id;m._text=chatAnswerText(m,reply||'');
     const steps=[...m.querySelectorAll(':scope>.tool')].map(c=>{
-      const n=(c.querySelector('.tname2')||{}).textContent||'',a=(c.querySelector('.targ')||{}).textContent||'';
+      const n=((c.querySelector('.tname2')||{}).dataset||{}).tool||'',a=(c.querySelector('.targ')||{}).textContent||'';
       const url=(a.match(/https?:\/\/\S+/)||[''])[0];
       return {type:'tool',name:n,args:{url,query:n==='web_search'?a:'',subagent:n==='delegate'?a.split(/[ :]/)[0]:''}}});
     if(!m.querySelector(':scope>.mused'))chatUsed(m,steps,ev.seconds);
@@ -61781,6 +61968,14 @@ async function regCall(path, body){
 /* A listing's icon is drawn only from the registry's own storage. */
 function regIconUrl(u){ return typeof u==='string' && u.startsWith('https://oaculfexvasryxvopbgw.supabase.co/storage/v1/object/public/media/') }
 
+/* Bento's own apps come with their picture (ui/assets/apps); everything else stands as its icon on a quiet ground. */
+var REG_SHOWN=['daily-planner','focus-sessions','habit-tracker','kanban-board','meeting-notes'];
+function regCover(it){
+  const pic=it.kind==='app'&&it.publisher===REG_OFFICIAL&&REG_SHOWN.includes(it.slug);
+  return `<div class="reg-cover k-${esc(String(it.kind).replace(/\W/g,''))}" aria-hidden="true">${pic?`<img src="/assets/apps/${esc(it.slug)}.webp" alt="" loading="lazy">`
+    :`<span>${regIconUrl(it.icon_url)?`<img src="${esc(it.icon_url)}" alt="" loading="lazy">`:esc(it.icon||REG_ICON[it.kind]||'·')}</span>`}</div>`;
+}
+
 /* ---- the account: sign in, a name, this machine ---- */
 async function regAcct(){
   const el = document.getElementById('reg-acct'); if(!el) return;
@@ -61971,7 +62166,7 @@ async function regSearch(){
   if(!REG.items.length){
     el.innerHTML = `<div class="reg-empty"><span aria-hidden="true">◇</span><b>${REG.q?'Nothing matches that':'Nothing here yet'}</b>
       <span>${REG.q?'Try another word, or look under All.':REG.src?'This registry lists nothing of this kind.':'Be the first: publish something below.'}</span></div>`; return }
-  el.innerHTML = REG.items.map((it,i)=>`<article class="reg-card">
+  el.innerHTML = REG.items.map((it,i)=>`<article class="reg-card">${regCover(it)}
       <div class="reg-card-top"><span class="reg-ico" aria-hidden="true">${regIconUrl(it.icon_url)?`<img src="${esc(it.icon_url)}" alt="" loading="lazy">`:esc(it.icon||REG_ICON[it.kind]||'·')}</span>
         <span class="reg-kind">${esc(REG_KIND_ONE[it.kind]||it.kind)}</span>
         ${it.publisher===REG_OFFICIAL?`<span class="reg-badge" title="Published by Bento, the makers of bentoboxos.com">✓ ${REG_OFFICIAL}</span>`:''}</div>
@@ -63013,7 +63208,7 @@ async function renderStore(body){
   const draw=(...kids)=>{const r=kRoot(kPage({},kTabs(STORE_TABS.map(([id,label])=>({id,label})),tab,storeSetTab),kids));
     r.dataset.store=tab;body.replaceChildren(r);r.scrollTop=top;if(keep)keep(body)};
   if(tab==='registry'){const box=kEl('div');
-    draw(kHead({title:'Bento Registry',sub:'Apps, agents, companies and more that people share. Everything is checked again on this machine before it runs.'}),box);return renderStoreRegistry(box)}
+    draw(kHead({say:true,title:'Made by people, ready for you',sub:'Apps, agents and whole companies on the Bento Registry. Each one is checked again on this machine before it runs.'}),box);return renderStoreRegistry(box)}
   if(!old||old.dataset.store!==tab)draw(kText('Loading…'));
   try{const kids=await ({extensions:storeConnectors,skills:storeSkills,apps:storeStarters,import:storeOwn}[tab])();
     if(STORE_TAB===tab&&body.isConnected){draw(kids);if(tab==='import')storeFedSearch('');if(tab==='extensions')storeDiscoverPaint()}}
@@ -63022,15 +63217,18 @@ async function renderStore(body){
 /* A thing on offer: its name, one line, what it needs, and one button at the foot. */
 function storeCard(o){
   const go=o.have?kChip(o.haveWord||'Added','ok'):kBtn(o.button,async()=>{go.disabled=true;try{await o.on()}finally{go.disabled=false}},{size:'sm'});
-  return kCard({title:o.title,mark:o.icon?{icon:o.icon,tint:o.tint,size:'sm'}:null,body:o.body,foot:[...(o.needs?[kChip(o.needs)]:[]),...(o.more||[]),go]});
+  return kCard({title:o.title,pic:o.pic,mark:o.icon?{icon:o.icon,tint:o.tint,size:'sm'}:null,body:o.body,foot:[...(o.needs?[kChip(o.needs)]:[]),...(o.more||[]),go]});
 }
 
 /* ---- Starter apps ---- */
 async function storeStarters(){
-  const d=await apiJSON('/api/store/templates');
-  return [kHead({title:'Starter apps',sub:'Small apps that open right away. Change them in App Studio whenever you like.',
+  const [d,m]=await Promise.all([apiJSON('/api/store/templates'),apiJSON('/api/store/samples')]);
+  return [kHead({say:true,title:'Start with one that works',sub:'Made by Bento. Open one now and change it in App Studio whenever you like.',
       actions:[kBtn('Build one with '+agentName(),()=>{openApp('studio');if(typeof studioGoHome==='function')studioGoHome()},{kind:'primary',icon:'sparkles'})]}),
-    kGrid(240,d.templates.map(t=>storeCard({title:t.name,body:t.desc,icon:'k_layout',tint:'#6d5bd0',have:t.installed,button:'Get',on:()=>storeInstall(t.id)})))];
+    kGrid(290,m.samples.map(a=>storeCard({title:a.name,body:a.desc,pic:kAppPic({name:a.name,src:'/assets/apps/'+a.slug+'.webp'}),have:a.installed,button:'Get',
+      on:async()=>{const p=await apiJSON('/api/store/samples/'+a.slug);await storeImportStage({package:p.package})}}))),
+    kSec({title:'Small ones',sub:'One thing each, open right away.'},kGrid(210,d.templates.map(t=>storeCard({title:t.name,body:t.desc,
+      pic:kAppPic({name:t.name,src:'/assets/apps/starter-'+t.id+'.webp'}),have:t.installed,button:'Get',on:()=>storeInstall(t.id)}))))];
 }
 async function storeInstall(id){
   const r=await fetch('/api/store/install',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});
@@ -63051,7 +63249,7 @@ async function storeConnectors(){
   const known=kStack(MCP_GROUPS.map((g,gi)=>kSec({title:STORE_GROUP[gi]||g},kGrid(240,MCP_CATALOG.filter(e=>e.g===gi).map(e=>storeCard({
     title:e.n,body:e.d,needs:storeNeeds(e),have:have.has(e.k),haveWord:'Connected',button:'Connect',on:async()=>{await mcpPreset(e.k);refreshApp('store')}}))))));
   known.dataset.known='1';known.hidden=!!STORE_DISC.q;
-  return [kHead({title:'Connectors',sub:'Services your agent can use for you. Connect one and it’s ready in every chat.',
+  return [kHead({say:true,title:'Connect what you already use',sub:'Once it’s connected, '+agentName()+' can use it in every chat.',
       actions:[kBtn('What’s connected',()=>openApp('mcp'),{kind:'quiet'})]}),find,box,known];
 }
 /* what a catalogue entry wants before it works, in plain words (its own note is developer shorthand) */
@@ -63136,7 +63334,7 @@ function storeAgentSetup(i){
 async function storeSkills(){
   const d=await apiJSON('/api/skills'),have=e=>d.skills.some(x=>(x.source||'')===e.src);
   const src=kInput({placeholder:'https://github.com/someone/a-skill.git, or a link to a .md file',label:'Where the skill is',enter:()=>storeInstallSkill(src)});
-  return [kHead({title:'Skills',sub:'Know-how your agent follows when the job calls for it.'}),
+  return [kHead({say:true,title:'Teach '+agentName()+' a way of working',sub:'A skill is know-how it follows when the job calls for it.'}),
     kGrid(260,SKILLS_CATALOG.map(e=>storeCard({title:e.n,body:e.d,needs:e.lic,have:have(e),button:'Add',on:()=>installSkillFrom(e.src,e.n)}))),
     kSec({title:'From somewhere else',sub:'You see what it says before your agent uses it.'},kCard({},kField('A repository or a link',src),kBar({end:true},kBtn('Add it',()=>storeInstallSkill(src))))),
     d.skills.length?kSec({title:'On this machine',sub:d.skills.length===1?'One skill.':d.skills.length+' skills.'},kList(d.skills.map(s=>({title:s.name,sub:s.description||''})))):null];
@@ -63157,7 +63355,7 @@ async function storeOwn(){
   const file=kInput({type:'file',label:'An app package'});file.accept='.json,.agentapp.json';
   const q=kSearch('Search apps in their authors’ own repositories','',v=>{clearTimeout(STORE_DISC.fedWait);STORE_DISC.fedWait=setTimeout(()=>storeFedSearch(v.trim()),400)});
   const fed=kStack(kText('Looking…'));fed.dataset.fed='1';
-  return [kHead({title:'Add your own',sub:'An app somebody sent you, or one from their repository. You see what it may do before it runs.'}),
+  return [kHead({say:true,title:'Add an app of your own',sub:'An app somebody sent you, or one from their repository. You see what it may do before it runs.'}),
     kSplit('1fr',
       kCard({title:'From a repository or an address'},kField('Address',at,'Add @ and a commit to keep exactly that version.'),kBar({end:true},kBtn('Look at it',get,{kind:'primary'}))),
       kCard({title:'From a file'},kField('Package',file,'A changed package is refused, and secrets are never inside one.'),kBar({end:true},kBtn('Look at it',()=>storeImportFile(file))))),
@@ -65129,8 +65327,8 @@ function studioHome(body){
   box.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();studioHomeBuild()}};
   const list=kStack();list.dataset.apps='1';
   const root=kRoot(kPage({},
-    kHead({title:'App Studio',sub:'Say what an app should do and '+agentName()+' builds it. You can change anything after.'}),
-    kCard({},kField('What should it do?',box),
+    kHead({say:true,title:'What should your next app do?',sub:'Say it in your words. '+agentName()+' builds it, and you can change anything after.'}),
+    kCard({},box,
       kBar({},kBtn('Build it',studioHomeBuild,{kind:'primary',icon:'sparkles'}),kBtn('Start from a blank file',()=>studioNewBlank()),
         kBtn('Look in the Registry first',()=>studioRegistry(),{kind:'quiet',title:'Free apps people shared'}))),
     n?kSec({title:'Your apps',sub:n===1?'One app.':n+' apps.'},n>6?kSearch('Search your apps',STUDIO.homeQ||'',v=>{STUDIO.homeQ=v;studioHomeGrid()}):null,list)
@@ -65145,7 +65343,7 @@ function studioHomeGrid(){
   const q=(STUDIO.homeQ||'').trim().toLowerCase();
   const apps=STUDIO.apps.filter(a=>!q||(a.name+' '+(a.description||'')).toLowerCase().includes(q));
   box.replaceChildren(apps.length?kGrid(270,apps.map(a=>kCard({title:a.name,sub:a.updated_at?'Changed '+studioAgo(a.updated_at):'',
-      mark:kAppMark(a.icon,a.name,a.id),body:a.description||'No description yet.',
+      pic:kAppPic({id:a.id,name:a.name,icon:a.icon,v:a.updated_at}),body:a.description||'',
       foot:[kBtn('Edit',()=>studioSelect(a.id),{size:'sm',title:'Open '+a.name+' in the editor'}),
         kBtn('Open',()=>openApp('ua_'+a.id),{size:'sm',kind:'quiet',title:'Run '+a.name+' in its own window'})]},belongsLine(belongsOf('app',a.id)))))
     :kText('No app matches.'));

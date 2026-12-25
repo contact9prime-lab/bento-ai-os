@@ -8362,67 +8362,7 @@ async def api_kg_delete_node(nid: str):
 
 # ---- Store: curated one-click templates (install without needing a model) ----
 
-STORE_TEMPLATES = [
-    {"id": "pomodoro", "name": "Focus Timer", "icon": "", "desc": "25/5 focus timer",
-     "html": """<h2 style='margin:0 0 6px'>Focus Timer</h2>
-<div id='t' style='font-size:56px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums'>25:00</div>
-<div style='display:flex;gap:8px;justify-content:center;margin-top:10px'>
-<button id='s'>Start</button><button id='r'>Reset</button><button id='b'>Break</button></div>
-<script>let left=1500,run=0,iv;const el=document.getElementById('t');
-function fmt(){el.textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0')}
-function tick(){if(left>0){left--;fmt()}else{clearInterval(iv);run=0;document.getElementById('s').textContent='Start';try{new Audio('data:audio/wav;base64,UklGRl9vAAA=').play()}catch(e){}}}
-document.getElementById('s').onclick=function(){if(run){clearInterval(iv);run=0;this.textContent='Start'}else{run=1;this.textContent='Pause';iv=setInterval(tick,1000)}};
-document.getElementById('r').onclick=()=>{clearInterval(iv);run=0;left=1500;fmt();document.getElementById('s').textContent='Start'};
-document.getElementById('b').onclick=()=>{clearInterval(iv);run=0;left=300;fmt();document.getElementById('s').textContent='Start'};
-fmt();</script>"""},
-    {"id": "notes", "name": "Quick Notes", "icon": "", "desc": "an AI scratchpad that saves itself",
-     "html": """<h2 style='margin:0 0 8px'>Quick Notes</h2>
-<textarea id='n' style='width:100%;height:calc(100vh - 130px);background:#171b22;color:#e6ebf2;border:1px solid #232a35;border-radius:8px;padding:12px;font-size:14px;line-height:1.6' placeholder='Type… saved automatically'></textarea>
-<div style='display:flex;gap:8px;align-items:center;margin-top:6px'>
-<button id='sum'>✨ Summarize</button><button id='tidy'>✨ Tidy up</button>
-<div id='st' style='color:#5c6577;font-size:11px;margin-left:auto'>saved</div></div>
-<div id='ai' style='display:none;background:#171b22;border:1px solid #232a35;border-radius:8px;padding:10px;margin-top:8px;font-size:13px;white-space:pre-wrap;max-height:180px;overflow:auto'></div>
-<script>const n=document.getElementById('n'),st=document.getElementById('st'),ai=document.getElementById('ai');
-n.value=localStorage.getItem('quicknotes')||'';let t;
-n.oninput=()=>{st.textContent='saving…';clearTimeout(t);t=setTimeout(()=>{localStorage.setItem('quicknotes',n.value);st.textContent='saved '+new Date().toLocaleTimeString()},400)};
-// AI built in: the OS's selected model works on the note via appLLM.stream (injected
-// runtime) — output streams into the panel live instead of appearing all at once.
-async function think(btn,sys,replace){
-  if(!n.value.trim())return;
-  btn.disabled=true;const old=btn.textContent;btn.textContent='thinking…';
-  ai.style.display='block';ai.textContent='…';
-  try{
-    const out=await appLLM.stream(n.value,{system:sys,
-      onDelta:(d,all)=>{ai.textContent=all;ai.scrollTop=ai.scrollHeight;}});
-    if(out.startsWith('[error]')){ai.textContent='AI unavailable — pick a model in Settings. '+out;}
-    else if(replace){n.value=out;ai.style.display='none';n.oninput();}
-    else{ai.textContent=out;}
-  }catch(e){ai.textContent='AI error: '+e;}
-  btn.disabled=false;btn.textContent=old;
-}
-document.getElementById('sum').onclick=e=>think(e.target,'Summarize these notes into their key points, as a short bullet list. Reply with only the summary.');
-document.getElementById('tidy').onclick=e=>think(e.target,'Clean up these notes: fix typos and grammar, keep the meaning and all facts, keep the same language. Reply with ONLY the cleaned-up text.',true);</script>"""},
-    {"id": "calc", "name": "Calculator", "icon": "", "desc": "a simple calculator",
-     "html": """<h2 style='margin:0 0 8px'>Calculator</h2>
-<input id='d' readonly style='width:100%;text-align:right;font-size:26px;padding:10px;background:#171b22;color:#e6ebf2;border:1px solid #232a35;border-radius:8px;font-variant-numeric:tabular-nums'>
-<div id='pad' style='display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px'></div>
-<script>const d=document.getElementById('d');let s='';
-const keys=['7','8','9','/','4','5','6','*','1','2','3','-','0','.','=','+','C'];
-const pad=document.getElementById('pad');
-keys.forEach(k=>{const b=document.createElement('button');b.textContent=k;b.style.padding='14px';b.style.fontSize='17px';
-b.onclick=()=>{if(k==='C'){s='';}else if(k==='='){try{s=String(Function('return '+s)())}catch(e){s='error'}}else{s+=k}d.value=s};pad.appendChild(b)});</script>"""},
-    {"id": "worldclock", "name": "World Clock", "icon": "", "desc": "times around the world",
-     "html": """<h2 style='margin:0 0 10px'>World Clock</h2><div id='z'></div>
-<script>const zones=[['Mumbai','Asia/Kolkata'],['London','Europe/London'],['New York','America/New_York'],['San Francisco','America/Los_Angeles'],['Tokyo','Asia/Tokyo'],['Sydney','Australia/Sydney']];
-function tick(){document.getElementById('z').innerHTML=zones.map(([n,tz])=>{const t=new Date().toLocaleTimeString('en-GB',{timeZone:tz,hour:'2-digit',minute:'2-digit'});return "<div style='display:flex;justify-content:space-between;padding:10px 12px;margin-bottom:7px;background:#171b22;border:1px solid #232a35;border-radius:9px'><span>"+n+"</span><b style='font-variant-numeric:tabular-nums;font-size:16px'>"+t+"</b></div>"}).join('')}
-tick();setInterval(tick,1000);</script>"""},
-    {"id": "sysmon", "name": "System Monitor", "icon": "", "desc": "live CPU, memory & disk",
-     "html": """<h2 style='margin:0 0 10px'>System Monitor</h2><div id='m'>loading…</div>
-<script>function bar(p,c){return "<div style='height:8px;border-radius:5px;background:#1e242e;overflow:hidden;margin:4px 0 12px'><div style='height:100%;width:"+Math.min(p,100)+"%;background:"+(p>85?'#f87171':c)+"'></div></div>"}
-async function tick(){try{const d=await (await fetch('/api/system')).json();const mp=100*d.mem.used_kb/d.mem.total_kb,dp=100*d.disk.used/d.disk.total;
-document.getElementById('m').innerHTML="<b>CPU "+d.cpu.toFixed(0)+"%</b>"+bar(d.cpu,'#5eead4')+"<b>Memory "+mp.toFixed(0)+"%</b>"+bar(mp,'#22d3ee')+"<b>Disk "+dp.toFixed(0)+"%</b>"+bar(dp,'#5eead4')+"<div style='color:#5c6577;font-size:12px'>"+d.cores+" cores · load "+d.load.map(x=>x.toFixed(2)).join(' ')+"</div>"}catch(e){}}
-tick();setInterval(tick,2000);</script>"""},
-]
+from .starters import APPS as STORE_TEMPLATES  # noqa: E402  (one file each, drawn on the app kit)
 
 
 @app.get("/api/store/templates")
@@ -9378,6 +9318,82 @@ async def api_app_page(aid: str, request: Request, surface: str = "", size: str 
         wsize = "m"
     runtime = APP_RUNTIME % (aid, tok, mode, wsize)
     return HTMLResponse(_compose_app_page(a["html"] or "", runtime))
+
+
+_APP_PICS: dict = {"want": {}, "task": None}
+
+
+@app.get("/api/apps/{aid}/picture")
+async def api_app_picture(aid: str, request: Request):
+    """What the app looks like (apppic.py). Not taken yet: 202, and the page hears `app_pic` when it is."""
+    from fastapi.responses import FileResponse
+    from . import apppic, cdpbrowser
+    from . import profile as _prof
+    a = state["store"].get_app(aid)
+    if not a:
+        return JSONResponse({"error": "not found"}, status_code=404)
+    home, html = Path(state["store"].path).parent, a.get("html") or ""
+    p = apppic.path(home, aid, html)
+    if p.is_file():
+        return FileResponse(p, media_type="image/webp", headers={"Cache-Control": "private, max-age=86400"})
+    if not html or apppic.failed(aid, html) or _prof.resolve(state.machine_cfg()) == "lite" or not cdpbrowser.binary(state["cfg"]):
+        return JSONResponse({"error": "no picture of this one"}, status_code=404)
+    _APP_PICS["want"][(usersmod.current(), aid)] = f"http://127.0.0.1:{request.url.port or 80}"
+    if not _APP_PICS["task"] or _APP_PICS["task"].done():
+        _APP_PICS["task"] = asyncio.create_task(_app_pics_take())
+    return JSONResponse({"wait": True}, status_code=202)
+
+
+async def _app_pics_take():
+    """One browser at a time for the whole machine, a handful of apps to a browser."""
+    from . import apppic, cdpbrowser
+    await asyncio.sleep(1.2)                # a list asks for all of its pictures at once
+    while _APP_PICS["want"]:
+        uid = next(iter(_APP_PICS["want"]))[0]
+        mine = [k for k in _APP_PICS["want"] if k[0] == uid][:6]
+        base = [_APP_PICS["want"].pop(k) for k in mine][0]
+        with usersmod.as_user(uid):
+            store, jobs, toks = state["store"], [], []
+            for _, aid in mine:
+                a = store.get_app(aid)
+                if not a or not a.get("html"):
+                    continue
+                tok = secrets.token_urlsafe(24)
+                state["app_tokens"][tok] = {"app_id": aid, "issued": time.time(), "uid": uid, "sid": ""}
+                toks.append(tok)
+                jobs.append((aid, a["html"], _compose_app_page(a["html"], APP_RUNTIME % (aid, tok, "desktop", "m"))))
+            try:
+                got = await apppic.take([j[2] for j in jobs], base, cdpbrowser.binary(state["cfg"]))
+                for (aid, html, _), data in zip(jobs, got):
+                    if data:
+                        apppic.keep(Path(store.path).parent, aid, html, data)
+                        await state["broadcast_user"]({"type": "app_pic", "id": aid}, uid)
+                    else:
+                        apppic.note_failed(aid, html)
+            except Exception as e:                                # noqa: BLE001
+                for aid, html, _ in jobs:
+                    apppic.note_failed(aid, html)
+                store.log("system", f"an app's picture could not be taken: {str(e)[:160]}")
+            finally:
+                for t in toks:
+                    state["app_tokens"].pop(t, None)
+
+
+@app.get("/api/store/samples")
+async def api_store_samples():
+    """The apps Bento makes, for Starter apps: what the shipped packages say about themselves."""
+    from . import sampleapps
+    have = {a["name"] for a in state["store"].list_apps()}
+    return {"samples": [{"slug": a["slug"], "name": a["name"], "desc": a["summary"],
+                         "installed": a["name"] in have} for a in sampleapps.APPS]}
+
+
+@app.get("/api/store/samples/{slug}")
+async def api_store_sample(slug: str):
+    from . import sampleapps
+    if slug not in sampleapps.BY_SLUG:
+        return JSONResponse({"error": "not found"}, status_code=404)
+    return {"package": await asyncio.to_thread(sampleapps.package, slug)}
 
 
 @app.get("/api/apps/{aid}/versions")

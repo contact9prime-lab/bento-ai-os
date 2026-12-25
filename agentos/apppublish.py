@@ -490,6 +490,18 @@ def tour_plan(candidates: list[dict], picked: list | None = None, most: int = 2)
 SHOT_WHY = [""]
 
 
+def browser_args(binary: str, profile: Path) -> list[str]:
+    """A throwaway headless browser for photographing an app's page (here and in apppic.py)."""
+    from . import appservices
+    args = [binary, "--headless=new", "--remote-debugging-pipe", f"--user-data-dir={profile}",
+            "--no-first-run", "--no-default-browser-check", "--disable-background-networking",
+            "--disable-sync", "--mute-audio", "--hide-scrollbars", "--force-color-profile=srgb",
+            appservices.LOCAL_OK, "--window-size=1280,800", "about:blank"]
+    if hasattr(os, "geteuid") and os.geteuid() == 0:
+        args.insert(2, "--no-sandbox")
+    return args
+
+
 async def screenshots(page_desktop: str, page_widget: str, base: str, widget: str = "m",
                       binary: str = "", name: str = "", chooser=None) -> list[bytes]:
     """Pictures of the app working, made to be looked at on the registry: a tour, then each one framed.
@@ -523,13 +535,7 @@ async def screenshots(page_desktop: str, page_widget: str, base: str, widget: st
             html = re.sub(r"(<head[^>]*>)", r"\1" + base_tag, html, count=1, flags=re.I) \
                 if re.search(r"<head[^>]*>", html, re.I) else base_tag + html
             pages.append((html, base))
-        args = [binary, "--headless=new", "--remote-debugging-pipe", f"--user-data-dir={tmp / 'p'}",
-                "--no-first-run", "--no-default-browser-check", "--disable-background-networking",
-                "--disable-sync", "--mute-audio", "--hide-scrollbars", "--force-color-profile=srgb",
-                appservices.LOCAL_OK,
-                "--window-size=1280,800", "about:blank"]
-        if hasattr(os, "geteuid") and os.geteuid() == 0:
-            args.insert(2, "--no-sandbox")
+        args = browser_args(binary, tmp / 'p')
         proc = await asyncio.create_subprocess_exec(
             "sh", "-c", 'exec "$0" "$@" 3<&0 4>&1 0</dev/null 1>/dev/null', *args,
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
@@ -585,7 +591,7 @@ async def _go(cdp, s, where) -> None:
     private address: appservices.open_app_page), or an address of Bento's own making."""
     if isinstance(where, tuple):
         from . import appservices
-        await appservices.open_app_page(cdp, s, where[0], where[1])
+        await appservices.open_app_page(cdp, s, where[0], where[1], methods=where[2] if len(where) > 2 else ())
     else:
         await cdp.send("Page.navigate", {"url": where}, session=s)
 

@@ -9,7 +9,7 @@ var CHATMODE_OF={paranoid:'ask',balanced:'auto',full:'dont'};
 function chatModeAccount(autonomy){
   CHATMODE.account=CHATMODE_OF[autonomy]||'auto';
   const sel=document.getElementById('modesel');if(!sel)return;
-  const o=sel.querySelector('option[value=""]');if(o)o.textContent='Account ('+CHATMODE_WORDS[CHATMODE.account]+')';
+  const o=sel.querySelector('option[value=""]');if(o)o.textContent=CHATMODE_WORDS[CHATMODE.account]+' (my usual)';
 }
 async function chatModeLoad(cid){
   const sel=document.getElementById('modesel');if(!sel||!cid)return;

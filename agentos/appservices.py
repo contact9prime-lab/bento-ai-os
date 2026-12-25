@@ -191,8 +191,9 @@ def may_fetch(url: str, base: str) -> bool:
     return True
 
 
-async def open_app_page(cdp, session: str, html: str, base: str, wait: float = 30.0) -> None:
-    """Show `html` in this tab as an app's own frame would see it, and stand at its door."""
+async def open_app_page(cdp, session: str, html: str, base: str, wait: float = 30.0, methods: tuple = ()) -> None:
+    """Show `html` in this tab as an app's own frame would see it, and stand at its door.
+    With `methods` only those leave it: a page that is only being looked at may read and never act (apppic.py)."""
     import base64 as _b64
     from . import cdpbrowser
     home = _origin(base)
@@ -211,6 +212,8 @@ async def open_app_page(cdp, session: str, html: str, base: str, wait: float = 3
                         {"name": "Content-Type", "value": "text/html; charset=utf-8"},
                         {"name": "Content-Security-Policy", "value": csp},
                         {"name": "Cache-Control", "value": "no-store"}]}, session=session)
+            elif methods and str((params.get("request") or {}).get("method") or "GET").upper() not in methods:
+                await cdp.send("Fetch.failRequest", {"requestId": rid, "errorReason": "BlockedByClient"}, session=session)
             elif await asyncio.to_thread(may_fetch, url, base):
                 await cdp.send("Fetch.continueRequest", {"requestId": rid}, session=session)
             else:

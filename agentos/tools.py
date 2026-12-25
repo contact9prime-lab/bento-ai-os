@@ -4245,7 +4245,7 @@ class Toolbox(usersmod.Scoped):
             root = self._repo_root()
             listing = "\n".join(sorted(str(x.relative_to(root)) for x in root.rglob("*.py")
                                        if ".venv" not in str(x) and "__pycache__" not in str(x))[:60])
-            return f"[error] not found: {path}\n\nAgentOS source files:\n{listing}"
+            return f"[error] not found: {path}\n\nBento source files:\n{listing}"
         return _truncate(p.read_text(errors="replace"))
 
     def _make_snapshot(self, label: str = "") -> str:
