@@ -91,6 +91,7 @@ async def test_an_admin_may(tmp_path, monkeypatch):
     # the server's machine dict, which start registers: an account's view is a copy of it now,
     # so the save is what reaches it (machine_changed), never a shared nested dict
     monkeypatch.setattr(usersmod, "_machine", [cfg])
+    monkeypatch.setattr(usersmod, "_cfgs", {})       # ada's view is this test's: left behind, the next test's ada had it
     d = tmp_path / "d"
     d.mkdir()
     with usersmod.as_user("ada"):
