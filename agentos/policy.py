@@ -27,6 +27,7 @@ PDP runs, so they act as global rules for every principal — grants are the
 principal-scoped superset layered on top.
 """
 
+import contextlib
 import fnmatch
 import json
 import os
@@ -91,7 +92,7 @@ STAGES = (
 _STAGE_OF_RULE = {
     "integrity-hold": "held", "paused": "paused", "hard-block": "hard", "audit-unavailable": "hard", "ethics": "ethics",
     "builtin-deny": "builtin", "reach": "reach", "company-folders": "folders", "channel-read-only": "channel",
-    "taint": "taint", "sealed": "taint", "quarantined": "rate", "steered": "rate",
+    "taint": "taint", "sealed": "taint", "mission-free": "taint", "quarantined": "rate", "steered": "rate",
     "message-off": "team", "message-flow": "team", "department-same": "team",
     "swarm": "default", "democracy": "default", "io-gate": "rules", "device-ungranted": "default",
     "person": "person", "not-offered": "builtin",
@@ -374,7 +375,7 @@ def sealed_offer(principal, ctx: dict) -> dict | None:
             "label": "Auto in the sandbox", "note": SEALED_WORDS}
 
 
-def code_reads_as(name: str, args: dict, base: str = "") -> list[str]:
+def code_reads_as(name: str, args: dict, base: str = "", stops=None) -> list[str]:
     """What a code step reads as doing that a person must see (DESTRUCTIVE): the command and the
     script it runs, or the Python itself. A reading, not a check."""
     from . import approvalcard
@@ -387,7 +388,7 @@ def code_reads_as(name: str, args: dict, base: str = "") -> list[str]:
         cmd = str(args.get("command") or "")
         script = approvalcard.script_of(cmd, str(args.get("cwd") or base or ""))
         text = cmd + "\n" + (script["text"] if script else "")
-    return [w for w in approvalcard.does(text) if w in DESTRUCTIVE]
+    return [w for w in approvalcard.does(text) if w in (stops or DESTRUCTIVE)]
 
 
 def remembered_but_destructive(name: str, args: dict, dec, base: str = "") -> list[str]:
@@ -848,6 +849,10 @@ def write_remembered(store, offer: dict, scope: str, via: str = "an approval") -
         scope = "chat"               # Auto in the sandbox is this chat's, whatever button sent it
     if offer.get("script"):
         scope = "always"             # until the script changes: the grant names these bytes (scripts.py)
+    if offer.get("mission"):
+        from . import pursuitfree    # one yes for this mission, until it ends or is taken back there
+        pursuitfree.on(store, str(offer["flow"]), bool(offer.get("open")), via)
+        return next((g["id"] for g in pursuitfree.rows(store, str(offer["flow"]))), "")
     conv = str(offer.get("conversation_id") or "")
     if scope == "chat" and not conv:
         scope = "hour"               # nothing to scope to (an app, a schedule): an hour
@@ -1879,6 +1884,21 @@ class PDP(usersmod.Scoped):
             return False
         return True
 
+    def _free(self, principal: Principal, ctx: dict) -> bool:
+        """Code inside a mission the person let work without asking. Sets how it runs."""
+        from . import pursuitfree
+        how = pursuitfree.allows(self.store, self._matching, principal, ctx, self.cfg)
+        if how:
+            ctx["_sealed" if how == "sealed" else "_free_open"] = True
+            ctx["_free_yes"] = True
+        return bool(how)
+
+    def _mission_offer(self, principal: Principal, ctx: dict) -> dict | None:
+        from . import pursuitfree
+        with contextlib.suppress(Exception):
+            return pursuitfree.offer(principal, ctx, self.cfg, self.store)
+        return None
+
     def _script_ok(self, principal: Principal, action: str, resource: str, ctx: dict) -> bool:
         """May an APPROVED script run in a turn that has read something from outside? Only when a grant
         covers these bytes, and either the run can be sealed or the script does nothing but read."""
@@ -1974,6 +1994,9 @@ class PDP(usersmod.Scoped):
             # here on, the ledger row included, sees where the file really is.
             resource = _fs_real(resource, self.cfg.get("workspace", ""))
         dec = self._decide(principal, action, resource, ctx)
+        if ctx.get("_free_open") and dec.effect == "allow":
+            from . import pursuitfree
+            dec = Decision("allow", pursuitfree.WORDS, rule=pursuitfree.RULE)
         if ctx.get("_sealed") and dec.effect == "allow" and dec.rule != "sealed":
             # past the untrusted-content step only because it runs sealed: a grant or Rule
             # further on that allowed it must not turn it back into code with the network
@@ -2261,6 +2284,8 @@ class PDP(usersmod.Scoped):
             # these exact bytes were read and approved by the person, so what a page can still reach is
             # the inputs: it runs sealed (no network), or it only reads and computes
             ctx["_script"] = True
+        elif taint and watched and mode == "ask" and self._free(principal, ctx):
+            pass                     # the person let this mission work inside its limits (pursuitfree.py)
         elif taint and watched and mode == "ask" and self._sealed_ok(principal, ctx):
             # the person said Auto for this chat: this code runs sealed, with no network and
             # writes only in its sandbox (tools.sealed_argv). Later steps still decide: a deny
@@ -2283,7 +2308,7 @@ class PDP(usersmod.Scoped):
                                            # hand the next web page the same key — but a
                                            # LINKED TEAM is an authenticated party, so the
                                            # card may offer a standing permission for it
-            dec.grant_offer = self._standing_offer(principal, action, resource, taint)
+            dec.grant_offer = self._standing_offer(principal, action, resource, taint) or self._mission_offer(principal, ctx)
             if dec.grant_offer is None and ctx.get("tool") in SEALABLE_TOOLS:
                 from .tools import sealed_gap
                 if not sealed_gap(self.cfg):
@@ -2438,6 +2463,11 @@ class PDP(usersmod.Scoped):
                             "audit": audit})
 
     def _default(self, principal: Principal, action: str, resource: str, ctx: dict) -> Decision:
+        if not ctx.get("_free_yes") and ctx.get("flow"):
+            self._free(principal, ctx)       # the same yes when nothing from outside was read
+        if ctx.get("_free_open"):
+            from . import pursuitfree
+            return Decision("allow", pursuitfree.WORDS, rule=pursuitfree.RULE)
         if ctx.get("_sealed"):
             return Decision("allow", "Auto in this chat: it runs in the sealed sandbox, with no "
                                      "network, changing files only in its sandbox folder", rule="sealed")
@@ -2651,7 +2681,7 @@ class PDP(usersmod.Scoped):
                 ctx["_sealed"] = True
                 return Decision("allow", "Auto in this chat: it runs in the sealed sandbox, with no "
                                          "network, changing files only in its sandbox folder", rule="sealed")
-            return Decision("ask", reason, rule="default", grant_offer=offer)
+            return Decision("ask", reason, rule="default", grant_offer=self._mission_offer(principal, ctx) or offer)
         tool = ctx.get("tool") or ""
         if autonomy == "paranoid" and tool and tool not in PARANOID_FREE:
             return Decision("ask", reason or "Paranoid mode: this does more than read, so "

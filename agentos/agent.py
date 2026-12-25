@@ -1644,12 +1644,13 @@ class Agent:
         jail_gap = tools_mod.jail_gap(self.cfg) if name in tools_mod.JAILED_TOOLS and dec.effect != "deny" else ""
         # ...except a script whose exact bytes a person read and approved: that yes is the one asked for here
         kept = bool(name == "run_script" and dec.effect == "allow" and self.toolbox.pdp
-                    and (self.toolbox.pdp.grant_row(dec.rule) or {}).get("action") == "script.run")
+                    and (self.toolbox.pdp.grant_row(dec.rule) or {}).get("action") == "script.run") \
+            or dec.rule == "mission-free"           # a mission let work without the sandbox (pursuitfree.py)
         if name == "run_script" and args.get("_err") and dec.effect != "deny":
             dec.effect, dec.grant_offer, jail_gap = "allow", None, ""      # nothing would run: the tool says why
         if jail_gap and not kept:
             dec.effect = "ask"
-            dec.grant_offer = None
+            dec.grant_offer = dec.grant_offer if (dec.grant_offer or {}).get("mission") else None
             must_person = jail_gap
             if name == "run_script":
                 dec.grant_offer = args.get("_offer") or None

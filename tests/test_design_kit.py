@@ -38,6 +38,7 @@ KIT_APPS = {
     "14i-docs.js": "doc-",
     "12c-companies.js": "spco-band",
     "25e-files.js": "gal",
+    "25g-scripts.js": "scr-",
     "18b-themes.js": "gq",
     "25f-store-mine.js": "mreads",
     "11s-localmodels.js": "mdl",

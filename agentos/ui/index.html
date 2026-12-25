@@ -22589,7 +22589,7 @@ var APP_WORDS={
   profile:['about me','what it knows','knowledge','memory','memories'],
   telegram:['bot'],
   teamchat:['messages','linked team','people'],
-  files:['documents','folder','workspace','downloads','deck','pptx'],
+  files:['scripts','python','saved code','documents','folder','workspace','downloads','deck','pptx'],
   chat:['conversation','conversations','talk','ask'],
   store:['install','marketplace','extensions'],
   studio:['build an app','make an app','editor'],
@@ -26302,7 +26302,10 @@ function buildApprovalBox(ev,cur){
     +((card.means||[]).length?`<div class="ameans${card.hidden?' warn':''}">${(card.means||[]).map(m=>`<p>${esc(m)}</p>`).join('')}</div>`:'')
     +(card.body?`<div class="acmd${long?' clip':''}">${esc(card.body)}</div>`:'')
     +`<button class="amore" type="button"${long?'':' hidden'}>Show all · ${card.lines} line${card.lines===1?'':'s'}</button>${cut}`
-    +`<div class="areason">${esc(ev.reason||'')}</div><div class="btns"><button class="allow">${o?'Allow once':'Allow'}</button><button class="deny">Deny</button>${rem}</div>`;
+    +`<div class="areason">${esc(ev.reason||'')}</div><div class="btns">${o&&o.script
+      // a kept script (scripts.py): the yes is for the script, so that is the button; once is the smaller one
+      ?`<button class="allow always" data-rem="always">${esc(o.label)}</button><button class="deny always" data-rem="once">Only this once</button><button class="deny">Deny</button>`
+      :`<button class="allow">${o?'Allow once':'Allow'}</button><button class="deny">Deny</button>${rem}`}</div>`;
   const pre=box.querySelector('.acmd'),more=box.querySelector('.amore');
   more.onclick=e=>{e.stopPropagation();const open=pre.classList.toggle('open');
     more.textContent=open?'Show less':'Show all · '+card.lines+' line'+(card.lines===1?'':'s')};
@@ -26318,6 +26321,7 @@ function buildApprovalBox(ev,cur){
   box.querySelector('.deny:not(.always)').onclick=()=>resolveApproval(ev.id,false);
   box.querySelectorAll('.always').forEach(b=>b.onclick=()=>{
     const scope=b.dataset.rem;
+    if(scope==='once')return resolveApproval(ev.id,true);
     resolveApproval(ev.id,true,scope);
     const words={chat:'for this chat',hour:'for an hour',always:'until you revoke it'}[scope]||'';
     toast(o.note&&standing?o.note:('✓ '+who+' may do this '+words+' (Permissions)'));
@@ -26331,6 +26335,7 @@ function apChoices(box,card){
   const ch=card.choices||{};if(!Object.keys(ch).length)return;
   const btn={allow:box.querySelector('.allow'),deny:box.querySelector('.deny:not(.always)')};
   box.querySelectorAll('.always').forEach(b=>btn[b.dataset.rem]=b);
+  if(btn.once)btn.allow=btn.once;
   const names={allow:btn.allow&&btn.allow.textContent,deny:'Deny',chat:'This chat',hour:'1 hour',always:btn.always&&btn.always.textContent};
   const rows=[];
   ['allow','deny','chat','hour','always'].forEach(k=>{if(!ch[k]||!btn[k])return;
@@ -43309,6 +43314,8 @@ function pmSay(g){
     :a==='mcp.use'?(v.endsWith('/*')?'use every tool of '+v.slice(0,-2):'use '+v)
     :a==='skill.use'?'use the skill '+glob(v)
     :a==='model.use'?'use the model '+glob(v)
+    :a==='script.run'?(m=>'run the script '+(m?m[1]:'')+(m&&m[2]?', as you approved it and with those inputs':', as you approved it'))(String(r).match(/^script:([\w-]+)@\w+(#\w+)?/))
+    :a==='script.write'?'keep the script '+String(r).replace(/^script:/,'')
     :a==='code.sealed'?'run code in the sealed sandbox in that chat, with no network'
     :a.startsWith('app.db')?'keep its own database'
     :a.startsWith('app.data')?(a.endsWith('read')?'read':a.endsWith('write')?'write':'read and write')+' its own data'
@@ -62646,10 +62653,10 @@ function fileRow(e,w,body){
 async function renderFiles(body,w){
   w.path=w.path||'';w.place=w.place||'';
   const keep=kKeep(body),old=body.querySelector('[data-files]'),top=old&&old.dataset.files===w.place+'/'+w.path?old.scrollTop:0,home=!w.path&&!w.place;
-  let d,lately=[],all=[];
+  let d,lately=[],all=[],kept=[];
   try{
-    const [r,l]=await Promise.all([fetch('/api/files?path='+encodeURIComponent(w.path)+(w.place?'&root='+encodeURIComponent(w.place):'')),home?apiJSON('/api/files/recent?limit=100').catch(()=>({})):{}]);
-    d=await r.json();all=l.files||[];lately=all.slice(0,8);
+    const [r,l,sc]=await Promise.all([fetch('/api/files?path='+encodeURIComponent(w.path)+(w.place?'&root='+encodeURIComponent(w.place):'')),home?apiJSON('/api/files/recent?limit=100').catch(()=>({})):{},home?apiJSON('/api/scripts').catch(()=>({})):{}]);
+    d=await r.json();all=l.files||[];kept=sc.scripts||[];lately=all.slice(0,8);
     if(!r.ok&&w.place){w.place='';w.path='';return renderFiles(body,w)}      // a share taken away while this window was open
   }catch(e){return body.replaceChildren(kRoot(kPage({},kEmpty({icon:'folder',title:'Your files couldn\u2019t be read',body:'The server didn\u2019t answer.',action:kBtn('Try again',()=>renderFiles(body,w))}))))}
   w.path=d.path||'';
@@ -62660,7 +62667,7 @@ async function renderFiles(body,w){
   const where=segs.length||w.place?kLinks('',[[here.label,''],...segs.map((s,i)=>[s,segs.slice(0,i+1).join('/')])].map(([t,p])=>kInLink(t,()=>again(p)))):null;
   const list=d.error?kNote(d.error,'warn'):d.entries.length?kList(d.entries.map(e=>fileRow(e,w,body))):kEmpty({icon:'folder',title:'Nothing in here yet',body:'What you or '+agentName()+' save in this folder shows here.'});
   const pick=places.length>1?kTabs(places.map(p=>({id:p.root||'-',label:p.label})),w.place||'-',id=>again('',id==='-'?'':id)):null;
-  rest.append(...[home&&lately.length?kSec({title:'Lately'},kGrid(230,lately.map(fileCard))):null,
+  rest.append(...[home&&lately.length?kSec({title:'Lately'},kGrid(230,lately.map(fileCard))):null,home?scriptsSec(kept):null,
     kSec({title:home?'Folders':segs[segs.length-1]||here.label,sub:here.mode==='ro'?'You can read these. Changing them is off.':''},where,list)].filter(Boolean));
   const root=kRoot(kPage({},home?kHead({say:true,title:lately.length?(week>99?'A hundred files or more made or changed this week.':week?kNumWord(week)+(week===1?' file':' files')+' made or changed this week.':'Everything you\u2019ve kept.'):'Your files will be here.',
       sub:'Your workspace, and what '+agentName()+' and your agents make in it.'}):null,pick,find,hits,rest));
@@ -62766,6 +62773,50 @@ function skillSheet(s){
     kField('Name',kInput({value:f.name,placeholder:'deploy-checklist',on:v=>{f.name=v}})),
     kField('When to use it',kInput({value:f.description,placeholder:'Before anything goes live',on:v=>{f.description=v}}),'One line. Your agent reads this to decide.'),
     kField('What to do',kInput({rows:12,value:f.content,placeholder:'Step by step, in your own words',on:v=>{f.content=v}})));
+}
+/* ================= Scripts your agents keep (agentos/scripts.py) =================
+   Asked for as "store them under proper head … and take approval from the user on the script unless the script is
+   changed". The Files app lists them under their headings, and one opens on what it does, what it takes, what changed
+   since your yes, and the code itself. Approving sends back the exact text on the screen, so a script that changed
+   while it was being read is shown again first. One whose inputs matter (it deletes, installs, runs other programs…)
+   is approved on its card, with the inputs in view. TUI: `bento scripts`. Phone: the same rows and sheet. */
+var SCRIPT_CHIP={approved:['Approved','ok'],changed:['Changed, asks again','warn'],new:['Asks first',''],missing:['File is gone','err']};
+function scriptChip(s){const c=SCRIPT_CHIP[s.state]||SCRIPT_CHIP.new;return kChip(c[0],c[1])}
+function scriptRow(s){
+  return {lead:kMark('gear','','sm'),title:s.name,sub:s.about||'',meta:[scriptChip(s)],on:()=>scriptOpen(s.name)};
+}
+/* the section, or null when nothing is kept: an empty shelf is one more thing to read */
+function scriptsSec(list){
+  if(!list.length)return null;
+  const heads=[...new Set(list.map(s=>s.heading))],n=list.filter(s=>s.state!=='approved'&&s.state!=='missing').length;
+  return kSec({title:'Scripts',sub:n?(n===1?'One asks':kNumWord(n)+' ask')+' you before running. You say yes to a script once, until it changes.':'You said yes to these. One asks again if it changes.'},
+    heads.map(h=>kStack(heads.length>1?kText(h,true):null,kList(list.filter(s=>s.heading===h).map(scriptRow)))));
+}
+async function scriptApi(path,o){
+  const r=await fetch('/api/scripts/'+path,o),d=await r.json().catch(()=>({}));
+  if(!r.ok)throw Object.assign(new Error(d.error||'That didn\u2019t work.'),{status:r.status});
+  return d;
+}
+function scriptWhen(s){
+  if(!s.runs)return 'It hasn\u2019t run yet.';
+  return 'Ran '+(s.runs===1?'once':s.runs+' times')+', last '+fileWhen(s.last_run).replace(/^[A-Z]/,c=>c.toLowerCase())+(s.last_ok?'.':', and it failed.');
+}
+async function scriptOpen(name){
+  let s;try{s=await scriptApi(encodeURIComponent(name))}catch(e){return toast(e.message,{kind:'err'})}
+  const at=encodeURIComponent(s.name),redraw=()=>refreshApp('files');
+  const act=(label,fn,o)=>kBtn(label,async()=>{try{await fn();sh.close();redraw()}catch(e){toast(e.message,{kind:'err'});if(e.status===409&&!s.bound.length){sh.close();scriptOpen(name)}}},o);
+  const binds=(s.bound||[]).length,yes=s.state==='approved',gone=s.state==='missing';
+  const btns=[act('Delete',async()=>{if(!await osConfirm('Delete '+s.name+'?','The file goes, and so does your yes.',{confirmText:'Delete',danger:true}))return;await scriptApi(at,{method:'DELETE'});toast('Deleted '+s.name)},{kind:'quiet'}),
+    yes?act('Take back your yes',async()=>{await scriptApi(at+'/take-back',{method:'POST'});toast('It asks you again from now on',{kind:'ok'})}):null,
+    !yes&&!gone&&!binds?act('Approve this script',async()=>{await scriptApi(at+'/approve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:s.text})});toast('Approved until it changes',{kind:'ok'})},{kind:'primary'}):null].filter(Boolean);
+  const sh=kSheet({title:s.name,sub:s.heading+' \u00b7 '+scriptWhen(s),actions:btns},
+    s.about?kText(s.about):null,
+    kBar({},scriptChip(s),(s.does||[]).map(d=>kChip('It '+d))),
+    gone?kNote('The file isn\u2019t in the scripts folder any more. Ask for it again, or delete it here.','warn'):null,
+    binds&&!yes&&!gone?kNote('You say yes to this one when it runs, with the inputs in front of you.'):null,
+    s.changed?kField('What changed since your yes',kCode(s.changed)):null,
+    (s.inputs||[]).length?kField('What it takes',kList(s.inputs.map(i=>({title:i.name,sub:[i.about,i.kind,i.default?'normally '+i.default:''].filter(Boolean).join(' \u00b7 ')})))):null,
+    gone?null:s.changed||yes?kFold('The code, '+kCount(s.lines,'line','lines'),{},kCode(s.text)):kField('The code',kCode(s.text)));
 }
 /* ================= app studio (agentic builder) =================
 
