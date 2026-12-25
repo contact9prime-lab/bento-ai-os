@@ -425,7 +425,7 @@ unlock pages, the app icons you add to a phone's home screen and the Raspberry P
 
 ### Design-language themes
 
-![The five built-in design-language themes: Bento, Liquid Glass, Spatial, Claymorphism and Minimalism](screenshots/themes.png)
+![Themes: the one in use beside a small desktop in its colours, then every theme drawn the same way](screenshots/themes.png)
 
 Five themes go further than a palette — each one re-cuts the whole shell (surfaces, radii,
 elevation, blur and type) into a different visual language:

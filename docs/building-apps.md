@@ -15,7 +15,7 @@ It opens on its start page: a box to describe a new app, and every app you have 
 a card opens it in the editor, and **Open** runs it in its own window. **▦ All apps**
 brings you back here from the editor.
 
-![App Studio's start page: a box for what the app should do with Build it, then Your apps as cards](screenshots/studio-start.png)
+![App Studio's start page: a box for what the app should do with Build it, then Your apps, each with a picture of itself](screenshots/studio-start.png)
 
 ![The start page on a phone: the box first, then a card per app](screenshots/studio-start-phone.png)
 

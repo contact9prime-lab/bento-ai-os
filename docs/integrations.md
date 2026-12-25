@@ -249,7 +249,7 @@ The Store's **Connectors** tab lists the services Bento can connect right away, 
 [MCP registry](https://registry.modelcontextprotocol.io) — thousands of community-published
 servers — and turns any result into a working integration:
 
-![The Store's Connectors tab: a search, then services as cards with a Connect button](screenshots/store-connectors-desk.png)
+![The Store's Connectors tab: a search, what you have connected, then services you sign in to](screenshots/store-connectors-desk.png)
 
 1. **Search as you type** for a capability ("weather", "postgres", "calendar"…). The public
    registry API is slow (15-25s per request), so Bento syncs the whole catalog into a local

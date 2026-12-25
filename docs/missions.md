@@ -299,7 +299,7 @@ Under them is **Your agent, on a schedule**: prompts it runs on a clock, with **
 **New mission** opens a page of its own: describe your own first, then the ready-made ones for who
 you are. A mission you've just made opens by itself. With no missions yet, the tab opens there.
 
-![The Missions tab: four numbers for the week, then a card for each mission with its last run and its next](screenshots/missions-list-desk.png)
+![Missions opens with how things stand beside a picture of the goal, then a card for each mission](screenshots/missions-list-desk.png)
 
 ![New mission: Describe your own at the top, then the ready-made missions by who you are](screenshots/missions-new-desk.png)
 
@@ -307,7 +307,7 @@ you are. A mission you've just made opens by itself. With no missions yet, the t
 
 On a phone it's one column, and every control is a full fingertip tall.
 
-![The Missions tab on a phone: the numbers for the week, then each mission as a card](screenshots/missions-list-phone.png)
+![Missions on a phone: the picture, how things stand, then each mission as a card](screenshots/missions-list-phone.png)
 
 <img src="screenshots/missions-new-phone.png" alt="New mission on a phone: Describe your own, then the ready-made missions" width="300">
 
@@ -331,7 +331,7 @@ own to work on. A mission that starts from the web shows its private address und
 **Copy the address**. One the AI drafted says what it assumed until you turn it on.
 `bento job show NAME` prints the same sentences and steps in a terminal.
 
-![The Mission Studio: missions down the side, what the mission does in a few sentences, its flow part by part, and the last run on the right](screenshots/mission-details-desk.png)
+![A mission's own page: the other missions down the side, what it does in a few sentences beside the people on it, then its flow part by part](screenshots/mission-details-desk.png)
 
 ![The watcher tapped: what it does here, and each permission it holds on this mission with its switch](screenshots/mission-studio-agent-desk.png)
 

@@ -273,7 +273,7 @@ it), **Departments** (who works where, with a door to the Office to design them)
 they are About (your companies, each with **Settings**), Working together with the limits, and
 Brief.
 
-![Settings → Companies: the picker, then About Acme with its name, line and goal](screenshots/settings-companies.png)
+![Settings → Companies: the picker, then the open company as a box with its departments and the people in them](screenshots/settings-companies.png)
 
 ![A parked company's folders, set from Settings](screenshots/settings-companies-folders.png)
 

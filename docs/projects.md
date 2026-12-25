@@ -103,7 +103,7 @@ You can also start one during setup: *What do you want to build?* is one of its 
 
 ## The project page
 
-![The Launch project's overview: its brief, its page shown here with its own styles, and its people, extensions, knowledge and missions](screenshots/projects-overview-desk.png)
+![A project opens on the page it is making, then its brief, the goal it works towards and what was made for it](screenshots/projects-overview-desk.png)
 
 Its chat is in the project's space, so whoever answers hears its brief and files what they learn
 there. **Edit** changes its name on screen, goal, who it's for and notes (its folder and repository
