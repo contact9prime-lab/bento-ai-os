@@ -87,7 +87,7 @@ def test_the_scene_is_chosen_on_the_desktop_and_a_new_desktop_asks():
     vd = (JS / "03-virtual-desktops.js").read_text()
     shell = (ROOT / "agentos/ui/src/shell.html").read_text()
     assert 'id="deskbtn"' in shell and 'aria-haspopup="dialog"' in shell
-    assert "var DESK_MAIN_SCENES=['island','devices','apps','plain'];" in vd
+    assert "var DESK_MAIN_SCENES=['island','goals','devices','apps','plain'];" in vd
     add = vd.split("function deskAdd(){")[1].split("\n}")[0]
     assert "switchDesk(DESKS)" in add and "deskMenu()" in add
     assert "localStorage.removeItem('immersive.scene.d'+DESKS)" in add, "a reused number starts clean"

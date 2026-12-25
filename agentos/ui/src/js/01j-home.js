@@ -35,10 +35,12 @@ function workWords(cid){
 function homeSeen(){return !document.body.classList.contains('has-win')}
 /* something Home shows changed: read it again, once for a burst of news */
 function homeNews(ms){
+  if(typeof gbNews==='function')gbNews(ms);
   if(HOME.t)return;
   HOME.t=setTimeout(()=>{HOME.t=0;homeLoad(true)},ms||500);
 }
 function homeShow(){
+  if(typeof GB!=='undefined'&&GB&&GB.on&&GB.d)gbFoot();
   if(typeof homeRender==='function')homeRender();
   if(document.body.classList.contains('phone')&&typeof phoneHomePaint==='function')phoneHomePaint();
   if(typeof workPaintAll==='function')workPaintAll();

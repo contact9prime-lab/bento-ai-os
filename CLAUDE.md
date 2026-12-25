@@ -640,6 +640,27 @@ outcome `nobody`): a colleague's word count held it for 15 minutes. Not covered:
 outcome based: project, app, goals". The guess is plain code and writes nothing. `plan()` keeps ONE of goal, project and app
 once they answered, none before; the others stay under more steps. What they said is carried into that step's box.
 
+**What you're after is a box you can look into** (`agentos/goalbox.py` what stands where, `ui/assets/stage/box.js` the drawing,
+`01k-goalscene.js`, `55-goalscene.css`, `/api/box*`, `bento goals box`, `kHeadPic`; scene `goals`; `docs/desktop.md#the-goals-scene`,
+`tests/test_goalbox.py`, live run `packaging/dev/goals-scene/run.py --only desk,inside,night,phone,pages,live,press,empty`). Asked for after
+the Stage as "everything else is looking bland, we need to step up the game" and "Goal can be the scene … different to town". Ten rules:
+- **Nothing is counted in goalbox.** The numbers are `goals.view`'s and `pursuit.standing`'s, what waits is Home's. The Brief's title counts
+  what waits without a goal's own steps, as the letters do: "Four things need you" stood beside "Two need you" in the first pictures.
+- **The things are a closed set in three places** (`THINGS`, `DRAW`, `GB_THINGS`, and a plain `.t-` colour); the test compares them. Who
+  picks: the person, else the lead (`shown_as` on `goal_save`), else `guess`. A word off the list never loses the goal.
+- **Past `MARKS` one thing stands for a round number, and it is said**; all of them are done only when it is reached.
+- **The words are the page's, over the picture, and never wait for it.** The drawing reports where each compartment is (`B.spot`), and
+  no word of the person's goes into the frame. Finished pictures carry no names: they are shown small as well.
+- **Three ways, same counts**: live in the Stage's locked frame, finished pictures (`bigshoot`, a phone, a remote browser, no graphics
+  card), plain compartments. A picture belongs to one `sig` and is taken once; a stop half-way carries on from what was taken.
+- **Every button was there already** (`goalStep`, `briefAct`, `goalOpen`, `pursuitOpen`). No new action, no agent tool.
+- **The pictures are never backed up** (`goalbox.PICTURES` in `backup.SKIP_NAMES`), or a standby copied megabytes at every tick.
+- **A page about one thing opens with that thing** (`kHead({pic: gbPic(ref)})`): the point is the title, its name the eyebrow. Titles and
+  section names are Fraunces (`--k-face`); what you work with stays in the theme's type.
+- **A compartment's words are read back while the page is inside one**: they are hidden there, so a check must come out first.
+- Measured with software drawing on four cores: the first picture 20 to 35 s, the six from inside about two minutes, each one shown as it is
+  taken. Not seen here: a real graphics card, where it is live.
+
 **Claude Code moves a long tool call to the background and ends its turn** (`CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS`, set to 0 in
 `executors.child_env`). Measured on 2.1.355: about two minutes, and the desk master answered "being drafted now, nothing is
 finished yet", which read as a failed or empty department everywhere. Reproduce in 15 s with a stdio server that sleeps and the
@@ -1553,6 +1574,34 @@ things rather than presenting the chart". Six rules:
   ResizeObserver dropped when the drawing leaves; on a phone the scene scrolls and a tap brings a sheet that
   never sits over the part it is about, and Details scrolls the art, never `scrollIntoView` (which scrolled
   the Stage's own room).
+
+**A BIG answer is a place made for one question, drawn by the AI in a locked box** (`agentos/big.py` the offer, direction, drawing and
+records, `bigsource.py` maps, photographs and scans, `bigscene.py` the box and the checks, `bigshoot.py` the photographer,
+`ui/assets/stage/{engine,surfaces,place,map}.js` + `GUIDE.md`, `stage_examples/`, `24zm-big.js`, `54-big.css`, `/api/stage/big*`, `show_big`, `bento
+stage pictures`; `docs/stage.md`, design `docs/design/the-stage.md`, `tests/test_big.py`, live `packaging/dev/big/run.py` (every screen, only the AI
+scripted) and `real.py` (one question with real Claude Code)). Two earlier Stages were rejected ("too stiff", "it doesn't look very good still") because every
+subject was put into one look. Part B1 of the brief; B2 to B6 are in the design. Fourteen rules:
+- **Words first, then an offer** (`stage.OFFER_LINE`, the card under the answer). Nothing is spent before the person's yes, except when they already
+  said show me. A phone channel, a board's refresh and a schedule keep `show_scene` (`note(offer=False)`).
+- **There is no template.** The AI decides the subject, the light and the eye, then writes the scene. The engine is ours: light, camera, labels, checks.
+  A look that keeps coming back means an example is being copied; change `GUIDE.md`, never add a style.
+- **The code it writes is a stranger's.** Three walls: `bigscene.refuse` (names), `CSP` (sandbox, no network) and the desktop's sandboxed frame. The page
+  takes a message only from that frame and reads it field by field. Never add `allow-same-origin`, a network source or a file path to it.
+- **Its AI has three tools** (`scene_ask`, `scene_try`, `scene_done`), through the gate, with no other tool of Bento's or its own.
+- **Every number is traced** (`check`): a fact, one measured on the real map (`B.measured`), or a sum of facts (`work_out`, ast only). `scene_done` refuses
+  while anything must be fixed. What is drawn is said on the picture.
+- **Real first.** A photograph, a map or a scan beats a drawing; OpenStreetMap is ODbL, so it is fetched and credited, never bundled.
+- **A photograph is shown as it was taken** (`B.asTaken` undoes the film curve, and the light meter looks past it): lit with the scene, an Apollo boulder burned to white.
+  An archive wants two to four words (`bigsource.shorter`): six exact ones found nothing where two find a hundred. The artist sees its photographs before it draws (`scene_ask` with no code).
+- **Every view is seen before it's signed** (`Studio._walk`): the first is judged hardest, and the others went out crowded.
+- **It has to look at its own picture.** `mcpbridge.open_session(pictures=True)` hands the photograph to a CLI's model. At least three tries, `TRIES` at most.
+- **Failures are lessons for the engine**: read `tries/N.txt` after a live run. A scene threw on purpose to read the map (now `scene_ask`), and one used
+  `color2` for `B`; every stumble the engine prevents is a minute saved.
+- **Ready means BIG**: it takes the whole screen, with the chat one press away (`bigArrive`, `bigChat`). Waiting never takes it. A repaint or the chat
+  opening never restarts the frame (`bigHolds`): a frame that is moved in the page starts again.
+- **The finished pictures are the same scene** at `still`: a machine with no graphics card, a slow one and a phone card show those, whole over a soft copy, never cropped.
+- **The type is loaded before the layout** (`document.fonts.load`): a line that wrapped after it put the bar over the shots.
+- **On software rendering everything is slower by tens of times**: judge the look from the pictures here and the smoothness only on a real graphics card.
 
 ## Bento skills: the Stage, Blueprint, Brief and Mission as downloads
 

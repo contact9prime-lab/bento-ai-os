@@ -146,10 +146,10 @@ async function pursuitDo(action,text,said,more,pid){
 function pursuitPage(d){
   const on=d.state==='active',open=on||d.state==='paused',getting=open&&!(d.approaches||[]).length;
   const tab=PURSUIT.tab||(getting?'study':'did'),st=d.study||{questions:[]};
-  const acts=[on?kBtn('Wake it now',()=>pursuitDo('wake','','It\u2019s looking now.')):null,
+  const acts=[kBtn('See it BIG',()=>bigMission(d.id),{icon:'sparkles'}),on?kBtn('Wake it now',()=>pursuitDo('wake','','It\u2019s looking now.')):null,
     d.state==='paused'?kBtn('Carry on',()=>pursuitDo('resume','','\u2713 Working again.'),{kind:'primary'}):on?kBtn('Pause',()=>pursuitDo('pause','','Paused. It does nothing until you say carry on.')):null].filter(Boolean);
   const main=kStack(
-    kHead({back:{label:'Your missions',on:()=>jobGo('list')},eyebrow:[d.title,d.company].filter(Boolean).join(' \u00b7 '),title:d.say||d.title,say:true,
+    kHead({back:{label:'Your missions',on:()=>jobGo('list')},eyebrow:[d.title,d.company].filter(Boolean).join(' \u00b7 '),title:d.say||d.title,say:true,pic:gbPic(d.goal&&d.goal.tied?'goal:'+d.goal.id:'mission:'+d.id),
       sub:d.since?'Since you last looked: '+d.since+'.':'',actions:acts}),
     d.goal?d.goal.tied?kBar({},kBtn('Its goal: '+d.goal.title,()=>goalOpen(d.goal.id),{kind:'quiet',size:'sm',icon:'k_target'})):
       kAsk({title:'Is this for your goal \u201c'+d.goal.title+'\u201d?',sub:'It would work from that plan and tick its steps there.'},[kBtn('Yes, tie them',()=>goalTie(d.goal.id,d.id),{kind:'primary'})]):null,

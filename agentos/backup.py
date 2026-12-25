@@ -88,7 +88,9 @@ SKIP_TOP = {"snapshots", "speech-cache", "mcp_index.json", "logs", "boot.html",
 SKIP_NAMES = {"__pycache__", "node_modules", ".DS_Store",
               # a trained model's weights (slm.MODELS): hundreds of megabytes each, and made
               # again from the dataset, which is carried
-              "trained-models"}
+              "trained-models",
+              # finished pictures of the Goals scene (goalbox.PICTURES), drawn again from the goals
+              ".goalbox-pictures"}
 # the ledger's anchor names its newest row, and a copy taken mid-write would name one the copied
 # database doesn't have. A restored home starts without one (the key does travel: it verifies the
 # rows). The integrity files are this machine's own and are never moved: see PRIVATE.

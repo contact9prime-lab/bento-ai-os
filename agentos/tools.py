@@ -682,7 +682,7 @@ SAFE_TOOLS = {
     "mission_db_query", "mission_db_run",
     # the Stage: drawn on the person's own screen and kept with the chat (stage.py); its story as
     # a file is written only into the workspace's own stage folder, from what was already shown
-    "show_scene", "stage_file",
+    "show_scene", "show_big", "stage_file",
     # the plan of the work this chat is doing now, drawn on the person's own screen (works.py)
     "work_plan",
     # a document, a deck or a spreadsheet, written only into the workspace's own documents folder and
@@ -2636,6 +2636,32 @@ class Toolbox(usersmod.Scoped):
                     "blueprint, show one with kind blueprint, its parts nested so they can open each; "
                     "a phone gets it as pictures, a video and a PDF)")
         return out
+
+    async def show_big(self, question: str = "", answer: str = "", facts: list | None = None, idea: str = "",
+                       mission: str = "", now: bool = False, _conv: str = "") -> str:
+        """Offer to show the answer as a place to stand in (big.py), or start it when they already asked."""
+        from . import big
+        uid = usersmod.current()
+
+        async def tell(ev):
+            send = getattr(self, "broadcast_user", None)
+            if send:
+                await send(ev, uid)
+        try:
+            r, said = big.offer(self.store, _conv, question, answer, facts, idea, mission)
+            if now:
+                begun = big.begin(self.cfg, self, r["id"], tell)
+                await tell({"type": "stage", **begun["row"]})
+        except ValueError as e:
+            return f"[error] {e}"
+        if not now:
+            await tell({"type": "big", "conversation_id": _conv, "big": big.view(r), "offer": True})
+        left = f" Left out: {'; '.join(said)}." if said else ""
+        if now:
+            return ("[started] Bento is making it now, which takes several minutes. It opens on their screen by itself. Tell them that in one line, "
+                    "with your short answer, and don't call show_scene for the same thing." + left)
+        return ("[offered] A button under your answer asks whether they'd like to see it. Finish your short answer in words, don't ask the same "
+                "question yourself, and don't call show_scene for it." + left)
 
     async def open_company(self, company: str, _surface: str = "", _conv: str = "") -> str:
         """Open another of the person's companies. ALWAYS_ASK: the person says yes on a
@@ -6515,7 +6541,7 @@ class Toolbox(usersmod.Scoped):
 
     async def goal_save(self, title: str, target: str = "", due: str = "", start: str = "", why: str = "",
                         steps: list | None = None, company: str = "", unit: str = "", from_n=None, to_n=None,
-                        _conv: str = "") -> str:
+                        shown_as: str = "", _conv: str = "") -> str:
         """Keep a goal of the person's, with its plan (goals.py)."""
         from . import goals
         taken = {g["conversation_id"] for g in goals.listing(self.store)}
@@ -6527,6 +6553,10 @@ class Toolbox(usersmod.Scoped):
             return f"[error] {e}"
         goals.file_due(self.store)
         g = got["goal"]
+        if shown_as:                                       # a word off the list is no reason to lose the goal: Bento guesses instead
+            from . import goalbox
+            with contextlib.suppress(goalbox.BoxError):
+                goalbox.pick(self.store, "goal:" + g["id"], shown_as, who="lead")
         v = goals.view(self.store, g, self.cfg, full=True)
         mine = [s for s in v["steps"] if s["kind"] == "work"]
         out = [f"Kept “{g['title']}” as a goal" + (f", in {got['company']}" if got["company"] else "") + ". It is in the Goals app, and "
@@ -7638,7 +7668,7 @@ class Toolbox(usersmod.Scoped):
                     f"payload (e.g. a whole app's html), emit it as a ```html code block in "
                     f"plain text instead of a tool call, or produce a smaller version.")
         try:
-            keep = ({"_flow", "_run_id"} if name == "brief_item" else {"_flow"} if name in ("mission_db_query", "mission_db_run") else {"_conv", "_taint"} if name == "department_task" else {"_taint"} if name in ("huddle", "run_flow") else {"_conv"} if name in ("goal_save", "goal_update", "project_create", "create_app", "work_plan", "show_scene", "stage_file", "make_document", "make_deck", "make_sheet", "make_page", "create_subagent", "find_services") else {"_from"} if name == "request_capability" else {"_surface", "_conv"} if name in ("open_company", "new_company") else {"_who", "_why"} if name in ("device_get", "device_set") else {"_taint", "_space", "_files", "_files_note", "_root", "_escalate"} if name == "delegate" else {"_taint"} if name == "run_automation" else {"_rec", "_pin"} if name == "replay_recording" else
+            keep = ({"_flow", "_run_id"} if name == "brief_item" else {"_flow"} if name in ("mission_db_query", "mission_db_run") else {"_conv", "_taint"} if name == "department_task" else {"_taint"} if name in ("huddle", "run_flow") else {"_conv"} if name in ("goal_save", "goal_update", "project_create", "create_app", "work_plan", "show_scene", "show_big", "stage_file", "make_document", "make_deck", "make_sheet", "make_page", "create_subagent", "find_services") else {"_from"} if name == "request_capability" else {"_surface", "_conv"} if name in ("open_company", "new_company") else {"_who", "_why"} if name in ("device_get", "device_set") else {"_taint", "_space", "_files", "_files_note", "_root", "_escalate"} if name == "delegate" else {"_taint"} if name == "run_automation" else {"_rec", "_pin"} if name == "replay_recording" else
                     {"_app"} if name in APP_BOUND_TOOLS else
                     {"_from", "_chain", "_root", "_run_id", "_conv", "_space", "_taint"}
                     if name == "ask_agent" else set())
@@ -9770,34 +9800,35 @@ GOAL_TOOL_SCHEMAS = [
     {"name": "goal_save",
      "description": "Keep something the person wants to reach over time as a goal, with its plan. Each day's step then shows on "
                     "their Home, phone and Brief, one tap records it, and you look at the plan every week. Use it when they say "
-                    "what they want to reach ('I want to run a half marathon in March', 'get 10 customers by June'). It replaces "
+                    "what they want to reach ('get 10 customers by June'). It replaces "
                     "a schedule, a plan file and a memory for that goal: make none of those. Plan the next two weeks in detail "
                     "with dates, then checkpoints and broad steps.",
      "parameters": {"type": "object", "properties": {
-         "title": {"type": "string", "description": "Short, a verb first: 'Run a half marathon'"},
+         "title": {"type": "string", "description": "Short, a verb first"},
          "target": {"type": "string", "description": "The finish, so clear anybody could say whether it was reached"},
-         "due": {"type": "string", "description": "YYYY-MM-DD, when there is a date"},
+         "due": {"type": "string", "description": "YYYY-MM-DD, if any"},
          "start": {"type": "string", "description": "Where they are now"},
          "why": {"type": "string", "description": "Their reason, if they said one"},
          "steps": {"type": "array", "items": _GOAL_STEP},
-         "company": {"type": "string", "description": "One of their companies, or 'none'. Leave it out and Bento picks from the words"},
-         "unit": {"type": "string", "description": "What is counted, if anything: 'customers', 'km'"},
-         "from_n": {"type": "number"}, "to_n": {"type": "number"}}, "required": ["title", "steps"]}},
+         "company": {"type": "string", "description": "One of theirs, or 'none'. Left out, Bento picks"},
+         "unit": {"type": "string", "description": "What is counted: 'customers', 'km'"},
+         "from_n": {"type": "number"}, "to_n": {"type": "number"},
+         "shown_as": {"type": "string", "enum": ["stones", "parcels", "bowls", "pages", "books", "coins", "plants", "blocks", "letters"]}}, "required": ["title", "steps"]}},
     {"name": "goal_update",
      "description": "Record what the person did towards a goal, or change its plan. Call it in the same turn when they say how it "
                     "went. Steps are named by their id (#…), their title, their date, or 'today'. Change title, target, due or "
                     "state only when they ask.",
      "parameters": {"type": "object", "properties": {
-         "goal": {"type": "string", "description": "Its title or id. Not needed when they keep one, or in its own chat"},
+         "goal": {"type": "string", "description": "Its title or id. Not needed in its own chat"},
          "done": {"type": "array", "items": {"type": "object", "properties": {"step": {"type": "string"},
                   "note": {"type": "string", "description": "What they said about it: '4 km, felt fine'"}}}},
          "move": {"type": "array", "items": {"type": "object", "properties": {"step": {"type": "string"}, "due": {"type": "string"},
                   "note": {"type": "string"}}}},
          "skip": {"type": "array", "items": {"type": "object", "properties": {"step": {"type": "string"}, "note": {"type": "string"}}}},
          "answer": {"type": "array", "items": {"type": "object", "properties": {"question": {"type": "string"}, "answer": {"type": "string"}}},
-                    "description": "Answers they gave to open questions or checkpoints ('yes', 'not yet, 9 km')"},
+                    "description": "What they answered to a question or checkpoint"},
          "add": {"type": "array", "items": _GOAL_STEP}, "ask": {"type": "string", "description": "One question to them"},
-         "progress": {"type": "number", "description": "The number now, for a goal that counts something"},
+         "progress": {"type": "number", "description": "The number now"},
          "note": {"type": "string"}, "title": {"type": "string"}, "target": {"type": "string"}, "due": {"type": "string"},
          "state": {"type": "string", "enum": ["active", "paused", "reached", "dropped"]}}, "required": []}},
     {"name": "goal_status",
@@ -9919,27 +9950,36 @@ STAGE_TOOL_SCHEMAS = [
             "required": ["parts"]},
     },
     {
+        "name": "show_big",
+        "description": "Show the answer BIG: Bento makes a place on the person's screen for this one question (a city, "
+                       "Mars, one of their missions). Takes minutes, so a button under your answer "
+                       "asks first. Answer in words first.",
+        "parameters": {"type": "object", "properties": {
+            "question": {"type": "string", "description": "in their words"},
+            "answer": {"type": "string", "description": "your short answer"},
+            "facts": {"type": "array", "description": "what it may show, their own figures too: "
+                      "[{id, label, value, unit?, source, sure?}], one number each",
+                      "items": {"type": "object"}},
+            "idea": {"type": "string"},
+            "mission": {"type": "string", "description": "one of theirs, to show how it stands"},
+            "now": {"type": "boolean", "description": "only when they already said to show it"}},
+            "required": ["question"]},
+    },
+    {
         "name": "show_scene",
-        "description": "Show ONE scene of your answer on the person's screen, on the Stage, while "
-                       "you answer: kind chart (series of [x, y] points; chart_type line, area, bar, "
-                       "scatter or pie), map (points with lat/lon, and/or regions by country name "
-                       "with a value), numbers (a few key figures), timeline (events in order), "
-                       "steps (a chain: this leads to that), table, image (a picture: a photo, a "
-                       "diagram, one you generated), video (a YouTube video, e.g. a tutorial) or film "
-                       "(a short 3D animation the screen plays from your shot list: for something "
-                       "that moves, grows or gets built) or blueprint (a thing taken apart: parts "
-                       "that nest, each with what it does, its numbers and how sure anyone is, which "
-                       "the person opens level by level) or model (a place or a thing built in 3D from "
-                       "solids you place: it is inked on paper, rises into 3D and comes to life). Call "
-                       "it once per scene, in "
-                       "story order, two to five scenes for an answer worth seeing. Numbers need a "
-                       "source, or illustrative: true when they are only an example.",
+        "description": "Show ONE scene of your answer on the person's screen, on the Stage, while you answer: "
+                       "chart (series of [x, y] points), map (points with lat/lon, or countries with a value), numbers "
+                       "(a few key figures), timeline, steps (a chain: this leads to that), table, image, video "
+                       "(YouTube), film (a short 3D animation of your shot list, for something that moves or gets "
+                       "built), blueprint (a thing taken apart, level by level) or model (a place or a thing built in "
+                       "3D from solids you place). Call it once per scene, in story order, two to five. "
+                       "Numbers need a source, or illustrative: true when they are only an example.",
         "parameters": {"type": "object", "properties": {
             "kind": {"type": "string", "enum": ["chart", "map", "numbers", "timeline", "steps", "table",
                                                 "image", "video", "film", "blueprint", "model"]},
             "title": {"type": "string", "description": "the scene's headline, a few words"},
             "caption": {"type": "string", "description": "one or two sentences: what to notice"},
-            "say": {"type": "string", "description": "the line read aloud with it, if different from the caption"},
+            "say": {"type": "string", "description": "read aloud, if different from the caption"},
             "source": {"type": "string", "description": "where the numbers came from: a site, a dataset or a URL"},
             "illustrative": {"type": "boolean", "description": "true when the numbers are an example, not data"},
             "chart_type": {"type": "string", "enum": ["line", "area", "bar", "scatter", "pie"]},
@@ -9963,8 +10003,8 @@ STAGE_TOOL_SCHEMAS = [
                        "items": {"type": "object"}},
             "columns": {"type": "array", "items": {"type": "string"}},
             "url": {"type": "string", "description": "image: an https picture address; video: a YouTube address"},
-            "asset": {"type": "string", "description": "image: the id of one of your assets (generate_image makes one)"},
-            "alt": {"type": "string", "description": "image: what the picture shows, in words"},
+            "asset": {"type": "string", "description": "image: one of your assets, by id"},
+            "alt": {"type": "string", "description": "image: what it shows, in words"},
             "credit": {"type": "string", "description": "image: who made or published it"},
             "start": {"type": "integer", "description": "video: start at this second"},
             "rows": {"type": "array", "description": "table: [[cell, …], …]", "items": {"type": "array", "items": {}}},
@@ -9972,37 +10012,35 @@ STAGE_TOOL_SCHEMAS = [
                       "film: 3 to 6 shots, [{subject, camera, seconds (2-8), text (the line said over "
                       "it), value?, unit?, items? (bars: [{label, value}]), points? (globe: [{lat, lon, "
                       "label}])}]. subject: city, tower, bars, rocket, factory, solar, road, conveyor, "
-                      "crowd or globe. camera: orbit, push, rise, fly or top. Numbers need a source.",
+                      "crowd or globe. camera: orbit, push, rise, fly or top",
                       "items": {"type": "object"}},
             "look": {"type": "string", "enum": ["day", "dusk", "night"], "description": "film: the light"},
             "subject": {"type": "string", "description": "blueprint: the thing taken apart"},
             "form": {"type": "string", "enum": ["tower", "exploded", "flow"], "description":
-                     "blueprint: tower (layers along a height, bottom first), exploded (parts round a "
-                     "core) or flow (a process in order)"},
+                     "blueprint: tower (layers, bottom first), exploded (round a core) or flow (a process)"},
             "parts": {"type": "array", "description":
-                      "blueprint: 2 to 12 parts, [{name, role (what it is for), how (how it works, a "
-                      "sentence or two), made_of?, limits? (its limits or how it fails), detail?, "
+                      "blueprint: 2 to 12 parts, [{name, role, how (it works, a "
+                      "sentence or two), made_of?, limits? (how it fails), detail?, "
                       "facts? [{label, value, unit?}], certainty? (known, estimated or "
-                      "unclear), from? to? (tower: heights in unit), width? (tower: its real width in unit, "
-                      "drawn to scale; 0 to 1 only as a share of the widest), source?, "
-                      "form? (how its own parts are laid out), parts? [the same shape, up to four levels], "
-                      "unknowns? [what is unclear about it]}]",
+                      "unclear), from? to? (tower: heights in unit), width? (tower: its real width in unit; "
+                      "0 to 1 only as a share of the widest), source?, "
+                      "form?, parts? [the same shape, up to four levels], unknowns?}]",
                       "items": {"type": "object"}},
-            "links": {"type": "array", "description": "blueprint: how parts depend on each other, "
+            "links": {"type": "array", "description": "blueprint: how parts depend, "
                                                        "[{from, to, verb, kind}] by part name; kind is "
                                                        "what flows: load, power, fluid, heat, air, data, "
                                                        "signal, control, material, money or people",
                       "items": {"type": "object"}},
             "facts": {"type": "array", "items": {"type": "object"},
-                      "description": "blueprint: the whole's own key numbers, [{label, value, unit?}]"},
+                      "description": "blueprint: its key numbers, [{label, value, unit?}]"},
             "unknowns": {"type": "array", "items": {"type": "string"},
-                         "description": "blueprint: what nobody outside can know about it"},
+                         "description": "blueprint: what nobody outside can know"},
             "solids": {"type": "array", "items": {"type": "object"}, "description":
                        "model: 15 to 50 solids, [{shape, at: [x, y, z] (x right, z towards the viewer, y "
                        "the height of its base), size: [width, height, depth], color?, label?, note? "
-                       "(one sentence the tour says at a labelled thing), count? "
+                       "(the tour says it at a labelled thing), count? "
                        "with spread: [width, depth] (scatter copies over an area), turn? (degrees), tilt? "
-                       "(degrees it is laid over; 90 is on its side along x), "
+                       "(degrees; 90 is on its side along x), "
                        "move? (spin, sway, bob, drift, orbit, flow or walk), tiers? (storeys)}]. shape: box, "
                        "cylinder, cone, pyramid, sphere, dome, roof, ring, arch, or ready-made tree, "
                        "blossom, pine, palm, bamboo, bush, rock, mountain, cloud, water, house, building, "
@@ -10010,15 +10048,13 @@ STAGE_TOOL_SCHEMAS = [
                        "car, plane. color: pink, red, orange, gold, yellow, green, leaf, teal, blue, sky, "
                        "navy, purple, brown, wood, stone, grey, white, black, sand, glass or #rrggbb."},
             "model": {"type": "array", "items": {"type": "object"}, "description":
-                      "blueprint: what it looks like in 3D, 5 to 30 solids as in a model scene, each "
-                      "with part: the name of the part it draws"},
+                      "blueprint: its look in 3D, 5 to 30 solids as in a model, each with part: the part it draws"},
             "style": {"type": "string", "enum": ["real", "paper", "blueprint", "hologram"], "description":
-                      "model or blueprint: real (drawn on paper, then lit like a real place: the "
-                      "default), ink on brown paper, a blueprint sheet, or a hologram in the air"},
+                      "model or blueprint; real is the default"},
             "weather": {"type": "string", "enum": ["none", "petals", "leaves", "snow", "rain",
                                                    "fireflies", "sparks"], "description": "model: what falls or drifts"},
             "ground": {"type": "string", "enum": ["none", "grass", "water", "sand", "snow", "stone", "space"],
-                       "description": "model: what it stands on; blueprint: space when its 3D form (model) is a thing in space"}},
+                       "description": "what it stands on; space for a thing in space"}},
             "required": ["kind", "title"]},
     },
 ]

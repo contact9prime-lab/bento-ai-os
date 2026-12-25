@@ -615,9 +615,10 @@ function setTab(body,all){
         +`<button class="endbtn" onclick="openApp('themes')">Gallery</button>`,{f:'theme appearance'}),
       pRow('Answer BIG',pSwitch('s-stage-big',typeof STAGE==='undefined'||STAGE.settings.big!==false)
         +`<button class="endbtn" onclick="openApp('stage')">Stage</button>`,
-        {desc:'Shows answers on the Stage as maps, charts and numbers while they are written.',
-         more:'Off, the agent shows something only when you ask to see it. Every story is kept in the Stage, and you can choose one of your own apps to draw them. In a terminal, bento stage shows them as text.',
+        {desc:'Offers to show an answer when seeing it would tell you more.',
+         more:'Bento answers in words first, then asks. On a yes it makes a picture for that one question, which takes several minutes. Off, it only does that when you ask. Every picture is kept in the Stage. In a terminal, bento stage pictures tells them in words.',
          f:'answer big stage show map chart visual story immersive answers'}),
+      typeof bigSettingsRows==='function'?bigSettingsRows():'',
       pRow('Immersive experience',pSwitch('s-imm',typeof immersiveOn==='function'&&immersiveOn()),
         {desc:'Adds depth, glass and richer colour on top of your theme.',
          more:'On by default and remembered by this browser. Themes → Effects tones it down on a slow machine. The TUI has no wallpaper or glass, so it has no switch.',
@@ -626,12 +627,12 @@ function setTab(body,all){
          stated in the row, and so is the terminal's answer: none. */
       /* A small machine's own screen offers only the scenes it draws (01b-immersive.js
          liteScreen): a choice that changes nothing would be a dead control. */
-      pRow('Scene',pSelect('s-imm-scene',[['aurora','Aurora'],['movement','Movement'],['crew','Crew at work'],['office','Office'],['hq','Office HQ (3D)'],['world','World (experimental)'],['mind','Mind'],['island','Town'],['devices','Devices'],['apps','App Hub'],['plain','Plain']]
+      pRow('Scene',pSelect('s-imm-scene',[['aurora','Aurora'],['movement','Movement'],['crew','Crew at work'],['office','Office'],['hq','Office HQ (3D)'],['world','World (experimental)'],['mind','Mind'],['island','Town'],['devices','Devices'],['apps','App Hub'],['goals','Goals'],['plain','Plain']]
             .filter(o=>!liteScreen()||LITE_SCENES[o[0]]),
           (typeof IMMERSIVE!=='undefined'&&immersiveSceneNow())||'aurora'),
-        {desc:liteScreen()?'This small machine shows Aurora, Office or Devices on its own screen.':'What this desktop shows behind your windows. Each desktop has its own, and the menu bar changes it too.',
-         more:liteScreen()?'The other scenes draw in 3D or many times a second, which is too much for a machine this size. A phone or laptop that opens Bento here can show any of them. To draw them here anyway, run bento profile full.':'Aurora is a sky that follows the day. Office is the whole office behind your windows. Movement draws at most twenty times a second, pauses when hidden, holds still under reduced motion and uses no blur. Crew shows only the specialists you actually have. World is an experiment: your agents get feelings from what they really do, and all of it sleeps when you pick another scene. Mind draws every memory, fact, mission and run as a strand from your lead, and sparks only when something runs. Town puts your office in a place you choose, an island, a canal city, a castle or a forest. Each room is a building that opens while it works. Devices is every machine and sensor this hub looks after, live, with its alarms. Pick a scene on each desktop and switch between them from the desktop numbers.',
-         f:'scene movement watch automatic aurora wallpaper live crew characters avatars figures specialists animated world sims feelings emotions experimental mind brain neural connections island town venice canal castle forest railroad train builder devices sensors alarms faults hub floor desktop'}),
+        {desc:liteScreen()?'This small machine shows Aurora, Office, Devices or Goals on its own screen.':'What this desktop shows behind your windows. Each desktop has its own, and the menu bar changes it too.',
+         more:liteScreen()?'The other scenes draw in 3D or many times a second, which is too much for a machine this size. A phone or laptop that opens Bento here can show any of them. To draw them here anyway, run bento profile full.':'Aurora is a sky that follows the day. Office is the whole office behind your windows. Movement draws at most twenty times a second, pauses when hidden, holds still under reduced motion and uses no blur. Crew shows only the specialists you actually have. World is an experiment: your agents get feelings from what they really do, and all of it sleeps when you pick another scene. Mind draws every memory, fact, mission and run as a strand from your lead, and sparks only when something runs. Town puts your office in a place you choose, an island, a canal city, a castle or a forest. Each room is a building that opens while it works. Goals is a box with a compartment for everything you’re after, counted. Devices is every machine and sensor this hub looks after, live, with its alarms. Pick a scene on each desktop and switch between them from the desktop numbers.',
+         f:'scene goals box bento movement watch automatic aurora wallpaper live crew characters avatars figures specialists animated world sims feelings emotions experimental mind brain neural connections island town venice canal castle forest railroad train builder devices sensors alarms faults hub floor desktop'}),
       pRow('Wallpaper','<button class="endbtn" onclick="openApp(\'personalize\')">Personalize</button><button class="endbtn" onclick="wpSystem()">Use system</button>',
         {desc:'Make one with AI, pick one from the gallery, or use your system’s.',f:'wallpaper background'}),
       pRow('Fullscreen','<button class="endbtn" onclick="toggleFullscreen()">Toggle (F11)</button>',{f:'fullscreen'}),
@@ -799,6 +800,8 @@ function setTab(body,all){
     toast(tw.checked?'agents answer on their own providers':'every agent uses this machine\u2019s brain')};
   const sc=main.querySelector('#s-imm-scene');
   if(sc)sc.onchange=()=>setImmersiveScene(sc.value);
+  const sl=main.querySelector('#s-stage-look');
+  if(sl)sl.onchange=()=>{bigUse(sl.value);toast('\u2713 Saved for this device')};
   if(main.querySelector('#sc-list')){scLoad();scRender()}
   if(main.querySelector('#loc-box'))locRender();
   // autonomy applies on the spot, like the chat header's selector it mirrors

@@ -491,6 +491,7 @@ async function openConv(cid){
     showWorking();
   }
   if(typeof fileChips==='function')fileChips(feed);
+  if(typeof bigAttach==='function')bigAttach(cid);       // what was offered or made BIG
   if(typeof stageAttach==='function')stageAttach(cid);   // each answer's story, after its reply
   if(typeof xrayAttach==='function')xrayAttach(cid);     // each answer, taken apart from the records
   setRunning(RUNNING.has(cid));

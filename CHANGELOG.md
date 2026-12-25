@@ -1,11 +1,35 @@
 # Changelog
 
-## 0.119.1 — 2026-12-25
+## 0.121.1 — 2026-12-25
 
 **A video a day**
 
 - A filming rig for the daily videos (`packaging/dev/reel/daily`). It films the real Town on a throwaway Bento, frame by frame, so a machine with no graphics card gets a smooth 1080x1920 video with captions and music. Nothing in Bento itself changed.
 - A second film, `bored.py`: somebody bored asks for a game, Bento saves it as an app, and it's played to the final boss. The game is `games/get-to-yes.html`.
+## 0.121.0 — 2026-12-25
+
+**What you're after, as a box you can look into**
+
+- **A new scene: Goals.** A lacquer bento box on your desktop with a compartment for each goal and mission. What lies in it is your count: stepping stones for a half marathon, parcels for customers, coins for money saved. Letters are what waits for you. The Town still shows your agents at work.
+- **Press a compartment and you go inside**: how far you are, today's step with its buttons, what Bento needs to know, and what comes next.
+- **You choose what stands for a goal**, from nine things. Until you do, Bento picks from your words.
+- **The same picture opens the pages.** A goal, a mission and your Brief now start with the one thing to know in large type, beside their picture. Goals in the list have theirs too, and it's the first thing on your phone's Home.
+- **It works on every machine.** Drawn live with a graphics card, as finished pictures without one, in plain colours on a very small one. The counts are the same. There's a lamplit version for the evening.
+- Titles across the apps are set in a warmer, larger type.
+- Once you keep a goal, your second desktop shows the box until you give it another scene. `bento goals box` prints it in a terminal.
+
+## 0.120.0 — 2026-12-25
+
+**Would you like to see it?**
+
+- **BIG answers.** Bento answers in words, then offers to show you. Say yes and it makes a picture you can move round in, for that one question: a roll of lampredotto on a counter above the real Florence, Everest standing in the deepest trench in the sea, sunrise over a valley on the Moon. There's no template. The AI decides what it should be and draws it.
+- **What's real comes first.** Real maps, photographs and scanned objects are used wherever they exist, and the picture says what was drawn.
+- **It looks at its own work.** It photographs each try, sees what's weak and puts it right, at least three times. Bento checks every number on it against its source, and won't finish a picture with one it can't trace.
+- **Ready fills your screen.** Drag to look round, press a label to see what's known about it and where that came from, ask the next question, or open the chat beside it. While it's being made you can look at it so far, or do something else.
+- **Works on anything.** A machine without a graphics card gets the finished pictures. A phone gets its own framing.
+- **A mission as a picture.** See it BIG on a mission shows where it stands, from its own numbers.
+- What the AI draws runs in a locked box: no internet, no files, no sign-ins, nothing of Bento's.
+- `bento stage pictures` tells them in words. Switch the offers off with Answer BIG.
 
 ## 0.119.0 — 2026-12-24
 

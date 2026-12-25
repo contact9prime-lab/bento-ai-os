@@ -60,6 +60,7 @@ ROUTES: dict[str, tuple[str, ...]] = {
 
 #: never a change: the bridge's tool calls, an app's tool door, and a turn
 SKIP = ("/api/mcp/run/", "/api/tool", "/api/chat", "/api/stage/fill", "/api/stage/draw",
+        "/api/box",             # the Goals scene says itself when its picture changed (`box`)
         "/api/office/town")   # the Town's game saves every few seconds and says itself when it ends
 
 #: a last path segment that only reads, checks, previews or drafts
@@ -89,7 +90,7 @@ TOOLS: dict[str, tuple[str, ...]] = {
     "registry_publish": ("registry",),
     "set_office": ("company",), "new_company": ("company", "agents", "missions"), "add_to_company": ("company", "agents"),
     "open_company": ("company", "agents", "missions"),
-    "show_scene": ("stage",),
+    "show_scene": ("stage",), "show_big": ("stage",),
     "write_file": ("files",), "save_report": ("files",), "make_document": ("files",), "make_deck": ("files",), "make_sheet": ("files",), "make_page": ("files",),
 }
 

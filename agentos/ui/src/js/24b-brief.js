@@ -86,17 +86,22 @@ async function renderBrief(body){
     +(pg.person?', '+pg.person:'');      // by name, as the delivered Brief greets (server._brief_person)
   const c=pg.counts||{};
   const root=kRoot(kPage({},selfTabs('today'),
-    kHead({eyebrow:day,title:greet,tint:'var(--acc)',
-      sub:pg.open?'Here is what your missions found.':'Nothing is waiting for you.',
+    kHead({eyebrow:greet+', '+day,title:briefPoint(pg),tint:'var(--acc)',pic:gbPic('mail'),
+      sub:pg.open?briefRest(pg):'Everything your missions found is handled.',
       actions:pg.items.length?[kBtn('Play your Brief',()=>briefPlay(),{kind:'primary',title:'As a short story, read aloud'}),
         kBtn('Walk me through it',()=>briefWalk(),{title:agentName()+' talks you through it in a chat'}),
         kBtn('Read it',()=>briefSpeak(),{kind:'quiet',icon:'volume'})]:[]}),
-    pg.items.length?kGrid(130,Object.keys(BRIEF_KIND).map(k=>kStat(String(c[k]||0),BRIEF_KIND[k][0],c[k]?()=>briefJump(k):null))):null,
+    Object.keys(BRIEF_KIND).filter(k=>c[k]).length>1?kBar({},...Object.keys(BRIEF_KIND).filter(k=>c[k]).map(k=>kBtn(BRIEF_KIND[k][0]+', '+c[k],()=>briefJump(k),{size:'sm'}))):null,
     main,briefSchedLine(pg.schedule)));
   root.dataset.brief='today';
   body.replaceChildren(root);
   selfCount();
 }
+/* the page opens with the one thing to know: how much of it needs a person */
+/* a goal's own steps are counted apart, as they are on Home and in the Goals scene: the number is the same everywhere */
+function briefAsks(pg){const on=(pg.items||[]).filter(i=>i.state==='open'&&(i.kind==='needs_you'||i.kind==='decide')),goals=on.filter(i=>i.mission==='your goals').length;return {n:on.length-goals,goals}}
+function briefPoint(pg){const {n,goals}=briefAsks(pg);if(!n&&goals)return goals===1?'One thing for your goals.':goals+' things for your goals.';const w=['Nothing','One thing','Two things','Three things','Four things','Five things','Six things','Seven things','Eight things','Nine things'];return (n<w.length?w[n]:n+' things')+(n<2?' needs you.':' need you.')}
+function briefRest(pg){const c=pg.counts||{},d=c.done||0,f=c.fyi||0,{n,goals}=briefAsks(pg);return [n&&goals?(goals===1?'One more is':goals+' more are')+' for your goals.':'',d?(d===1?'One is':d+' are')+' done.':'',f?(f===1?'One is':f+' are')+' good to know.':''].filter(Boolean).join(' ')||'Here is what your missions found.'}
 /* the stat, and a card in the story, take you to that kind (a phone turns its stack to it) */
 function briefJump(k){
   const h=document.querySelector('[data-brief] [data-kind="'+k+'"]');

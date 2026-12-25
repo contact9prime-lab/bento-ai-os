@@ -65,13 +65,14 @@ function stageMine(cid){
 
 /* ---------- the live event ---------- */
 function stageEvent(ev){
+  if(ev.scene&&ev.scene.kind==='big')STAGE.held=0;
   const key=ev.conversation_id+':'+(ev.answer_to||'');
   const same=STAGE.cur&&STAGE.cur.cid===ev.conversation_id&&STAGE.cur.answer_to===(ev.answer_to||'');
   if(same){
     if(!STAGE.scenes.some(s=>s.id===ev.id))STAGE.scenes.push({id:ev.id,seq:ev.seq,scene:ev.scene});
     STAGE.scenes.sort((a,b)=>a.seq-b.seq);
   }
-  stageChipUpdate(ev.conversation_id,ev.answer_to||'',ev.seq);
+  if(!(ev.scene&&ev.scene.kind==='big'))stageChipUpdate(ev.conversation_id,ev.answer_to||'',ev.seq);     // its own card is there (24zm-big.js)
   const app=STAGE.settings.app;
   if(app){stageToApp(app,ev);return}
   if(!stageMine(ev.conversation_id)){if(same)stagePaintIfOpen();return}
@@ -134,7 +135,7 @@ function stageSay(sc){
 /* ---------- opening a story ---------- */
 async function stageOpen(cid,answer_to,at){
   try{await stageFetch(cid,answer_to,at);
-    STAGE.tab='now';STAGE.held=Date.now()+15000;
+    STAGE.tab='now';STAGE.held=Date.now()+15000;if(!WM.wins.get('stage'))openApp('stage');if(typeof bigArrive==='function')bigArrive();
     const w=WM.wins.get('stage');if(w){focusWin(w);stagePaint()}else openApp('stage');
   }catch(e){toast('could not open that story: '+(e.message||e))}
 }
@@ -172,6 +173,7 @@ async function stageAttach(cid){
        newest answer: "Weather for Bangalore" below a question about the market. It is
        still in the Stage's library. */
     if(!u)return;
+    if(st.scenes.every(s=>s.scene.kind==='big'))return;                 // its own card is there (24zm-big.js)
     const chip=stageChip(cid,st.answer_to,st.scenes.length);
     if(host&&host.classList.contains('assistant'))host.appendChild(chip);
     else u.after(chip);
@@ -186,11 +188,11 @@ async function stageAttach(cid){
    keeps a way back. Asked for as "the look and feel is really horrible, it needs a very
    good immersive experience", with background sound, pictures and videos. */
 var STAGE_KIND={chart:'Chart',map:'Map',numbers:'Key numbers',timeline:'Timeline',steps:'How it works',
-  table:'Table',image:'Picture',video:'Video',film:'Film',blueprint:'Blueprint',model:'3D model'};
+  table:'Table',image:'Picture',video:'Video',film:'Film',blueprint:'Blueprint',model:'3D model',big:'Picture'};
 var STAGE_HUE={chart:255,map:200,numbers:280,timeline:170,steps:320,table:225,image:30,video:350,film:265,blueprint:205,model:32};
 async function renderStage(body,w){
   body.classList.add('stage-body');
-  if(w&&w.app&&!w.app.onClose)w.app.onClose=()=>{stageMusic(false,true);STAGE.playing=false};
+  if(w&&w.app&&!w.app.onClose)w.app.onClose=()=>{stageMusic(false,true);STAGE.playing=false;if(typeof bigStop==='function')bigStop()};
   if(!STAGE.lib)stageLoadLib();
   stagePaint(body);
 }
@@ -206,6 +208,8 @@ function stageBody(){const w=WM.wins.get('stage');return w&&w.el.querySelector('
 
 function stagePaint(body){
   body=body||stageBody();if(!body)return;
+  // a BIG picture goes on through a repaint that changes nothing about it: a frame that is moved starts again
+  if(typeof bigHolds==='function'){if(bigHolds(body))return;bigStop()}
   body.textContent='';
   const top=sEl('div','st-top');
   const seg=sEl('div','seg st-tabs');
@@ -216,7 +220,7 @@ function stagePaint(body){
   cb.onchange=()=>stageSettings({big:cb.checked});
   // on a phone the label is one word, so the whole bar fits one row
   sw.append(cb,sEl('span','stg-long','Answer BIG'),sEl('span','stg-short','BIG'));
-  sw.title='On: answers with numbers, places or a story are shown here without being asked. Off: only when you ask to see something.';
+  sw.title='On: when seeing it would tell you more, Bento offers to show it here. Off: only when you ask.';
   top.append(sw);
   const mu=sEl('button','st-icon'+(stageMusicOn()?' on':''),'♪');mu.append(sEl('span','stg-long',stageMusicOn()?' On':' Off'));
   mu.title='Background music, made on this screen. Tap to play or pause.';mu.setAttribute('aria-label','Background music');mu.setAttribute('aria-pressed',String(stageMusicOn()));
@@ -260,6 +264,12 @@ function stageNow(main){
   }
   const n=STAGE.scenes.length,cur=STAGE.scenes[STAGE.at],sc=cur.scene;
   th.style.setProperty('--hue',STAGE_HUE[sc.kind]||250);
+  if(sc.kind==='big'&&typeof bigNow==='function'){
+    bigNow(th,sc);const over=sEl('div','stg-over'),pa=STAGE.cur.parent;
+    if(pa){const b=sEl('button','','\u2196 Back');b.onclick=()=>stageOpen(STAGE.cur.cid,pa.answer_to,(pa.seq||1)-1);over.append(b)}
+    if(n>1){const a=sEl('button','','\u2039'),b=sEl('button','','\u203a');a.setAttribute('aria-label','Previous scene');b.setAttribute('aria-label','Next scene');a.disabled=STAGE.at===0;b.disabled=STAGE.at>=n-1;a.onclick=()=>stageGo(STAGE.at-1);b.onclick=()=>stageGo(STAGE.at+1);over.append(a,b)}
+    if(over.childElementCount)th.append(over);return;
+  }
   // one segment per scene, the current one filling while the story plays
   const prog=sEl('div','stg-prog');
   STAGE.scenes.forEach((s,i)=>{const b=sEl('button',i<STAGE.at?'done':i===STAGE.at?'on'+(STAGE.playing?' run':''):'');
@@ -520,9 +530,10 @@ function stageLibrary(main){
   const st=lib.stories||[];
   if(!st.length){main.append(sEl('p','mut st-pad','Nothing yet. Every story an answer shows is kept here, with the chat it came from.'));return}
   const grid=sEl('div','st-grid');
-  const KI={chart:'📈',map:'🗺',numbers:'#',timeline:'⟶',steps:'⇢',table:'▦',image:'🖼',video:'▶'};
+  const KI={chart:'📈',map:'🗺',numbers:'#',timeline:'⟶',steps:'⇢',table:'▦',image:'🖼',video:'▶',big:'◉'};
   st.forEach(s=>{
     const c=sEl('button','st-tile');
+    if(s.big){const im=document.createElement('img');im.className='bigo-pic';im.alt='';im.loading='lazy';im.src='/api/stage/big/'+encodeURIComponent(s.big)+'/still/wide/0';im.onerror=()=>im.remove();c.append(im)}
     c.append(sEl('div','st-tile-k',(s.kinds||[]).map(k=>KI[k]||'·').join(' ')),
       sEl('div','st-tile-q',s.question||s.chat||'(a story)'),
       sEl('div','st-tile-t',(s.titles||[]).slice(0,3).join(' · ')),

@@ -131,7 +131,7 @@ def test_the_tool_is_the_agents_and_safe():
     schema = next(t for t in tools.TOOL_SCHEMAS if t["name"] == "show_scene")
     assert "_conv" not in schema["parameters"]["properties"], "the chat is never the model's"
     src = (ROOT / "agentos/agent.py").read_text()
-    inj = src[src.index('if name == "show_scene":'):][:300]
+    inj = src[src.index('if name in ("show_scene", "show_big"):'):][:300]
     assert '"_conv": self.conversation_id' in inj
     # the forwarded lead hears it, in its own tool's name, only with a chat to show it in
     door = (ROOT / "agentos/executors.py").read_text()
@@ -170,7 +170,10 @@ def test_the_tool_files_and_broadcasts(tmp_path):
 def test_answer_big_is_a_persons_setting():
     from agentos import users, config
     assert "stage" in users.USER_KEYS and config.DEFAULTS["stage"]["big"] is True
-    assert "THE STAGE. Answer BIG" in stage.note({}) and "make_deck" in stage.note({}), "a story, and the files that are not one"
+    # words first, then an offer to see it (big.py); a phone, a board and a schedule are shown a story straight away
+    assert "Answer in words first" in stage.note({}) and "show_big" in stage.note({}) and "never ask it in words" in stage.note({})
+    assert "THE STAGE. Answer BIG" in stage.note({}, offer=False) and "THE STAGE. Answer BIG" in stage.note({}, surface="telegram")
+    assert "make_deck" in stage.note({}), "a story, and the files that are not one"
     assert "when they ask" in stage.note({"stage": {"big": False}})
     assert "mcp__bento__show_scene" in stage.note({}, tool="mcp__bento__show_scene")
 
@@ -357,7 +360,7 @@ def test_the_painter_and_the_tool_know_every_subject_and_camera():
 
 
 def test_the_agent_is_told_to_choose_how_big_an_answer_is():
-    line = stage.note({"stage": {"big": True}})
+    line = stage.note({"stage": {"big": True}}, offer=False)
     assert "film" in line and "Choose how big" in line
 
 def test_a_phone_gives_the_story_the_room():

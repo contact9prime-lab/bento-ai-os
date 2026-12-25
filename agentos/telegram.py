@@ -327,7 +327,7 @@ class TelegramBridge(usersmod.Scoped):
                 stagemod.report_html(self.store, cid, ans, agent=agent, still=True), self.cfg)
             # a blueprint is several pictures (its drawing, parts, how it works, each part opened)
             items = stagemod.still_items(scenes)
-            if len(pngs) == len(items):
+            if pngs and len(pngs) == len(items):
                 caps = [stagemod.still_caption_for(sc, v, i, len(items)) for i, (sc, v) in enumerate(items)]
                 q = stagemod.question_of(self.store, ans)
                 if q:
