@@ -23,6 +23,7 @@ setup") via the existing turn/error logs.
 import asyncio
 import contextlib
 import contextvars
+import inspect
 import json
 import re
 import secrets
@@ -1028,8 +1029,12 @@ class _RunToolbox:
 
     async def execute(self, name: str, args: dict) -> str:
         if name in self._impls:
-            return await self._impls[name](**{k: v for k, v in (args or {}).items()
-                                              if not k.startswith("_")})
+            given = {k: v for k, v in (args or {}).items() if not k.startswith("_")}
+            try:                                               # said to the model, as every other tool does: it ended the whole run
+                inspect.signature(self._impls[name]).bind(**given)
+            except TypeError as e:
+                return f"[error] bad arguments for {name}: {e}"
+            return await self._impls[name](**given)
         return await self._inner.execute(name, args)
 
 
@@ -1052,6 +1057,14 @@ ZERO_CHAT_TOOLS = ("delegate", "huddle", "department_task", "linked_teams",
                    # "every morning at 8, tell me…": runs on the hub as this chat does, answers on its screen
                    "schedule_task")
 ZERO_CHAT_CLI_TOOLS = ("WebSearch", "WebFetch")
+
+def _came(output) -> str:
+    """The first words of what a tool gave back, without the fence outside content arrives in."""
+    t = str(output or "")
+    if t.startswith("<untrusted"):
+        t = t.split("\n", 1)[-1].split("</untrusted>", 1)[0]
+    return " ".join(t.split())[:200]
+
 
 class ControlPlane(usersmod.Scoped):
     def __init__(self, cfg: dict, store, toolbox, broadcast=None):
@@ -1505,7 +1518,9 @@ class ControlPlane(usersmod.Scoped):
             if ev["type"] == "tool_start":
                 nsteps["n"] += 1
                 await self._emit(run_id, "step", {"tool": ev["name"], "status": "start",
-                                                  "detail": str(ev.get("detail") or "")[:200]})
+                                                  "detail": str(ev.get("detail") or "")[:200],
+                                                  # side by side, only the step's id says whose answer came back; and one that waits for a yes says so
+                                                  **({"call": str(ev.get("call_id") or ""), "asks": bool(ev.get("pending_approval"))} if (origin or {}).get("pursuit") else {})})
             elif ev["type"] == "tool_end":
                 # why a step did not go through (the gate, you, the team, a breakage) and
                 # whether it read untrusted content: the World scene's feelings read these
@@ -1516,6 +1531,8 @@ class ControlPlane(usersmod.Scoped):
                                                      if ev.get("ok") is False and ev.get("detail") else {}),
                                                   **({"outcome": step_outcome(ev.get("output", ""))}
                                                      if ev.get("ok") is False else {}),
+                                                  # a mission that works by itself shows what each step brought back (pursuit.live_rows)
+                                                  **({"came": _came(ev.get("output")), "call": str(ev.get("call_id") or "")} if (origin or {}).get("pursuit") else {}),
                                                   **({"untrusted": True} if ev.get("untrusted") else {})})
             elif ev["type"] == "error":
                 await self._emit(run_id, "fault", {"message": ev.get("message", "")[:500]})

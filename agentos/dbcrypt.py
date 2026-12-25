@@ -38,6 +38,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import os
+import threading
 import weakref
 import sqlite3 as _plain
 import time
@@ -58,10 +59,41 @@ DatabaseError = sql.DatabaseError
 OperationalError = sql.OperationalError
 IntegrityError = sql.IntegrityError
 
+class _Cur(sql.Cursor):
+    """One statement is prepared at a time on a connection. SQLCipher's module keeps its prepared
+    statements in a list that isn't safe for threads: two of them preparing the same new query put
+    it in twice, and from the moment it is dropped EVERY query not already in the list raises
+    KeyError until the process restarts. Found live: a mission's page and its agents' tool calls
+    all failed twenty seconds after it started. SQLite runs one step at a time per connection
+    anyway, so nobody waits longer than before."""
+
+    def execute(self, *a):
+        with self.connection._bento_lock:
+            return super().execute(*a)
+
+    def executemany(self, *a):
+        with self.connection._bento_lock:
+            return super().executemany(*a)
+
+
 class _Conn(sql.Connection):
     """A connection this process holds, weakly listed (`_HELD`), so `open_elsewhere` knows its
     own without reading its every file handle: late in a long-lived process that was tens of
-    thousands of readlinks, twice per database (measured: a test 0.2 s alone, 93 s in the suite)."""
+    thousands of readlinks, twice per database (measured: a test 0.2 s alone, 93 s in the suite).
+    Its cursors take turns (`_Cur`), whoever makes them."""
+
+    def __init__(self, *a, **kw):
+        self._bento_lock = threading.RLock()
+        super().__init__(*a, **kw)
+
+    def cursor(self, factory=None):
+        return super().cursor(factory or _Cur)
+
+    def execute(self, *a):
+        return self.cursor().execute(*a)
+
+    def executemany(self, *a):
+        return self.cursor().executemany(*a)
 
 
 _HELD: "weakref.WeakSet" = weakref.WeakSet()

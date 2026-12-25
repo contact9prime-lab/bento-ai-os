@@ -1002,10 +1002,14 @@ class Agent:
                     await self.on_steer_decision(item, mode, why)
         return folded
 
+    def aside_key(self) -> str:
+        """Where the person's notes for this work are kept: its chat, or the mission it is a run of."""
+        return self.conversation_id or (f"flow:{self.flow}" if self.flow else "")
+
     def aside_reader(self) -> tuple[str, bool]:
         """(what this agent is called to the person, is it the person's own agent). The chat's
         own built-in lead has its inbox for this and reads no notes ('' means none)."""
-        if not self.conversation_id or self.on_steer_decision is not None:
+        if not self.aside_key() or self.on_steer_decision is not None:
             return "", False
         lead = self.principal is MAIN
         return ("your agent" if lead else "@" + str(self.principal.id or "an agent")), lead
@@ -1020,13 +1024,13 @@ class Agent:
         from . import asides
         from . import users as usersmod
         uid = usersmod.current() or ""
-        notes = asides.take(uid, self.conversation_id, self._aside_seen, lead)
+        notes = asides.take(uid, self.aside_key(), self._aside_seen, lead)
         if not notes:
             return False
         for n in notes:
             messages.append({"role": "user", "content": asides.PREFACE + n["text"]})
             steps.append({"type": "steer", "text": n["text"], "reason": "sent into the run by the person"})
-        await asides.told(uid, self.conversation_id, notes, who)
+        await asides.told(uid, self.aside_key(), notes, who)
         return True
 
     def _tools(self) -> list:

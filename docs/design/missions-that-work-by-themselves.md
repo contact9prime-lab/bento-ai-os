@@ -22,6 +22,9 @@ I need you to decide, and what I can't promise.
 | **B6. It grows** | One living scene per mission, company or project that you can scrub back, lock or undo, and looks shared through the Registry. |
 | **B7. The proof** | A machine, a business and a dataset, before and after, at both sizes, with measured frame rates. |
 
+**Where it stands:** A1 and A2 are built. A2 also brought the studying forward: a mission reads what Bento has,
+looks up what it must know and writes it down before its first step, at any hour.
+
 A mission is worth using from A1. It judges each step from the start, and stays careful until A3 and A4.
 
 ## Four decisions that are yours
@@ -178,7 +181,7 @@ now and Next, with "since you last looked". The sketch fits 1440x900 and a phone
 **Live:** who is doing what, with which tool, what came back, and while it sleeps, when it wakes and what
 could wake it.
 
-**What it has done:** plain sentences that open to why, expected, happened and learned. Filters for decisions,
+**What it did:** plain sentences that open to why, expected, happened and learned. Filters for decisions,
 results, lessons, brainstorms and your changes.
 
 **What it believes:** cards you can mark right or wrong, edit or add to. Your correction outweighs its own

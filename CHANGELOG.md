@@ -1,11 +1,33 @@
 # Changelog
 
-## 0.116.1 — 2026-12-24
+## 0.117.1 — 2026-12-24
 
 **A video a day**
 
 - A filming rig for the daily videos (`packaging/dev/reel/daily`). It films the real Town on a throwaway Bento, frame by frame, so a machine with no graphics card gets a smooth 1080x1920 video with captions and music. Nothing in Bento itself changed.
 - A second film, `bored.py`: somebody bored asks for a game, Bento saves it as an app, and it's played to the final boss. The game is `games/get-to-yes.html`.
+
+## 0.117.0 — 2026-12-24
+
+**Missions that study first, and that you can steer**
+
+- **It studies before it acts.** A mission reads what Bento already has, the plan of a goal you keep included, writes up to six questions, looks some up on the web and has your agents find the rest. What it found and what it couldn't is on its page, and kept as one paper.
+- **It starts from your goal.** A goal whose plan is mostly Bento's work has one Start button on its page. The mission is made from that plan, ticks its steps as they're really done, hears when you do yours, and shares one finish and one number with the goal. What waits for your yes is on the goal's page too. A mission already working on the same thing can be tied to it, and `bento goals start` and `tie` do it in a terminal. A goal used to be paused when a mission took it over.
+- **It doesn't sleep because a market is shut.** Studying, planning and judging go on at any hour. Only a step that needs the place open waits for it.
+- **You see the loop.** Goal, Measure, Limits, Prepare, What's next, Act, Sleep and Look back, with the part it's at lit. Press one to see what it did there.
+- **Watch it work.** Who is on what, with which tool, and what came back. When it sleeps, what will wake it.
+- **Write to it at any time.** Whoever is working reads it while they work.
+- **Correct what it believes.** Say it's right, not true, or put it better, or add something it should know. Yours wins.
+- **Choose its next step**, do it now, drop it, or stop the one being done.
+- **Change its direction in your words.** It says back what stops, what starts and what comes next, and changes nothing until you say yes. Every way it has worked is kept, and you can go back to one.
+- **Say how often it asks you:** before every step, when it wants to change direction, or never. What leaves your computer always asks.
+- `bento mission redirect`, `next`, `skip`, `knows`, `right`, `wrong`, `reword`, `forget`, `back` and `confirms` do the same in a terminal, and your agent can pass on what you say in chat.
+- A mission asked for in chat starts at once, no longer at the next minute.
+- A mission's orchestrator that misnames a tool's argument is told so and tries again. It used to end the whole run.
+- **An account's database can't jam any more.** Two parts of Bento asking the same new question of it at the same moment could break its list of prepared queries, and nearly everything on that account then failed until a restart.
+- An answer you give a mission while a step is running reaches whoever is working on it, and its live list puts each answer on the right step and says when one waits for your yes.
+- A mission's questions come one at a time, so what it did, does and does next stay in sight. When the goal looks out of reach, it says so once.
+- Quitting the terminal app while it waits for the server no longer ends on an error.
 
 ## 0.116.0 — 2026-12-24
 

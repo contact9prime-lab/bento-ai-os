@@ -33,7 +33,9 @@ known. Say what you want to reach and Bento works on it day after day.
 - Missions → **New mission** → *A goal to work on*.
 - When a company says what it's for and nothing works on that yet, Home, Missions and the Company panel
   offer to set it up.
-- On a goal you already keep in [Goals](goals.md), **Let Bento work on this by itself**.
+- On a goal you already keep in [Goals](goals.md), press **Start**. The mission is made from that goal and
+  works from its plan, and [the two stay one thing](goals.md#or-let-bento-work-on-it-by-itself). Asking in
+  chat for a goal you keep does the same.
 
 **Before it starts** you read what it worked out and change anything: when it's reached, how that is
 counted and where the number comes from, the date, what it asks you every time, what it may do without
@@ -43,13 +45,24 @@ asking, and its limits for a day.
 
 **Then it goes on by itself:**
 
-1. It gets ready. It looks in memory, your files and the web for what is already known, writes down
-   what it takes to be true and how sure it is, and asks you the one or two things only you can say.
+1. **It studies first**, whatever the hour. It reads what Bento already has: the goal you keep and its
+   plan, what the company is for, earlier missions, memory. Then it writes up to six questions it must
+   have answered, looks some up on the web, and has your agents find the rest in your files and connected
+   services. What it found, and what it couldn't, is on the page and kept as one paper. From that it makes
+   its plan and asks you the one or two things only you can say.
 2. It picks a step from a few, says why, and writes down what it expects **before** anything runs.
 3. Your agents do it. It compares what happened with what it expected.
 4. What it made is kept as a file in your workspace, under `missions/<its name>/`. **Read what it made**
    opens it, on a phone too.
-5. It sleeps for as long as makes sense, and wakes to decide again.
+5. It sleeps for as long as makes sense, and wakes to decide again. **What wakes it** says what does.
+
+The strip on its page is that loop: **Goal, Measure, Limits, Prepare, What's next, Act, Sleep, Look back**,
+with the part it's at lit. Press one to see what it did there.
+
+![What it studied before it acted: each question with where it looked and what it found](screenshots/mission-goal-study.png)
+
+A market or a shop has opening hours, and the mission doesn't. It studies, plans and judges at night, and
+keeps the steps that need the place open for when it is.
 
 **Nothing leaves this computer without your yes.** An email, a post, a message to somebody, a change in
 a connected service or a switch in the room is kept exactly as it was going to be sent. **Read it** shows
@@ -58,15 +71,30 @@ too, and it is dropped after three days, because by then the world it was writte
 
 **What the page shows.** One sentence on how it stands. What waits for you. The number, against a band of
 what an even pace would give. What it just did, is doing and does next. What it believes, each with how
-sure it is and why. Under **What it has done** is every decision; open one for what it expected, what
-happened and what it chose not to do.
+sure it is and why. While a step runs, **This minute** says who is on what and what came back. Under
+**What it did** is every decision; open one for what it expected, what happened and what it chose not to
+do, or show only the decisions, the results, what it changed its mind about, or what came from you.
 
 ![Every decision, newest first, with what it expected and what it didn't choose](screenshots/mission-goal-log.png)
 
 ![The mission on a phone: how it stands, the invitation waiting for a yes, and the number under it](screenshots/mission-goal-phone.png)
 
-**Steer it** with *Tell it something*. What you say wins over its own ideas and wakes it. **Wake it now**
-has it look at once, **Pause** stops it, also in the middle of a step.
+**Steer it**, at any time:
+
+| | |
+|---|---|
+| **Write to it** | It hears you at its next step. If somebody is working, they read it while they work. |
+| **What it believes** | Press one to say it's right, not true, or better put, or **Add** something it should know. Yours wins. The results are still counted, and it tells you when they disagree. |
+| **Next** | *Do it now*, *Change it* or *Not this*. What you choose is what it does. |
+| **Stop this step** | Drops the step being done, and anything it had ready to send. |
+| **Change direction** | Say it in your words. It says back what it understood: what stops, what starts, what comes next and what that does to the goal. Nothing changes until you say yes. |
+| **Goal and ways** | Every way it has worked, with what came of it. *Go back to this* brings one back. |
+| **How often it asks you** | Before every step, when it wants to change direction (how it starts), or never. What leaves this computer always asks. |
+
+![A change of direction, said back before anything changes: what it stops, what it starts and what comes next](screenshots/mission-goal-turn.png)
+
+**Wake it now** has it look at once, **Pause** stops it, also in the middle of a step. In chat, tell your
+agent: *"tell the pottery mission to stop the ads"*.
 
 **Limits, a day**, are yours alone; no agent can change them:
 
@@ -78,7 +106,7 @@ has it look at once, **Pause** stops it, also in the middle of a step.
 | Minutes between looks | 5 | |
 
 Measured with Claude Code: getting ready and the first two steps used about 750,000 tokens, so the
-starting limit is some five steps a day. Raise or lower it under **The goal and limits**.
+starting limit is some five steps a day. Raise or lower it under **Goal and ways**.
 
 **If this computer stops** it carries on where it was. A step that was cut off is not done again by itself.
 If it stopped while something was being sent, it can't know whether that went, so it asks you and never
@@ -90,7 +118,10 @@ sends it twice. A stretch when the computer was off is not held against a step.
   carries on.
 - The number is only as good as where it comes from. If it can't read it, it says so and shows no pace.
 - How sure it is starts as a guess, and one result moves that only a little.
-- Its team, permissions and runs are an ordinary mission's, under **The goal and limits**.
+- Looking things up on the web needs an agent app as your brain (Claude Code, Codex or Antigravity). Without
+  one it says which questions it couldn't answer.
+- When a goal looks out of reach it says so, and why. It keeps going unless you tell it otherwise.
+- Its team, permissions and runs are an ordinary mission's, under **Goal and ways**.
 
 ```
 bento mission start "Fill my Thursday class: 40 students by the end of February"
@@ -98,6 +129,11 @@ bento mission                                # each one, and what waits for you
 bento mission show pottery --why             # what it did, why, and what it expected
 bento mission yes 7cc52a3923                 # or no, or answer ID "ten at most"
 bento mission say pottery "weekday evenings only"
+bento mission redirect pottery "sell whole evenings to companies"   # it says back what it understood
+bento mission next pottery "ask March's visitors" --now             # or skip
+bento mission wrong pottery 2                # belief 2 isn't true; or right, reword, forget, knows "…"
+bento mission back pottery 1                 # the first way it worked
+bento mission confirms pottery each          # each, direction or never
 bento mission limits pottery --limit looks=12 --limit sends=1
 bento mission pause pottery                  # resume, wake, end, delete
 ```

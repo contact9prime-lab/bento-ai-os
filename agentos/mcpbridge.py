@@ -259,7 +259,8 @@ async def _asides_for(s: Session) -> str:
     if not who:
         return ""
     from . import asides
-    cid = s.agent.conversation_id
+    key = getattr(s.agent, "aside_key", None)
+    cid = key() if callable(key) else s.agent.conversation_id
     notes = asides.take(s.uid, cid, s.asides, lead)
     if not notes:
         return ""

@@ -1,14 +1,20 @@
 """The loop of a mission that works by itself (pursuit.py holds the rows and the rules).
 
-One look at a time for each mission: take in what came back, judge what can be judged, prepare once,
-decide one step or to wait, do it, set the next wake-up. Everything that touches the world is handed in,
+One look at a time for each mission: take in what came back, judge what can be judged, study once before
+anything else (pursuitstudy.py), decide one step or to wait, do it, set the next wake-up. Everything that touches the world is handed in,
 so the server, the tests and a sped-up proof run the same code:
 
 - `ask(p, system, prompt) -> (text, why not)`: the machine's AI with no tools.
 - `run(p, brief, started) -> {status, content, tainted, run_id}`: one run of its flow. `started(run_id)`
   is called as soon as the run has an id, before any work, so a restart can find it.
+- `look_up(p, system, prompt) -> (text, why not)`: the machine's AI with only its web search and page
+  reader, or None when this machine's AI has none. What it reads is somebody else's words.
 - `run_state(run_id) -> row or None`: how a run ended, for one this process didn't see end.
 - `now()`: the clock. `tell(p)`: something changed on its page.
+
+What the person does meanwhile is heard at the next decision, and a look already under way looks again at once
+(`wakes`): what they wrote is never read tomorrow because a step was running. A change of direction they ask
+for is read beside the step in hand (`read_turn`) and nothing new starts until they confirm it.
 
 Nothing here grants, spends or sends: a step that would is held (pursuit.hold) by the agent loop.
 """
@@ -16,9 +22,10 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import json
 import time
 
-from . import pursuit as pm
+from . import goalwork, pursuit as pm, pursuitsteer as steer, pursuitstudy as study
 
 #: How a run that isn't over reads in fabric_runs.
 RUNNING = ("running", "parked")
@@ -29,12 +36,13 @@ JUDGE_SOON_S = 60
 
 
 class Engine:
-    def __init__(self, cfg, store, ask, run, run_state=None, now=time.time, tell=None, may_act=lambda: True):
+    def __init__(self, cfg, store, ask, run, run_state=None, now=time.time, tell=None, may_act=lambda: True, look_up=None):
         self.cfg, self.store, self.ask, self.run_step = cfg, store, ask, run
         self._run_state = run_state
-        self.now, self._tell, self.may_act = now, tell, may_act
+        self.now, self._tell, self.may_act, self.look_up = now, tell, may_act, look_up
         self.live: dict[str, dict] = {}          # pid -> what this process is doing for it now
         self.fails: dict[str, int] = {}
+        self.turning: set[str] = set()           # changes of direction being read now
         self.booted = False
 
     async def tell(self, p):
@@ -53,6 +61,10 @@ class Engine:
         if not self.booted:
             self.booted = True
             pm.after_restart(self.store, self.now())
+            goalwork.mend(self.store)
+            for p in pm.listing(self.store, "active"):              # studying waits for nothing
+                if not p["prepared_at"] and p["next_look"] > self.now():
+                    pm.wake(self.store, p["id"], "To study before it starts", self.now())
 
     def due(self) -> list[dict]:
         """The missions to look at now. A cheap read: nothing here asks an AI."""
@@ -72,9 +84,20 @@ class Engine:
                 out.append(p)
         return out
 
+    def turns(self) -> list[str]:
+        """The missions whose person asked for a change of direction that hasn't been read yet."""
+        return [p["id"] for p in pm.listing(self.store) if p["turn_said"] and p["state"] in pm.OPEN_STATES and p["id"] not in self.turning and self.may_act()]
+
+    def stops(self) -> list[str]:
+        """Runs still going for a step that was stopped, on whichever face: the server cancels them."""
+        return [r["id"] for r in self.store.db.execute("SELECT r.id FROM pursuit_steps s JOIN fabric_runs r ON r.id=s.run_id "
+                                                       "WHERE s.state='skipped' AND r.status IN ('running','parked')")]
+
     async def tick(self) -> int:
         """Look at everything due, one after another. Returns how many looks were made."""
         n = 0
+        for pid in self.turns():
+            n += bool(await self.read_turn(pid))
         for p in self.due():
             n += bool(await self.look(p["id"]))
         return n
@@ -128,7 +151,7 @@ class Engine:
             pm._set(self.store, pid, next_look=max(at, now + 60), look_why=why)
             await self.tell(p)
             return False
-        self.live[pid] = {"now": "Looking at where it stands", "since": now}
+        self.live[pid] = {"now": "Looking at where it stands", "since": now, "heard": p["wakes"]}
         pm.note(self.store, pid, "look", p["look_why"], now)
         await self.tell(p)
         try:
@@ -142,14 +165,45 @@ class Engine:
             p = pm.get(self.store, pid)
             pm.sleep_until(self.store, p, wait, "The AI didn't answer last time", self.now())
         finally:
-            self.live.pop(pid, None)
-            pm._set(self.store, pid, alive_at=self.now()) if pm.get(self.store, pid) else None
+            heard = self.live.pop(pid, {}).get("heard")
+            q = pm.get(self.store, pid)
+            if q:
+                pm._set(self.store, pid, alive_at=self.now())
+                if q["state"] == "active" and q["wakes"] != heard:          # something came in behind this look
+                    pm._set(self.store, pid, next_look=self.now(), look_why=q["woke_why"] or "Something came in while it worked")
             await self.tell(p)
         return True
 
-    async def _think(self, p, prompt, read, doing):
+    async def read_turn(self, pid: str) -> bool:
+        """What the person wants instead, understood and said back for their yes. With no answer from the
+        AI their own words are kept as the new approach, and the card says so."""
+        p = pm.get(self.store, pid)
+        if not p or not p["turn_said"] or pid in self.turning:
+            return False
+        self.turning.add(pid)
+        said = p["turn_said"]
+        await self.tell(p)
+        try:
+            try:
+                t = await self._think(p, steer.turn_prompt(self.store, p, self.now()), lambda x: steer.read_turn(x, self.now()), "")
+            except NoAnswer:
+                t = steer.plain_turn(said)
+            p = pm.get(self.store, pid)
+            if p and p["turn_said"] == said and p["state"] in pm.OPEN_STATES:       # they may have said more meanwhile
+                steer.propose(self.store, p, t, "you", self.now())
+        finally:
+            self.turning.discard(pid)
+            await self.tell(p)
+        return True
+
+    def _at(self, p, stage: str, words: str) -> None:
+        """Where in the loop it is, for the page."""
+        self.live[p["id"]].update(stage=stage, now=words)
+
+    async def _think(self, p, prompt, read, doing, stage="next"):
         """One closed question, asked again once when the answer can't be read."""
-        self.live[p["id"]]["now"] = doing
+        if doing:
+            self._at(p, stage, doing)
         await self.tell(p)
         why = ""
         for _ in range(2):
@@ -188,26 +242,71 @@ class Engine:
         if any(s["state"] in ("doing", "waiting") for s in pm.steps(self.store, pid, 5)):
             pm.sleep_until(self.store, p, 60, "A step is waiting for your answer", now)
             return
+        s = next((s for s in pm.steps(self.store, pid, 5) if s["state"] == "planned"), None)
+        if s and any(a["step_id"] == s["id"] for a in pm.asks(self.store, pid)):
+            pm.sleep_until(self.store, p, 24 * 60, "Waiting for your go-ahead", now)
+            return
+        if steer.holding(self.store, p):
+            pm.sleep_until(self.store, p, 24 * 60, steer.holding(self.store, p), now)
+            return
+        if s:                                                      # they said go ahead
+            pm.step_set(self.store, s["id"], state="doing", started_at=now, judge_at=now + max(0, s["judge_at"] - s["started_at"]))
+            return await self._do(p, pm.step(self.store, s["id"]), None, "To decide the next step")
         ok, why, at = pm.may_look(self.store, p, now)
-        if not ok and "looked" not in why:                       # hours or AI ran out while judging
+        if not ok and "looked" not in why:                       # AI ran out while judging
             pm._set(self.store, pid, next_look=at, look_why=why)
             return
-        d = await self._think(p, pm.next_prompt(self.store, p, now), pm.read_next, "Deciding what's next")
-        p = self._still(pid)
-        if not p:
-            return
+        for _ in range(3):                                          # what they write while it decides is part of the decision
+            self.live[pid]["heard"] = p["wakes"]
+            d = await self._think(p, pm.next_prompt(self.store, p, now), pm.read_next, "Deciding what's next")
+            p = self._still(pid)
+            if not p:
+                return
+            if p["wakes"] == self.live[pid]["heard"]:
+                break
         now = self.now()
-        pm._set(self.store, pid, said=d["going"], reachable=int(d["reachable"]))
-        if not d["reachable"] and p["reachable"]:
-            pm.note(self.store, pid, "plan", "It doesn't think the goal can be reached any more. " + d["why"], now)
+        if steer.holding(self.store, p):
+            pm.sleep_until(self.store, p, 24 * 60, steer.holding(self.store, p), now)
+            return
+        pm._set(self.store, pid, said=d["going"], **({"reachable": 1, "reach_why": ""} if d["reachable"] else {}))
+        d = steer.follow(p, d)
+        if d["change"] and not p["order_said"]:
+            if steer.its_own(self.store, p, d["change"], now) == "held":
+                pm.sleep_until(self.store, p, 24 * 60, "Reading what you wrote as a change of direction", now)
+                return
+            p = self._still(pid)
+            self.live[pid]["heard"] = p["wakes"]                    # its own change isn't news to it
+        goalwork.change_plan(self.cfg, self.store, p, d.get("plan_change"))
+        if not d["reachable"]:
+            pm.out_of_reach(self.store, p, d["going"] or d["why"], now)
         if d["reached"] and self._ask_reached(p, now):
             pm.sleep_until(self.store, p, 24 * 60, "You say whether it's reached", now)
             return
+        o = d["options"][d["pick"]] if d["pick"] is not None else {}
+        opens = pm.open_at(p["hours"], now)
+        if o.get("when_open") and opens > now:                       # chosen now, done when what it acts on opens
+            why = f"{d['why']} It waits until it's open, {pm.hours_words(p['hours'])}.".strip()
+            pm.note(self.store, pid, "decision", f"{o['title']}, {pm.when_words(opens, now)}. {why}", now, data={"wait": True})
+            pm._set(self.store, pid, **({} if p["order_said"] else {"then_title": o["title"], "then_why": d["why"]}))
+            pm.sleep_until(self.store, p, (opens - now) / 60, f"It's open then: {o['title']}", now)
+            return
+        pm._set(self.store, pid, then_title=d["then"]["title"], then_why=d["then"]["why"], order_said="")
         if d["pick"] is None:
             pm.decided_to_wait(self.store, p, d, now)
             pm.sleep_until(self.store, p, d["wake_in"], d["wake_why"], now)
             return
-        s = pm.start_step(self.store, p, d, now)
+        first = p["confirms"] == "each" and not o.get("theirs")
+        s = pm.start_step(self.store, p, d, now, "planned" if first else "doing")
+        study.add(self.store, pid, [{"q": q, "why": f"For the step “{s['title']}”", "place": "web"} for q in o.get("look_up", [])[:study.MAX_LATER]], now, s["id"])
+        if first:
+            steer.ask_first(self.store, p, s, now)
+            pm.sleep_until(self.store, p, 24 * 60, "Waiting for your go-ahead", now)
+            return
+        await self._do(p, s, d["wake_in"], d["wake_why"])
+
+    async def _do(self, p, s, wake, why) -> None:
+        """Hand the step out, judge it when it can be judged already, and choose the next wake-up."""
+        pid = p["id"]
         done = await self._act(p, s)
         p = self._still(pid)
         if not p:
@@ -221,7 +320,6 @@ class Engine:
                 return
         soon = [x["judge_at"] for x in pm.steps(self.store, pid, 10) if x["state"] == "judging" and not pm.held_back(self.store, x["id"])]
         now = self.now()
-        wake, why = d["wake_in"], d["wake_why"]
         if soon and (wake is None or now + wake * 60 > min(soon)):
             wake, why = (min(soon) - now) / 60, f"The result of “{s['title']}” can be judged then"
         pm.sleep_until(self.store, p, wake, why or "To decide the next step", now)
@@ -239,33 +337,107 @@ class Engine:
         return r
 
     async def _prepare(self, p) -> None:
-        self.live[p["id"]]["now"] = "Finding out what's already known"
+        """Study before anything else: what Bento has already, what must be known, the answers, then the plan.
+        Every part is a row, so a stop in the middle goes on from there."""
+        pid = p["id"]
+        self._at(p, "prepare", "Reading what Bento has on this already")
         await self.tell(p)
-        r = await self._run(p, pm.prepare_brief(p))
-        found = r.get("content") or f"Nothing came back: {r.get('fault') or r.get('status')}"
-        if not self._still(p["id"]):
+        known = study.background(self.cfg, self.store, p)
+        text = study.known_text(known)
+        if not study.rows(self.store, pid):
+            pm._set(self.store, pid, known=[k["title"] for k in known])
+            if known:
+                pm.note(self.store, pid, "plan", "It read what Bento had already: " + "; ".join(k["title"] for k in known) + ".", self.now())
+            qs = await self._think(p, study.ask_prompt(self.store, p, text, bool(self.look_up), self.now()), study.read_questions, "Working out what it must know first", "prepare")
+            study.add(self.store, pid, qs, self.now())
+            pm.note(self.store, pid, "plan", f"{len(qs)} question{'s' if len(qs) != 1 else ''} to answer before it starts.", self.now())
+        await self._study(p, text)
+        rows = study.rows(self.store, pid)
+        paper = study.paper(self.cfg, self.store, p, known)
+        p = self._still(pid)
+        if not p:
             return
-        plan = await self._think(p, pm.plan_prompt(self.store, p, found, self.now()), pm.read_plan, "Writing its plan")
+        found = study.found_text(rows) + ("\n\nWHAT BENTO HAD ALREADY:\n" + text if text else "")
+        plan = await self._think(p, pm.plan_prompt(self.store, p, found, self.now()), pm.read_plan, "Writing its plan from what it found", "prepare")
         now = self.now()
-        pm._set(self.store, p["id"], prepared_at=now, approach=plan["approach"])
-        pm.note(self.store, p["id"], "plan", "The plan: " + plan["approach"], now)
+        got = sum(r["state"] == "done" for r in rows)
+        pm.note(self.store, pid, "plan", f"It studied: {got} of {len(rows)} questions answered." + (" It's all in one paper." if paper else ""), now)
+        pm._set(self.store, pid, prepared_at=now)
+        steer.new_plan(self.store, p, plan["approach"], "it", "", now, p["plan_ver"])
+        pm.note(self.store, pid, "plan", "The plan: " + plan["approach"], now)
         pm.believe(self.store, p, plan["beliefs"], now)
         if plan["now"]:
             pm.measured(self.store, p, plan["now"]["n"], plan["now"]["source"], now)
+        if not plan["reachable"] and plan["reach_why"]:
+            pm.out_of_reach(self.store, p, plan["reach_why"], now)
+        c = plan["count"]
+        if c and p["to_n"] is None and c["measure"] != p["measure"]:
+            pm.add_ask(self.store, pid, "measure", f"Count it like this? {c['measure']}", f"To reach: {pm.num_words(c['to_n'])} {c['unit']}".strip() if c["to_n"] is not None else "",
+                       args=json.dumps(c), now=now)
         for m in plan["missing"]:
-            pm.add_ask(self.store, p["id"], "question", m["ask"], m["why"], now=now)
+            pm.add_ask(self.store, pid, "question", m["ask"], m["why"], now=now)
+
+    async def _study(self, p, known: str = "", step_id: str = "") -> None:
+        """Answer what is still open: the web's questions a few at once, the others by one run of its people."""
+        pid = p["id"]
+        todo = [r for r in study.rows(self.store, pid, step_id) if r["state"] in ("todo", "doing")]
+        web = [r for r in todo if r["place"] == "web" and self.look_up]
+        here = [r for r in todo if r not in web]
+        gate = asyncio.Semaphore(study.WEB_AT_ONCE)
+
+        async def progress():
+            rows = study.rows(self.store, pid, step_id)
+            done = sum(r["state"] in ("done", "none") for r in rows)
+            self._at(p, "act" if step_id else "prepare", f"Studying: {done} of {len(rows)} questions answered")
+            await self.tell(p)
+
+        async def on_the_web(r):
+            async with gate:
+                study.set_row(self.store, r["id"], state="doing")
+                await progress()
+                try:
+                    text, why = await self.look_up(p, study.WEB_SYSTEM, study.web_prompt(p, r))
+                except Exception as e:                               # noqa: BLE001
+                    text, why = "", f"{type(e).__name__}: {e}"
+                study.answered(self.store, r, text if not why else f"NOT FOUND. It couldn't look this up: {pm.plain(why, 300)}", self.now())
+                if not why and not p["tainted"]:
+                    pm._set(self.store, pid, tainted=1)
+                await progress()
+
+        async def by_its_people():
+            for r in here:
+                study.set_row(self.store, r["id"], state="doing", place="here" if not self.look_up else r["place"])
+            await progress()
+            got = await self._run(p, study.here_brief(p, here, known))
+            ok = got.get("status") in OK and (got.get("content") or "").strip()
+            for r, a in zip(here, study.split_answers(got["content"], len(here)) if ok else [""] * len(here)):
+                study.answered(self.store, r, a or f"NOT FOUND. {'Its agents gave no answer to this one.' if ok else 'Its agents could not finish: ' + pm.plain(got.get('fault') or got.get('status'), 200)}", self.now())
+            await progress()
+        await asyncio.gather(*(on_the_web(r) for r in web), *([by_its_people()] if here else []))
 
     async def _act(self, p, s) -> bool:
-        self.live[p["id"]]["now"] = s["title"]
+        await self._study(p, step_id=s["id"])
+        looked = study.rows(self.store, p["id"], s["id"])
+        if looked:
+            study.paper(self.cfg, self.store, p, study.background(self.cfg, self.store, p))
+        if not self._still(p["id"]) or pm.step(self.store, s["id"])["state"] == "skipped":
+            return False
+        p = pm.get(self.store, p["id"])
+        self._at(p, "act", s["title"])
         await self.tell(p)
         e = pm.expect_words(s["expect"])
         brief = (f"This step of the goal “{p['title']}”: {s['title']}.\n\n{s['brief']}\n\n"
                  + (f"It should show: {e}. Report the real number, and say where it comes from. If it can't be known, say so.\n" if e else "")
-                 + f"What you hand back is kept as a file by itself, in full. Anything more goes in missions/{p['flow']}/ in the workspace, the one folder this "
+                 + (f"Looked up on the web for this step:\n<found>\n{study.found_text(looked)}\n</found>\n" if looked else "")
+                 + f"What it studied before it started is in missions/{p['flow']}/00-what-is-known.md: read it instead of looking things up again. "
+                 + f"{pm.SAY_WHOLE} Anything more goes in missions/{p['flow']}/ in the workspace, the one folder this "
                    "mission may write in; earlier steps are there. Nobody is at the screen: a step that changes something outside this "
                    "computer is saved for the person's yes, so finish everything else and say what is waiting.")
         r = await self._run(p, brief, s["id"])
         now, st = self.now(), r.get("status")
+        if pm.step(self.store, s["id"])["state"] == "skipped":         # they stopped it meanwhile: what it had is kept, and it isn't judged
+            pm.step_set(self.store, s["id"], result=pm.para(r.get("content") or "", 8000))
+            return False
         if st == "parked":
             pm.step_set(self.store, s["id"], state="waiting")
             return False
@@ -280,8 +452,9 @@ class Engine:
         return False
 
     async def _judge(self, p, s) -> None:
-        j = await self._think(p, pm.judge_prompt(self.store, p, s, self.now()), pm.read_judge, f"Judging “{s['title']}”")
-        pm.judge(self.store, p, pm.step(self.store, s["id"]), j, self.now())
+        ids = [b["id"] for b in pm.beliefs(self.store, p["id"])]       # the numbers it answers with
+        j = await self._think(p, pm.judge_prompt(self.store, p, s, self.now()), pm.read_judge, f"Judging “{s['title']}”", "judge")
+        pm.judge(self.store, p, pm.step(self.store, s["id"]), {**j, "ids": ids}, self.now())
 
     def _ask_reached(self, p, now) -> bool:
         """With no number to go by, reached is the person's to say."""

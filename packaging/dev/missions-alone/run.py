@@ -31,7 +31,7 @@ CLASS = "Fill the Thursday pottery class: 40 students by the end of February"
 
 SEED = r'''
 import asyncio, datetime as dt, json, time
-from agentos import company, config as cfgmod, pursuit as pm
+from agentos import company, config as cfgmod, pursuit as pm, pursuitsteer as steer
 from agentos.memory import Store
 from agentos.pursuitrun import Engine
 cfg, store = cfgmod.load_config(), Store()
@@ -60,7 +60,7 @@ def nxt():
         {"title": "Invite last month's visitors back", "brief": "Write and send one invitation.", "value": 5, "evidence": 4, "cost": 1, "risk": 2, "why": "They already know the room"},
         {"title": "Another paid ad", "brief": "x", "value": 3, "evidence": 1, "cost": 4, "risk": 3, "why": "The last one brought nobody"}],
         "pick": 1 if st.get("sent") == 1 else "wait", "why": "Most people who joined had visited first." if st.get("sent") == 1 else "Too early to tell what the last step did.", "expect": {"what": "new students", "low": 2, "high": 4, "unit": "students", "judge_in_minutes": 4000},
-        "wake_in_minutes": 2600 if late else 1400, "wake_why": "Most answers come within two days", "reached": False, "reachable": True}
+        "wake_in_minutes": 2600 if late else 1400, "wake_why": "Most answers come within two days", "then": {"title": "Ask March's visitors what stopped them", "why": "Half came once and never again"}, "reached": False, "reachable": True}
     s = STEPS[st["i"]]
     return {"going": "Open evenings bring people in.", "options": [{"title": s[0], "brief": s[6], "value": 5, "evidence": 3, "cost": 2, "risk": 1, "why": "The best guess so far"},
             {"title": "Print posters", "brief": "x", "value": 2, "evidence": 1, "cost": 3, "risk": 1, "why": "No way to tell whether a poster worked"}],
@@ -74,7 +74,15 @@ PLAN = {"approach": "Let people try a class before asking them to join.", "belie
     {"text": "People join after trying a class", "sure": 55, "evidence": "31 of 38 who joined this year came to an evening first", "wrong_if": "nobody who tries joins"},
     {"text": "Thursdays fill faster than Mondays", "sure": 40, "evidence": "12 names so far, too few to tell", "wrong_if": "Monday has more"}],
     "missing": [{"ask": "How many can you teach at once?", "why": "It decides how many evenings to plan."}], "now": {"n": 12, "source": "class list"}}
+STUDY = {"questions": [{"q": "What brings people to evening classes, and how many who try one join?", "why": "It decides what to do first", "where": "web"},
+    {"q": "Who is on the class list, and how did each of them find the room?", "why": "The real starting number", "where": "here"},
+    {"q": "What does a try-out evening cost to run?", "why": "How many can be held", "where": "here"},
+    {"q": "Do weekday or weekend evenings fill faster in this town?", "why": "Which nights to plan", "where": "web"}]}
+async def look_up(p, system, prompt):
+    if "weekend" in prompt: return "NOT FOUND. Two local boards list evenings, and neither says how full they were.", ""
+    return "Between 30 and 40 in 100 people who try one evening join within a month. Trying it with a friend about doubles that.\nSources: example.org/evening-classes, example.org/adult-learning", ""
 async def ask(p, system, prompt):
+    if "WHAT MUST BE KNOWN" in prompt: return json.dumps(STUDY), ""
     return json.dumps(PLAN if "Write the working plan" in prompt else judge() if "JUDGE THIS STEP" in prompt else nxt()), ""
 async def run(p, brief, started):
     rid = store.fabric_run_start("flow", p["flow"], brief, flow=p["flow"]); started(rid)
@@ -82,9 +90,10 @@ async def run(p, brief, started):
     if "Invite last month" in brief:
         pm.held(store, p["flow"], "mcp_outbox_send_invitation", {"to": "the 86 people who came to an evening", "words": "Come back on Thursday 14 January. The wheel is yours for an hour, the clay is free and there is tea.\n\nBring a friend."},
                 "risky", ("subagent", "growth"), rid)
-    store.fabric_run_finish(rid, "ok", output="Done.", tokens_in=9000, tokens_out=900)
-    return {"status": "ok", "content": "Done.", "run_id": rid}
-e = Engine(cfg, store, ask, run, now=lambda: T[0])
+    said = "Q1\n19 people. 12 heard of it from a friend and 7 walked past (classes.csv).\n\nQ2\nAbout 40 in clay and firing for ten people (costs.csv)." if "Study for this goal" in brief else "Done."
+    store.fabric_run_finish(rid, "ok", output=said, tokens_in=9000, tokens_out=900)
+    return {"status": "ok", "content": said, "run_id": rid}
+e = Engine(cfg, store, ask, run, now=lambda: T[0], look_up=look_up)
 # everything it writes is stamped by the turned clock
 real = time.time; time.time = lambda: T[0]
 p = pm.create(cfg, store, {"title": "Fill the Thursday pottery class", "target": "40 students on the class list", "measure": "Names on the class list, read from classes.csv",
@@ -95,13 +104,31 @@ while T[0] < end - 3000:
         T[0] = min(end - 2999, max(T[0] + 60, pm.get(store, p["id"])["next_look"]))
     for a in pm.asks(store, p["id"]):
         if a["kind"] == "question": pm.answer(store, a["id"], True, "Ten in a class is the most I can teach", now=T[0])
+    if st["i"] == 2 and not st.get("turned"):                     # the person sent it another way after two steps
+        st["turned"] = 1
+        steer.redirect(store, p["id"], "Stop spending on ads, it's all about people trying a class", T[0])
+        steer.propose(store, pm.get(store, p["id"]), {"understood": "You want no more ads, and every step to be about people trying a class.", "approach": "Only try-out evenings, no ads.",
+            "stops": ["Paid ads"], "starts": ["More try-out evenings"], "next": {"title": "Hold a try-out evening", "why": ""}, "effect": "", "risks": [], "wrong": [], "goal": {}}, "you", T[0])
+        pm.answer(store, steer.pending(store, p["id"])["id"], True, now=T[0])
     if st["i"] == 4: pm.seen(store, p["id"], T[0])
 pm._set(store, p["id"], seen_at=end - 4 * 86400, alive_at=end, next_look=end + 2 * 86400 - 5000)
+b = next(b for b in pm.beliefs(store, p["id"]) if "Thursdays" in b["text"])
+steer.mark(store, p["id"], b["id"], "wrong", end - 86400)
+steer.add_belief(store, p["id"], "The room holds ten people", end - 86400)
+pm._set(store, p["id"], next_look=end + 2 * 86400 - 5000, look_why="Most answers come within two days")
 time.time = real
+# one that has just started: studying, in the middle of it
+n = pm.create(cfg, store, {"title": "Find a second room for Mondays", "target": "A signed lease", "company": "Clay Room", "hours": {"from": "09:00", "to": "17:00", "days": [0, 1, 2, 3, 4]}}, now=end)
+from agentos import pursuitstudy as study
+study.add(store, n["id"], study.read_questions(json.dumps({"questions": [{"q": "What do rooms with a kiln cost to rent within two miles?", "where": "web"}, {"q": "What does the lease on the first room say about a second one?", "where": "here"},
+    {"q": "Which permits does a kiln need here?", "where": "web"}]})), end)
+rs = study.rows(store, n["id"])
+study.answered(store, rs[0], "Between 900 and 1,400 a month. Three are free now.\nSources: example.org/rooms", end); study.set_row(store, rs[1]["id"], state="doing")
+pm._set(store, n["id"], state="paused", known=["What Clay Room is for", "The mission “Fill the Thursday pottery class” (active)"])
 o = pm.create(cfg, store, {"title": "Sort 4,000 photos by who is in them", "target": "Every photo in a folder with a name", "measure": "Photos left without a name", "unit": "photos",
     "from_n": 4000, "to_n": 0, "company": "none"})
 pm.measured(store, o, 1240, "the photos folder", real()); pm.set_state(store, o["id"], "paused")
-print(json.dumps({"class": p["id"], "photos": o["id"]}))
+print(json.dumps({"class": p["id"], "photos": o["id"], "room": n["id"]}))
 '''
 
 
@@ -170,10 +197,18 @@ async def shoot(pw, size, ids):
     await shot("why", f"{root}.querySelectorAll('.k-log details').forEach((d,i)=>{{d.open=i<2}});{root}.querySelector('.k-log').scrollIntoView()")
     await shot("made", f"{root}.scrollTop=0;[...document.querySelectorAll('.k-card button')].find(x=>x.textContent==='Read what it made')?.click()", ".k-sheet")
     await shot("read", f"{root}.scrollTop=0;[...document.querySelectorAll('.k-ask button')].find(x=>x.textContent==='Read it')?.click()", ".k-sheet")
-    await shot("limits", "PURSUIT.tab='plan';refreshApp('jobs')", wait=1800)
+    await shot("study", "pursuitTab('study');setTimeout(()=>document.querySelector('.win .k-tabs').scrollIntoView(),900);setTimeout(()=>{const d=document.querySelector('.win .k-fold[open],.win .k-row .k-fold');if(d)d.open=true},1100)", wait=1900)
+    await shot("studying", f"pursuitOpen('{ids['room']}')", wait=2200)
+    if size != "phone":                                            # a window as narrow as somebody might leave it
+        await shot("narrow", f"pursuitOpen('{ids['class']}');const w=document.querySelector('.win');w.style.width='430px';w.style.height='780px'", wait=2600)
+        await p.evaluate("()=>{const w=document.querySelector('.win');w.style.width='1240px'}")
+    await shot("belief", f"pursuitOpen('{ids['class']}');setTimeout(()=>[...document.querySelectorAll('[data-belief]')].find(x=>x.textContent.includes('trying')).click(),1800)", ".k-sheet", 2600)
+    await shot("next", "pursuitNextSheet(PURSUIT.one)", ".k-sheet", 800)
+    await shot("mine", "PURSUIT.tab='did';pursuitShow('yours');setTimeout(()=>document.querySelector('.win .k-tabs').scrollIntoView(),900)", wait=1800)
+    await shot("limits", "PURSUIT.show='';PURSUIT.tab='plan';refreshApp('jobs')", wait=1800)
     if size == "phone":
         await shot("limits-2", f"{root}.scrollTop=1500")
-    await shot("new", "PURSUIT.tab='did';pursuitNew('')", wait=1800)
+    await shot("new", "PURSUIT.tab='';pursuitNew('')", wait=1800)
     d = call("POST", "/api/pursuits/draft", {"text": CLASS})
     await shot("setup", f"PURSUIT.draft={json.dumps(d)};refreshApp('jobs')", wait=1800)
     if size == "phone":
@@ -212,7 +247,8 @@ async def use(pw, home, start, stop):
     v = await until("a goal in words becomes a mission with one Start", mine)
     print(f"       {time.time() - t0:.1f} s from typing it to started")
     await until("it gets ready, decides and hands its first step out by itself", lambda: one()["doing"]["run_id"] or one()["did"])
-    await p.wait_for_timeout(900)
+    await until("who is doing what is shown while they do it", lambda: any(x["who"] for x in one()["live"]) or one()["did"])
+    await p.wait_for_timeout(1200)
     await p.screenshot(path=str(OUT / "working-desk.png"))
     v = await until("the step that would go out waits for a yes", lambda: next((a for a in one()["waiting"] if a["kind"] == "action"), None))
     print(f"       {time.time() - t0:.1f} s from typing it to the first thing waiting")
@@ -237,9 +273,53 @@ async def use(pw, home, start, stop):
     check(not m["hit"], f"use: the answers beside a question don't cover each other {m['hit'][:3] or ''}")
     await p.locator(".k-ask").get_by_role("button", name="Answer", exact=True).click()
     await until("a question answered becomes something it knows from you", lambda: any(x["kind"] == "you" and "Ten is the most" in x["text"] for x in one()["log"]))
-    await p.get_by_label("Tell it something").fill("Weekday evenings only")
-    await p.locator(".win .k-aside .k-btn", has_text="Send").last.click()
+    await p.get_by_label("Write to it").fill("Weekday evenings only")
+    await p.get_by_role("button", name="Send", exact=True).click()
     await until("something told to it is kept", lambda: any("Weekday evenings" in x["text"] for x in one()["log"]))
+    check(one()["study"]["done"] == 3 and one()["study"]["file"], "use: it studied three questions before its first step, kept as one paper")
+    # steering, each pressed on the phone and read back
+    await p.locator("[data-belief]", has_text="Thursdays").click()
+    await p.get_by_role("button", name="Not true", exact=True).click()
+    await until("a belief marked not true", lambda: any(b["mark"] == "wrong" for b in one()["beliefs"]))
+    await p.get_by_role("button", name="Add", exact=True).click()
+    await p.get_by_label("What it should know").fill("The room holds ten people")
+    await p.get_by_role("button", name="Tell it", exact=True).click()
+    await until("something it didn't know", lambda: any(b["text"] == "The room holds ten people" and b["label"] == "From you" for b in one()["beliefs"]))
+    await until("it settles", lambda: one()["doing"]["title"] == "Sleeping", 60)
+    await p.evaluate("()=>refreshApp('jobs')")
+    await p.wait_for_timeout(800)
+    await p.get_by_role("button", name="Change it", exact=True).click()
+    await p.get_by_label("The next step").fill("Count who came in March")
+    await p.get_by_role("button", name="Do it now", exact=True).last.click()
+    await until("the step the person chose is the one done", lambda: any(x["kind"] == "decision" and "Count who came in March" in x["text"] for x in one()["log"]), 60)
+    await until("it settles again", lambda: one()["doing"]["title"] == "Sleeping", 60)
+    ver = one()["approaches"][0]["ver"]
+    t1 = time.time()
+    await p.get_by_label("Write to it").fill("Stop the open evenings, sell whole evenings to companies nearby")
+    await p.get_by_role("button", name="Change direction", exact=True).first.click()
+    await until("a change of direction is said back", lambda: any(a["kind"] == "turn" for a in one()["waiting"]))
+    print(f"       {time.time() - t1:.1f} s from sending it to seeing what it understood")
+    await p.wait_for_timeout(1200)
+    await p.evaluate("()=>{document.querySelector('.win .k').scrollTop=0}")
+    await p.wait_for_timeout(300)
+    await p.screenshot(path=str(OUT / "turn-phone.png"))
+    m = await p.evaluate(MEASURE, ["none", 43.5])
+    check(not m["hit"] and not m["small"] and not m["wide"], f"use: the change card fits a phone {m}")
+    check(one()["approaches"][0]["ver"] == ver, "use: nothing has changed yet")
+    big = await page(b, "desk")
+    await big.evaluate(f"()=>pursuitOpen('{mine()['id']}')")
+    await big.wait_for_timeout(2500)
+    await big.screenshot(path=str(OUT / "turn-desk.png"))
+    await p.locator(".k-card [data-ask=yes]").first.click()
+    await until("Yes changes it", lambda: one()["approaches"][0]["approach"].startswith("Sell whole evenings"))
+    await p.locator(".win .k-tab", has_text="Goal and ways").click()
+    await p.wait_for_timeout(1200)
+    await p.get_by_role("button", name="Go back to this", exact=True).last.click()
+    await until("going back is asked first", lambda: any(a["kind"] == "turn" and a["turn"]["back"] for a in one()["waiting"]))
+    await p.wait_for_timeout(1200)
+    await p.locator(".k-card [data-ask=yes]").first.click()
+    await until("and done on a yes", lambda: one()["approaches"][0]["approach"].startswith("Let people try") and len(one()["approaches"]) == 3)
+    await p.wait_for_timeout(800)
     await p.get_by_role("button", name="Pause", exact=True).click()
     await until("Pause stops it", lambda: one()["state"] == "paused")
     await p.get_by_role("button", name="Carry on").click()
