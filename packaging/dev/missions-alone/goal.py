@@ -59,6 +59,7 @@ async def shoot(pw, size, ids):
     await shot("goal-working", f"goalOpen('{ids['tied']}')", 2500)
     text = await p.inner_text("#gr")
     check("Bento works on it" in text and "Look back" in text and "Paused" not in text.split("What Bento")[0], f"{size}: the goal's page has the loop, and the goal is on")
+    await shot("goal-works", f"[...{root}.querySelectorAll('h2')].find(x=>x.textContent=='Bento works on it').scrollIntoView();{root}.scrollTop-=14")
     await shot("goal-road", f"[...{root}.querySelectorAll('h2')].find(x=>x.textContent==='The road there').scrollIntoView()")
     await shot("goal-offer", f"goalOpen('{ids['sat']}')", 2300)
     if size == "phone":

@@ -8690,7 +8690,7 @@ TOOL_SCHEMAS = [
         "name": "create_flow",
         "description": "Define a mission (a flow): standing work an orchestrator carries out by handing it to agents on "
                        "a roster. Use it for anything recurring or that several people do ('every morning', 'when "
-                       "mail arrives', 'watch a folder'), never a cron job or a background script this OS can't see. "
+                       "mail arrives', 'watch a folder'), never a cron job, launchd agent or background script this OS can't see. "
                        "Saving the same name edits it. It is ALWAYS created switched off and you can't enable it: say "
                        "what it would be allowed to do and point them at Missions, where they turn it on.",
         "parameters": {

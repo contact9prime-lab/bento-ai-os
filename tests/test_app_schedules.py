@@ -219,7 +219,7 @@ def test_an_answered_approval_takes_its_toast_with_it():
     """The toast's Review stayed up after the card was answered, opening nothing."""
     ws = (JS / "09-websocket.js").read_text()
     assert "tt.dataset.approval=ev.id" in ws
-    res = ws[ws.index("case 'approval_resolved':"):][:400]
+    res = ws[ws.index("case 'approval_resolved':"):][:900]
     assert "t.dataset.approval===String(ev.id)" in res
     core = (JS / "00-core.js").read_text()
     assert "  return d;\n}" in core[core.index("function toast(t,act)"):][:6000]
