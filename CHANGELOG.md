@@ -17,6 +17,13 @@
 - A connector whose program isn't on this computer says so in words.
 - The old name, AgentOS, is gone from the screens.
 
+## 0.121.1 — 2026-12-25
+
+**A video a day**
+
+- A filming rig for the daily videos (`packaging/dev/reel/daily`). It films the real Town on a throwaway Bento, frame by frame, so a machine with no graphics card gets a smooth 1080x1920 video with captions and music. Nothing in Bento itself changed.
+- A second film, `bored.py`: somebody bored asks for a game, Bento saves it as an app, and it's played to the final boss. The game is `games/get-to-yes.html`.
+
 ## 0.121.0 — 2026-12-25
 
 **What you're after, as a box you can look into**
