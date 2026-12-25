@@ -156,7 +156,7 @@ body.dev-touch .k :is(.k-btn,.k-tab,.k-check,.k-link,.k-stp,.k-in-link),body.dev
 .k .k-split{display:grid;gap:var(--k-gap);grid-template-columns:minmax(0,1fr) minmax(0,var(--side,1fr));align-items:start}
 @container k (max-width:860px){.k .k-split{grid-template-columns:minmax(0,1fr)}}
 .k .k-stack{display:flex;flex-direction:column;gap:12px;min-width:0}
-.k .k-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.k .k-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.k .k-bar>.k-check{align-items:center}.k .k-bar>.k-check input{margin:0}
 .k .k-bar.end{justify-content:flex-end}
 
 /* ---- list: rows inside a card, divided by hairlines ---- */

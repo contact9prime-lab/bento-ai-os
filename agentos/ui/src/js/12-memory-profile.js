@@ -72,8 +72,8 @@ function memHow(st,open){
       meta:[kBtn(on?'Turn off':'Turn on',async()=>{await setAutoLearn(!on);refreshApp('profile')},{size:'sm'})]}),
     kRow({lead:kMark('refresh','#0284c7','sm'),title:'Tidy',sub:'Puts doubles together and turns finished chats into a few things worth keeping. It does this by itself now and then.',meta:[kBtn('Tidy now',()=>tidyKnowledge(),{size:'sm'})]}),
     kRow({lead:kMark('search','#6d5bd0','sm'),title:st.embed_model?'It finds things by what they mean':'It finds things by their words',
-      sub:st.embed_model?'With '+st.embed_model+', on this computer.'+(st.unembedded?' '+kCount(st.unembedded,'memory is','memories are')+' still to be read.':''):'A small model on this computer would let it find them by meaning too. Get nomic-embed-text in Models.',
-      meta:st.embed_model?[]:[kBtn('Open Models',()=>openApp('models'),{size:'sm'})]})]));
+      sub:st.embed_model?'With '+st.embed_model+', on this computer.'+(st.unembedded?' '+kCount(st.unembedded,'memory is','memories are')+' still to be read.':''):'A small model on this computer would let it find them by meaning too. Get nomic-embed-text in Settings, under AI providers.',
+      meta:st.embed_model?[]:[kBtn('Open local models',()=>openApp('models'),{size:'sm'})]})]));
 }
 function memAsk(text){openApp('chat');setTimeout(()=>{const i=document.getElementById('input');if(i){i.value=text;i.dispatchEvent(new Event('input'));i.focus()}},300)}
 

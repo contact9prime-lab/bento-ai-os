@@ -52,9 +52,10 @@ function kgPaint(w){
   const kids=[];
   if(KG.head&&KG.head.isConnected){
     const c=d.counts||{};
-    KG.head.replaceChildren(kHead({title:'Knowledge graph',sub:'People, companies, projects and tools, and how they connect. Every agent hears the facts about what it is asked.',
-      mark:{icon:'k_graph'},tint:'#6d5bd0',actions:[kBtn('Add a fact',kgAddSheet,{kind:'primary',icon:'plus'})].concat(d.unmined?[kBtn('Fill from memory ('+d.unmined+')',kgFill)]:[]),
-      facts:[kCount(c.things||0,'thing','things'),kCount(c.facts||0,'connection','connections'),(c.learned||0)+' learned on its own',
+    KG.head.replaceChildren(kHead({say:true,title:c.things?kSpell(c.things).replace(/^./,x=>x.toUpperCase())+(c.things===1?' thing':' things')+', and how they connect.':'Nothing connected yet.',
+      sub:'People, companies, projects and tools you talk about. Every agent hears the facts about what it is asked.',
+      actions:[kBtn('Add a fact',kgAddSheet,{kind:'primary',icon:'plus'})].concat(d.unmined?[kBtn('Fill from memory ('+d.unmined+')',kgFill)]:[]),
+      facts:[kCount(c.facts||0,'connection','connections'),(c.learned||0)+' learned on its own',
         d.unmined?kChip(kCount(d.unmined,'memory','memories')+' not in it yet','warn'):kChip('Everything remembered is in it','ok')]}));
   }
   if(d.error){holder.replaceChildren(kNote(d.error,'err'));return}
@@ -268,7 +269,7 @@ function kgDraw(st){
     const name=n.name.length>34?n.name.slice(0,33)+'…':n.name,tw=ctx.measureText(name).width;
     const x=o.P.x+o.r+5,y=o.P.y+4;
     if(!fits(x-2,y-12,tw+4,16)&&n.id!==focus)continue;
-    ctx.globalAlpha=1;ctx.lineWidth=4;ctx.strokeStyle=bg;ctx.strokeText(name,x,y);ctx.fillStyle=ink;ctx.fillText(name,x,y);
+    ctx.globalAlpha=1;ctx.lineWidth=4;ctx.lineJoin='round';ctx.strokeStyle=bg;ctx.strokeText(name,x,y);ctx.fillStyle=ink;ctx.fillText(name,x,y);
   }
   // what joins them, as small labels on a pill, only where they fit
   const fewEdges=edges.length<=40;

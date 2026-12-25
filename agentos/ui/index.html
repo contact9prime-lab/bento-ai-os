@@ -10349,7 +10349,7 @@ body.dev-touch .k :is(.k-btn,.k-tab,.k-check,.k-link,.k-stp,.k-in-link),body.dev
 .k .k-split{display:grid;gap:var(--k-gap);grid-template-columns:minmax(0,1fr) minmax(0,var(--side,1fr));align-items:start}
 @container k (max-width:860px){.k .k-split{grid-template-columns:minmax(0,1fr)}}
 .k .k-stack{display:flex;flex-direction:column;gap:12px;min-width:0}
-.k .k-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.k .k-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.k .k-bar>.k-check{align-items:center}.k .k-bar>.k-check input{margin:0}
 .k .k-bar.end{justify-content:flex-end}
 
 /* ---- list: rows inside a card, divided by hairlines ---- */
@@ -36019,8 +36019,8 @@ function memHow(st,open){
       meta:[kBtn(on?'Turn off':'Turn on',async()=>{await setAutoLearn(!on);refreshApp('profile')},{size:'sm'})]}),
     kRow({lead:kMark('refresh','#0284c7','sm'),title:'Tidy',sub:'Puts doubles together and turns finished chats into a few things worth keeping. It does this by itself now and then.',meta:[kBtn('Tidy now',()=>tidyKnowledge(),{size:'sm'})]}),
     kRow({lead:kMark('search','#6d5bd0','sm'),title:st.embed_model?'It finds things by what they mean':'It finds things by their words',
-      sub:st.embed_model?'With '+st.embed_model+', on this computer.'+(st.unembedded?' '+kCount(st.unembedded,'memory is','memories are')+' still to be read.':''):'A small model on this computer would let it find them by meaning too. Get nomic-embed-text in Models.',
-      meta:st.embed_model?[]:[kBtn('Open Models',()=>openApp('models'),{size:'sm'})]})]));
+      sub:st.embed_model?'With '+st.embed_model+', on this computer.'+(st.unembedded?' '+kCount(st.unembedded,'memory is','memories are')+' still to be read.':''):'A small model on this computer would let it find them by meaning too. Get nomic-embed-text in Settings, under AI providers.',
+      meta:st.embed_model?[]:[kBtn('Open local models',()=>openApp('models'),{size:'sm'})]})]));
 }
 function memAsk(text){openApp('chat');setTimeout(()=>{const i=document.getElementById('input');if(i){i.value=text;i.dispatchEvent(new Event('input'));i.focus()}},300)}
 
@@ -42138,7 +42138,7 @@ function logsSet(w,o){
 function logsBar(w,d,wrong){
   const at=w.logAt,srcs=d.sources||[],sig=JSON.stringify([w.kind,w.src,srcs,wrong,!!w.logMore]);
   if(at.sig===sig)return;at.sig=sig;
-  const seg=kSeg([{value:'',label:'Everything'},{value:'error',label:'Went wrong'+(wrong?' '+wrong:'')}],w.kind==='error'?'error':w.kind?'other':'',v=>logsSet(w,{kind:v}));
+  const seg=kSeg([{value:'',label:'Everything'},{value:'error',label:'Went wrong'+(wrong?', '+wrong+' today':'')}],w.kind==='error'?'error':w.kind?'other':'',v=>logsSet(w,{kind:v}));
   const kind=kSelect(LOG_KINDS.map(([value,label])=>({value,label})),w.kind,v=>logsSet(w,{kind:v}));kind.setAttribute('aria-label','What kind of thing');
   // the diaries this person may read: their own, the machine's (devices, links, setting machines up), and what
   // the server printed. One is no choice, so it shows only for two or more
@@ -42389,9 +42389,10 @@ function kgPaint(w){
   const kids=[];
   if(KG.head&&KG.head.isConnected){
     const c=d.counts||{};
-    KG.head.replaceChildren(kHead({title:'Knowledge graph',sub:'People, companies, projects and tools, and how they connect. Every agent hears the facts about what it is asked.',
-      mark:{icon:'k_graph'},tint:'#6d5bd0',actions:[kBtn('Add a fact',kgAddSheet,{kind:'primary',icon:'plus'})].concat(d.unmined?[kBtn('Fill from memory ('+d.unmined+')',kgFill)]:[]),
-      facts:[kCount(c.things||0,'thing','things'),kCount(c.facts||0,'connection','connections'),(c.learned||0)+' learned on its own',
+    KG.head.replaceChildren(kHead({say:true,title:c.things?kSpell(c.things).replace(/^./,x=>x.toUpperCase())+(c.things===1?' thing':' things')+', and how they connect.':'Nothing connected yet.',
+      sub:'People, companies, projects and tools you talk about. Every agent hears the facts about what it is asked.',
+      actions:[kBtn('Add a fact',kgAddSheet,{kind:'primary',icon:'plus'})].concat(d.unmined?[kBtn('Fill from memory ('+d.unmined+')',kgFill)]:[]),
+      facts:[kCount(c.facts||0,'connection','connections'),(c.learned||0)+' learned on its own',
         d.unmined?kChip(kCount(d.unmined,'memory','memories')+' not in it yet','warn'):kChip('Everything remembered is in it','ok')]}));
   }
   if(d.error){holder.replaceChildren(kNote(d.error,'err'));return}
@@ -42605,7 +42606,7 @@ function kgDraw(st){
     const name=n.name.length>34?n.name.slice(0,33)+'…':n.name,tw=ctx.measureText(name).width;
     const x=o.P.x+o.r+5,y=o.P.y+4;
     if(!fits(x-2,y-12,tw+4,16)&&n.id!==focus)continue;
-    ctx.globalAlpha=1;ctx.lineWidth=4;ctx.strokeStyle=bg;ctx.strokeText(name,x,y);ctx.fillStyle=ink;ctx.fillText(name,x,y);
+    ctx.globalAlpha=1;ctx.lineWidth=4;ctx.lineJoin='round';ctx.strokeStyle=bg;ctx.strokeText(name,x,y);ctx.fillStyle=ink;ctx.fillText(name,x,y);
   }
   // what joins them, as small labels on a pill, only where they fit
   const fewEdges=edges.length<=40;

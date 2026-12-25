@@ -49,7 +49,7 @@ function logsSet(w,o){
 function logsBar(w,d,wrong){
   const at=w.logAt,srcs=d.sources||[],sig=JSON.stringify([w.kind,w.src,srcs,wrong,!!w.logMore]);
   if(at.sig===sig)return;at.sig=sig;
-  const seg=kSeg([{value:'',label:'Everything'},{value:'error',label:'Went wrong'+(wrong?' '+wrong:'')}],w.kind==='error'?'error':w.kind?'other':'',v=>logsSet(w,{kind:v}));
+  const seg=kSeg([{value:'',label:'Everything'},{value:'error',label:'Went wrong'+(wrong?', '+wrong+' today':'')}],w.kind==='error'?'error':w.kind?'other':'',v=>logsSet(w,{kind:v}));
   const kind=kSelect(LOG_KINDS.map(([value,label])=>({value,label})),w.kind,v=>logsSet(w,{kind:v}));kind.setAttribute('aria-label','What kind of thing');
   // the diaries this person may read: their own, the machine's (devices, links, setting machines up), and what
   // the server printed. One is no choice, so it shows only for two or more
