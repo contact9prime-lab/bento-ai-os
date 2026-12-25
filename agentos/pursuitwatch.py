@@ -42,7 +42,7 @@ def numbers_in(out: str) -> dict[str, float]:
                 return got
         if m.start() > 4000:
             break
-    for k, v in re.findall(r"(?m)^\W*([A-Za-z][\w /]{1,40}?)\s*[:=]\s*[^\d\-\n]{0,3}(-?\d[\d,]*(?:\.\d+)?)", s)[:MAX_NUMBERS]:
+    for k, v in re.findall(r"(?m)^\W*([A-Za-z][\w /]{1,40}?)\s*[:=]\s*[^\d\-\n]{0,3}(-?\d[\d,]*(?:\.\d+)?)(?=(?:\s*[%\w/]{1,12}){0,2}\s*$)", s)[:MAX_NUMBERS]:
         n = num(v.replace(",", ""))
         if n is not None:
             got.setdefault(k.strip(), n)

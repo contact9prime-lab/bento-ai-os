@@ -3286,6 +3286,16 @@ def _why(event: dict, run: Run) -> str:
     return f"the executor stopped: {subtype or 'no reason given'}"
 
 
+def code_words(code: str) -> str:
+    """What a piece of Python is, in a few words: its first comment, else its size and the files it names."""
+    lines = [x.strip() for x in code.splitlines() if x.strip()]
+    said = next((x.lstrip("# ").strip() for x in lines[:4] if x.startswith("#") and not x.startswith("#!")), "")
+    if said:
+        return said[:90]
+    files = list(dict.fromkeys(re.findall(r"""['"]([\w./-]{1,60}\.[A-Za-z]{2,5})['"]""", code)))[:2]
+    return f"{len(lines)} line{'s' if len(lines) != 1 else ''}" + (", with " + " and ".join(Path(f).name for f in files) if files else "")
+
+
 def tool_detail(name: str, args: dict) -> str:
     """What a delegated tool call is actually doing, in a few words.
 
@@ -3320,6 +3330,11 @@ def tool_detail(name: str, args: dict) -> str:
     if name in ("Bash", "run_command"):
         cmd = s("description") or s("command", "CommandLine")
         return cmd[:90] + ("…" if len(cmd) > 90 else "")
+    if name == "run_python":
+        return code_words(str(args.get("code") or ""))
+    if name == "run_script":
+        given = args.get("inputs") if isinstance(args.get("inputs"), dict) else {}
+        return s("name", "script") + (" with " + ", ".join(f"{k} {str(v)[:24]}" for k, v in list(given.items())[:3]) if given else "")
     if name in ("Glob", "Grep", "search_files"):
         pat = s("pattern", "query")
         where = s("path", "glob")

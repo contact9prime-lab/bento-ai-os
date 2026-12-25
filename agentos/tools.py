@@ -2261,8 +2261,8 @@ class Toolbox(usersmod.Scoped):
     async def company_edit(self, **kw) -> str:
         return await _parts.company_edit(self, **kw)
 
-    async def mission_status(self, mission: str = "") -> str:
-        return await _parts.mission_status(self, mission)
+    async def mission_status(self, mission: str = "", part: str = "") -> str:
+        return await _parts.mission_status(self, mission, part)
 
     async def schedule_list(self) -> str:
         return await _parts.schedule_list(self)

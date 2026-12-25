@@ -623,3 +623,64 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 .k .k-dbd-s>span{position:absolute;left:0;right:0;bottom:0;height:var(--h);display:flex;flex-direction:column;gap:2px;border-radius:4px 4px 0 0;overflow:hidden}.k .k-dbd-s i{display:block;flex:var(--n) 1 0;min-height:3px;background:var(--ink-p)}
 .k .k-dbd-l{flex:none;font-size:var(--fs-sm);color:var(--k-mute);white-space:nowrap;height:18px}.k .k-dbd-l[data-quiet]{visibility:hidden;width:0}
 .k .k-dbar-r{font-size:var(--fs-md);color:var(--k-mute);min-height:1.5em}
+/* what something that works by itself is doing now, said first (a mission) */
+.k .k-now{--n:var(--txt);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px 18px;align-items:start;padding:18px 24px 0;border-radius:var(--k-r-hero);border:1px solid color-mix(in srgb,var(--n) 24%,var(--k-line));
+  background:linear-gradient(180deg,color-mix(in srgb,var(--n) 9%,var(--k-surface)),var(--k-surface) 78%);min-width:0;overflow:clip}
+.k .k-now.busy{--n:var(--acc)}.k .k-now.you{--n:var(--warn)}.k .k-now.done{--n:var(--ok)}.k .k-now.rest{background:color-mix(in srgb,var(--txt) 3%,var(--k-surface));border-color:var(--k-line)}
+.k .k-now>:is(.k-back,.k-now-b,.k-track){grid-column:1/-1}.k .k-now>.k-back{justify-self:start;margin:-4px 0 -6px -10px}
+.k .k-now-m{position:relative;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;color:color-mix(in srgb,var(--n) 82%,var(--txt));background:color-mix(in srgb,var(--n) 14%,var(--k-surface))}
+.k .k-now.you .k-now-m{background:color-mix(in srgb,var(--n) 88%,var(--txt));color:var(--bg2)}
+.k .k-now.busy .k-now-m:after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2.5px solid color-mix(in srgb,var(--n) 18%,transparent);border-top-color:var(--n);animation:k-turn 1.5s linear infinite}
+@keyframes k-turn{to{transform:rotate(1turn)}}
+.k .k-now-t{min-width:0;display:flex;flex-direction:column;gap:4px}
+.k .k-now .k-title{font-size:38px;line-height:1.06}
+.k .k-now-l{margin:2px 0 0;font-size:17px;line-height:1.45;color:var(--k-ink);overflow-wrap:anywhere;text-wrap:pretty}
+.k .k-now-f{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:var(--fs-md);color:var(--k-mute);margin-top:4px}
+.k .k-now-b{min-width:0;display:flex;flex-direction:column;gap:12px}
+.k .k-now-b>.k-ask{background:var(--k-surface)}
+.k .k-track{list-style:none;margin:0 -24px;padding:0 24px;display:flex;border-top:1px solid var(--k-line);background:color-mix(in srgb,var(--k-surface) 70%,transparent);min-width:0}
+.k .k-track>li{position:relative;flex:1 1 0;min-width:0;padding:12px 4px 13px;font-size:var(--fs-md);color:var(--k-faint);text-align:center;white-space:nowrap}
+.k .k-track>li.done{color:var(--k-mute)}.k .k-track>li.now{color:var(--k-ink);font-weight:650}
+.k .k-track>li:before{content:"";position:absolute;left:0;right:0;top:-1px;height:2px;background:transparent}
+.k .k-track>li.done:before{background:color-mix(in srgb,var(--n) 34%,transparent)}.k .k-track>li.now:before{background:var(--n);height:3px;top:-2px}
+.k .k-clock{font-variant-numeric:tabular-nums;white-space:nowrap}
+@container k (max-width:700px){.k .k-now{padding:14px 16px 0}.k .k-now{grid-template-columns:auto minmax(0,1fr);gap:14px}.k .k-now>.k-acts{grid-column:1/-1;order:1}.k .k-now>.k-track{order:2}.k .k-now-m{width:46px;height:46px}
+  .k .k-now .k-title{font-size:29px}.k .k-now-l{font-size:var(--fs-base)}.k .k-now-f{flex-direction:column}.k .k-track{margin:0 -16px;padding:0 6px}.k .k-track>li{font-size:var(--fs-sm);padding:11px 1px 12px}}
+.k .k-now.sm{padding:14px 18px 0;gap:12px 14px}.k .k-now.sm .k-title{font-size:23px}.k .k-now.sm .k-now-l{font-size:var(--fs-base)}.k .k-now.sm .k-now-m{width:42px;height:42px}.k .k-now.sm .k-track{margin:0 -18px}.k .k-now.sm .k-now-m .k-ic{width:20px;height:20px}
+/* the steps of a piece of work, as it happens */
+.k .k-trail{list-style:none;margin:0;padding:0;min-width:0}
+.k .k-trail>li{position:relative;display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:0 14px;padding:0 0 16px;min-width:0}
+.k .k-trail>li:last-child{padding-bottom:2px}
+.k .k-trail>li:not(:last-child):not(.more):before{content:"";position:absolute;left:10px;top:24px;bottom:-2px;width:2px;border-radius:2px;background:var(--k-line)}
+.k .k-trail-d{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--ok) 16%,var(--k-surface));color:var(--ok)}
+.k .k-trail>.bad>.k-trail-d{background:color-mix(in srgb,var(--err) 14%,var(--k-surface));color:var(--err)}.k .k-trail>.wait>.k-trail-d{background:color-mix(in srgb,var(--warn) 22%,var(--k-surface));color:var(--warn)}
+.k .k-trail>.going>.k-trail-d{background:none;border:2.5px solid color-mix(in srgb,var(--acc) 22%,transparent);border-top-color:var(--acc);animation:k-turn 1.2s linear infinite}
+.k .k-trail-t{min-width:0;overflow-wrap:anywhere;padding-top:1px}
+.k .k-trail-h{display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline}.k .k-trail-h b{font-weight:600}.k .k-trail-h span{font-size:var(--fs-sm);color:var(--k-mute)}
+.k .k-trail>.going .k-trail-h b{font-weight:680}
+.k .k-trail-s{font-size:var(--fs-md);color:var(--k-mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.k .k-trail-c{font-size:var(--fs-md);color:var(--k-ink);margin-top:2px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.k .k-trail .k-clock{font-size:var(--fs-sm);color:var(--k-mute);padding-top:3px}
+.k .k-trail>.more{display:block;padding-bottom:12px}.k .k-trail>.more:before{content:none}
+/* what it has been thinking, look by look */
+.k .k-think{list-style:none;margin:0;padding:0}
+.k .k-think>li{display:grid;grid-template-columns:104px minmax(0,1fr);gap:4px 18px;padding:15px 0;border-bottom:1px solid var(--k-line);min-width:0}.k .k-think>li:last-child{border-bottom:0}
+.k .k-think-w{font-size:var(--fs-sm);color:var(--k-mute);padding-top:3px}
+.k .k-think summary{list-style:none;cursor:pointer;min-height:24px}.k .k-think summary::-webkit-details-marker{display:none}
+.k .k-think-h{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;overflow-wrap:anywhere}.k .k-think-h>b{font-weight:620;font-size:var(--fs-base)}
+.k .k-think summary .k-think-h:after{content:"";width:7px;height:7px;border:solid var(--k-mute);border-width:0 1.8px 1.8px 0;transform:rotate(45deg) translateY(-2px);margin-left:auto;margin-right:4px}.k .k-think details[open]>summary .k-think-h:after{transform:rotate(225deg) translateY(-2px)}
+.k .k-think-b{display:flex;flex-direction:column;gap:10px;padding-top:10px}
+.k .k-think-p{margin:0;line-height:1.5;overflow-wrap:anywhere;max-width:72ch}.k .k-think-p>span{display:block;font-size:var(--fs-sm);font-weight:600;color:var(--k-mute)}
+.k .k-think-o{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.k .k-think-o>li{position:relative;padding-left:24px;color:var(--k-mute);overflow-wrap:anywhere}.k .k-think-o b{font-weight:550}.k .k-think-o span{display:block;font-size:var(--fs-md)}
+.k .k-think-o>li:before{content:"";position:absolute;left:3px;top:.38em;width:10px;height:10px;border-radius:50%;border:1.6px solid var(--k-line-strong)}
+.k .k-think-o>li.on{color:var(--k-ink)}.k .k-think-o>li.on:before{border-color:var(--acc);background:var(--acc);box-shadow:inset 0 0 0 2px var(--k-surface)}
+@media (pointer:coarse){.k .k-think summary{min-height:44px;display:flex;align-items:center}.k .k-think summary>.k-think-h{flex:1}}
+@container k (max-width:620px){.k .k-think>li{grid-template-columns:minmax(0,1fr)}}
+/* asking it something, and what it said */
+.k .k-talk{display:flex;flex-direction:column;gap:10px;max-height:440px;overflow-y:auto;overscroll-behavior:contain;min-width:0}
+.k .k-talk-q{align-self:flex-end;max-width:88%;padding:9px 13px;border-radius:14px 14px 4px 14px;background:var(--k-acc-soft);overflow-wrap:anywhere}
+.k .k-talk-w{color:var(--k-mute);font-size:var(--fs-md)}
+.k .k-hold{min-width:0}
+.k .k-hold>.approval{margin:0;max-width:none;box-shadow:none;background:var(--k-surface)}
+.k .k-hold>.approval .btns{position:sticky;bottom:0;background:var(--k-surface);padding:10px 0;margin:4px 0 -10px}   /* its answers stay in reach while a long step is read */

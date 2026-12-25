@@ -385,7 +385,12 @@ async def company_edit(tb, company: str = "", name=None, about=None, objective=N
 
 # ---- missions and schedules ------------------------------------------------------------------
 
-async def mission_status(tb, mission: str = "") -> str:
+def tools_tainted() -> str:
+    from .tools import TAINTED_REPLY
+    return TAINTED_REPLY
+
+
+async def mission_status(tb, mission: str = "", part: str = "") -> str:
     from . import jobs, missionview, runlog, together
     store, cfg = tb.store, tb.cfg
     m = together.Map(store)
@@ -393,6 +398,10 @@ async def mission_status(tb, mission: str = "") -> str:
     if mission:
         p = pursuit.get(store, mission) or next((x for x in pursuit.listing(store) if mission.lower() in x["title"].lower()), None)
         if p:
+            from . import pursuitmind
+            if part in pursuitmind.PARTS and part != "now":
+                # its record holds what web pages said, so the turn that reads it is marked as if it had read them
+                return (tools_tainted() if p["tainted"] else "") + pursuitmind.part(cfg, store, p, part)
             return pursuit.text(pursuit.view(store, p, cfg, full=True))
         d = missionview.detail(store, cfg, mission) or next(
             (missionview.detail(store, cfg, f["name"]) for f in store.list_flows()
@@ -607,9 +616,10 @@ SCHEMAS = [
      "parameters": _p(company=_s("its name now; left out, the open one"), name=_s("a new name"), about=_s("one line on what it does"),
                       objective=_s("what it is for"))},
     {"name": "mission_status",
-     "description": "Their missions and whether each is on, or one in full: when it starts, who works on it, what it may do, and how its "
-                    "last runs went.",
-     "parameters": _p(mission=_s("its name; left out, all of them"))},
+     "description": "Their missions, or one in full: what it is doing now, who works on it and how it went. For any question about "
+                    "one that works by itself, read the part that answers it.",
+     "parameters": _p(mission=_s("its name; left out, all of them"),
+                      part={"type": "string", "enum": ["now", "thinking", "research", "data", "knows", "ran"]})},
     {"name": "work_on_goal",
      "description": "Start a mission that works towards a goal BY ITSELF: it studies, plans, does steps and judges them. "
                     "For work you and the agents do over days, not the person's own steps (goal_save) or one timed job "

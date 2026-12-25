@@ -619,6 +619,11 @@ function kGallery(){
       facts:['A fact','Another fact',kChip('Working','ok'),kChip('Needs you','warn')]}),
     kHead({eyebrow:'With who it is about',title:'I know '+kSpell(6)+' things about you.',sub:'Whole characters from the one painter.',
       pic:kFigures([{src:avatarSrc('@me',{crop:''}),name:'You'},{src:avatarSrc('@agent',{crop:''}),name:'Bento'}])}),
+    kNow({tone:'busy',icon:'refresh',eyebrow:'Fill the pottery class \u00b7 Clay Room',title:'Working',line:'Write to people who came once',facts:[kClock(Date.now()/1000-130,'For '),'12 of 40 students'],actions:[kBtn('Pause',noop)],
+      track:[{label:'Study',state:'done'},{label:'Think',state:'done'},{label:'Work',state:'now'},{label:'Look back'},{label:'Sleep'}]}),
+    kTrail([{who:'Growth',what:'Read a file',detail:'class-list.csv',came:'41 rows',took:'1 s'},{who:'Growth',what:'Ran a calculation',detail:'Who came once',state:'going',since:Date.now()/1000-9}]),
+    kThoughts([{when:'2 min ago',title:'Write to people who came once',open:true,saw:true,parts:[['It saw','Four of eleven visitors joined.'],['Because','They know the room.'],['Expects','1 to 3 new students']],opts:[{title:'Write to people who came once',why:'They know the room',on:true},{title:'Another paid ad',why:'The last one brought nobody'}]}]),
+    kTalk([{q:'Why not another ad?',a:'The last one ran three days and nobody joined.'}]),kHold(kText('A card from another part of Bento.')),
     kTabs([{id:'a',label:'Overview'},{id:'b',label:'People',n:4},{id:'c',label:'Settings'}],'a',noop),
     kStepper(['What','Name and goal','Who','Files','Make it'],2,noop),
     kBar({},kSearch('Search the graph','',noop),kBtn('Edit',noop,{icon:'k_edit'}),kBtn('Delete',noop,{kind:'danger',icon:'k_trash'}),
@@ -705,6 +710,64 @@ function kAsk(o,acts){
   const a=kEl('div','k-ask'+(o.tall?' tall':'')),t=kEl('div','k-ask-t');t.append(kEl('b','',o.title));if(o.sub)t.append(kEl('span','',o.sub));
   a.append(t,kKids(kEl('div','k-bar'),acts));return a;
 }
+/* how long something has been going, counted on the page: "2 min 10 s" */
+function kLasts(s){s=Math.max(0,Math.floor(s));return s<60?s+' s':s<3600?Math.floor(s/60)+' min '+(s%60?s%60+' s':''):s<86400?Math.floor(s/3600)+' h '+Math.floor(s%3600/60)+' min':kCount(Math.floor(s/86400),'day','days')}
+function kClock(at,before){const c=kEl('span','k-clock');c.dataset.since=at;c.dataset.before=before||'';kTick(c);return c}
+function kTick(root){(root.matches&&root.matches('[data-since]')?[root]:root.querySelectorAll('[data-since]')).forEach(c=>{c.textContent=c.dataset.before+kLasts(Date.now()/1000-c.dataset.since)})}
+/* What something that works by itself is doing now, said first and large. The tone and the icon say it before the words do:
+   `busy` turns, `you` needs the person, `rest` is quiet, `done` is over. `box` is what they answer, inside it. `track` is the
+   round it goes through: [{label, state: done|now|''}]. */
+function kNow(o){
+  const n=kEl('section','k-now '+(o.tone||'rest')+(o.small?' sm':'')),m=kEl('span','k-now-m'),t=kEl('div','k-now-t');n.setAttribute('aria-live','polite');
+  m.append(kIc(o.icon||'k_info',26));m.setAttribute('aria-hidden','true');
+  if(o.eyebrow)t.append(kEl('div','k-eyebrow',o.eyebrow));
+  t.append(kEl(o.small?'h3':'h1','k-title',o.title));if(o.line)t.append(kEl('p','k-now-l',o.line));
+  if((o.facts||[]).length)t.append(kKids(kEl('div','k-now-f'),o.facts.map(f=>f instanceof Node?f:kEl('span','',f))));
+  if(o.back){const bk=kBtn(o.back.label,o.back.on,{kind:'quiet',icon:'arrowLeft',size:'sm'});bk.classList.add('k-back');n.append(bk)}
+  n.append(m,t);if((o.actions||[]).length)n.append(kKids(kEl('div','k-acts'),o.actions));if(o.box)n.append(kKids(kEl('div','k-now-b'),[o.box]));
+  if((o.track||[]).length)n.append(kTrack(o.track));
+  return n;
+}
+function kTrack(parts){
+  const l=kEl('ol','k-track');l.setAttribute('aria-label','Where it is');
+  parts.forEach(p=>{const li=kEl('li',p.state||'',p.label);if(p.state==='now')li.setAttribute('aria-current','step');l.append(li)});return l;
+}
+/* the steps of a piece of work as it happens, oldest first: {face, who, what, detail, came, state: going|ok|bad|wait, since, took}.
+   Only the last few show; the ones before are one tap away */
+function kTrail(rows,o){
+  o=o||{};const l=kEl('ol','k-trail'),keep=o.keep||8,older=rows.length>keep?rows.slice(0,-keep):[];
+  const line=r=>{const li=kEl('li',r.state||'ok'),d=kEl('span','k-trail-d'),t=kEl('div','k-trail-t'),h=kEl('div','k-trail-h');
+    if(r.state==='bad'||r.state==='wait')d.append(kIc(r.state==='bad'?'x':'k_alert',12));else if(r.state!=='going')d.append(kIc('check',12));
+    h.append(kEl('b','',r.what));if(r.who)h.append(kEl('span','',r.who));
+    if(r.detail)t.append(h,kEl('div','k-trail-s',r.detail));else t.append(h);
+    if(r.came)t.append(kEl('div','k-trail-c',r.came));
+    li.append(d,t,r.since?kClock(r.since):kEl('span','k-clock',r.took||''));return li};
+  if(older.length){const li=kEl('li','more'),d=kFold(kCount(older.length,'earlier step','earlier steps'),{},kKids(kEl('ol','k-trail'),older.map(line)));li.append(d);l.append(li)}
+  rows.slice(-keep).forEach(r=>l.append(line(r)));return l;
+}
+/* what somebody has been thinking, look by look, newest first: {when, title, chip, parts:[[label, words]], opts:[{title, why, on}], more: a node, open} */
+function kThoughts(items){
+  const l=kEl('ol','k-think');
+  items.forEach(x=>{const li=kEl('li'),b=kEl('div','k-think-b');
+    (x.parts||[]).filter(p=>p[1]).forEach(([k,v])=>{const p=kEl('p','k-think-p');p.append(kEl('span','',k),document.createTextNode(v));b.append(p)});
+    if(x.more)b.append(x.more);
+    if((x.opts||[]).length){const u=kEl('ul','k-think-o');x.opts.forEach(o=>{const i=kEl('li',o.on?'on':'');i.append(kEl('b','',o.title));if(o.why)i.append(kEl('span','',o.why));u.append(i)});
+      b.insertBefore(u,b.children[x.saw?1:0]||null)}
+    const h=kEl('div','k-think-h');h.append(kEl('b','',x.title));if(x.chip)h.append(x.chip);
+    li.append(kEl('span','k-think-w',x.when));
+    if(b.childNodes.length){const d=kEl('details'),s=kEl('summary');s.append(h);d.append(s,b);d.open=!!x.open;d.ontoggle=()=>{if(x.onOpen)x.onOpen(d.open)};li.append(d)}else li.append(h);
+    l.append(li)});
+  return l;
+}
+/* a question and its answer, over and over, oldest first, with a place to ask the next one */
+function kTalk(turns,waiting){
+  const t=kEl('div','k-talk');t.setAttribute('aria-live','polite');
+  turns.forEach(x=>{t.append(kEl('div','k-talk-q',x.q));if(x.a)t.append(kWords(x.a,true))});
+  if(waiting)t.append(kEl('div','k-talk-q',waiting),kEl('div','k-talk-w','Reading its record\u2026'));
+  requestAnimationFrame(()=>{t.scrollTop=t.scrollHeight});return t;
+}
+/* a card another part of Bento draws, in a place on this page (an approval: every face shows the same one) */
+function kHold(node){const h=kEl('div','k-hold');h.append(node);return h}
 /* what happened, newest first: {when, text, tone, more}. A row with `more` opens; `more` may be a function,
    asked for what is under the line the first time it is opened. `lead` is a face or a small mark before the
    words, `pic` a picture of what was made, `open`/`onOpen` for a list that is drawn again while it is read */

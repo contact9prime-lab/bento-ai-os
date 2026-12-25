@@ -305,14 +305,13 @@ async function goalTie(gid,pid){
 }
 function goalWorking(main,g){
   const m=g.mission;if(!m)return;
-  const on=m.state==='active',open=part=>{pursuitOpen(m.id);if(part)setTimeout(()=>pursuitPart(part),900)},getting=!(m.approaches||[]).length;
-  main.append(kSec({title:on?'Bento is working on it':'Bento has paused',sub:m.say,actions:[on?kBtn('Pause',()=>pursuitDo('pause','','Paused. It does nothing until you say carry on.',null,m.id),{size:'sm'}):
-      kBtn('Carry on',()=>pursuitDo('resume','','✓ Working again.',null,m.id),{size:'sm',kind:'primary'}),kBtn('See all of it',()=>open(''),{size:'sm'})]},
+  const on=m.state==='active',getting=!(m.approaches||[]).length;
+  const acts=[on?kBtn('Pause',()=>pursuitDo('pause','','Paused. It does nothing until you say carry on.',null,m.id),{size:'sm'}):
+      kBtn('Carry on',()=>pursuitDo('resume','','✓ Working again.',null,m.id),{size:'sm',kind:'primary'}),kBtn('See all of it',()=>pursuitOpen(m.id),{size:'sm'})];
+  main.append(kSec({title:'Bento works on it',sub:m.say},pursuitNowSmall(m,acts),
     m.reading?kNote('It’s reading what you asked it to change.'):null,
     ...(m.waiting||[]).map(a=>a.kind==='turn'?pursuitTurn(a):pursuitWaiting(a)),
-    kLoop(m.loop||[],open),
     getting?null:kGrid(200,m.did?kCard({eyebrow:'Just did',title:m.did.title,body:m.did.sub},pursuitFile(m.did)):null,
-      m.doing?kCard({eyebrow:on?'Doing now':'Now',title:m.doing.title,body:m.doing.sub,selected:!!m.doing.run_id}):null,
       m.next?kCard({eyebrow:'Next',title:m.next.title,body:m.next.sub}):null),
     on?kBar({},kBtn('Change direction',()=>pursuitRedirect('','','',m.id),{size:'sm'})):null));
 }

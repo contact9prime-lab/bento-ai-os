@@ -719,6 +719,7 @@ function handle(ev){
       // the turn is not slow here, it is waiting on a human — say which
       actMove(_cid,'approve',{name:ev.name||'',goal:apGoalLine(apCard(ev))});
       APPROVALS[ev.id]=ev;
+      if(typeof pursuitSoon==='function')pursuitSoon();   // a mission's page shows it in its own banner
       // the step it is for: tapping that card brings this one up
       if(ev.call_id)document.querySelectorAll('[id="tc-'+CSS.escape(ev.call_id)+'"],.tool[data-mf="'+CSS.escape(ev.call_id)+'"]')
         .forEach(c=>{c.dataset.ap=ev.id;const st=c.querySelector('.tstat');if(st)st.textContent='awaiting approval · tap'});
@@ -931,6 +932,7 @@ function handle(ev){
     case 'approval_resolved':{
       if(typeof homeNews==='function')homeNews();
       delete APPROVALS[ev.id];
+      if(typeof pursuitSoon==='function')pursuitSoon();
       if(typeof phoneNews==='function')phoneNews();
       // its "approval needed" toast goes too: a Review that opens nothing is a dead button
       document.querySelectorAll('#toasts .toast').forEach(t=>{if(t.dataset.approval===String(ev.id))t.remove()});

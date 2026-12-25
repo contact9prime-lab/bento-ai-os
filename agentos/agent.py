@@ -84,6 +84,7 @@ UNTRUSTED_TOOLS = {
 # it, so a page a specialist read could steer its lead with nothing held back.
 TAINT_CARRIERS = {"ask_agent", "delegate", "run_flow", "department_task", "huddle",
                   "find_tools", "find_services",   # when its answer lists a server from the open registry
+                  "mission_status",                # a mission's record holds what the pages it read said
                   "project_status"}                # when it was asked for other people's pull request words
 # Browser steps that change something on a page, and so carry the site they act on
 BROWSER_ACTS = ("browser_click", "browser_type", "browser_key", "browser_upload")

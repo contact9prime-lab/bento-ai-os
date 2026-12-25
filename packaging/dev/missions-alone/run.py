@@ -151,7 +151,7 @@ MEASURE = """([root,floor]) => {
   const vis=e=>{if(!e.checkVisibility({contentVisibilityAuto:true}))return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'};
   const ctl=[...root.querySelectorAll('button,select,summary,input:not([type=checkbox]),textarea')].filter(vis);
   const small=ctl.filter(e=>e.getBoundingClientRect().height<floor&&!e.closest('.k-lines,.k-p')).map(e=>(e.textContent||e.placeholder||e.tagName).trim().slice(0,30)+' '+Math.round(e.getBoundingClientRect().height));
-  const box=root.getBoundingClientRect(),wide=[...root.querySelectorAll('.k *')].filter(vis).filter(e=>e.getBoundingClientRect().right>box.right+1&&!e.closest('.k-tabs')).map(e=>e.className+' '+Math.round(e.getBoundingClientRect().right)).slice(0,5);
+  const box=root.getBoundingClientRect(),wide=[...root.querySelectorAll('.k *')].filter(vis).filter(e=>e.getBoundingClientRect().right>box.right+1&&!e.closest('.k-tabs,.k-pic')).map(e=>e.className+' '+Math.round(e.getBoundingClientRect().right)).slice(0,5);
   const hit=[];for(let i=0;i<ctl.length;i++)for(let j=i+1;j<ctl.length;j++){if(ctl[i].contains(ctl[j])||ctl[j].contains(ctl[i]))continue;
     const a=ctl[i].getBoundingClientRect(),b=ctl[j].getBoundingClientRect();
     if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>2&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2)hit.push(ctl[i].textContent.slice(0,20)+' x '+ctl[j].textContent.slice(0,20))}
@@ -193,20 +193,21 @@ async def shoot(pw, size, ids):
     await shot("list", "JOBS.view='list';JOBS.tab='run';winRoom(openApp('jobs'),1240);refreshApp('jobs')", wait=2500)
     await shot("one", f"pursuitOpen('{ids['class']}')", wait=2500)
     text = await p.inner_text(".win .k")
-    check("40 students" in text and "Expected" in text and "What it believes" in text, f"{size}: the page says how it stands, what it expected and what it believes")
+    check(any(w in text for w in ("Waiting for your yes", "Asleep until", "It has a question")) and "40 students" in text and "What it thinks" in text and "Ask it anything" in text,
+          f"{size}: the page says what it is doing now, how it stands, what it thinks, and takes a question")
     for k in (1, 2, 3) if size == "phone" else (1,):
         await shot(f"one-{k + 1}", f"{root}.scrollTop={700 * k}")
-    await shot("why", f"{root}.querySelectorAll('.k-log details').forEach((d,i)=>{{d.open=i<2}});{root}.querySelector('.k-log').scrollIntoView()")
+    for part in ("thinking", "research", "data", "knows", "ran"):
+        await shot(part, f"PURSUIT.tab='{part}';pursuitPaint();setTimeout(()=>document.querySelector('.win .k-tabs').scrollIntoView(),1300)", wait=1900)
+    await shot("ran-open", "document.querySelectorAll('[data-ran] button').forEach((b,i)=>{if(b.textContent.startsWith('Show')&&!window._o){window._o=1;b.click()}})", wait=1500)
     await shot("made", f"{root}.scrollTop=0;[...document.querySelectorAll('.k-card button')].find(x=>x.textContent==='Read what it made')?.click()", ".k-sheet")
     await shot("read", f"{root}.scrollTop=0;[...document.querySelectorAll('.k-ask button')].find(x=>x.textContent==='Read it')?.click()", ".k-sheet")
-    await shot("study", "pursuitTab('study');setTimeout(()=>document.querySelector('.win .k-tabs').scrollIntoView(),900);setTimeout(()=>{const d=document.querySelector('.win .k-fold[open],.win .k-row .k-fold');if(d)d.open=true},1100)", wait=1900)
     await shot("studying", f"pursuitOpen('{ids['room']}')", wait=2200)
     if size != "phone":                                            # a window as narrow as somebody might leave it
         await shot("narrow", f"pursuitOpen('{ids['class']}');const w=document.querySelector('.win');w.style.width='430px';w.style.height='780px'", wait=2600)
         await p.evaluate("()=>{const w=document.querySelector('.win');w.style.width='1240px'}")
-    await shot("belief", f"pursuitOpen('{ids['class']}');setTimeout(()=>[...document.querySelectorAll('[data-belief]')].find(x=>x.textContent.includes('trying')).click(),1800)", ".k-sheet", 2600)
+    await shot("belief", f"pursuitOpen('{ids['class']}');setTimeout(()=>pursuitTab('knows'),900);setTimeout(()=>[...document.querySelectorAll('[data-belief]')].find(x=>x.textContent.includes('trying')).click(),1800)", ".k-sheet", 2600)
     await shot("next", "pursuitNextSheet(PURSUIT.one)", ".k-sheet", 800)
-    await shot("mine", "PURSUIT.tab='did';pursuitShow('yours');setTimeout(()=>document.querySelector('.win .k-tabs').scrollIntoView(),900)", wait=1800)
     await shot("limits", "PURSUIT.show='';PURSUIT.tab='plan';refreshApp('jobs')", wait=1800)
     if size == "phone":
         await shot("limits-2", f"{root}.scrollTop=1500")
@@ -249,7 +250,7 @@ async def use(pw, home, start, stop):
     v = await until("a goal in words becomes a mission with one Start", mine)
     print(f"       {time.time() - t0:.1f} s from typing it to started")
     await until("it gets ready, decides and hands its first step out by itself", lambda: one()["doing"]["run_id"] or one()["did"])
-    await until("who is doing what is shown while they do it", lambda: any(x["who"] for x in one()["live"]) or one()["did"])
+    await until("who is doing what is shown while they do it", lambda: (one()["step"] or {}).get("rows") or one()["did"])
     await p.wait_for_timeout(1200)
     await p.screenshot(path=str(OUT / "working-desk.png"))
     v = await until("the step that would go out waits for a yes", lambda: next((a for a in one()["waiting"] if a["kind"] == "action"), None))
@@ -275,17 +276,18 @@ async def use(pw, home, start, stop):
     check(not m["hit"], f"use: the answers beside a question don't cover each other {m['hit'][:3] or ''}")
     await p.locator(".k-ask").get_by_role("button", name="Answer", exact=True).click()
     await until("a question answered becomes something it knows from you", lambda: any(x["kind"] == "you" and "Ten is the most" in x["text"] for x in one()["log"]))
-    await p.get_by_label("Write to it").fill("Weekday evenings only")
-    await p.get_by_role("button", name="Send", exact=True).click()
+    await p.get_by_label("Ask it, or tell it something").fill("Weekday evenings only")
+    await p.get_by_role("button", name="Tell it", exact=True).click()
     await until("something told to it is kept", lambda: any("Weekday evenings" in x["text"] for x in one()["log"]))
     check(one()["study"]["done"] == 3 and one()["study"]["file"], "use: it studied three questions before its first step, kept as one paper")
     # steering, each pressed on the phone and read back
+    await p.locator(".win .k-tab", has_text="What it knows").click()
     await p.locator("[data-belief]", has_text="Thursdays").click()
     await p.get_by_role("button", name="Not true", exact=True).click()
     await until("a belief marked not true", lambda: any(b["mark"] == "wrong" for b in one()["beliefs"]))
     await p.get_by_role("button", name="Add", exact=True).click()
     await p.get_by_label("What it should know").fill("The room holds ten people")
-    await p.get_by_role("button", name="Tell it", exact=True).click()
+    await p.locator(".k-sheet").get_by_role("button", name="Tell it", exact=True).click()
     await until("something it didn't know", lambda: any(b["text"] == "The room holds ten people" and b["label"] == "From you" for b in one()["beliefs"]))
     await until("it settles", lambda: one()["doing"]["title"] == "Sleeping", 60)
     await p.evaluate("()=>refreshApp('jobs')")
@@ -297,7 +299,7 @@ async def use(pw, home, start, stop):
     await until("it settles again", lambda: one()["doing"]["title"] == "Sleeping", 60)
     ver = one()["approaches"][0]["ver"]
     t1 = time.time()
-    await p.get_by_label("Write to it").fill("Stop the open evenings, sell whole evenings to companies nearby")
+    await p.get_by_label("Ask it, or tell it something").fill("Stop the open evenings, sell whole evenings to companies nearby")
     await p.get_by_role("button", name="Change direction", exact=True).first.click()
     await until("a change of direction is said back", lambda: any(a["kind"] == "turn" for a in one()["waiting"]))
     print(f"       {time.time() - t1:.1f} s from sending it to seeing what it understood")
@@ -314,7 +316,7 @@ async def use(pw, home, start, stop):
     await big.screenshot(path=str(OUT / "turn-desk.png"))
     await p.locator(".k-card [data-ask=yes]").first.click()
     await until("Yes changes it", lambda: one()["approaches"][0]["approach"].startswith("Sell whole evenings"))
-    await p.locator(".win .k-tab", has_text="Goal and ways").click()
+    await p.locator(".win .k-tab", has_text="Goal and limits").click()
     await p.wait_for_timeout(1200)
     await p.get_by_role("button", name="Go back to this", exact=True).last.click()
     await until("going back is asked first", lambda: any(a["kind"] == "turn" and a["turn"]["back"] for a in one()["waiting"]))

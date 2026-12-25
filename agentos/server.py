@@ -27208,6 +27208,7 @@ async def _pursuits_tick(uid: str) -> None:
             _pursuit_task(_pursuit_do(uid, a["id"]))
         for p in due[:max(0, PURSUITS_AT_ONCE - len(e.live))]:
             _pursuit_task(_pursuit_look(uid, e, p["id"]))
+        await _pursuit_phones(uid)                                   # one asked at night, or before a restart
     except Exception as ex:                                          # noqa: BLE001
         with contextlib.suppress(Exception):
             store.log("error", f"missions: {type(ex).__name__}: {ex}"[:300])
@@ -27295,10 +27296,49 @@ async def _pursuit_look(uid: str, e, pid: str) -> None:
             new = [a for a in pm.asks(store, pid) if a["id"] not in had]
             if new:
                 await state["broadcast_user"]({"type": "brief", "action": "filed"}, uid)
+                await _pursuit_phones(uid)
             if p and p["state"] != before and p["state"] in ("reached", "ended"):
                 briefmod.add(store, p["flow"], "", "done" if p["state"] == "reached" else "fyi", f"{p['title']}: {p['state']}", body=p["end_why"],
                              key="missionend:" + pid, source={"type": "mission", "ref": "", "mission": pid, "place": "mission:" + pid}, space_id=p["space_id"])
                 await state["broadcast_user"]({"type": "brief", "action": "filed"}, uid)
+
+
+#: A question that can wait isn't sent to a phone at night. What the work can't go on without is.
+PURSUIT_DAY = (8, 22)
+
+
+async def _pursuit_phones(uid: str) -> int:
+    """What a mission asks reaches the person's phones when it asks, with the Brief's own buttons, once each.
+    An approval card already goes there by itself (request_approval)."""
+    pm, store, n = _pursuit(), state["store"], 0
+    phones = _approval_phones("")
+    if not phones:
+        return 0
+    hour = time.localtime().tm_hour
+    for p in pm.listing(store, "active"):
+        for a in pm.asks(store, p["id"]):
+            if a["told"] or (a["kind"] != "action" and not PURSUIT_DAY[0] <= hour < PURSUIT_DAY[1]):
+                continue
+            store.db.execute("UPDATE pursuit_asks SET told=1 WHERE id=?", (a["id"],))
+            store.db.commit()
+            if time.time() - a["at"] > 86400:
+                continue
+            v = pm.ask_view(p, a, time.time())
+            item = next((dict(x) for x in store.db.execute("SELECT id, options FROM brief_items WHERE key=? ORDER BY created_at DESC LIMIT 1", ("mission:" + a["id"],))), None)
+            opts = json.loads(item["options"] or "[]") if item else []
+            if any(len(f"br:{item['id']}:decide:{o}".encode()) > 64 for o in opts):          # Telegram cuts a button's answer there: words instead
+                opts = []
+            choices = [str(c) for c in (a["args"].get("choices") or [])][:4]
+            words = f"\U0001F3F3\uFE0F {p['title']}\n\n{v['title']}" + (f"\n{v['sub']}" if v.get("sub") else "") + (f"\nFor example: {'; '.join(choices)}" if choices and not opts else "")
+            for channel, key in phones:
+                with contextlib.suppress(Exception):
+                    if channel == "telegram":
+                        rows = [[{"text": o[:30], "callback_data": f"br:{item['id']}:decide:{o}"[:64]}] for o in opts] if item else []
+                        await state["telegram"].send_brief(words + "\n\n" + ("Tap an answer, or say it in your own words." if rows else "Answer here in your own words, or ask me anything about it."), rows, int(key))
+                    else:
+                        await state["whatsapp"].send(words + "\n\nAnswer here in your own words, or ask me anything about it.", key)
+            n += 1
+    return n
 
 
 async def _pursuit_turn(uid: str, e, pid: str) -> None:
@@ -27420,7 +27460,20 @@ def _pursuit_live(p: dict) -> dict | None:
 
 
 def _pursuit_view(p: dict, full: bool = False) -> dict:
-    return _pursuit().view(state["store"], p, state["cfg"], full=full, live=_pursuit_live(p))
+    return _pursuit().view(state["store"], p, state["cfg"], full=full, live=_pursuit_live(p), cards=_pursuit_cards(p))
+
+
+def _pursuit_cards(p: dict) -> list[dict]:
+    """The approval cards open for this mission's runs, oldest first: its step waits on them."""
+    uid = usersmod.current() if usersmod.enabled() else ""
+    out = []
+    for aid, e in (state.get("pending_approvals") or {}).items():
+        if e.get("flow") == p["flow"] and (e.get("uid") or "") == uid:
+            c = e.get("card") or {}
+            run = state["store"].fabric_run(e.get("run_id") or "") or {}
+            out.append({"id": aid, "name": e.get("name") or "", "goal": c.get("goal") if not c.get("said") else _pursuit().tool_words(e.get("name") or ""), "who": (run.get("ref") if run.get("parent_run") else "") or "Bento",
+                        "at": e.get("asked_at") or 0})
+    return sorted(out, key=lambda x: x["at"])
 
 
 def _pursuit_or_404(pid: str):
@@ -27486,6 +27539,35 @@ async def api_pursuit_create(body: dict):
 async def api_pursuit(pid: str):
     p = _pursuit_or_404(pid)
     return _pursuit_view(p, full=True) if p else JSONResponse(_NO_PURSUIT, status_code=404)
+
+
+@app.get("/api/pursuits/{pid}/mind")
+async def api_pursuit_mind(pid: str, part: str = "thinking", step: str = ""):
+    """What it thinks, studied, keeps, knows and ran (pursuitmind.py), one part at a time."""
+    from . import pursuitmind as mind
+    p, store, cfg, now = _pursuit_or_404(pid), state["store"], state["cfg"], time.time()
+    if not p:
+        return JSONResponse(_NO_PURSUIT, status_code=404)
+    read = {"thinking": lambda: {"thoughts": mind.thoughts(store, p, now, 40)}, "research": lambda: mind.research(cfg, store, p), "data": lambda: mind.data(cfg, store, p),
+            "knows": lambda: mind.knows(cfg, store, p), "ran": lambda: {"steps": mind.ran(cfg, store, p, now, step)}}.get(part)
+    return {"part": part, **read()} if read else JSONResponse({"error": "thinking, research, data, knows or ran"}, status_code=400)
+
+
+@app.post("/api/pursuits/{pid}/ask")
+async def api_pursuit_ask(pid: str, body: dict):
+    """A question about it, answered from its own record by the AI with no tools. It changes nothing."""
+    from . import pursuitmind as mind, teamlink
+    p, store = _pursuit_or_404(pid), state["store"]
+    q = teamlink.plain((body or {}).get("text"), 900, newlines=True).strip()
+    if not p or len(q) < 2:
+        return JSONResponse(_NO_PURSUIT if not p else {"error": "write what you want to know"}, status_code=404 if not p else 400)
+    text, _who, why = await execmod.ask_fenced(
+        state["cfg"], state["toolbox"], [{"role": "system", "content": mind.ANSWER}, {"role": "user", "content": mind.answer_prompt(state["cfg"], store, p, q, time.time(), _pursuit_live(p), _pursuit_cards(p))}],
+        principal=Principal("system", f"mission-{p['flow']}"), surface="gui", timeout=150)
+    if why or not (text or "").strip():
+        return JSONResponse({"error": why or "it gave no answer. Try again."}, status_code=502)
+    mind.talked(store, p["id"], q, text, time.time())
+    return {"q": q, "a": _pursuit().para(text, 4000)}
 
 
 @app.post("/api/pursuits/{pid}/seen")

@@ -5648,6 +5648,36 @@ def _mission_cli(args):
             pm.seen(store, p["id"])
             return
         words, now = " ".join(rest[1:]).strip(), time.time()
+        if act == "look":                                           # one part of its mind (pursuitmind.py)
+            from . import pursuitmind as mind
+            which = rest[1] if len(rest) > 1 else "now"
+            if which not in mind.PARTS:
+                fail("which part? " + ", ".join(f"{k} ({v})" for k, v in mind.PARTS.items()))
+            print("  " + mind.part(cfg, store, p, which, now).replace("\n", "\n  "))
+            return
+        if act == "ask":                                            # answered from its record by the AI, with nothing in its hands
+            from . import executors as execmod
+            from . import pursuitmind as mind
+            q = words or fail("ask what?  bento mission ask " + p["flow"] + " \"why did you stop buying?\"")
+            text, _w, why = asyncio.run(execmod.ask_brain(cfg, mind.ANSWER, mind.answer_prompt(cfg, store, p, q, now), timeout=150))
+            if why or not text.strip():
+                fail(why or "it gave no answer")
+            mind.talked(store, p["id"], q, text, now)
+            print("  " + text.strip().replace("\n", "\n  "))
+            return
+        if act in ("free", "ask-each"):                             # its calculations: one yes for the mission, or a question each time
+            from . import pursuitfree
+            gap = pursuitfree.gap(cfg)
+            if act == "ask-each":
+                pursuitfree.off(store, p["flow"])
+            else:
+                print("  " + pursuitfree.covers(not gap))
+                if not args.yes and input("  Say yes to that? [y/N] ").strip().lower() not in ("y", "yes"):
+                    return
+                pursuitfree.on(store, p["flow"], bool(gap), "the terminal")
+            note(p, "works without asking, inside its limits" if act == "free" else "asks before each calculation")
+            print("✓ " + ("It works inside its limits without asking." if act == "free" else "It asks you before each calculation."))
+            return
 
         def belief():
             """The numbered belief, as `show` lists them."""
@@ -15441,9 +15471,10 @@ def main():
     p_mis = verb("mission", help="missions that work on a goal by themselves: start one, see it, say yes, tell it something", aliases=("missions",))
     p_mis.add_argument("action", nargs="?", default="list",
                        choices=["list", "show", "start", "say", "redirect", "back", "next", "skip", "knows", "right", "wrong", "reword", "forget",
-                                "confirms", "yes", "no", "answer", "allow", "disallow", "paper", "real", "stop-at", "pause", "resume", "wake", "limits", "end", "delete"])
+                                "confirms", "yes", "no", "answer", "allow", "disallow", "paper", "real", "stop-at", "pause", "resume", "wake", "limits", "end", "delete",
+                                "look", "ask", "free", "ask-each"])
     p_mis.add_argument("rest", nargs="*", help="the mission, then what to say (say, redirect, next, knows), a number from `show` (back, right, wrong, "
-                                               "reword, forget), or each, direction or never (confirms); for yes, no, answer and allow, the question's id")
+                                               "reword, forget), or each, direction or never (confirms); for yes, no, answer and allow, the question's id. look NAME thinking, research, data, knows or ran; ask NAME a question")
     p_mis.add_argument("--now", action="store_true", help="next: do it now, not at its next look")
     p_mis.add_argument("--target", default="", help="start: how you'll know it's reached")
     p_mis.add_argument("--measure", default="", help="start: how progress is counted")
