@@ -107,19 +107,18 @@ $ bento usage quota                    # what is set
 
 ---
 
-## The Model Manager
+## Models on this computer
 
-The **Model Manager** app manages your local Ollama models and shows your hardware:
+**Settings → AI providers → This computer** lists the models Ollama keeps on this machine:
 
-- **GPU** — name, VRAM used / total, and utilization (via `nvidia-smi` when available).
-- **Installed models** — each with its size, parameter count, and a "loaded" indicator when running;
-  delete any with one click.
-- **Download** — pull a new model by name (with suggestions). Downloads run in the background and show
-  live progress.
+- how big each one is, and whether it is in memory now, with **Remove**;
+- how much of the graphics card's memory is in use, on a machine with an NVIDIA card;
+- one model Bento picks for this computer's memory and free space, and a box to download any other by its name.
 
-This lets you keep model choices within what your GPU can hold — for example, a ~14B model typically
-needs roughly 9–10 GB of VRAM. The agent can manage models too: *"pull qwen2.5:14b," "remove buddy,"
-"what models do I have?"*
+A model of about 14B needs roughly 9 to 10 GB of graphics memory. Your agent can do this too: *"download
+qwen3.5:4b"*, *"remove the big one"*, *"which models do I have?"*
+
+It was an app called Model Manager. Opening that name still lands here.
 
 ---
 

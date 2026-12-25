@@ -117,7 +117,7 @@ keep their name). **Delete** asks what goes with it. The tabs:
 - **Knowledge.** What it knows, and its own graph: the facts filed in its space, drawn like Profile
   → Graph. Add a decision or a fact for the team.
 - **Extensions.** Each service the project uses: connected, set up but not answering (with why), or
-  **Set up**, which opens the MCP app or the Store's search.
+  **Set up**, which opens the Store's Connectors tab or the Store's search.
 - **Missions.** Its standing work, each with Open.
 - **Code.** The repository: what's checked out, the last commits, the open pull requests, and the
   setting for what may go ahead on its own.

@@ -126,12 +126,14 @@ SCREENS = [("store-" + t, f"()=>{{STORE_TAB='{t}';openApp('store');refreshApp('s
            ("apps", "discover", "registry", "extensions", "skills", "import", "build")]
 SCREENS += [("studio-home", "()=>{openApp('studio');studioGoHome()}", "studio"), ("studio-app", "()=>{openApp('studio');studioSelect(APPS_ONE)}", "studio")]
 SCREENS += [("chat", "()=>{openApp('chat');openConv(CHAT_ONE)}", "chat"), ("chat-new", "()=>{openApp('chat');newChat()}", "chat")]
-SCREENS += [('app-' + a, f"()=>{{if(APPS['{a}'])openApp('{a}')}}", a) for a in ("goals jobs projects profile files office permissions devices tokens logs docs mcp oversight "
-            "train terminal browser gallery timeline spaces skills themes teamchat stage taskmgr models work about shortcuts control").split()]
+SCREENS += [('app-' + a, f"()=>{{if(APPS['{a}'])openApp('{a}')}}", a) for a in ("goals jobs projects profile files office permissions devices tokens logs docs oversight "
+            "train terminal browser gallery timeline spaces themes teamchat stage taskmgr work about shortcuts control").split()]
 SCREENS += [("docs-guide", "()=>{docsCur='goals.md';openApp('docs');refreshApp('docs')}", "docs"), ("profile-memory", "()=>{PROFILE_TAB='memory';openApp('profile');refreshApp('profile')}", "profile"),
             ("profile-graph", "()=>{PROFILE_TAB='graph';openApp('profile');refreshApp('profile')}", "profile"), ("profile-soul", "()=>{PROFILE_TAB='soul';openApp('profile');refreshApp('profile')}", "profile")]
 SCREENS += [("company-new", "()=>{openApp('settings');placeSettings('companies','New company')();setTimeout(()=>{COSET.adding=true;coSetDraw();setSubShow('New company')},900)}", "settings")]
 SCREENS += [("office-company", "()=>{openApp('office');setTimeout(()=>officeCompany(true),900)}", "office"), ("company-kept", "()=>{openApp('spaces');setTimeout(()=>{COPG.sel=(SPCO.data.companies.find(c=>!c.active&&c.departments_list.length>2)||{}).id;refreshApp('spaces')},900)}", "spaces")]
+SCREENS += [("fold-mcp", "()=>openApp('mcp')", "store"), ("fold-skills", "()=>openApp('skills')", "store"), ("fold-models", "()=>openApp('models')", "settings"),
+            ("fold-server", "()=>{openApp('mcp');setTimeout(()=>document.querySelector('[data-mcp] .k-btn:last-child').click(),1500)}", "store")]
 SCREENS += [("project-one", "()=>{openApp('projects');setTimeout(()=>projOpen(PROJ.d.projects[0].name),900)}", "projects"), ("mission-new", "()=>{openApp('jobs');setTimeout(()=>jobGo('new'),900)}", "jobs"),
             ("mission-one", "()=>{openApp('jobs');setTimeout(()=>jobStudio(JOBS.installed[0].name),900)}", "jobs")]
 SCREENS += [("brief-" + t, f"()=>{{openApp('brief');try{{briefTab('{t}')}}catch(e){{}}}}", "brief") for t in ("today",)]
@@ -239,6 +241,9 @@ def shoot(size):
                 time.sleep(.2)
         for f, name in (("shelf.png", "The shelf at Corner Shop"), ("evening.png", "Evening light for the card")):
             urllib.request.urlopen(urllib.request.Request(base + "/api/assets/raw?name=" + name.replace(" ", "%20") + ".png", data=(home / "work/photos" / f).read_bytes(), method="PUT", headers={"Content-Type": "image/png", "Origin": base}), timeout=30)
+        http(base, "/api/skills", {"name": "Packing a box", "description": "When an order is about to go out", "content": "1. Two notebooks at the bottom.\n2. The card on top, face up.\n3. Weigh it, then print the label."})
+        http(base, "/api/skills", {"name": "Our voice", "description": "Before writing to a shop", "content": "Short and warm. No exclamation marks."})
+        http(base, "/api/mcp", {"servers": {"Market": {"transport": "stdio", "command": sys.executable, "args": str(ROOT / "packaging/dev/look-fixes/market_mcp.py"), "enabled": True}}}, method="PUT")
         apps = http(base, "/api/apps")
         apps = apps if isinstance(apps, list) else apps.get("apps", [])
         convs = http(base, "/api/conversations")

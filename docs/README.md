@@ -90,7 +90,7 @@ Code, Gemini CLI or Codex, and each specialist can run on a different one. The
 | [OpenClaw plugins](openclaw-plugins.md) | Extending OpenClaw from Bento — the scan, the consent screen, real permissions, and quarantine |
 | [Share an app from your own repository](app-registry.md) | Publish an app with nobody hosting it: a file in your repository, found by topic, checked where it lands |
 | [Agent sharing](agent-sharing.md) | Share your agent as one file, fork somebody else's — no data, no credentials, nothing enabled |
-| [Models & Appearance](models.md) | Providers, the Ollama Model Manager, wallpapers & themes |
+| [Models & Appearance](models.md) | Providers, models on this computer, wallpapers & themes |
 | [Configuration](configuration.md) | `config.json`, the sandbox, Settings, environment variables |
 | [API Reference](api-reference.md) | REST endpoints, WebSocket streams, and the agent tool catalog |
 | [Architecture](architecture.md) | How it's built — modules, data, request flow |

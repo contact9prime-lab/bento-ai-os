@@ -205,7 +205,7 @@ a mission or a schedule) it has only Bento's own tools: the connectors you added
 (Supermetrics, Gmail, Canva…) are switched off in those runs, so each service goes through Bento's
 vault, permissions, ethics and ledger.
 
-To bring them over, open **MCP Servers → From your Claude → Look at my Claude connectors**, or run
+To bring them over, open **Store → Connectors → From your Claude → Look at my Claude connectors**, or run
 `bento mcp claude`. Bento asks Claude Code for the list (names and addresses only; Claude's own
 sign-ins never leave it) and shows each one:
 
@@ -213,7 +213,7 @@ sign-ins never leave it) and shows each one:
   are Bento's, in your vault.
 - **Ready, private address**: some connectors are an address with a token in it (a personal
   server, a CRM's per-user address). That address goes into your vault and is masked everywhere.
-- **Runs a program**: a local server is a command on this machine. Add it in MCP Servers, where the
+- **Runs a program**: a local server is a command on this machine. Add it in Store → Connectors, where the
   command is shown before it runs.
 - **Not answering**: it doesn't work in Claude either, or uses the older SSE connection Bento
   doesn't speak.
@@ -234,18 +234,18 @@ Only an admin can do this: the Claude Code on the machine is signed in as its ow
 ## MCP tool servers ("channels")
 
 The **Model Context Protocol** lets Bento connect to external tool servers, giving the agent new
-abilities. Add them from the **MCP Servers** app or the Store's **Channels** tab — the
+abilities. Add them in the **Store**, under **Connectors** — the
 catalog covers the most renowned servers, one click each, and prompts for whatever credential the
 service needs. You can also add a custom `stdio` (command) or `http` (URL) server.
 
 ### Tools that only read
 
-Each tool in MCP Servers says whether it only reads or changes things. The server's own mark is
+Each tool in Store → Connectors says whether it only reads or changes things. The server's own mark is
 the default; you can say otherwise per tool. A tool that only reads doesn't stop to ask after the
 agent has read something from outside (a page, another tool's answer), because reading more can't
 act on anything. A tool that changes things still asks.
 
-![MCP Servers: a server's two tools, one marked only reads by its server, one that changes things](screenshots/mcp-reads-desk.png)
+![Connectors: a server's two tools, one marked only reads by its server, one that changes things](screenshots/mcp-reads-desk.png)
 
 ### Connectors: what Bento knows, and everything published
 
@@ -265,11 +265,11 @@ servers — and turns any result into a working integration:
    look-alike.
 2. **Install with consent** — nothing installs silently. You confirm *"build around this?"*,
    supply any API keys (or leave them for later — the server stays disabled until they're set
-   in the MCP app), and the config is written for you (npm → `npx`, PyPI → `uvx`, remote →
+   in the Store, under Connectors), and the config is written for you (npm → `npx`, PyPI → `uvx`, remote →
    `http` with header templates).
 3. **The MCP Registry** records every installed server as a first-class entry — where it came
    from, how it runs, what it needs — visible via `GET /api/mcp/registry` and behind the 📖
-   buttons in the MCP Servers app.
+   buttons in the Store's Connectors tab.
 4. **Documentation is generated automatically**: each registry entry gets a manual page in the
    **Docs** app (`mcp/<name>.md`) covering its tools (refreshed when the server connects),
    configuration keys, and the permissions that govern it.
@@ -308,8 +308,8 @@ Servers app. Every entry was probed live before being added, and
 | Upstox | Finance & markets | holdings, positions, funds, orders, quotes; asks you to sign in again about once a day |
 | Runway | Media & creative | video and images from text, a picture or a character reference |
 
-![Supermetrics in the MCP Servers app](screenshots/mcp-supermetrics.png)
-![Supermetrics in the MCP Servers app on a 390px phone](screenshots/mcp-supermetrics-phone.png)
+![Supermetrics in the Store's Connectors tab](screenshots/mcp-supermetrics.png)
+![Supermetrics in the Store's Connectors tab on a 390px phone](screenshots/mcp-supermetrics-phone.png)
 
 All twelve sign in with **OAuth in your browser** — there is no key to paste. Two rules keep
 the list honest, and both are enforced by review rather than by hope:
@@ -403,7 +403,7 @@ bento mcp disconnect canva     # forget the tokens and the registration
 Press **Sign in** on a server's card. The service's page opens in a new tab, and once you
 approve it sends you back to Bento, which keeps the tokens.
 
-![Higgsfield in the MCP Servers app, waiting for a sign-in, with a toast offering Sign in](screenshots/mcp-signin-toast-desk.png)
+![Higgsfield in the Store's Connectors tab, waiting for a sign-in, with a toast offering Sign in](screenshots/mcp-signin-toast-desk.png)
 
 - **It comes back to the address you're using.** When you reach Bento over https (remote
   access, Railway), the service sends you back there. Otherwise it's this machine's own

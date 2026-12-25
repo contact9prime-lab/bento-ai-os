@@ -215,11 +215,11 @@ async function ocpNative(pid){
   /* The licence question, asked at the moment it bites. Porting is not the same
      act as installing — a rewrite of copyleft source raises a derivative-work
      question that running it never does — so it gets its own acknowledgement.
-     AgentOS states the facts and asks; it does not answer a legal question. */
+     Bento states the facts and asks; it does not answer a legal question. */
   const lp = d.licence_port || {};
   if(lp.needs_ack && !confirm(
       lp.ask + '\n\n' + (lp.implication||'') +
-      '\n\nAgentOS can\'t answer this for you, and this is not legal advice.')){
+      '\n\nBento can\'t answer this for you, and this is not legal advice.')){
     toast('Left as it is. Nothing was built.'); return;
   }
   const out = document.getElementById('ocp-review');

@@ -2340,7 +2340,7 @@ def capability_note(prefix: str = "mcp__bento__") -> str:
             f"department, mission and schedule; you have no connectors of your own in this run. "
             f"When a job needs a service that isn't connected (Supermetrics, Gmail, Canva…), call "
             f"{prefix}find_tools for it and offer to connect it with {prefix}install_mcp_server, "
-            f"or tell the person they can bring their Claude connectors in from MCP Servers. "
+            f"or tell the person they can bring their Claude connectors in from the Store, under Connectors. "
             f"Never build a replacement for a service. "
             f"When nobody on the team can do a step, build a specialist for it with "
             f"{prefix}create_subagent (exactly the tools it needs; temporary: true for a one-off "

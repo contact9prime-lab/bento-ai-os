@@ -483,6 +483,13 @@ function kDocParts(doc){
 /* a real picture of a thing on its card: what it looks like. One that isn't there takes itself away. */
 function kPhoto(src,alt){const i=kEl('img','k-photo');i.loading='lazy';i.alt=alt||'';i.onerror=()=>{const p=i.parentElement;if(p&&p.classList.contains('k-pic'))p.remove();else i.remove()};i.src=src;return i}
 
+/* A theme, seen as a small desktop in its own colours: v is the theme's tokens. */
+function kThemePic(v){
+  const d=kEl('div','k-tpic'),w=kEl('div','k-tpic-w');d.setAttribute('aria-hidden','true');
+  [['a','bg'],['b','bg2'],['c','bg3'],['l','line'],['t','txt'],['m','dim'],['p','acc'],['q','acc2']].forEach(([k,n])=>{if(v[n])d.style.setProperty('--tp-'+k,v[n])});
+  w.append(kEl('b'),kEl('i'),kEl('i'),kEl('u'));d.append(kEl('span'),w,kEl('em'));return d;
+}
+
 /* What is inside a file, seen small on its card: the picture itself, the first page of something Bento made (sandboxed,
    as everywhere), the opening words of a text, or its kind. o: {src, text, page, kind}. */
 function kPeek(o){

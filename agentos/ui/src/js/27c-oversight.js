@@ -65,7 +65,7 @@ var OV_ELSEWHERE={'system:Remote access':()=>{
   if(typeof SYS!=='undefined'&&typeof SYS_TABS!=='undefined')SYS.tab=Math.max(0,SYS_TABS.indexOf('Remote access'));
   const had=typeof winsOf==='function'&&winsOf('syssettings').length;
   openApp('syssettings');if(had)refreshApp('syssettings')}};
-var OV_NAMES={'oversight:connections':'Connections','app:mcp':'MCP Servers','app:mission':'Missions','app:permissions':'Permissions','app:permissions:ledger':'the Ledger',
+var OV_NAMES={'oversight:connections':'Connections','app:mcp':'Connectors','app:mission':'Missions','app:permissions':'Permissions','app:permissions:ledger':'the Ledger',
   'app:permissions:quarantine':'Quarantine','oversight:exposure':'Exposure','app:users':'Users','settings:system:Remote access':'Remote access','oversight:pause':'the pause'};
 function ovDoorName(door){return OV_NAMES[door]||(String(door||'').startsWith('settings:')?'Settings':'it')}
 function ovGo(door){

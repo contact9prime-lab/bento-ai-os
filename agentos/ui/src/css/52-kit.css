@@ -522,3 +522,12 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 /* a few rooms in a head: the people in them are larger, and a head beside a list keeps inside its own column */
 .k .k-hero>.k-pic>.k-rooms:not(:has(>:nth-child(5))) .k-room-w img{width:78px;height:78px}
 .k .k-side .k-head.k-hero{margin:0;border:1px solid var(--k-line);border-radius:var(--k-r-hero);overflow:hidden}.k .k-side .k-head.k-hero .k-head-w{padding-left:26px}
+
+/* a theme as a small desktop (kThemePic): its bar, a window with a title, two lines and a button, its dock */
+.k .k-tpic{position:relative;height:100%;overflow:hidden;background:radial-gradient(120% 130% at 85% 0,color-mix(in srgb,var(--tp-q,var(--tp-p)) 42%,transparent),transparent 62%),radial-gradient(90% 120% at 0 100%,color-mix(in srgb,var(--tp-p) 34%,transparent),transparent 60%),var(--tp-a)}
+.k .k-tpic>span{position:absolute;inset:0 0 auto;height:11px;background:color-mix(in srgb,var(--tp-b) 86%,transparent)}
+.k .k-tpic>em{position:absolute;left:50%;bottom:8px;width:88px;height:14px;margin-left:-44px;border-radius:6px;background:color-mix(in srgb,var(--tp-b) 90%,transparent);border:1px solid var(--tp-l);box-sizing:border-box}
+.k .k-tpic-w{position:absolute;left:17%;right:17%;top:26px;bottom:32px;padding:11px 13px;border-radius:9px;background:var(--tp-b);border:1px solid var(--tp-l);box-shadow:0 8px 22px color-mix(in srgb,var(--tp-a) 40%,transparent);display:flex;flex-direction:column;gap:6px}
+.k .k-tpic-w b{width:46%;height:8px;border-radius:3px;background:var(--tp-t)}.k .k-tpic-w i{width:84%;height:4px;border-radius:2px;background:var(--tp-m)}.k .k-tpic-w i+i{width:62%}
+.k .k-tpic-w u{margin-top:auto;width:34%;height:12px;border-radius:5px;background:linear-gradient(90deg,var(--tp-p),var(--tp-q,var(--tp-p)))}
+.k .k-card>.k-pic:has(>.k-tpic){height:150px;border-bottom:1px solid var(--k-line)}

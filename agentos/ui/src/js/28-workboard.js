@@ -31,7 +31,7 @@ async function workPaint(w){
   const key=JSON.stringify([d.live,d.title,d.parts,d.now,d.lines,d.stage,d.app_id,d.made,d.next&&d.next.key,Math.floor(Date.now()/60000)]);
   if(key===w._key)return;w._key=key;
   const page=kPage({wide:true}),y=w._root.scrollTop;
-  if(d.gone)page.append(kEmpty({icon:'check',title:'That one is put away',text:'It finished a while ago. What it made is in its chat and in your apps.'}));
+  if(d.gone)page.append(kHead({say:true,eyebrow:'In progress',title:w._wid?'That one is finished.':'Nothing is being made right now.',sub:'What was made is in its chat and in your apps.',actions:[kBtn('Open Chat',()=>openApp('chat'),{icon:'k_chat'})]}));
   else workDraw(page,d,w);
   w._root.replaceChildren(page);w._root.scrollTop=y;
 }

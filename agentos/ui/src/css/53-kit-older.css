@@ -72,7 +72,9 @@ body.immersive .prefs-main>:is(h2,.lead,.pgroup,.pgh,.chsec,.mut,.item,.set-note
 body.immersive .prefs-main>:has(.zm-host,.zm-wrap,.dev-map,canvas)>:not(:has(.zm-host,.zm-wrap,.dev-map,canvas)),body.immersive .prefs-main .net-part{max-width:var(--set-w);margin-inline:auto}
 body.immersive .prefs-main .pgroup:has(>#s-prov:empty){display:none}
 body.immersive .prefs-main .net-part{border-top:0;font-size:var(--fs-lg);letter-spacing:-.01em}
-body.immersive .prefs-main>h2{font-size:28px;font-weight:650;letter-spacing:-.02em}
+body.immersive .prefs-main>h2{font:450 34px/1.12 Fraunces,Georgia,serif;letter-spacing:-.022em}
+body.immersive .prefs-main :is(.pgroup,.set-subroot)>h3,body.immersive .prefs-main :is(h3.pgh,h3.chsec),body.immersive .prefs-main .net-part{font:480 20px/1.25 Fraunces,Georgia,serif;letter-spacing:-.012em;color:var(--txt);text-transform:none}
+.s-inset{padding:4px 16px 16px}
 body.immersive .prefs-main>.lead{font-size:var(--fs-base);color:var(--s-mute)}
 body.immersive .prefs-main>.set-subs{gap:2px;background:var(--bg2);border-bottom:0;box-shadow:0 1px 0 var(--s-line);padding-block:0;margin-bottom:22px;
   padding-inline:max(26px,calc((100% - var(--set-w)) / 2))}

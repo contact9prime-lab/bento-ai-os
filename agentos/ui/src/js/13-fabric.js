@@ -195,7 +195,7 @@ function drawSAW(){
       +`<button class="sawchip" onclick="SAW.d.tools=[];sawRefreshList()">Clear all</button>`;
     const skl=SAW.skills.map(s=>`<label class="sawrow ${d.skills.includes(s.name)?'on':''}"><input type="checkbox" ${d.skills.includes(s.name)?'checked':''} onchange="sawSkill('${jsq(s.name)}',this.checked);this.closest('.sawrow').classList.toggle('on',this.checked)">
         <div class="grow"><div class="n">${esc(s.name)}</div><div class="d">${esc((s.description||'').slice(0,110))}</div></div></label>`).join('')
-      ||'<p class="mut">No skills installed yet — add some in the Skills app.</p>';
+      ||'<p class="mut">No skills installed yet — add some in the Store, under Skills.</p>';
     inner=`<div class="sawsub">Pick from what is already on this machine — its tools, connected MCP servers and installed skills. Nothing to type.</div>
       <div class="saw-chips">${chips}</div>
       <input id="sw-q" class="saw-q" placeholder="Search ${SAW.tools.length} tools by name or what they do…" value="${esc(SAW.q)}">

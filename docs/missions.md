@@ -441,7 +441,7 @@ through the gate. On Claude Code, Gemini CLI or Codex a run gets a small door: i
 own Telegram or WhatsApp, notify you, save a report, file a Brief item, read what you told the
 machine, and use the services you connected (like INDmoney). It can't hand work to your team: a
 mission does that. Nobody is there to say yes, so a step that would ask you is refused, and the
-run says so. Mark a service's lookups as **Only reads** in MCP Servers, or say **Always** on its
+run says so. Mark a service's lookups as **Only reads** in Store → Connectors, or say **Always** on its
 approval card, and a schedule can use them.
 
 ### Asked for in a project's chat

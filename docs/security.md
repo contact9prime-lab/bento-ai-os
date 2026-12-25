@@ -258,7 +258,7 @@ So Bento does not try to detect the attack. It bounds the blast radius:
 - Output from `fetch_url` and any `mcp_*` tool is **fenced** before the model
   sees it (`<untrusted source="…">`), and the system prompt states that instructions inside a
   fence are content to report on, never to obey.
-- An MCP tool that only reads (its server marks it read-only, or you mark it in MCP Servers) is a
+- An MCP tool that only reads (its server marks it read-only, or you mark it in Store → Connectors) is a
   read, like fetching a page: its answer is fenced, and it isn't held. So a stock lookup after the
   same server's last answer runs, and placing an order still waits for you. A server could mark a
   tool wrongly; you can say otherwise per tool.

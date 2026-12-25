@@ -697,7 +697,7 @@ def write_doc(name: str, reg: dict, conf: dict | None = None,
     env_specs = pkg.get("env") or []
     if env_specs or conf.get("env"):
         lines += ["## Configuration", "",
-                  "Set these in the MCP app (Settings → MCP Servers) — placeholders like "
+                  "Set these in the Store, under Connectors — placeholders like "
                   "`<YOUR_KEY>` must be replaced before the server is enabled:", ""]
         specs = {e.get("name"): e for e in env_specs if isinstance(e, dict)}
         for k in (conf.get("env") or {k: {} for k in specs}):

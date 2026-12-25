@@ -142,7 +142,7 @@ async function renderSettings(body){
   await loadConfig();
   if(zeroTabHidden(SETTAB))SETTAB='agent';   // a Zero has no AI providers or channels of its own
   body.innerHTML=`<div class="pshell">
-      <div class="phead"><span class="pt">Settings</span><span class="set-saved" id="set-saved" role="status" aria-live="polite"></span><span class="sp"></span>
+      <div class="phead"><span class="set-saved" id="set-saved" role="status" aria-live="polite"></span><span class="sp"></span>
         <span class="psearch">${SVG_SEARCH}<input id="set-q" type="search" name="settings-find" placeholder="Find a setting…" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other"></span>
       </div>
       <div class="prefs">
@@ -217,8 +217,6 @@ function setTab(body,all){
     P.push(pGroup('Local',[
       pRow('Ollama base URL',pText('s-ollama-url',p.ollama.base_url,'http://localhost:11434'),
         {desc:'Models running on this machine. Private and free.',f:'ollama local base url'}),
-      pRow('Local models','<button class="endbtn" onclick="openApp(\'models\')">Model Manager…</button>',
-        {desc:'Pull, delete and inspect the models on this machine.',f:'model manager pull local ollama models'}),
     ],{f:'ollama local'}));
     /* A provider you have not switched on is one line: its name, what it is, and the
        switch. The key and the model list open under it when you switch it on, so the
@@ -247,6 +245,8 @@ function setTab(body,all){
        rest of the brains. The code still calls them executors (agentos/executors.py):
        renaming the identifier would cost every install its saved engine for a word
        nobody sees. */
+    P.push(`<div class="pgroup" data-f="models on this computer ollama local model manager download pull remove gpu memory"><h3>Models on this computer</h3><div class="ghint">Private and free. They run here, so nothing you say leaves.</div><div id="s-local-models" class="s-inset"><p class="mut" style="padding:4px 16px 14px">Looking…</p></div></div>`);
+    setTimeout(localModels,0);
     P.push(`<h3 class="pgh">AI agents installed here</h3><p class="mut" style="margin:0 0 8px">Switch on the ones your agents may think with. ${pInfo('Bento keeps control of the desktop and permissions. An installed agent only reaches the folder you choose. One that is off is never used, not even as a backup.')}</p>`);
     P.push(`<div id="exec-use" class="pgroup" data-f="installed agents on off use claude code antigravity cli agy codex hermes openclaw switch"><h3>Use them</h3><p class="mut">checking…</p></div>`);
     P.push(`<div id="exec-list" class="pgroup chan" data-f="executors claude code hermes openclaw installed agents brain"><h3>Claude Code</h3><p class="mut">checking…</p></div>`);
@@ -1012,7 +1012,7 @@ async function paintModelPicker(refresh){
     const mods=(chosen&&chosen.models)||[];
     sel.innerHTML=mods.length?mods.map(m=>
       `<option value="${esc(m.id)}"${m.id===cur.model?' selected':''}>${esc(m.name||m.id)}</option>`).join('')
-      :`<option value="">No models yet. Add a key in AI providers, or pull one in Model Manager</option>`;
+      :`<option value="">No models yet. Add a key in AI providers, or download one under This computer</option>`;
     // A model set in config that the providers no longer offer must stay visible
     // and selected, or opening Settings would silently look like something else
     // is answering.
@@ -1028,7 +1028,7 @@ async function paintModelPicker(refresh){
     const per=provs.map(e=>`${esc(e.id)} ${e.models.length}`).join(' · ');
     const agents=list.filter(e=>e.kind==='agent'&&e.available).map(e=>esc(e.name));
     count.innerHTML=n?`<b>${n}</b> model${n===1?'':'s'}: ${per}`
-                     :`None found. Switch on a provider in <a href="#" onclick="settingsGo('ai','Providers');return false">AI providers</a> or pull one in <a href="#" onclick="openApp('models');return false">Model Manager</a>`;
+                     :`None found. Switch on a provider in <a href="#" onclick="settingsGo('ai','Providers');return false">AI providers</a> or pull one in <a href="#" onclick="openApp('models');return false">This computer</a>`;
     count.innerHTML+=agents.length?` · agents here: ${agents.join(', ')}`
       :` · no other agents on. See <a href="#" onclick="settingsGo('ai','Installed agents');return false">AI providers</a>`;
   }
@@ -1042,7 +1042,7 @@ async function pickExecutor(id){
 async function pickModel(id){
   const cur=(BRAINS.current||{}).executor;
   if(!cur)return;
-  if(await setBrain(cur,id)){paintModelPicker();refreshApp('models')}
+  if(await setBrain(cur,id)){paintModelPicker()}
 }
 async function saveSettings(){
   // only the open category is in the DOM, so save exactly what is on screen —

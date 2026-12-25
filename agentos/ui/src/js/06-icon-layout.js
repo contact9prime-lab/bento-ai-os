@@ -138,8 +138,8 @@ function arrangeIcons(byName){
 const BENTO_GROUPS=[
   ['Essentials',['chat','office','apps','browser','files','terminal']],
   ['Create',['store','studio','themes','personalize']],
-  ['Intelligence',['models','profile']],
-  ['Automation',['jobs','skills','mcp','telegram']],
+  ['Intelligence',['profile']],
+  ['Automation',['jobs','telegram']],
   ['System',['taskmgr','control','settings','permissions','snapshots','logs','tokens']],
   ['Library',['docs','about']],
 ];

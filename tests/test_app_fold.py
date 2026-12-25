@@ -33,12 +33,13 @@ def _apps() -> set:
     return set(re.findall(r"^\s{2}(\w+):\{id:'\1'", _js("05-apps-registry.js"), re.M))
 
 
-def test_the_eight_folded_apps_and_their_hosts():
+def test_the_folded_apps_and_their_hosts():
     assert _fold() == {
         "memory": ("profile", "memory"), "kg": ("profile", "graph"), "soul": ("profile", "soul"),
         "policies": ("permissions", "rules"), "audit": ("permissions", "ledger"),
         "quarantine": ("permissions", "quarantine"),
-        "tasks": ("jobs", "run"), "automations": ("jobs", "routines")}
+        "tasks": ("jobs", "run"), "automations": ("jobs", "routines"),
+        "mcp": ("store", "extensions"), "skills": ("store", "skills"), "models": ("settings", "ai")}
 
 
 def test_a_folded_app_is_not_a_window_or_a_tile():

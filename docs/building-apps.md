@@ -351,7 +351,7 @@ from a terminal.
 An app that uses a service through an MCP server needs three things here: the server added, connected
 and signed in, and the app allowed to use it. App Studio's **Permissions** tab starts with **Waiting
 on** when any of those is missing, one row per server with the button that fixes it (Sign in, Find it
-in MCP Servers, Review permissions). The app's window says the same in one line, and an import says it
+in Store → Connectors, Review permissions). The app's window says the same in one line, and an import says it
 once. `bento studio needs <app>` lists it in a terminal.
 
 ![App Studio's Permissions starting with what the app is waiting on](screenshots/studio-waiting-on.png)
@@ -391,7 +391,7 @@ installs it, the consent screen says what each server needs on their machine:
   switched on at Bento's own address, and a **Sign in** button opens the vendor's page. They sign in
   to their own account; nothing of yours travels. If the package named a different address for it,
   the screen says so and Bento's is used.
-- **A server that needs a key** is added off with a placeholder. They put their key in MCP Servers.
+- **A server that needs a key** is added off with a placeholder. They put their key in Store → Connectors.
 - **A program** is added off and shows its command. Nothing runs until they read it and switch it on.
 - **An address that was personal to your account** (it carried a token) doesn't travel at all. They
   type their own.

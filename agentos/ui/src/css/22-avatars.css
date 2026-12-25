@@ -250,7 +250,6 @@ body.dev-touch .tlk-stand-add input{min-height:var(--tap)}
 .tc-compose{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line);align-items:flex-end}
 .tc-compose textarea{flex:1;resize:none;min-height:40px}
 .tc-note{padding:0 14px 8px;margin:0;font-size:var(--fs-xs)}
-.tc-empty{max-width:440px}
 /* a phone shows one pane at a time: the list, or the thread with a back button */
 .tc.phone{grid-template-columns:1fr}
 .tc.phone .tc-main{display:none}.tc.phone.in-thread .tc-list{display:none}.tc.phone.in-thread .tc-main{display:flex}

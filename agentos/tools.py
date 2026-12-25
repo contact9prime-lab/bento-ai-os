@@ -4475,7 +4475,7 @@ class Toolbox(usersmod.Scoped):
                     if self.broadcast:
                         await self.broadcast({"type": "models"})
                 asyncio.create_task(bg())
-                return f"started downloading {name} in the background — check the Model Manager for progress"
+                return f"started downloading {name} in the background — Settings → AI providers → This computer shows how far it is"
         return "[error] action must be list | pull | remove"
 
     async def launch_native_app(self, name: str) -> str:
@@ -4609,11 +4609,11 @@ class Toolbox(usersmod.Scoped):
         from . import mcp_oauth
         if srv.status == "authorizing" or mcp_oauth.pending_url(key):
             return (f"{head}. It needs a sign-in by the person: a Sign in card is on their "
-                    f"screen, and MCP Servers has Sign in on the '{key}' card. Tell them; its tools appear "
+                    f"screen, and the Store's Connectors tab has Sign in on the '{key}' card. Tell them; its tools appear "
                     f"as mcp_{key}_* once they approve. Don't build a replacement for it meanwhile.")
         if srv.status == "error":
             return (f"{head}, but it did not connect: {srv.error or 'no reason given'}. "
-                    f"It is saved; fix the address or keys in MCP Servers and it reconnects.")
+                    f"It is saved; fix the address or keys in the Store, under Connectors and it reconnects.")
         return f"{head}. It is still connecting; its tools will appear as mcp_{key}_*."
 
     async def discover_mcp_servers(self, query: str) -> str:
@@ -4674,7 +4674,7 @@ class Toolbox(usersmod.Scoped):
         """Install a server discovered with discover_mcp_servers (exact registry_name).
         Adds it to the MCP Registry, generates its documentation into Docs, and connects
         it. `env` is optional 'KEY=val,KEY2=val2'; required keys left unset keep the
-        server disabled until the user fills them in the MCP app."""
+        server disabled until the user fills them in the Store, under Connectors."""
         from . import config as cfgmod
         from . import mcp_store
         try:
@@ -4714,7 +4714,7 @@ class Toolbox(usersmod.Scoped):
         msg = (f"installed MCP server '{key}' from {cand['registry_name']} — added to the "
                f"MCP Registry with a generated manual (Docs → mcp/{key}.md)")
         if missing:
-            msg += (f". It is DISABLED until these keys are set in the MCP app: "
+            msg += (f". It is DISABLED until these keys are set in the Store, under Connectors: "
                     f"{', '.join(missing)}")
             return msg
         if self.mcp:
@@ -4978,10 +4978,10 @@ class Toolbox(usersmod.Scoped):
             if not conf:
                 why = "removed from the configuration; it would need installing again"
             elif conf.get("enabled") is False:
-                why = "switched off, or waiting for a key: the person sets it in the MCP app"
+                why = "switched off, or waiting for a key: the person sets it in the Store, under Connectors"
             elif st.get("status") == "authorizing" or (conf.get("auth") == "oauth" and not st.get("authorized", True)):
                 why = ("waiting for the person to sign in to the service: tell them to press Sign in on "
-                       "its card in MCP Servers; don't build a replacement")
+                       "its card in the Store, under Connectors; don't build a replacement")
             else:
                 why = f"not connected ({st.get('error') or st.get('status') or 'not started'})"
             off.append(f"- {key}: {(reg.get('description') or '')[:140]} ({why})")
@@ -8363,7 +8363,7 @@ TOOL_SCHEMAS = [
         "name": "install_mcp_server",
         "description": "Install an MCP server found via discover_mcp_servers, AFTER the user agrees. Writes "
                        "its config, records it in the local MCP Registry, and generates a manual page in Docs. "
-                       "Servers needing API keys stay disabled until the user fills them in the MCP app. "
+                       "Servers needing API keys stay disabled until the user fills them in the Store, under Connectors. "
                        "After installing, offer to build a desktop app on top of it (create_app with a "
                        "manifest declaring mcp.use on mcp:<name>/*).",
         "parameters": {

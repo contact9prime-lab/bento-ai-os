@@ -8539,7 +8539,7 @@ async def api_mcp_claude():
 async def api_mcp_claude_bring(body: dict):
     """Add Claude's connectors to Bento: `keys` names them, `all` takes every ready one. The
     list is read again here, never taken from the page. Each OAuth one then asks for its sign-in
-    in MCP Servers; one with a token in its address is in the vault and connects at once."""
+    in the Store, under Connectors; one with a token in its address is in the vault and connects at once."""
     denied = _require_admin()
     if denied:
         return denied
@@ -11377,7 +11377,7 @@ DATA — every app has its OWN data store (its "MCP"), pre-injected as page glob
   appTool('mcp_<server>_<tool>', args), the name written out in full in the source, so the app's
   permissions list it and its registry package carries the server as a requirement. Check first
   that the server is connected here (find_tools). If it isn't, ask the person to connect it
-  (install_mcp_server or MCP Servers; they approve it) and say so; never fake its data. The app's
+  (install_mcp_server or the Store's Connectors tab; they approve it) and say so; never fake its data. The app's
   first call to it is refused until the person grants it, so show a clear "Connect <service>"
   state for that, not a blank screen.
 - AI RUNTIME — the OS's language model is INSIDE every app, pre-injected as four helpers:

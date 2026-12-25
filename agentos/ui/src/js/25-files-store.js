@@ -13,7 +13,7 @@ async function storeDiscoverInstall(i){
   const wants=[...c.env.map(e=>({n:e.name,req:e.required,d:e.description})),
                ...(c.remote_headers||[]).flatMap(h=>((h.value||'').match(/\{([\w.-]+)\}/g)||[]).map(v=>({n:v.slice(1,-1),req:h.required,d:h.description})))];
   for(const w of wants){
-    const v=await osPrompt(w.n,{message:(w.d?w.d+' — ':'')+(w.req?'required — leave empty to fill later in the MCP app':'optional')});
+    const v=await osPrompt(w.n,{message:(w.d?w.d+' — ':'')+(w.req?'required — leave it empty to fill in later under Store → Connectors':'optional')});
     if(v===null)return;
     if(v.trim())env[w.n]=v.trim();
   }
@@ -50,7 +50,7 @@ async function storeImportStage(body,onInstalled,opts){
   if(!r.ok)return toast(d.error||'import failed');
   if(opts.into) d.name_conflict=false;
   const missing=[
-    ...(d.missing.mcp_servers||[]).map(m=>({label:m.words||('MCP server "'+m.name+'": added off; set it up in MCP Servers'),
+    ...(d.missing.mcp_servers||[]).map(m=>({label:m.words||('MCP server "'+m.name+'": added off; set it up in the Store, under Connectors'),
       run:async()=>{IMPORT_PREREQS.mcp.push(m.name)}})),
     ...(d.missing.skills||[]).map(s=>({label:'Skill "'+s.name+'" from '+(s.source||'?'),
       run:async()=>{IMPORT_PREREQS.skills.push(s.name)}})),

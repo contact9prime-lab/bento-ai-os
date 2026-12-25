@@ -21,6 +21,12 @@ def test_the_old_name_is_translated_where_text_leaves_for_a_model(tmp_path):
     assert prompt.endswith("hello AgentOS")          # the person's own words are left alone
 
 
+def test_a_folder_that_is_really_called_that_keeps_its_name():
+    from agentos import brand
+    said = brand.words("an AgentOS app in ~/AgentOS and /home/ada/AgentOS/x, AgentOS.app. AgentOS is")
+    assert said == "a Bento app in ~/AgentOS and /home/ada/AgentOS/x, AgentOS.app. Bento is"
+
+
 def test_the_lead_and_its_tools_read_bento():
     src = (Path(__file__).resolve().parents[1] / "agentos" / "agent.py").read_text()
     assert "return brand.words((base" in src

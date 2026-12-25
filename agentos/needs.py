@@ -364,7 +364,7 @@ def _connect(s: dict, prefix: str) -> str:
     f = s.get("found") or ("checked" if s.get("key") else "")
     if s.get("state") == "waiting" or f == "waiting":
         return (f"{s['name']} is set up here and waiting for the person (a sign-in or a switch): tell them "
-                f"to finish it on its card in MCP Servers")
+                f"to finish it on its card in the Store, under Connectors")
     rn = s.get("registry_name") or ""
     if f == "github" and rn:
         return (f"What was found for it is a GitHub repository ({rn}): read its README with {prefix}fetch_url, "

@@ -111,7 +111,7 @@ def plan(items: list[dict], have: dict) -> list[dict]:
         if url and url in have_urls:
             it.update(state="in-bento", key=have_urls[url], why="Already connected in Bento.")
         elif it["kind"] == "program":
-            it.update(state="program", why="Runs a program on this machine. Add it in MCP Servers, where the "
+            it.update(state="program", why="Runs a program on this machine. Add it in the Store, under Connectors, where the "
                                            "command is shown before it runs.")
         elif url.endswith("/sse"):
             it.update(state="not-answering", why="Uses the older SSE connection, which Bento doesn't speak.")

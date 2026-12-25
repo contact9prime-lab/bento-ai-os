@@ -35,7 +35,6 @@ var APP_WORDS={
   permissions:['grants','grant','allow','deny','matrix','consent','policy','policies'],
   oversight:['oversight','security','monitor','audit','access','who has access','quarantine','pause','report','compliance','observability'],
   profile:['about me','what it knows','knowledge','memory','memories'],
-  mcp:['tools','tool server','connectors'],
   telegram:['bot'],
   teamchat:['messages','linked team','people'],
   files:['documents','folder','workspace','downloads','deck','pptx'],
@@ -44,7 +43,6 @@ var APP_WORDS={
   studio:['build an app','make an app','editor'],
   goals:['goal','goals','target','plan','habit','training','resolution','progress','milestone','today','next step','a to b'],
   projects:['project','projects','github','git','repo','repository','netlify','supabase','deploy','preview','ship','saas','website','web app','mobile app','expo','migration','pull request'],
-  models:['ollama','gpu','local model','llm'],
   logs:['diary','events','errors'],
   tokens:['usage','cost','spend','billing'],
 };
@@ -75,6 +73,9 @@ var PLACE_ADMIN=['Executors','Put Bento in the cloud','Network','New machines','
 // [label, the app it lives in, where it is in words, words, go, admin only]
 var PLACES=[
   ['AI providers','settings','Settings → AI providers',['provider','providers','model','models','brain','api key','key','openai','anthropic','claude','gemini','ollama','openrouter','groq','free','llm'],placeSettings('ai')],
+  ['Models on this computer','settings','Settings → AI providers → This computer',['model manager','ollama','gpu','local model','llm','download a model','vram'],placeFold('models')],
+  ['Connectors','store','Store → Connectors',['mcp','mcp servers','tools','tool server','connectors','connect','integrations','extensions'],placeFold('mcp')],
+  ['Skills','store','Store → Skills',['skills','skill','know-how','procedure','how-to'],placeFold('skills')],
   ['Agents','settings','Settings → Agents',['agent','agents','specialist','specialists','lead','persona'],placeSettings('agent')],
   ['Agents working together','settings','Settings → Agents',['team','swarm','huddle','talk','working together','matrix','who may ask whom','own providers','departments talk'],placeSettings('agent','Working together')],
   ['Network & Teams','settings','Settings → Network & Teams',['linked teams','link','team chat','messages','communications','teams and communication','mapping','talks to','topology','logical map','physical map'],placeSettings('network')],

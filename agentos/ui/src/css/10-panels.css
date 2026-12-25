@@ -50,16 +50,7 @@ details.mtools{margin-top:5px}
 details.mtools summary{cursor:pointer;font-size:var(--fs-xs);color:var(--acc2);user-select:none;list-style:none}
 details.mtools summary::before{content:'▸ ';font-size:var(--fs-2xs)}
 details.mtools[open] summary::before{content:'▾ '}
-.mtool{display:flex;gap:8px;padding:4px 0 4px 12px;font-size:var(--fs-xs);border-left:2px solid var(--line);margin-top:4px;align-items:baseline;flex-wrap:wrap}
-.mtool>span{flex:1 1 220px;min-width:0}
 /* only reads / changes things (mcpReadsPick): beside the tool, under it on a narrow screen */
-.mreads{margin-left:auto}
-.mreads select{font:inherit;font-size:var(--fs-xs);padding:3px 6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--txt);min-height:28px;max-width:280px}
-body.immersive .mreads select{min-height:36px;padding:4px 10px;width:auto}
-body.dev-touch .mreads select{min-height:44px}
-.mtool code{font-family:var(--mono);font-size:var(--fs-xs);color:var(--txt);flex:none}
-.mtool span{color:var(--dim2);line-height:1.4}
-.minstr{font-size:var(--fs-xs);color:var(--dim);border-left:2px solid var(--acc);padding:4px 0 4px 12px;margin-top:5px;line-height:1.45;white-space:pre-wrap}
 .cat{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:8px;margin:8px 0 4px}
 .catcard{border:1px solid var(--line);border-radius:var(--r-md);padding:10px 11px;background:var(--bg2);display:flex;flex-direction:column;gap:3px;text-align:left;position:relative}
 .catcard:hover{border-color:var(--acc)}

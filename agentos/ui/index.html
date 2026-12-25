@@ -1052,16 +1052,7 @@ details.mtools{margin-top:5px}
 details.mtools summary{cursor:pointer;font-size:var(--fs-xs);color:var(--acc2);user-select:none;list-style:none}
 details.mtools summary::before{content:'▸ ';font-size:var(--fs-2xs)}
 details.mtools[open] summary::before{content:'▾ '}
-.mtool{display:flex;gap:8px;padding:4px 0 4px 12px;font-size:var(--fs-xs);border-left:2px solid var(--line);margin-top:4px;align-items:baseline;flex-wrap:wrap}
-.mtool>span{flex:1 1 220px;min-width:0}
 /* only reads / changes things (mcpReadsPick): beside the tool, under it on a narrow screen */
-.mreads{margin-left:auto}
-.mreads select{font:inherit;font-size:var(--fs-xs);padding:3px 6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--txt);min-height:28px;max-width:280px}
-body.immersive .mreads select{min-height:36px;padding:4px 10px;width:auto}
-body.dev-touch .mreads select{min-height:44px}
-.mtool code{font-family:var(--mono);font-size:var(--fs-xs);color:var(--txt);flex:none}
-.mtool span{color:var(--dim2);line-height:1.4}
-.minstr{font-size:var(--fs-xs);color:var(--dim);border-left:2px solid var(--acc);padding:4px 0 4px 12px;margin-top:5px;line-height:1.45;white-space:pre-wrap}
 .cat{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:8px;margin:8px 0 4px}
 .catcard{border:1px solid var(--line);border-radius:var(--r-md);padding:10px 11px;background:var(--bg2);display:flex;flex-direction:column;gap:3px;text-align:left;position:relative}
 .catcard:hover{border-color:var(--acc)}
@@ -2946,8 +2937,6 @@ body.glass-off *,body.glass-off *::before,body.glass-off *::after{
 body.glass-off .win{background:var(--bg)!important}
 
 /* the picker in Themes → Effects */
-.gq-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-.gq-row .endbtn.on{border-color:var(--acc);color:var(--txt)}
 /* ================= setup's cards, choices and questions =================
    What setup (14b-onboarding.js) and Spaces draw with. Missions itself is on the kit
    (52-kit.css); these go when setup moves there too. No backdrop-filter here: they sit
@@ -4360,7 +4349,6 @@ body.dev-touch .tlk-stand-add input{min-height:var(--tap)}
 .tc-compose{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line);align-items:flex-end}
 .tc-compose textarea{flex:1;resize:none;min-height:40px}
 .tc-note{padding:0 14px 8px;margin:0;font-size:var(--fs-xs)}
-.tc-empty{max-width:440px}
 /* a phone shows one pane at a time: the list, or the thread with a back button */
 .tc.phone{grid-template-columns:1fr}
 .tc.phone .tc-main{display:none}.tc.phone.in-thread .tc-list{display:none}.tc.phone.in-thread .tc-main{display:flex}
@@ -10781,6 +10769,15 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 /* a few rooms in a head: the people in them are larger, and a head beside a list keeps inside its own column */
 .k .k-hero>.k-pic>.k-rooms:not(:has(>:nth-child(5))) .k-room-w img{width:78px;height:78px}
 .k .k-side .k-head.k-hero{margin:0;border:1px solid var(--k-line);border-radius:var(--k-r-hero);overflow:hidden}.k .k-side .k-head.k-hero .k-head-w{padding-left:26px}
+
+/* a theme as a small desktop (kThemePic): its bar, a window with a title, two lines and a button, its dock */
+.k .k-tpic{position:relative;height:100%;overflow:hidden;background:radial-gradient(120% 130% at 85% 0,color-mix(in srgb,var(--tp-q,var(--tp-p)) 42%,transparent),transparent 62%),radial-gradient(90% 120% at 0 100%,color-mix(in srgb,var(--tp-p) 34%,transparent),transparent 60%),var(--tp-a)}
+.k .k-tpic>span{position:absolute;inset:0 0 auto;height:11px;background:color-mix(in srgb,var(--tp-b) 86%,transparent)}
+.k .k-tpic>em{position:absolute;left:50%;bottom:8px;width:88px;height:14px;margin-left:-44px;border-radius:6px;background:color-mix(in srgb,var(--tp-b) 90%,transparent);border:1px solid var(--tp-l);box-sizing:border-box}
+.k .k-tpic-w{position:absolute;left:17%;right:17%;top:26px;bottom:32px;padding:11px 13px;border-radius:9px;background:var(--tp-b);border:1px solid var(--tp-l);box-shadow:0 8px 22px color-mix(in srgb,var(--tp-a) 40%,transparent);display:flex;flex-direction:column;gap:6px}
+.k .k-tpic-w b{width:46%;height:8px;border-radius:3px;background:var(--tp-t)}.k .k-tpic-w i{width:84%;height:4px;border-radius:2px;background:var(--tp-m)}.k .k-tpic-w i+i{width:62%}
+.k .k-tpic-w u{margin-top:auto;width:34%;height:12px;border-radius:5px;background:linear-gradient(90deg,var(--tp-p),var(--tp-q,var(--tp-p)))}
+.k .k-card>.k-pic:has(>.k-tpic){height:150px;border-bottom:1px solid var(--k-line)}
 /* ================= The kit, for the screens that came before it =================
    Projects, Missions, the graph, the Store and the Brief are built from the kit (52-kit.css). Settings,
    Chat, App Studio's editor and the Registry's cards still build their own markup out of the shared
@@ -10855,7 +10852,9 @@ body.immersive .prefs-main>:is(h2,.lead,.pgroup,.pgh,.chsec,.mut,.item,.set-note
 body.immersive .prefs-main>:has(.zm-host,.zm-wrap,.dev-map,canvas)>:not(:has(.zm-host,.zm-wrap,.dev-map,canvas)),body.immersive .prefs-main .net-part{max-width:var(--set-w);margin-inline:auto}
 body.immersive .prefs-main .pgroup:has(>#s-prov:empty){display:none}
 body.immersive .prefs-main .net-part{border-top:0;font-size:var(--fs-lg);letter-spacing:-.01em}
-body.immersive .prefs-main>h2{font-size:28px;font-weight:650;letter-spacing:-.02em}
+body.immersive .prefs-main>h2{font:450 34px/1.12 Fraunces,Georgia,serif;letter-spacing:-.022em}
+body.immersive .prefs-main :is(.pgroup,.set-subroot)>h3,body.immersive .prefs-main :is(h3.pgh,h3.chsec),body.immersive .prefs-main .net-part{font:480 20px/1.25 Fraunces,Georgia,serif;letter-spacing:-.012em;color:var(--txt);text-transform:none}
+.s-inset{padding:4px 16px 16px}
 body.immersive .prefs-main>.lead{font-size:var(--fs-base);color:var(--s-mute)}
 body.immersive .prefs-main>.set-subs{gap:2px;background:var(--bg2);border-bottom:0;box-shadow:0 1px 0 var(--s-line);padding-block:0;margin-bottom:22px;
   padding-inline:max(26px,calc((100% - var(--set-w)) / 2))}
@@ -11617,7 +11616,7 @@ function jsq(s){return String(s).replace(/[^A-Za-z0-9 _.,:\/@+=~-]/g,c=>'\\u'+c.
 var DO_FNS=new Set(['briefAct','briefOpenMail','tlPassHuddle','tlStandRemove','tlMissionStop',
   'ocpReview','ocpInstall','ocpEnable','ocpUpdate','ocpNative','ocpVerify','ocpReport','ocpHold','ocpUninstall','ocpSendBrief',
   'teamLinkAnswer','teamLinkWithdraw','openTeamChat','teamLinkRemove',
-  'mcpSignOut','mcpSignIn','mcpToggle','mcpDel','mcpConnectCurated','modelSetDefault','modelDelete','chanSave',
+  'chanSave',
   'wifiJoin','wifiAct','btRemove','speechSet',
   // the Brief's Suggested and How I'm doing tabs (24bb-selfloop.js)
   'briefGoal','selfTab','selfGo','sugAct','sugAgain','selfGapDismiss']);
@@ -13868,6 +13867,13 @@ function kDocParts(doc){
 }
 /* a real picture of a thing on its card: what it looks like. One that isn't there takes itself away. */
 function kPhoto(src,alt){const i=kEl('img','k-photo');i.loading='lazy';i.alt=alt||'';i.onerror=()=>{const p=i.parentElement;if(p&&p.classList.contains('k-pic'))p.remove();else i.remove()};i.src=src;return i}
+
+/* A theme, seen as a small desktop in its own colours: v is the theme's tokens. */
+function kThemePic(v){
+  const d=kEl('div','k-tpic'),w=kEl('div','k-tpic-w');d.setAttribute('aria-hidden','true');
+  [['a','bg'],['b','bg2'],['c','bg3'],['l','line'],['t','txt'],['m','dim'],['p','acc'],['q','acc2']].forEach(([k,n])=>{if(v[n])d.style.setProperty('--tp-'+k,v[n])});
+  w.append(kEl('b'),kEl('i'),kEl('i'),kEl('u'));d.append(kEl('span'),w,kEl('em'));return d;
+}
 
 /* What is inside a file, seen small on its card: the picture itself, the first page of something Bento made (sandboxed,
    as everywhere), the opening words of a text, or its kind. o: {src, text, page, kind}. */
@@ -19613,7 +19619,7 @@ function setExperience(exp,shellHtml){
   if(exp==='jarvis')buildJarvisShell();
   else{const sh=$('#jarvis-shell');if(sh){clearInterval(sh._t);sh.innerHTML=''}}
 }
-const JS_RING=['chat','models','jobs','profile','brief','files','logs','terminal'];
+const JS_RING=['chat','goals','jobs','profile','brief','files','logs','terminal'];
 function buildJarvisShell(){
   const sh=$('#jarvis-shell');if(!sh||!APPS_READY)return;   // APPS loads later; init re-builds
   sh.innerHTML=`
@@ -20178,17 +20184,22 @@ var APP_FOLD={
   policies:{host:'permissions',tab:'rules'},audit:{host:'permissions',tab:'ledger'},
   quarantine:{host:'permissions',tab:'quarantine'},
   tasks:{host:'jobs',tab:'run'},automations:{host:'jobs',tab:'routines'},
+  mcp:{host:'store',tab:'extensions'},skills:{host:'store',tab:'skills'},models:{host:'settings',tab:'ai'},
 };
 function foldTab(host){
   if(host==='permissions')return typeof PERM!=='undefined'?PERM.tab:'';
   if(host==='jobs')return typeof JOBS!=='undefined'?JOBS.tab:'';
   if(host==='profile')return typeof PROFILE_TAB!=='undefined'?PROFILE_TAB:'';
+  if(host==='store')return STORE_TAB==='discover'?'extensions':STORE_TAB;
+  if(host==='settings')return SETTAB;
   return '';
 }
 function foldGo(host,tab){
   if(host==='permissions'&&typeof PERM!=='undefined')PERM.tab=tab;
   else if(host==='jobs'&&typeof JOBS!=='undefined')JOBS.tab=tab;
   else if(host==='profile')PROFILE_TAB=tab;
+  else if(host==='store')STORE_TAB=tab;
+  else if(host==='settings'){SETTAB=tab;setSubSet(tab,'This computer')}      // Model Manager is that section now (11s)
 }
 function appAlias(id){
   if(id==='fabric'&&typeof JOBS!=='undefined')JOBS.tab='build';
@@ -21030,7 +21041,6 @@ function copilotStarters(appId){
     tasks:['Set up a morning briefing','Why did my last task fail?','What runs today?'],
     taskmgr:['What is eating my RAM?','Anything unusual running?','Free up some memory'],
     syssettings:['Fix my wifi','Pair my headphones','Dim the screen at night'],
-    models:['Which model fits my GPU?','Free the VRAM','Pull a good coding model'],
     store:['Find me a weather MCP','Build a notes app with AI','What is worth installing?'],
     studio:['Improve this app','Why does the build fail?','Add an AI feature to it'],
     kg:['What do you know about my projects?','Merge duplicate entities','Show contradictions'],
@@ -21038,7 +21048,6 @@ function copilotStarters(appId){
     themes:['Design me a calm dark theme','Make it feel like a terminal','Match my wallpaper'],
     personalize:['Paint a quiet harbor at dusk','Something minimal and dark','Surprise me'],
     telegram:['Summarize unread chats','Who wrote me today?','Set up channel alerts'],
-    mcp:['What tools do I have?','Find and add a calendar server','Which server is failing?'],
     permissions:['What can apps do right now?','Anything risky granted?','Tighten the defaults'],
     tokens:['Where do my tokens go?','Cheaper model for background work?','Usage this week'],
     office:['Design my office as a space station','Put my specialists in departments','Get the team to huddle on a question'],
@@ -21331,7 +21340,7 @@ function errBox(ev){
   const doors={
     brain:{label:'Give it a brain',go:()=>{if(typeof obShow==='function')obShow({step:'model'});else openApp('setup')}},
     providers:{label:'Open AI providers',go:()=>placeSettings('ai')()},
-    models:{label:'Open Model Manager',go:()=>openApp('models')},
+    models:{label:'Models on this computer',go:()=>openApp('models')},
   };
   const door=doors[ev.action];
   if(door){
@@ -22705,7 +22714,6 @@ const APPS={
     desc:'Use the real screen from here — or from your phone, in a browser',render:renderRemoteDesk},
   control:{id:'control',title:'Quick Settings',icon:'',w:520,h:560,desc:'Sound, brightness, network, battery',render:renderControl},
   syssettings:{id:'syssettings',title:'System Settings',icon:'⚙',w:760,h:640,desc:'Network, bluetooth, displays, sound, power, session',render:renderSysSettings},
-  models:{id:'models',title:'Model Manager',icon:'',w:620,h:560,desc:'Manage local AI models & GPU',render:renderModels},
   profile:{id:'profile',title:'Profile',icon:'',w:760,h:640,desc:'Everything the agent knows about you: memory, the knowledge graph and its soul',render:renderProfile,
     onClose(w){profileStopGraph(w);return true}},
   spaces:{id:'spaces',title:'Companies & spaces',icon:'▣',w:880,h:680,desc:'Your companies, their people, and what you work on',render:renderSpaces},
@@ -22729,11 +22737,9 @@ const APPS={
   jobs:{id:'jobs',title:'Missions',icon:'◷',w:960,h:720,desc:'What this machine does for you every day, what it did — and, under Build, the flows, agents and runs behind it',render:renderJobs},
   flowrun:{id:'flowrun',title:'Run Inspector',icon:'',w:880,h:680,desc:'A flow run as it happens — graph, control-plane log, every tool call',render:renderFlowRun},
   docs:{id:'docs',title:'Docs',icon:'',w:900,h:640,desc:'The full Bento Box AI manual, right here',render:renderDocs},
-  mcp:{id:'mcp',title:'MCP Servers',icon:'',w:680,h:600,desc:'External tools via Model Context Protocol',render:renderMCP},
   telegram:{id:'telegram',title:'Telegram',icon:'',w:560,h:560,desc:'Chat with your machine from anywhere',render:renderTelegram},
   logs:{id:'logs',title:'Logs',icon:'',w:760,h:560,desc:'Everything the system did',
     render:renderLogs},
-  skills:{id:'skills',title:'Skills',icon:'',w:700,h:600,desc:'Reusable procedures — install from git or URL',render:renderSkills},
   permissions:{id:'permissions',title:'Permissions',icon:'',w:940,h:680,desc:'What your agents may do and what they did: grants, rules, quarantine and the ledger',render:renderPermissions},
   store:{id:'store',title:'Store',icon:'',w:760,h:620,desc:'Install apps, extensions & skills — or build with AI',render:renderStore},
   studio:{id:'studio',title:'App Studio',icon:'',w:1280,h:780,desc:'Build & edit apps: write the code, or ask the agent to',render:renderStudio},
@@ -22788,17 +22794,14 @@ const APP_CTX={
   users:()=>(typeof USERS!=='undefined'&&(USERS.me||{}).multiuser)
     ?`the account list (${USERS.list.length} accounts, signed in as ${(USERS.me.name||'?')})`
     :'the accounts screen — this machine has one user and has not turned accounts on',
-  models:()=>'the local/cloud model manager (Ollama models, GPU/VRAM)',
   profile:()=>`the profile, "${typeof PROFILE_TAB!=='undefined'?PROFILE_TAB:'overview'}" tab: everything the agent knows about the user (memory, knowledge graph, soul)`,
   jobs:()=>`the Missions app, "${typeof JOBS!=='undefined'?(JOB_TAB_NAMES[JOBS.tab]||'Missions'):'Missions'}" tab${
     typeof JOBS!=='undefined'&&JOBS.tab==='run'&&JOBS.view==='studio'&&MSTUDIO.sel?', mission "'+MSTUDIO.sel+'" open':''}`,
   flowrun:()=>`the Run Inspector, watching flow run ${typeof FG!=='undefined'&&FG.run?FG.run.slice(0,8):'(none)'}`,
   docs:()=>'the Bento manual',
-  mcp:()=>'MCP server management (connections, tools, env)',
   telegram:()=>'the Telegram bridge (chats, channels, permissions)',
   logs:()=>'the system log viewer',
   taskmgr:()=>{const c=$('#tm-cpu'),m=$('#tm-mem');return `Task Manager${c?` — CPU ${c.textContent}, RAM ${m?m.textContent:'?'}`:''}`},
-  skills:()=>'the skills library (reusable procedures)',
   permissions:()=>`the policy console, "${typeof PERM!=='undefined'?PERM.tab:'map'}" tab: permission maps, grants, rules, quarantine, the audit ledger`,
   store:()=>'the Store: app templates, MCP discovery, build-with-AI',
   studio:()=>`App Studio${typeof STUDIO!=='undefined'&&STUDIO.sel?`, editing app "${STUDIO.sel}"`:''}${typeof STUDIO!=='undefined'&&STUDIO.building?' (a build is RUNNING)':''}`,
@@ -22818,7 +22821,7 @@ const APP_CTX={
 Object.keys(APP_CTX).forEach(id=>{if(APPS[id])APPS[id].context=APP_CTX[id]});
 
 /* ================= desktop icons / start menu / ctx menu ================= */
-const DESKTOP_APPS=['chat','goals','office','mission','apps','browser','files','terminal','control','devices','syssettings','store','taskmgr','models','profile','skills','studio','projects','train','mcp','telegram','permissions','oversight','logs','tokens','themes','personalize','snapshots','docs','settings','about'];
+const DESKTOP_APPS=['chat','goals','office','mission','apps','browser','files','terminal','control','devices','syssettings','store','taskmgr','profile','studio','projects','train','telegram','permissions','oversight','logs','tokens','themes','personalize','snapshots','docs','settings','about'];
 let USERAPPS=[];
 async function loadUserApps(){
   // a failed read keeps what was known: emptying the list here closed every open app window
@@ -23012,7 +23015,6 @@ var APP_WORDS={
   permissions:['grants','grant','allow','deny','matrix','consent','policy','policies'],
   oversight:['oversight','security','monitor','audit','access','who has access','quarantine','pause','report','compliance','observability'],
   profile:['about me','what it knows','knowledge','memory','memories'],
-  mcp:['tools','tool server','connectors'],
   telegram:['bot'],
   teamchat:['messages','linked team','people'],
   files:['documents','folder','workspace','downloads','deck','pptx'],
@@ -23021,7 +23023,6 @@ var APP_WORDS={
   studio:['build an app','make an app','editor'],
   goals:['goal','goals','target','plan','habit','training','resolution','progress','milestone','today','next step','a to b'],
   projects:['project','projects','github','git','repo','repository','netlify','supabase','deploy','preview','ship','saas','website','web app','mobile app','expo','migration','pull request'],
-  models:['ollama','gpu','local model','llm'],
   logs:['diary','events','errors'],
   tokens:['usage','cost','spend','billing'],
 };
@@ -23052,6 +23053,9 @@ var PLACE_ADMIN=['Executors','Put Bento in the cloud','Network','New machines','
 // [label, the app it lives in, where it is in words, words, go, admin only]
 var PLACES=[
   ['AI providers','settings','Settings → AI providers',['provider','providers','model','models','brain','api key','key','openai','anthropic','claude','gemini','ollama','openrouter','groq','free','llm'],placeSettings('ai')],
+  ['Models on this computer','settings','Settings → AI providers → This computer',['model manager','ollama','gpu','local model','llm','download a model','vram'],placeFold('models')],
+  ['Connectors','store','Store → Connectors',['mcp','mcp servers','tools','tool server','connectors','connect','integrations','extensions'],placeFold('mcp')],
+  ['Skills','store','Store → Skills',['skills','skill','know-how','procedure','how-to'],placeFold('skills')],
   ['Agents','settings','Settings → Agents',['agent','agents','specialist','specialists','lead','persona'],placeSettings('agent')],
   ['Agents working together','settings','Settings → Agents',['team','swarm','huddle','talk','working together','matrix','who may ask whom','own providers','departments talk'],placeSettings('agent','Working together')],
   ['Network & Teams','settings','Settings → Network & Teams',['linked teams','link','team chat','messages','communications','teams and communication','mapping','talks to','topology','logical map','physical map'],placeSettings('network')],
@@ -23609,8 +23613,8 @@ function arrangeIcons(byName){
 const BENTO_GROUPS=[
   ['Essentials',['chat','office','apps','browser','files','terminal']],
   ['Create',['store','studio','themes','personalize']],
-  ['Intelligence',['models','profile']],
-  ['Automation',['jobs','skills','mcp','telegram']],
+  ['Intelligence',['profile']],
+  ['Automation',['jobs','telegram']],
   ['System',['taskmgr','control','settings','permissions','snapshots','logs','tokens']],
   ['Library',['docs','about']],
 ];
@@ -23841,8 +23845,8 @@ function tickClock(){
 const DECK_DEFAULTS=[
   ['Start here',['chat','goals','projects','jobs','studio','files']],
   ['Every day',['brief','stage','office','browser','gallery','store','apps','teamchat','docs']],
-  ['Make it yours',['themes','personalize','skills','mcp','telegram','shortcuts']],
-  ['What it knows',['profile','spaces','timeline','models']],
+  ['Make it yours',['themes','personalize','telegram','shortcuts']],
+  ['What it knows',['profile','spaces','timeline']],
   ['System',['settings','taskmgr','terminal','hostscreen','remotedesk','control','syssettings','setup','users','permissions','oversight','snapshots','logs','tokens']],
   ['Library',['mission','train','about']],
 ];
@@ -27543,9 +27547,9 @@ function handle(ev){
     case 'eval_result': case 'evals_done':
       EVAL_LISTENERS.forEach(fn=>{try{fn(ev)}catch(e){}}); break;
     case 'files': refreshApp('files'); break;
-    case 'models': refreshApp('models'); loadModels(); loadBrains(); break;
-    case 'model_pull':{if(typeof obBrainPull==='function')obBrainPull(ev);const p=$('#mdl-prog');if(p)p.textContent=ev.done?'':(''+ev.name+': '+ev.status);
-      if(ev.done){refreshApp('models');toast(''+ev.name+' '+(String(ev.status).startsWith('error')?ev.status:'ready'))} break;}
+    case 'models': localModels(); loadModels(); loadBrains(); break;
+    case 'model_pull':{if(typeof obBrainPull==='function')obBrainPull(ev);localPullEvent(ev);
+      if(ev.done){toast(''+ev.name+' '+(String(ev.status).startsWith('error')?ev.status:'ready'))} break;}
     case 'whatsapp_in':
     case 'telegram_in':{
       toast((ev.type==='whatsapp_in'?'WhatsApp: ':'Telegram: ')+ev.text); jarvisOn(3);
@@ -30420,7 +30424,7 @@ async function renderSettings(body){
   await loadConfig();
   if(zeroTabHidden(SETTAB))SETTAB='agent';   // a Zero has no AI providers or channels of its own
   body.innerHTML=`<div class="pshell">
-      <div class="phead"><span class="pt">Settings</span><span class="set-saved" id="set-saved" role="status" aria-live="polite"></span><span class="sp"></span>
+      <div class="phead"><span class="set-saved" id="set-saved" role="status" aria-live="polite"></span><span class="sp"></span>
         <span class="psearch">${SVG_SEARCH}<input id="set-q" type="search" name="settings-find" placeholder="Find a setting…" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other"></span>
       </div>
       <div class="prefs">
@@ -30495,8 +30499,6 @@ function setTab(body,all){
     P.push(pGroup('Local',[
       pRow('Ollama base URL',pText('s-ollama-url',p.ollama.base_url,'http://localhost:11434'),
         {desc:'Models running on this machine. Private and free.',f:'ollama local base url'}),
-      pRow('Local models','<button class="endbtn" onclick="openApp(\'models\')">Model Manager…</button>',
-        {desc:'Pull, delete and inspect the models on this machine.',f:'model manager pull local ollama models'}),
     ],{f:'ollama local'}));
     /* A provider you have not switched on is one line: its name, what it is, and the
        switch. The key and the model list open under it when you switch it on, so the
@@ -30525,6 +30527,8 @@ function setTab(body,all){
        rest of the brains. The code still calls them executors (agentos/executors.py):
        renaming the identifier would cost every install its saved engine for a word
        nobody sees. */
+    P.push(`<div class="pgroup" data-f="models on this computer ollama local model manager download pull remove gpu memory"><h3>Models on this computer</h3><div class="ghint">Private and free. They run here, so nothing you say leaves.</div><div id="s-local-models" class="s-inset"><p class="mut" style="padding:4px 16px 14px">Looking…</p></div></div>`);
+    setTimeout(localModels,0);
     P.push(`<h3 class="pgh">AI agents installed here</h3><p class="mut" style="margin:0 0 8px">Switch on the ones your agents may think with. ${pInfo('Bento keeps control of the desktop and permissions. An installed agent only reaches the folder you choose. One that is off is never used, not even as a backup.')}</p>`);
     P.push(`<div id="exec-use" class="pgroup" data-f="installed agents on off use claude code antigravity cli agy codex hermes openclaw switch"><h3>Use them</h3><p class="mut">checking…</p></div>`);
     P.push(`<div id="exec-list" class="pgroup chan" data-f="executors claude code hermes openclaw installed agents brain"><h3>Claude Code</h3><p class="mut">checking…</p></div>`);
@@ -31290,7 +31294,7 @@ async function paintModelPicker(refresh){
     const mods=(chosen&&chosen.models)||[];
     sel.innerHTML=mods.length?mods.map(m=>
       `<option value="${esc(m.id)}"${m.id===cur.model?' selected':''}>${esc(m.name||m.id)}</option>`).join('')
-      :`<option value="">No models yet. Add a key in AI providers, or pull one in Model Manager</option>`;
+      :`<option value="">No models yet. Add a key in AI providers, or download one under This computer</option>`;
     // A model set in config that the providers no longer offer must stay visible
     // and selected, or opening Settings would silently look like something else
     // is answering.
@@ -31306,7 +31310,7 @@ async function paintModelPicker(refresh){
     const per=provs.map(e=>`${esc(e.id)} ${e.models.length}`).join(' · ');
     const agents=list.filter(e=>e.kind==='agent'&&e.available).map(e=>esc(e.name));
     count.innerHTML=n?`<b>${n}</b> model${n===1?'':'s'}: ${per}`
-                     :`None found. Switch on a provider in <a href="#" onclick="settingsGo('ai','Providers');return false">AI providers</a> or pull one in <a href="#" onclick="openApp('models');return false">Model Manager</a>`;
+                     :`None found. Switch on a provider in <a href="#" onclick="settingsGo('ai','Providers');return false">AI providers</a> or pull one in <a href="#" onclick="openApp('models');return false">This computer</a>`;
     count.innerHTML+=agents.length?` · agents here: ${agents.join(', ')}`
       :` · no other agents on. See <a href="#" onclick="settingsGo('ai','Installed agents');return false">AI providers</a>`;
   }
@@ -31320,7 +31324,7 @@ async function pickExecutor(id){
 async function pickModel(id){
   const cur=(BRAINS.current||{}).executor;
   if(!cur)return;
-  if(await setBrain(cur,id)){paintModelPicker();refreshApp('models')}
+  if(await setBrain(cur,id)){paintModelPicker()}
 }
 async function saveSettings(){
   // only the open category is in the DOM, so save exactly what is on screen —
@@ -32770,11 +32774,11 @@ async function ocpNative(pid){
   /* The licence question, asked at the moment it bites. Porting is not the same
      act as installing — a rewrite of copyleft source raises a derivative-work
      question that running it never does — so it gets its own acknowledgement.
-     AgentOS states the facts and asks; it does not answer a legal question. */
+     Bento states the facts and asks; it does not answer a legal question. */
   const lp = d.licence_port || {};
   if(lp.needs_ack && !confirm(
       lp.ask + '\n\n' + (lp.implication||'') +
-      '\n\nAgentOS can\'t answer this for you, and this is not legal advice.')){
+      '\n\nBento can\'t answer this for you, and this is not legal advice.')){
     toast('Left as it is. Nothing was built.'); return;
   }
   const out = document.getElementById('ocp-review');
@@ -35024,7 +35028,7 @@ async function coWaysPaint(){
    GUI and SUI: this page. TUI: `bento config` and the verbs each card names; there is no pane to
    scroll. */
 var SETSUBS={
-  ai:[['In use','In use'],['Providers','Model providers'],['Installed agents','AI agents installed here'],['Images','Image generation'],['Video','Video'],['Voice','Voice']],
+  ai:[['In use','In use'],['Providers','Model providers'],['This computer','Models on this computer'],['Installed agents','AI agents installed here'],['Images','Image generation'],['Video','Video'],['Voice','Voice']],
   agent:[['Lead agent','Lead agent'],['Models','Models'],['Huddles','Huddles and free talk'],['Your agents','Your agents'],['Map','The map'],['Sharing','Share this agent']],
   companies:[['About','About'],['Desktop','Its desktop'],['Working together','Working together'],['Your ways','How you want things done'],['Departments','Departments'],['Folders','Folders'],['Brief','In your Brief'],['New company','A new company']],
   network:[['Discovery','Discovery and linkage'],['Cloudflare','Cloudflare connection'],['Linked teams','Linked teams'],['Community','Community'],['Messages','Messages'],['Mapping','Team to agent mapping'],['Maps','Maps']],
@@ -35862,6 +35866,42 @@ async function aiAppsDrop(c){
   try{await apiJSON('/api/mcp/clients/'+encodeURIComponent(c.id),{method:'DELETE'});toast('✓ '+c.name+' is disconnected')}catch(e){toast(String(e.message||e),{kind:'err'})}
   aiAppsPaint();
 }
+/* ================= Models on this computer =================
+   Model Manager was an app of its own. Choosing what answers is Agents' (Lead agent, Models) and what is switched on is
+   the In use card above, so what was left is here: the models on this disk, getting one, removing one, and the memory
+   they take. The three offered are brainsetup.LOCAL's, sized from this machine, never a second list.
+   TUI: `bento models`. */
+var LOCALM={name:'',pull:'',words:''};
+async function localModels(){
+  const at=()=>document.querySelector('#s-local-models');if(!at())return;
+  const [d,b]=await Promise.all([apiJSON('/api/models/manage').catch(e=>({error:e.message,models:[]})),apiJSON('/api/setup/brain').catch(()=>({}))]);
+  const box=at();if(!box)return;const keep=kKeep(box);
+  const run=new Set((d.running||[]).map(m=>m.name)),have=d.models||[],pick=b.local||{},gb=n=>n>=1e9?(n/1e9).toFixed(1)+' GB':Math.round(n/1e6)+' MB';
+  const inp=kInput({value:LOCALM.name,placeholder:'qwen3.5:4b',label:'The model\u2019s name',on:v=>{LOCALM.name=v},enter:()=>localPull()});
+  box.replaceChildren(kInline(
+    ...(d.gpu||[]).map(g=>kMeter(g.mem_used_mb/g.mem_total_mb,g.name+': '+(g.mem_used_mb/1024).toFixed(1)+' of '+(g.mem_total_mb/1024).toFixed(0)+' GB in use')),
+    have.length?kList(have.map(m=>({lead:kMark('k_server','','sm'),title:m.name,sub:[gb(m.size),m.params].filter(Boolean).join(' \u00b7 '),
+      meta:[run.has(m.name)?kChip('In memory','ok'):null,kBtn('Remove',()=>localRemove(m.name),{size:'sm',kind:'quiet'})].filter(Boolean)})))
+      :kText(d.error?'Ollama isn\u2019t answering on this computer, so there is nothing to list.':'No models here yet.'),
+    pick.model&&pick.fits&&!have.some(m=>m.name===pick.model)?kCard({title:'Get '+pick.model,sub:pick.why},kBar({},kBtn('Download it',()=>localPull(pick.model),{kind:'primary'}))):pick.why&&!pick.fits&&!have.length?kText(pick.why):null,
+    kField('Get another, by its name',inp),kBar({},kBtn('Download',()=>localPull()),kBtn('See what there is',null,{href:'https://ollama.com/library',out:true,kind:'quiet'})),
+    LOCALM.pull?kText(LOCALM.pull+': '+LOCALM.words):null));
+  if(keep)keep(box);
+}
+async function localPull(name){
+  name=(name||LOCALM.name||'').trim();if(!name)return toast('Type a model\u2019s name first',{kind:'warn'});
+  try{await apiJSON('/api/models/pull',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})})}catch(e){return toast(e.message,{kind:'err'})}
+  LOCALM.name='';LOCALM.pull=name;LOCALM.words='starting';localModels();
+}
+async function localRemove(name){
+  if(!await osConfirm('Remove '+name+' from this computer?','You can download it again later.',{danger:true,confirmText:'Remove'}))return;
+  await fetch('/api/models/'+encodeURIComponent(name),{method:'DELETE'});loadModels();localModels();
+}
+/* the download's own events (09-websocket.js) */
+function localPullEvent(ev){
+  LOCALM.pull=ev.name;LOCALM.words=ev.done?String(ev.status):ev.pct!=null?ev.pct+'%':String(ev.status||'');
+  if(ev.done)LOCALM.pull='';localModels();
+}
 /* ================= memory app ================= */
 let memTab='user';
 async function renderMemory(body){
@@ -36550,7 +36590,7 @@ function drawSAW(){
       +`<button class="sawchip" onclick="SAW.d.tools=[];sawRefreshList()">Clear all</button>`;
     const skl=SAW.skills.map(s=>`<label class="sawrow ${d.skills.includes(s.name)?'on':''}"><input type="checkbox" ${d.skills.includes(s.name)?'checked':''} onchange="sawSkill('${jsq(s.name)}',this.checked);this.closest('.sawrow').classList.toggle('on',this.checked)">
         <div class="grow"><div class="n">${esc(s.name)}</div><div class="d">${esc((s.description||'').slice(0,110))}</div></div></label>`).join('')
-      ||'<p class="mut">No skills installed yet — add some in the Skills app.</p>';
+      ||'<p class="mut">No skills installed yet — add some in the Store, under Skills.</p>';
     inner=`<div class="sawsub">Pick from what is already on this machine — its tools, connected MCP servers and installed skills. Nothing to type.</div>
       <div class="saw-chips">${chips}</div>
       <input id="sw-q" class="saw-q" placeholder="Search ${SAW.tools.length} tools by name or what they do…" value="${esc(SAW.q)}">
@@ -41539,102 +41579,16 @@ function mcpSnap(s){
   if(s.headers&&Object.keys(s.headers).length)c.headers=s.headers;
   return c;
 }
-const mcpBadge=e=>e.oauth?'<span class="ck">OAuth — sign-in opens in your browser</span>'
-  :e.env?`<span class="ck">needs ${esc(e.auth||'an API key')}</span>`
-  :e.bearer?`<span class="ck">needs ${esc(e.auth||'a token')}${e.opt?' (optional)':''}</span>`:'';
-async function renderMCP(body){
-  const r=await fetch('/api/mcp');const d=await r.json();
-  let REG={};try{((await (await fetch('/api/mcp/registry')).json()).registry||[]).forEach(x=>REG[x.name]=x)}catch(e){}
-  // The curated catalogue is SERVED, not hardcoded here (mcp_catalog.py), so the
-  // desktop, the TUI and `bento mcp` install from one list. It is also why this
-  // whole block is inert on a machine whose server does not offer
-  // /api/mcp/catalog: CUR stays empty and nothing renders, rather than a
-  // section of dead buttons.
-  let CUR=[],CURCATS=[];
-  try{const c=await(await fetch('/api/mcp/catalog')).json();CUR=c.catalog||[];CURCATS=c.categories||[]}catch(e){}
-  MCPCFG={};
-  d.servers.forEach(s=>{MCPCFG[s.name]=mcpSnap(s)});
-  const badge=s=>s.status==='authorizing'?`<span class="badge run">waiting for sign-in</span>`
-    :s.status==='connected'?`<span class="badge ok">● connected</span>`
-    :s.status==='connecting'?`<span class="badge run">connecting…</span>`
-    :s.status==='asking'?`<span class="badge run">waiting for your answer</span>`
-    :s.held?`<span class="badge err">ended</span>`
-    :s.status==='disabled'?`<span class="badge">disabled</span>`
-    :`<span class="badge err">error</span>`;
-  const toolText=t=>typeof t==='string'?t:(t.name+' '+(t.description||''));
-  // a tool that only reads is a read: Bento doesn't stop to ask about it after outside content
-  // (mcp_client.reads). The server's own mark is the default; your word wins.
-  const items=d.servers.map(s=>{
-    const tools=(s.tools||[]).map(t=>typeof t==='string'?{name:t,description:''}:t);
-    return `<div class="item mcp-row" data-f="${esc(s.name+' '+(s.tools||[]).map(toolText).join(' '))}" style="align-items:flex-start">
-    <div class="grow">
-      <b>${esc(s.name)}</b> <span class="mut">· ${s.transport==='http'?esc(s.url):esc((s.command+' '+(s.args||'')).trim())}</span>
-      ${s.error?`<div class="sub" style="color:var(--${s.status==='asking'?'dim':'err'})">${esc(s.error)}</div>`:''}
-      ${tools.length?`<details class="mtools" data-s="${esc(s.name)}" ontoggle="mcpToolsOpen(this)"${MCP_TOOLS_OPEN.has(s.name)?' open':''}><summary>${tools.length} tools — what each one does</summary>
-        ${s.instructions?`<div class="minstr">${esc(s.instructions.slice(0,600))}${s.instructions.length>600?'…':''}</div>`:''}
-        ${tools.map(t=>`<div class="mtool"><code>${esc(t.name)}</code><span>${esc((t.description||'').split('\n')[0].slice(0,180))||'<i>no description provided by the server</i>'}</span>${mcpReadsPick(s.name,t)}</div>`).join('')}
-      </details>`:''}
-    </div>${badge(s)}
-    ${s.auth==='oauth'?(s.authorized
-        ?`<button title="sign out and forget the tokens" ${doAttrs('mcpSignOut',s.name)}>Sign out</button>`
-        :`<button class="pact" title="sign in with your browser" ${doAttrs('mcpSignIn',s.name)}>Sign in</button>`):''}
-    ${s.held||s.status==='asking'?`<button class="pact" title="see where it connected and allow or refuse it" onclick="ovGo('oversight:connections')">Review</button>`:''}
-    ${REG[s.name]&&REG[s.name].doc_file?`<button title="open this server's generated manual in Docs" onclick="docsCur='${jsq(REG[s.name].doc_file)}';openApp('docs');refreshApp('docs')">📖</button>`:''}
-    <button title="enable/disable" ${doAttrs('mcpToggle',s.name)}>${s.enabled?'⏸':'▶'}</button>
-    <button title="remove" ${doAttrs('mcpDel',s.name)}>✕</button></div>`}).join('');
-  const pb=panelShell(body,{
-    title:'MCP Servers',
-    sub:`${d.servers.filter(s=>s.status==='connected').length} connected · ${d.servers.length} configured`,
-    search:{id:'mcp-q',placeholder:'Search servers, tools & catalog…'},
-  });
-  pb.innerHTML=`
-    ${d.available?'':'<div class="errmsg">python package <code>mcp</code> is not installed — run <code>uv add mcp</code> and restart.</div>'}
-    <div class="sect" style="display:flex;align-items:center;gap:10px">Connected channels
-      <button class="endbtn" style="font-size:10.5px;margin-left:auto" onclick="STORE_TAB='discover';openApp('store');refreshApp('store')">Find more in the Store</button></div>
-    ${items||emptyBox('No MCP servers yet','Pick one from the catalog below, or search for more in Store → Connectors. The agent instantly gains every tool the server exposes.','','mcp','Find me a useful MCP server and set it up.')}
-    <div class="sect" style="display:flex;align-items:center;gap:10px">From your Claude ${pInfo('Connectors you added in Claude work only inside Claude. Bento runs every service through its own permissions and ledger, so bring each one in here and sign in once.')}</div>
-    <div id="mcp-claude">${mcpClaudeHTML()}</div>
-    ${CURCATS.map(cat=>{
-      const es=CUR.filter(e=>e.category===cat.id);
-      if(!es.length)return '';
-      return `<div data-fgroup>
-      <div class="sect">${esc(cat.title)} <span class="mut" style="font-weight:400">· sign in with your browser, no key to paste</span></div>
-      <div class="cat">${es.map(e=>`
-        <button class="catcard${e.installed?' inst':''}" data-f="${esc(e.title+' '+e.description+' '+e.vendor)}" ${doAttrs('mcpConnectCurated',e.registry_name)}>
-          <span class="cn">${esc(e.title)}</span><span class="cd">${esc(e.description)}</span>
-          <span class="ck">${e.installed?'added':'OAuth — opens your browser'}</span>
-        </button>`).join('')}
-      </div></div>`}).join('')}
-    ${MCP_GROUPS.map((g,gi)=>`
-    <div data-fgroup>
-    <div class="sect">${esc(g)}</div>
-    <div class="cat">${MCP_CATALOG.filter(e=>e.g===gi).map(e=>`
-      <button class="catcard${MCPCFG[e.k]?' inst':''}" data-f="${esc(e.n+' '+e.d)}" onclick="mcpPreset('${jsq(e.k)}')">
-        <span class="cn">${esc(e.n)}</span><span class="cd">${esc(e.d)}</span>
-        ${mcpBadge(e)}
-      </button>`).join('')}
-    </div></div>`).join('')}
-    <div data-fgroup>
-    <div class="sect" data-f="add custom server">Add a custom server</div>
-    <div class="row"><input id="mcp-name" placeholder="name (e.g. playwright)">
-      <select id="mcp-tr"><option value="stdio">stdio (command)</option><option value="http">http (url)</option></select></div>
-    <div class="row" style="margin-top:8px"><input id="mcp-cmd" placeholder="command or url — e.g. npx -y @playwright/mcp@latest">
-      <button class="pact" style="flex:0 0 90px" onclick="mcpAdd()">Add</button></div>
-    <p class="mut" style="margin-top:10px">MCP tools show up to the agent as <code>mcp_&lt;server&gt;_&lt;tool&gt;</code> and always ask for approval unless autonomy is <b>Full</b>.</p>
-    </div>`;
+/* how a server stands, in a word and a tone (the Store's Connectors tab draws it, 25f) */
+function mcpState(s){
+  return s.status==='authorizing'?['waiting for sign-in','acc']:s.status==='connected'?['Connected','ok']:s.status==='connecting'?['connecting…','acc']
+    :s.status==='asking'?['waiting for your answer','warn']:s.held?['ended','err']:s.status==='disabled'?['Off','']:['Not answering','err'];
 }
 async function mcpSave(){
   await fetch('/api/mcp',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({servers:MCPCFG})});
-  toast('MCP config saved — reconnecting…');
+  toast('Saved. Connecting…');
   setTimeout(()=>refreshApp('mcp'),1200);
   setTimeout(()=>refreshApp('mcp'),5000);
-}
-function mcpAdd(){
-  const name=$('#mcp-name').value.trim().replace(/\s+/g,'-'),tr=$('#mcp-tr').value,val=$('#mcp-cmd').value.trim();
-  if(!name||!val)return toast('name and command/url required');
-  MCPCFG[name]=tr==='http'?{transport:'http',url:val,enabled:true}
-    :{transport:'stdio',command:val.split(/\s+/)[0],args:val.split(/\s+/).slice(1).join(' '),enabled:true};
-  mcpSave();
 }
 /* Catalog entry: k id · g group index · i icon · n name · d description
    stdio: c command, a args ({WS}=workspace, {ASK:question} prompts the user)
@@ -41728,23 +41682,17 @@ async function mcpPreset(key){
   MCPCFG[e.k]=conf;mcpSave();
 }
 function mcpToggle(name){if(MCPCFG[name]){MCPCFG[name].enabled=!MCPCFG[name].enabled;mcpSave()}}
-function mcpDel(name){delete MCPCFG[name];mcpSave()}
+async function mcpDel(name){
+  if(!await osConfirm('Remove '+name+'?','Its tools go away. The service itself isn’t touched.',{confirmText:'Remove',danger:true}))return;
+  delete MCPCFG[name];mcpSave();
+}
 /* ---- from your Claude (claudeconn.py) ------------------------------------------
    Claude's connectors don't reach Bento's runs (every Claude Code run is
    --strict-mcp-config), so this brings each one in, to be signed in again here. The list
    is the server's answer; `var`, because a repaint of the app must keep it.
    TUI: bento mcp claude [all|NAME]. */
 var MCPCLAUDE={items:null,busy:false,msg:''};
-function mcpClaudeHTML(){
-  const C=MCPCLAUDE;
-  if(C.busy)return '<div class="mut">Asking Claude Code for its connectors… it checks each one, so this takes a few seconds.</div>';
-  if(!C.items)return `<div class="item"><div class="grow mut">See the connectors you set up in Claude, and bring them into Bento.</div><button class="pact" onclick="mcpClaudeLook()">Look at my Claude connectors</button></div>${C.msg?`<div class="sub">${esc(C.msg)}</div>`:''}`;
-  const ready=C.items.filter(i=>i.state==='ready');
-  const mark={ready:'',  'in-bento':'✓ ', program:'', 'not-answering':''};
-  const rows=C.items.map(i=>`<div class="item"><div class="grow"><b>${mark[i.state]||''}${esc(i.name)}</b> <span class="mut">· ${esc(i.shown)}</span><div class="sub">${esc(i.why)}</div></div>${i.state==='ready'?`<button class="pact" onclick="mcpClaudeBring(['${jsq(i.key)}'])">Bring in</button>`:''}</div>`).join('');
-  return `${ready.length>1?`<div class="item"><div class="grow">${ready.length} ready to bring in</div><button class="pact" onclick="mcpClaudeBring(null)">Bring in all ${ready.length}</button></div>`:''}${rows}${C.msg?`<div class="sub">${esc(C.msg)}</div>`:''}`;
-}
-function mcpClaudePaint(){const b=document.getElementById('mcp-claude');if(b)b.innerHTML=mcpClaudeHTML()}
+function mcpClaudePaint(){const b=document.querySelector('[data-claude]');if(b&&typeof storeClaude==='function')storeClaude(b)}
 async function mcpClaudeLook(){
   MCPCLAUDE.busy=true;MCPCLAUDE.msg='';mcpClaudePaint();
   try{const d=await apiJSON('/api/mcp/claude');MCPCLAUDE.items=d.items||[];if(!d.ok)MCPCLAUDE.msg=d.why||'Claude Code gave no answer.'}
@@ -41976,30 +41924,20 @@ addEventListener('load',()=>{
   setTimeout(()=>{try{openApp('mcp');toast('Press Sign in again: it comes straight back now.')}catch(e){}},1200);
 });
 
-/* which servers' tool lists are open, so a repaint (a save, a server reconnecting) keeps them */
-var MCP_TOOLS_OPEN=new Set();
-function mcpToolsOpen(d){if(d.open)MCP_TOOLS_OPEN.add(d.dataset.s);else MCP_TOOLS_OPEN.delete(d.dataset.s)}
 /* "Only reads" or "Changes things" for one MCP tool (PUT /api/mcp/reads). Reported as "it keeps
    on asking again and again" over INDmoney's stock lookups: after one answer from outside every
    further call waited for a yes. A tool that only reads is asked like fetching a page. */
 function mcpReadsPick(server,t){
-  if(!t||typeof t!=='object'||!('reads' in t))return '';
-  const hint=t.hint_reads?'Only reads':'Changes things';
-  const id='mr-'+(server+'-'+t.name).replace(/[^\w-]/g,'_');
-  return `<label class="mreads" for="${id}">
-    <select id="${id}" aria-label="What ${esc(t.name)} does" data-s="${esc(server)}" data-t="${esc(t.name)}" onchange="mcpReadsSet(this)" title="A tool that only reads isn't held after outside content, like fetching a page. The server's own mark is the default.">
-      <option value="">${hint} (its server says)</option>
-      <option value="1"${t.reads&&!t.hint_reads?' selected':''}>Only reads (you say)</option>
-      <option value="0"${!t.reads&&t.hint_reads?' selected':''}>Changes things (you say)</option>
-    </select></label>`;
+  if(!t||typeof t!=='object'||!('reads' in t))return null;
+  const mine=t.reads===t.hint_reads?'':t.reads?'1':'0';
+  const sel=kSelect([{value:'',label:(t.hint_reads?'Only reads':'Changes things')+' (its server says)'},{value:'1',label:'Only reads (you say)'},{value:'0',label:'Changes things (you say)'}],mine,v=>mcpReadsSet(server,t.name,v===''?null:v==='1'));
+  sel.setAttribute('aria-label','What '+t.name+' does');sel.dataset.reads=t.name;return sel;
 }
-async function mcpReadsSet(sel){
-  const v=sel.value===''?null:sel.value==='1';
-  try{const r=await fetch('/api/mcp/reads',{method:'PUT',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({server:sel.dataset.s,tool:sel.dataset.t,reads:v})});
+async function mcpReadsSet(server,tool,v){
+  try{const r=await fetch('/api/mcp/reads',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({server,tool,reads:v})});
     const j=await r.json().catch(()=>({}));
-    if(!r.ok)return toast(j.error||'could not save that',{kind:'err'});
-    toast(v===null?'✓ back to what the server says':v?`✓ ${sel.dataset.t} only reads`:`✓ ${sel.dataset.t} asks after outside content`);
+    if(!r.ok)return toast(j.error||'It couldn’t be saved',{kind:'err'});
+    toast(v===null?'✓ Back to what its server says':v?`✓ ${tool} only reads`:`✓ ${tool} asks after outside content`);
   }catch(e){toast(String(e),{kind:'err'})}
 }
 /* ================= who may talk to the agent, as tables =================
@@ -42419,53 +42357,8 @@ function kgDraw(st){
   ctx.globalAlpha=1;
 }
 /* ================= themes app ================= */
-async function renderThemes(body){
-  await loadThemes();
-  if(typeof pTipBind==='function')pTipBind();   // the ⓘ tips below work before Settings has ever opened
-  const swatch=t=>{const v=t.v||t.vars||{};
-    return `<span style="display:flex;gap:3px">${['bg2','acc','acc2','txt'].map(k=>`<i style="width:14px;height:14px;border-radius:4px;background:${v[k]||'#333'};border:1px solid rgba(255,255,255,.15)"></i>`).join('')}</span>`;};
-  const cards=Object.entries(allThemes()).map(([k,t])=>`<div class="catcard" style="cursor:pointer" onclick="applyTheme('${jsq(k)}');refreshApp('themes')">
-      <span class="cn">${esc(t.label||t.name||k)} ${CURRENT_THEME===k?'✓':''}</span>
-      <div style="margin:6px 0 4px">${swatch(t)}</div>
-      <span class="cd">${t.mode||'dark'}${t.font?' · '+esc(t.font.family||'custom font'):''}${t.css?' · custom CSS':''}${t.shell?' · full shell':''}</span>
-      ${t.custom?`<button class="endbtn" style="position:absolute;top:8px;right:8px;padding:1px 7px" onclick="event.stopPropagation();themeDel('${jsq(k)}')">✕</button>`:''}
-    </div>`).join('');
-  body.innerHTML=`<div class="pad">
-    <p class="mut" style="margin-bottom:10px">Themes restyle the whole desktop. Click one to apply it. ${pInfo('Colours, fonts, windows, menu bar, dock, icons and widgets all change. A theme can even bring a completely new interface built by AI.')}</p>
-    <div class="cat">${cards}</div>
-    <div class="row" style="margin-top:14px">
-      <button class="save" style="margin:0" onclick="themeBuilder()">Build a theme</button>
-    </div>
-    <label style="margin-top:16px">Effects</label>
-    <p class="mut">Glass looks good but is costly to draw, more so with every open window.
-      ${glassLevel()==='full'?'This machine keeps up.':'<b>Turned down on this machine</b> to keep windows smooth.'}</p>
-    <div class="gq-row">${[
-      ['auto','Automatic','Checks this machine and turns glass down only if it can\'t keep up'],
-      ['full','Full glass','Every surface blurs, as the theme designed it'],
-      ['reduced','Reduced','Only the focused window blurs, so the cost stays the same however many are open'],
-      ['off','Off','No blur anywhere and panels go solid. Best on a Raspberry Pi or a VM'],
-    ].map(([k,label,tip])=>`<button class="endbtn${GLASS.pref===k?' on':''}" title="${esc(tip)}"
-        onclick="setGlass('${jsq(k)}')">${GLASS.pref===k?'✓ ':''}${esc(label)}</button>`).join('')}</div>
-    <p class="mut" style="margin-top:6px">${esc(({auto:'Automatic',full:'Full glass',reduced:'Reduced',off:'Off'})[GLASS.pref]||'')}:
-      ${esc(({auto:'currently drawing at "'+glassLevel()+'"',full:'every surface blurs, as the theme designed it',
-        reduced:'only the focused window blurs',
-        off:'no blur anywhere, panels go solid'})[GLASS.pref]||'')}.</p>
-    <label style="margin-top:16px">Design a theme with AI</label>
-    <div class="row"><input id="th-ai" placeholder="e.g. a warm sunset theme with glass windows, or matrix terminal green">
-      <button class="save" style="margin:0;flex:0 0 90px" onclick="themeAI()">Design</button></div>
-    <p class="mut" style="margin:6px 0 0">${esc(agentName())} designs a full theme and applies it live.</p>
-    <label style="margin-top:16px">Import / export</label>
-    <div class="row">
-      <button class="endbtn" onclick="themeExport()">⤓ Export current theme (JSON)</button>
-      <button class="endbtn" onclick="document.getElementById('th-imp').style.display='block'">⤒ Import…</button>
-    </div>
-    <textarea id="th-imp" placeholder='Paste a theme JSON: { "name":"My Theme","mode":"dark","v":{…},"css":"…","font":{"url":"…","family":"…"} }' rows="5" style="display:none;margin-top:8px;font-family:var(--mono);font-size:12px"></textarea>
-    <button class="save" id="th-imp-btn" style="display:none" onclick="themeImport()">Save & apply imported theme</button>
-  </div>`;
-  const ta=$('#th-imp');ta&&ta.addEventListener('input',()=>{$('#th-imp-btn').style.display=ta.value.trim()?'block':'none'});
-}
-function themeAI(){
-  const p=$('#th-ai').value.trim();if(!p)return toast('describe the theme');
+function themeAI(p){
+  p=String(p||'').trim();if(!p)return toast('Say what it should feel like',{kind:'warn'});
   const t=allThemes()[CURRENT_THEME]||{};
   const cur=`Currently applied theme: "${t.label||t.name||CURRENT_THEME}"${t.custom?' (custom — refine it in place)':' (built-in)'}, mode ${t.mode||'dark'}, vars ${JSON.stringify(t.v||t.vars||{})}${t.css?', has custom css':''}${t.shell?', has a full replacement shell':''}.`;
   openApp('chat');
@@ -42482,12 +42375,13 @@ function themeExport(){
   const blob=new Blob([JSON.stringify(out,null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=out.name.replace(/\s+/g,'-')+'.theme.json';a.click();
 }
-async function themeImport(){
-  try{const t=JSON.parse($('#th-imp').value);if(!t.name)return toast('theme needs a "name"');
+async function themeImport(text){
+  try{const t=JSON.parse(text);if(!t.name)return toast('That theme has no name in it',{kind:'warn'});
     await themeSave(t,true);await loadThemes();applyTheme(t.name);const fn=themeFontNote(t.font&&t.font.url);toast(fn?'! imported '+t.name+'. '+fn:'imported '+t.name);refreshApp('themes');
-  }catch(e){toast('invalid JSON: '+e.message)}
+  }catch(e){toast('That isn’t a theme: '+e.message,{kind:'err'})}
 }
 async function themeDel(name){
+  if(!await osConfirm('Remove '+name+'?','The desktop goes back to the usual look if it’s the one you’re using.',{danger:true,confirmText:'Remove'}))return;
   await fetch('/api/themes/'+encodeURIComponent(name),{method:'DELETE'});
   if(CURRENT_THEME===name)applyTheme(DEFAULT_THEME);
   await loadThemes();refreshApp('themes');
@@ -42714,6 +42608,31 @@ async function pzSet(id){
 async function wpSystem(){const r=await fetch('/api/wallpaper/system',{method:'POST'});const d=await r.json();toast(d.ok?'using your system wallpaper':(d.error||'failed'))}
 async function pzDel(id){await fetch('/api/wallpapers/'+id,{method:'DELETE'});refreshApp('personalize')}
 
+/* ================= Themes, on the kit =================
+   A theme was a row of four colour squares. It is a small desktop in its own colours now (kThemePic), and picking one is
+   tapping it. Making one with your agent, the builder, glass, and a theme as a file are under them. The actions are
+   18's. GUI and SUI: this. Phone: the same page. TUI: a theme is drawn by a browser, so there is nothing to pick there. */
+var THEMESAY='';
+var GLASS_WORDS=[['auto','Automatic','Bento checks this computer and turns glass down only if it can\u2019t keep up.'],['full','Full','Every surface blurs, as the theme meant it.'],
+  ['reduced','Less','Only the window you\u2019re in blurs, so the cost stays the same however many are open.'],['off','None','No blur anywhere. Best on a Raspberry Pi.']];
+async function renderThemes(body){
+  const keep=kKeep(body),old=body.querySelector('[data-themes]'),top=old?old.scrollTop:0;
+  await loadThemes();
+  const all=Object.entries(allThemes()).map(([k,t])=>({k,t,name:t.label||t.name||k,v:t.v||t.vars||{}})),now=all.find(x=>x.k===CURRENT_THEME)||all[0]||{name:'',t:{},v:{}};
+  const say=kInput({value:THEMESAY,placeholder:'A warm evening, with glass windows',label:'What it should feel like',on:v=>{THEMESAY=v},enter:()=>go()}),go=()=>{themeAI(say.value);if(say.value.trim()){kUsed(say);THEMESAY=''}};
+  const card=x=>kCard({pic:kThemePic(x.v),title:x.name,sub:(x.t.mode==='light'?'Light':'Dark')+(x.t.custom?' \u00b7 made here':''),label:'Use '+x.name,on:()=>{applyTheme(x.k);refreshApp('themes')},
+    foot:[x.k===now.k?kChip('In use','ok'):null,x.t.custom?kInLink('Remove',()=>themeDel(x.k)):null].filter(Boolean)});
+  const paste=kInput({rows:5,placeholder:'{ "name": "My theme", \u2026 }',label:'The theme\u2019s text'});
+  const root=kRoot(kPage({},
+    kHead({pic:kThemePic(now.v),say:true,eyebrow:'Themes',title:'You\u2019re using '+now.name+'.',sub:'A theme changes the colours, the type, the windows and the dock. It\u2019s yours, on every screen you sign in to.',
+      actions:[kBtn('Build your own',themeBuilder,{kind:'primary',icon:'k_edit'})]}),
+    kSec({title:'Pick one'},kGrid(230,all.map(card))),
+    kSec({title:'Describe one',sub:agentName()+' designs it and puts it on.'},kCard({},kField('What it should feel like',say),kBar({end:true},kBtn('Design it',go,{icon:'sparkles'})))),
+    kSec({title:'Glass',sub:(GLASS_WORDS.find(g=>g[0]===GLASS.pref)||GLASS_WORDS[0])[2]+(GLASS.pref==='auto'&&glassLevel()!=='full'?' It\u2019s turned down here now.':'')},
+      kSeg(GLASS_WORDS.map(([value,label])=>({value,label})),GLASS.pref,v=>{setGlass(v);refreshApp('themes')})),
+    kFold('A theme as a file',{},kText('Save the one you\u2019re using, or paste one somebody sent you.'),kBar({},kBtn('Save '+now.name,themeExport,{size:'sm'})),paste,kBar({end:true},kBtn('Use it',async()=>{if(!paste.value.trim())return paste.focus();await themeImport(paste.value)})))));
+  root.dataset.themes='1';body.replaceChildren(root);root.scrollTop=top;if(keep)keep(body);
+}
 /* ================= token analytics app ================= */
 /* ================= usage app =================
    Every call to an LLM is counted where it is made (usage.meter), in the account that made it:
@@ -43960,76 +43879,12 @@ const SKILLS_CATALOG=[
   {k:'theme-factory',n:'Theme Factory',d:'Ready-made visual themes for slides, docs & pages',lic:'Apache-2.0',src:SK_RAW+'theme-factory/SKILL.md'},
   {k:'internal-comms',n:'Internal Comms',d:'Status reports, newsletters & FAQs that inform fast',lic:'Apache-2.0',src:SK_RAW+'internal-comms/SKILL.md'},
 ];
-function skillsCatalogHTML(installed){
-  const have=e=>installed.some(x=>(x.source||'')===e.src);
-  return `<div data-fgroup><div class="sect">Catalog — open-source skills (MIT / Apache-2.0), one click to install</div>
-    <div class="cat">${SKILLS_CATALOG.map(e=>`
-      <button class="catcard${have(e)?' inst':''}" data-f="${esc(e.n+' '+e.d)}" onclick="installSkillFrom('${jsq(e.src)}','${jsq(e.n)}')">
-        <span class="cn">${esc(e.n)}</span><span class="cd">${esc(e.d)}</span>
-        <span class="ck" style="color:var(--ok)">${e.lic}</span>
-      </button>`).join('')}
-    </div></div>`;
-}
 async function installSkillFrom(src,label){
   toast('installing '+label+'…');
   const r=await fetch('/api/skills/install',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:src})});
   const d=await r.json();toast(d.ok?`installed ${d.count} skill(s) from ${label}`:d.error);
   refreshApp('skills');refreshApp('store');
 }
-async function renderSkills(body){
-  const r=await fetch('/api/skills');const d=await r.json();
-  const items=d.skills.map(s=>`<div class="item" data-f="${esc(s.name+' '+(s.description||''))}">
-      <div class="grow"><b>${esc(s.name)}</b><div class="sub">${esc(s.description||'')}</div></div>
-      <button title="edit" onclick="editSkill('${jsq(s.id)}')">✎</button>
-      <button onclick="delSkill('${jsq(s.id)}')">✕</button></div>`).join('');
-  const pb=panelShell(body,{
-    title:'Skills',
-    sub:`${d.skills.length} installed — procedures the agent loads when relevant`,
-    search:{id:'sk-q',placeholder:'Search skills & catalog…'},
-  });
-  pb.innerHTML=`
-    <div data-fgroup><div class="sect">Installed</div>
-    ${items||emptyBox('No skills yet','A skill is a reusable procedure the agent can pull in when relevant — house rules, runbooks, how-tos. The agent sees the list and loads one with <code>use_skill</code>.','','skills','Write a starter skill from how I like to work.')}
-    </div>
-    ${skillsCatalogHTML(d.skills)}
-    <div data-fgroup>
-    <div class="sect" data-f="install from git or url">Install from git or URL</div>
-    <div class="row">
-      <input id="sk-src" placeholder="https://github.com/user/repo.git  ·  or a raw .md URL">
-      <button class="pact" style="flex:0 0 90px" onclick="installSkill()">Install</button>
-    </div>
-    <p class="mut" style="margin:8px 0 0">Git repos are scanned for <code>SKILL.md</code> files (falling back to all <code>*.md</code>); YAML frontmatter or the first heading names the skill.</p>
-    </div>
-    <div data-fgroup>
-    <div class="sect" data-f="write a skill">Write a skill</div>
-    <input id="sk-name" placeholder="name, e.g. deploy-checklist">
-    <input id="sk-desc" placeholder="one-line description (the agent reads this to decide relevance)" style="margin-top:8px">
-    <textarea id="sk-content" rows="7" placeholder="The procedure, in markdown…" style="margin-top:8px"></textarea>
-    <button class="save" onclick="saveSkill()">Save skill</button>
-    </div>`;
-}
-async function saveSkill(){
-  const name=$('#sk-name').value.trim(),desc=$('#sk-desc').value.trim(),content=$('#sk-content').value;
-  if(!name||!content.trim())return toast('name and content required');
-  await fetch('/api/skills',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({name,description:desc,content})});
-  toast('skill saved');refreshApp('skills');
-}
-async function editSkill(id){
-  const r=await fetch('/api/skills');const d=await r.json();
-  const s=d.skills.find(x=>x.id===id);if(!s)return;
-  $('#sk-name').value=s.name;$('#sk-desc').value=s.description||'';$('#sk-content').value=s.content||'';
-  $('#sk-content').focus();
-}
-async function delSkill(id){await fetch('/api/skills/'+id,{method:'DELETE'});refreshApp('skills')}
-async function installSkill(){
-  const src=$('#sk-src').value.trim();if(!src)return toast('enter a git or raw URL');
-  toast('⏳ installing…');
-  const r=await fetch('/api/skills/install',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:src})});
-  const d=await r.json();toast(d.ok?`installed ${d.count} skill(s)`:d.error);
-  refreshApp('skills');
-}
-
 /* ================= web launcher (opens in the HOST browser) ================= */
 async function openHost(opts){
   try{
@@ -44232,117 +44087,6 @@ function hostAppOpenedCard(label){
   // so leaving it up would cover the very screen it just offered to show
   c.feed.querySelector('.hs-open').onclick=()=>{c.close();openApp('hostscreen')};
 }
-
-/* ================= model manager ================= */
-const MODEL_SUGGEST=['llama3.2','qwen2.5:7b','qwen2.5:14b','gemma2:9b','phi3.5','mistral','llava','nomic-embed-text'];
-/* curated local-model catalog — the "extensions" of the model world */
-const MODEL_CATALOG=[
-  {n:'qwen2.5:14b',d:'Strong tool-calling all-rounder — the best local choice for app builds',s:'9 GB'},
-  {n:'qwen2.5:7b',d:'Fast tool-capable daily driver',s:'4.7 GB'},
-  {n:'qwen2.5-coder:14b',d:'Code generation specialist — great for App Studio',s:'9 GB'},
-  {n:'llama3.1:8b',d:'Solid general model with tool support',s:'4.9 GB'},
-  {n:'llama3.2',d:'Light and quick for simple chat',s:'2 GB'},
-  {n:'deepseek-r1:14b',d:'Reasoning / chain-of-thought specialist',s:'9 GB'},
-  {n:'phi4',d:'Compact Microsoft reasoning model',s:'9.1 GB'},
-  {n:'mistral',d:'Classic fast 7B',s:'4.1 GB'},
-  {n:'gemma2:9b',d:'Good chat quality (weak at tool calls — avoid for builds)',s:'5.4 GB'},
-  {n:'llava',d:'Vision — understands screenshots and images',s:'4.7 GB'},
-  {n:'qwen2.5:32b',d:'Highest local quality if you have 20+ GB VRAM',s:'20 GB'},
-  {n:'nomic-embed-text',d:'Embeddings for search and memory indexing',s:'274 MB'},
-];
-async function renderModels(body){
-  const [d,d2]=await Promise.all([
-    fetch('/api/models/manage').then(r=>r.json()),
-    fetch('/api/models').then(r=>r.json()).catch(()=>({models:[],default:''}))]);
-  const fmtB=n=>n>=1e9?(n/1e9).toFixed(1)+' GB':(n/1e6).toFixed(0)+' MB';
-  const running=new Set((d.running||[]).map(m=>m.name));
-  const installed=new Set((d.models||[]).map(m=>m.name));
-  const gpu=(d.gpu||[]).map(g=>`<div class="stat"><div class="lbl">${esc(g.name)}</div>
-    <div class="val">${(g.mem_used_mb/1024).toFixed(1)}<small> / ${(g.mem_total_mb/1024).toFixed(0)} GB · ${g.util}%</small></div>
-    <div class="bar"><i style="width:${100*g.mem_used_mb/g.mem_total_mb}%" class="${g.mem_used_mb/g.mem_total_mb>.85?'hot':''}"></i></div></div>`).join('');
-  const all=d2.models||[],dft=d2.default||'';
-  const provBadge=p=>p==='ollama'?'<span class="badge">local</span>':`<span class="badge" style="color:var(--acc2)">${esc(p)}</span>`;
-  // "Set default" was the wrong word for the only control that does anything:
-  // there is no per-chat override for it to be the default OF — this model IS
-  // what answers. It read as a preference you could skip, so people changed a
-  // provider's model list and wondered why nothing happened. Now the whole row
-  // is the control and it says what it does.
-  const configured=all.map(m=>`<div class="item${m.id===dft?' on':''}" data-f="${esc(m.id+' '+m.provider)}"
-      style="cursor:pointer" ${doAttrs('modelSetDefault',m.id)}
-      title="${m.id===dft?'This is what answers every turn':'Answer with '+esc(m.id)}">
-      <div class="grow"><b>${esc(m.name)}</b> ${provBadge(m.provider)} ${m.id===dft?'<span class="badge ok">✓ answering</span>':''}
-        <div class="sub">${esc(m.id)}</div></div>
-      ${m.id===dft?'':`<button class="endbtn" style="border-color:var(--line);color:var(--dim)">Use this</button>`}
-    </div>`).join('');
-  const pb=panelShell(body,{
-    title:'Model Manager',
-    sub:`${all.length} configured · ${(d.models||[]).length} local · ${(d.running||[]).length} loaded`,
-    search:{id:'mdl-q',placeholder:'Search models & catalog…'},
-  });
-  // Engines are the other thing that can answer a turn, so they belong in the
-  // Model Manager next to the models — same list the chat picker builds from.
-  // An engine that is enabled but unreachable says why instead of looking ready.
-  const engines=(d2.engines||[]);
-  const fwd=d2.engine&&d2.engine!=='aria'?d2.engine:'';
-  const engineList=engines.map(e=>`<div class="item" data-f="${esc(e.id+' '+e.name+' engine executor')}">
-      <div class="grow"><b>${esc(e.name)}</b>
-        ${e.available?'<span class="badge" style="color:var(--acc2)">engine</span>'
-                     :'<span class="badge" style="color:var(--err)">unavailable</span>'}
-        ${fwd===e.id?'<span class="badge ok">✓ this machine forwards to it</span>':''}
-        <div class="sub">${esc(e.available?(e.envelope||e.detail||'ready'):e.reason)}</div></div>
-      <button class="endbtn" style="border-color:var(--line);color:var(--dim)"
-        onclick="openApp('settings');SETTAB='executors';localStorage.setItem('settab','executors')">Configure</button>
-    </div>`).join('');
-
-  pb.innerHTML=`
-    ${gpu?`<div class="sect">GPU</div><div class="tmgrid" style="grid-template-columns:1fr">${gpu}</div>`:'<p class="mut">No NVIDIA GPU detected (models run on CPU).</p>'}
-    <div data-fgroup><div class="sect">Engines — other agents on this machine that can answer instead of a model</div>
-    ${engineList||emptyBox('No engines enabled','Turn one on in Settings → Executors to hand work to another agent already installed here.','','settings')}</div>
-    <div data-fgroup><div class="sect">Configured models — chat, builds and scheduled tasks use the default</div>
-    ${configured||emptyBox('No models configured','Start Ollama for local models, or add a cloud API key in Settings.','','models','Help me set up a model that fits this machine.')}
-    <p class="mut" style="margin:6px 0 0">Cloud providers (Anthropic, OpenAI, OpenRouter…) appear here once their API key is set in <a href="#" onclick="openApp('settings');return false" style="color:var(--acc2)">Settings</a>. Tool-capable models (qwen, claude, gpt) make builds far more reliable.</p></div>
-    <div data-fgroup><div class="sect">Local models on disk (Ollama)</div>
-    <div id="mdl-list">${(d.models||[]).map(m=>`<div class="item" data-f="${esc(m.name+' '+(m.family||'')+' '+(m.params||''))}">
-      <div class="grow"><b>${esc(m.name)}</b> ${running.has(m.name)?'<span class="badge ok">● loaded</span>':''}
-        <div class="sub">${fmtB(m.size)}${m.params?' · '+esc(m.params):''}${m.family?' · '+esc(m.family):''}</div></div>
-      <button ${doAttrs('modelDelete',m.name)} title="delete">✕</button></div>`).join('')||emptyBox('No local models yet','Pull one from the catalog below — downloads run in the background and show progress here.')}</div>
-    <div id="mdl-prog" class="mut" style="margin:8px 0"></div></div>
-    <div data-fgroup><div class="sect">Get more models</div>
-    <div class="cat">${MODEL_CATALOG.map(e=>`
-      <div class="catcard${installed.has(e.n)?' inst':''}" data-f="${esc(e.n+' '+e.d)}">
-        <span class="cn">${esc(e.n)}</span><span class="cd">${esc(e.d)}</span>
-        <span class="ck" style="color:var(--dim2)">${esc(e.s)}</span>
-        <button class="save" style="margin-top:8px;padding:6px" ${installed.has(e.n)?'disabled':''} onclick="modelPull('${jsq(e.n)}')">${installed.has(e.n)?'✓ Installed':'Pull'}</button>
-      </div>`).join('')}</div>
-    <div class="row" style="margin-top:8px"><input id="mdl-name" placeholder="any model from ollama.com/library — e.g. qwen3:8b" list="mdl-sug">
-      <datalist id="mdl-sug">${MODEL_SUGGEST.map(s=>`<option value="${s}">`).join('')}</datalist>
-      <button class="pact" style="flex:0 0 90px" onclick="modelPull()">Pull</button></div>
-    <p class="mut" style="margin-top:10px">Downloads run in the background. Pick sizes your GPU can hold — a ~14B model needs roughly 9–10 GB of VRAM.</p></div>`;
-  $('#mdl-name').addEventListener('keydown',e=>{if(e.key==='Enter')modelPull()});
-}
-async function modelSetDefault(id){
-  await fetch('/api/config',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({default_model:id})});
-  // Update the in-memory cfg too. Every surface reads the model from `cfg`, and
-  // waiting for the config broadcast to come back meant the chip still named the
-  // old model for a moment — which is exactly what "it didn't change" looks like.
-  if(typeof cfg!=='undefined'&&cfg)cfg.default_model=id;
-  toast('answering with '+id);
-  loadModels();
-  if(typeof paintModelChip==='function')paintModelChip();
-  if(typeof paintModelPicker==='function')paintModelPicker();
-  refreshApp('models');
-}
-async function modelPull(name){
-  name=(name||$('#mdl-name')?.value||'').trim();if(!name)return toast('enter a model name');
-  await fetch('/api/models/pull',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});
-  toast('downloading '+name);
-}
-async function modelDelete(name){
-  if(!await osConfirm('Delete model '+name+'?','',{danger:true,confirmText:'Delete'}))return;
-  await fetch('/api/models/'+encodeURIComponent(name),{method:'DELETE'});
-  toast('removed '+name);refreshApp('models');loadModels();
-}
-
 /* ================= quick settings + tray ================= */
 /* ============ platform capabilities — the UI never asks "what OS?" ============ */
 let PLATFORM={mode:'hosted',detected_mode:'hosted',capabilities:{},summary:''};
@@ -46684,9 +46428,8 @@ async function renderTeamChat(body){
   try{d=await fetch('/api/team/chat').then(r=>r.json())}catch(e){}
   TEAMCHAT.threads=d.threads||[];TEAMCHAT.me=d.me||null;
   if(!TEAMCHAT.threads.length){
-    body.innerHTML=`<div class="pad tc-empty"><p><b>Nobody to write to yet.</b></p>
-      <p class="mut">Team Chat is for the people on your linked teams — another Bento, or another account on this machine. Link one first; it takes an address and one tap on the other side.</p>
-      <button class="pact" onclick="openLinkedTeams()">Link a team</button></div>`;
+    body.replaceChildren(kRoot(kPage({},kHead({say:true,eyebrow:'Team Chat',title:'Nobody to write to yet.',sub:'This is for the people on teams you link with: another Bento, or another account here.',
+      actions:[kBtn('Link a team',openLinkedTeams,{kind:'primary',icon:'plus'})]}))));
     return;
   }
   if(!TEAMCHAT.cur||!TEAMCHAT.threads.some(t=>t.label===TEAMCHAT.cur))
@@ -61623,7 +61366,7 @@ async function storeDiscoverInstall(i){
   const wants=[...c.env.map(e=>({n:e.name,req:e.required,d:e.description})),
                ...(c.remote_headers||[]).flatMap(h=>((h.value||'').match(/\{([\w.-]+)\}/g)||[]).map(v=>({n:v.slice(1,-1),req:h.required,d:h.description})))];
   for(const w of wants){
-    const v=await osPrompt(w.n,{message:(w.d?w.d+' — ':'')+(w.req?'required — leave empty to fill later in the MCP app':'optional')});
+    const v=await osPrompt(w.n,{message:(w.d?w.d+' — ':'')+(w.req?'required — leave it empty to fill in later under Store → Connectors':'optional')});
     if(v===null)return;
     if(v.trim())env[w.n]=v.trim();
   }
@@ -61660,7 +61403,7 @@ async function storeImportStage(body,onInstalled,opts){
   if(!r.ok)return toast(d.error||'import failed');
   if(opts.into) d.name_conflict=false;
   const missing=[
-    ...(d.missing.mcp_servers||[]).map(m=>({label:m.words||('MCP server "'+m.name+'": added off; set it up in MCP Servers'),
+    ...(d.missing.mcp_servers||[]).map(m=>({label:m.words||('MCP server "'+m.name+'": added off; set it up in the Store, under Connectors'),
       run:async()=>{IMPORT_PREREQS.mcp.push(m.name)}})),
     ...(d.missing.skills||[]).map(s=>({label:'Skill "'+s.name+'" from '+(s.source||'?'),
       run:async()=>{IMPORT_PREREQS.skills.push(s.name)}})),
@@ -63101,17 +62844,22 @@ async function storeInstall(id){
 /* ---- Connectors: the ones Bento knows, and a search over everything published ---- */
 var STORE_GROUP=['Work right away','Web and search','For developers','Apps you already use'];
 async function storeConnectors(){
-  const md=await apiJSON('/api/mcp');
+  const [md,cur,reg]=await Promise.all([apiJSON('/api/mcp'),apiJSON('/api/mcp/catalog').catch(()=>({})),apiJSON('/api/mcp/registry').catch(()=>({}))]);
   MCPCFG={};   // keep the full current config so adding one doesn't wipe the rest
   md.servers.forEach(s=>{MCPCFG[s.name]=mcpSnap(s)});
+  const manual={};(reg.registry||[]).forEach(x=>{manual[x.name]=x.doc_file});
   const have=new Set(md.servers.map(s=>s.name)),find=kSearch('What do you want to connect? Weather, GitHub, a calendar…',STORE_DISC.q,storeDiscoverSoon);
   find.querySelector('input').id='disc-q';
   const box=kStack();box.dataset.found='1';box.hidden=!STORE_DISC.q;
-  const known=kStack([3,0,1,2].filter(gi=>MCP_GROUPS[gi]).map(gi=>kSec({title:STORE_GROUP[gi]||MCP_GROUPS[gi]},kGrid(240,MCP_CATALOG.filter(e=>e.g===gi).map(e=>storeCard({
-    title:e.n,body:e.d,needs:storeNeeds(e),have:have.has(e.k),haveWord:'Connected',button:'Connect',on:async()=>{await mcpPreset(e.k);refreshApp('store')}}))))));
+  const signin=cur.catalog||[],known=kStack(
+    storeYours(md,manual),
+    signin.length?kSec({title:'Sign in and it works',sub:'Nothing to copy or paste. Each opens its own sign-in page.'},kGrid(240,signin.map(e=>storeCard({title:e.title,body:e.description,
+      have:e.installed,haveWord:'Added',button:'Sign in',on:()=>mcpConnectCurated(e.registry_name)})))):null,
+    ...[3,0,1,2].filter(gi=>MCP_GROUPS[gi]).map(gi=>kSec({title:STORE_GROUP[gi]||MCP_GROUPS[gi]},kGrid(240,MCP_CATALOG.filter(e=>e.g===gi).map(e=>storeCard({
+      title:e.n,body:e.d,needs:storeNeeds(e),have:have.has(e.k),haveWord:'Connected',button:'Connect',on:async()=>{await mcpPreset(e.k);refreshApp('store')}}))))),
+    storeClaude(),storeByHand());
   known.dataset.known='1';known.hidden=!!STORE_DISC.q;
-  return [kHead({say:true,title:'Connect what you already use',sub:'Once it’s connected, '+agentName()+' can use it in every chat.',
-      actions:[kBtn('What’s connected',()=>openApp('mcp'),{kind:'quiet'})]}),find,box,known];
+  return [storeConnHead(md),find,box,known];
 }
 /* what a catalogue entry wants before it works, in plain words (its own note is developer shorthand) */
 function storeNeeds(e){return e.oauth?'Asks you to sign in':e.opt?'A key helps':e.env||e.bearer?'Needs a key':''}
@@ -63195,10 +62943,12 @@ function storeAgentSetup(i){
 async function storeSkills(){
   const d=await apiJSON('/api/skills'),have=e=>d.skills.some(x=>(x.source||'')===e.src);
   const src=kInput({placeholder:'https://github.com/someone/a-skill.git, or a link to a .md file',label:'Where the skill is',enter:()=>storeInstallSkill(src)});
-  return [kHead({say:true,title:'Teach '+agentName()+' a way of working',sub:'A skill is know-how it follows when the job calls for it.'}),
-    kGrid(260,SKILLS_CATALOG.map(e=>storeCard({title:e.n,body:e.d,needs:e.lic,have:have(e),button:'Add',on:()=>installSkillFrom(e.src,e.n)}))),
-    kSec({title:'From somewhere else',sub:'You see what it says before your agent uses it.'},kCard({},kField('A repository or a link',src),kBar({end:true},kBtn('Add it',()=>storeInstallSkill(src))))),
-    d.skills.length?kSec({title:'On this machine',sub:d.skills.length===1?'One skill.':d.skills.length+' skills.'},kList(d.skills.map(s=>({title:s.name,sub:s.description||''})))):null];
+  const n=d.skills.length;
+  return [kHead({say:true,title:n?agentName()+' knows '+kNumWord(n).toLowerCase()+(n===1?' way':' ways')+' of working.':'Teach '+agentName()+' a way of working',sub:'A skill is know-how it follows when the job calls for it.',
+      actions:[kBtn('Write one',()=>skillSheet(null),{icon:'k_edit'})]}),
+    n?kSec({title:'What it knows'},kList(d.skills.map(s=>({title:s.name,sub:s.description||'',on:()=>skillSheet(s)})))):null,
+    kSec({title:'Add one',sub:'Free to use, from people who share them.'},kGrid(260,SKILLS_CATALOG.map(e=>storeCard({title:e.n,body:e.d,needs:e.lic,have:have(e),button:'Add',on:()=>installSkillFrom(e.src,e.n)})))),
+    kSec({title:'From somewhere else',sub:'You see what it says before your agent uses it.'},kCard({},kField('A repository or a link',src),kBar({end:true},kBtn('Add it',()=>storeInstallSkill(src)))))];
 }
 async function storeInstallSkill(field){
   const src=field.value.trim();if(!src)return field.focus();
@@ -63319,6 +63069,70 @@ function galOpen(a){
   const facts=[a.width?a.width+' \u00d7 '+a.height:'',a.duration?galDur(a.duration):'',fileKB(a.bytes||0),a.source?'From '+a.source:''].filter(Boolean);
   const s=kSheet({title:a.title||a.kind,sub:a.created_at?new Date(a.created_at*1000).toLocaleString():'',actions:[kBtn('Delete',async()=>{s.close();galDelete(a.id)},{kind:'quiet'}),kBtn('Open it',()=>window.open(a.url,'_blank','noopener'),{kind:'primary'})]},
     a.kind==='doc'?kText('It opens in its own page.'):kPlayer(a.kind,a.url),kBar({},facts.map(f=>kChip(f))),a.prompt?kField('What was asked for',kText(a.prompt)):null);
+}
+/* ================= What you have connected and what your agent knows =================
+   MCP Servers and Skills were apps of their own, each a second catalogue of what the Store already showed. They are the
+   Store's Connectors and Skills tabs now (APP_FOLD in 04-wm.js), so openApp('mcp') and openApp('skills') still land
+   there. Everything they managed is here: a server's tools, sign-in, on and off, its manual and removing it; the
+   connectors you set up in Claude; one added by hand; a skill read, changed and written. The actions are 16's and the
+   routes'. TUI: `bento mcp`, `bento skills`. */
+function storeConnHead(md){
+  const s=md.servers||[],on=s.filter(x=>x.status==='connected'),ask=s.filter(x=>x.status==='asking'||(x.auth==='oauth'&&!x.authorized&&x.enabled)),bad=s.filter(x=>x.enabled&&!on.includes(x)&&!ask.includes(x)&&!['connecting','authorizing'].includes(x.status));
+  const say=ask.length?ask[0].name+(ask[0].status==='asking'?' is waiting for your answer.':' wants you to sign in.'):bad.length?bad[0].name+' isn\u2019t answering.'
+    :on.length?kNumWord(on.length)+(on.length===1?' service is':' services are')+' connected.':'Connect what you already use';
+  return kHead({say:true,title:say,sub:'Once it\u2019s connected, '+agentName()+' can use it in every chat.'});
+}
+function storeYours(md,manual){
+  const list=md.servers||[],off=md.available===false?kNote('Connectors need one more part of Bento: run uv add mcp, then restart.','err'):null;
+  if(!list.length)return off;
+  return kSec({title:'Yours'},off,kList(list.map(s=>{
+    const [w,tone]=mcpState(s),n=(s.tools||[]).length,wants=s.auth==='oauth'&&!s.authorized&&s.enabled,held=s.held||s.status==='asking';
+    const r=kRow({lead:kMark('k_puzzle',tone==='err'?'#b91c1c':'','sm'),title:s.name,sub:s.error||(n?kCount(n,'thing it can do','things it can do'):s.enabled?'':'Switched off'),
+      meta:[kChip(w.charAt(0).toUpperCase()+w.slice(1),tone),wants?kBtn('Sign in',()=>mcpSignIn(s.name),{size:'sm',kind:'primary'}):held?kBtn('Review',()=>ovGo('oversight:connections'),{size:'sm',kind:'primary'}):null,
+        kBtn('Open',()=>storeServer(s,manual[s.name]),{size:'sm'})].filter(Boolean)});
+    r.dataset.mcp=s.name;return r})));
+}
+/* one service: what each tool does, whether it only reads, and everything you can do to it */
+function storeServer(s,doc){
+  const tools=(s.tools||[]).map(t=>typeof t==='string'?{name:t}:t),shut=fn=>()=>{sh.close();fn()};
+  const acts=[kBtn('Remove',shut(()=>mcpDel(s.name)),{kind:'quiet',icon:'k_trash'}),
+    s.auth==='oauth'&&s.authorized?kBtn('Sign out',shut(()=>mcpSignOut(s.name))):null,
+    doc?kBtn('Read its manual',shut(()=>{docsCur=doc;openApp('docs');refreshApp('docs')})):null,
+    kBtn(s.enabled?'Switch off':'Switch on',shut(()=>mcpToggle(s.name)),{kind:s.enabled?'':'primary'})].filter(Boolean);
+  const sh=kSheet({title:s.name,sub:s.transport==='http'?'Online, at '+s.url:'Runs here: '+(s.command+' '+(s.args||'')).trim(),actions:acts},
+    s.error?kNote(s.error,s.status==='asking'?'warn':'err'):null,
+    s.instructions?kText(s.instructions.slice(0,600)+(s.instructions.length>600?'\u2026':'')):null,
+    tools.length?kSec({title:kCount(tools.length,'thing it can do','things it can do'),sub:'One that only reads isn\u2019t stopped for a yes after your agent has read something from outside.'},
+      kList(tools.map(t=>({title:t.name,sub:String(t.description||'Its server didn\u2019t say what this does.').split('\n')[0].slice(0,180),meta:[mcpReadsPick(s.name,t)].filter(Boolean)})))):kText('Its tools show here once it\u2019s connected.'));
+  sh.el.dataset.server=s.name;
+}
+/* the connectors set up in Claude: names and addresses only, each signed in to again here (claudeconn.py) */
+function storeClaude(box){
+  const C=MCPCLAUDE,b=box||kStack(),ready=(C.items||[]).filter(i=>i.state==='ready');b.dataset.claude='1';
+  const inside=C.busy?kText('Asking Claude Code. It checks each one, so this takes a few seconds.')
+    :!C.items?kCard({},kText('Connectors you added in Claude work only inside Claude. Bring them here and '+agentName()+' can use them, under your own rules.'),kBar({},kBtn('Look at my Claude connectors',mcpClaudeLook)))
+    :C.items.length?kList(C.items.map(i=>({title:i.name,sub:i.why||i.shown,meta:[i.state==='ready'?kBtn('Bring it in',()=>mcpClaudeBring([i.key]),{size:'sm'}):i.state==='in-bento'?kChip('Here','ok'):null].filter(Boolean)}))):kText('Claude Code has no connectors to bring.');
+  b.replaceChildren(kSec({title:'From your Claude',actions:ready.length>1&&!C.busy?[kBtn('Bring in all '+ready.length,()=>mcpClaudeBring(null),{size:'sm'})]:null},inside,C.msg?kNote(C.msg,'warn'):null));
+  return b;
+}
+function storeByHand(){
+  const f={name:'',how:'http',at:''},n=kInput({placeholder:'weather',on:v=>{f.name=v}}),at=kInput({placeholder:'https://example.com/mcp',on:v=>{f.at=v}});
+  const how=kSelect([{value:'http',label:'An address on the web'},{value:'stdio',label:'A command on this computer'}],'http',v=>{f.how=v;at.placeholder=v==='http'?'https://example.com/mcp':'npx -y @playwright/mcp@latest'});
+  return kFold('Add one by its address or command',{},kField('Its name',n),kField('What it is',how),kField('Where it is',at,'It asks before it does anything, unless it only reads.'),kBar({end:true},kBtn('Connect it',()=>{
+    const name=f.name.trim().replace(/\s+/g,'-'),v=f.at.trim();if(!name||!v)return toast('It needs a name and an address or command',{kind:'warn'});
+    const w=v.split(/\s+/);MCPCFG[name]=f.how==='http'?{transport:'http',url:v,enabled:true}:{transport:'stdio',command:w[0],args:w.slice(1).join(' '),enabled:true};kUsed(n);kUsed(at);mcpSave()},{kind:'primary'})));
+}
+/* a skill: read it, change it, or write a new one */
+function skillSheet(s){
+  const f={name:s?s.name:'',description:s?s.description||'':'',content:s?s.content||'':''};
+  const sh=kSheet({title:s?s.name:'Write a skill',sub:'What it says is what your agent follows.',actions:[
+    s?kBtn('Remove',async()=>{if(!await osConfirm('Remove '+s.name+'?','Your agent stops following it.',{danger:true,confirmText:'Remove'}))return;await fetch('/api/skills/'+encodeURIComponent(s.id),{method:'DELETE'});sh.close();refreshApp('store')},{kind:'quiet',icon:'k_trash'}):kBtn('Cancel',()=>sh.close(),{kind:'quiet'}),
+    kBtn('Save',async()=>{
+      if(!f.name.trim()||!f.content.trim())return toast('It needs a name and something to follow',{kind:'warn'});
+      try{await apiJSON('/api/skills',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(f)});sh.close();refreshApp('store')}catch(e){toast(e.message,{kind:'err'})}},{kind:'primary'})]},
+    kField('Name',kInput({value:f.name,placeholder:'deploy-checklist',on:v=>{f.name=v}})),
+    kField('When to use it',kInput({value:f.description,placeholder:'Before anything goes live',on:v=>{f.description=v}}),'One line. Your agent reads this to decide.'),
+    kField('What to do',kInput({rows:12,value:f.content,placeholder:'Step by step, in your own words',on:v=>{f.content=v}})));
 }
 /* ================= app studio (agentic builder) =================
 
@@ -65197,7 +65011,7 @@ async function studioMap(){
 
 function studioDepFix(aid, p){
   if(p.state === 'signin' && typeof mcpSignIn === 'function') return ['Sign in', ()=>mcpSignIn(p.name, typeof mcpSignInTab==='function'?mcpSignInTab():null)];
-  if(p.state !== 'ok') return [p.state==='missing'?'Find it':'Open MCP Servers', ()=>studioDepFind(p.name)];
+  if(p.state !== 'ok') return [p.state==='missing'?'Find it':'Open Connectors', ()=>studioDepFind(p.name)];
   if(!p.granted) return ['Review permissions', ()=>studioDepGrant(aid)];
   return null;
 }
@@ -65207,7 +65021,7 @@ function studioDepFind(name){
   openApp('mcp');
   let n = 0;
   const t = ()=>{
-    const w = winsOf('mcp')[0], i = w && w.el.querySelector('input[type=search],.psearch input,input[placeholder*="earch"]');
+    const w = winsOf('store')[0], i = w && w.el.querySelector('input[type=search],.psearch input,input[placeholder*="earch"]');
     if(!i){ if(++n < 20) setTimeout(t, 150); return }
     i.value = name; i.dispatchEvent(new Event('input', {bubbles:true})); i.focus();
   };
@@ -66107,7 +65921,7 @@ var OV_ELSEWHERE={'system:Remote access':()=>{
   if(typeof SYS!=='undefined'&&typeof SYS_TABS!=='undefined')SYS.tab=Math.max(0,SYS_TABS.indexOf('Remote access'));
   const had=typeof winsOf==='function'&&winsOf('syssettings').length;
   openApp('syssettings');if(had)refreshApp('syssettings')}};
-var OV_NAMES={'oversight:connections':'Connections','app:mcp':'MCP Servers','app:mission':'Missions','app:permissions':'Permissions','app:permissions:ledger':'the Ledger',
+var OV_NAMES={'oversight:connections':'Connections','app:mcp':'Connectors','app:mission':'Missions','app:permissions':'Permissions','app:permissions:ledger':'the Ledger',
   'app:permissions:quarantine':'Quarantine','oversight:exposure':'Exposure','app:users':'Users','settings:system:Remote access':'Remote access','oversight:pause':'the pause'};
 function ovDoorName(door){return OV_NAMES[door]||(String(door||'').startsWith('settings:')?'Settings':'it')}
 function ovGo(door){
@@ -68141,7 +67955,7 @@ async function workPaint(w){
   const key=JSON.stringify([d.live,d.title,d.parts,d.now,d.lines,d.stage,d.app_id,d.made,d.next&&d.next.key,Math.floor(Date.now()/60000)]);
   if(key===w._key)return;w._key=key;
   const page=kPage({wide:true}),y=w._root.scrollTop;
-  if(d.gone)page.append(kEmpty({icon:'check',title:'That one is put away',text:'It finished a while ago. What it made is in its chat and in your apps.'}));
+  if(d.gone)page.append(kHead({say:true,eyebrow:'In progress',title:w._wid?'That one is finished.':'Nothing is being made right now.',sub:'What was made is in its chat and in your apps.',actions:[kBtn('Open Chat',()=>openApp('chat'),{icon:'k_chat'})]}));
   else workDraw(page,d,w);
   w._root.replaceChildren(page);w._root.scrollTop=y;
 }

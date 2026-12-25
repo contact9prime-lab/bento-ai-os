@@ -60,7 +60,7 @@ them best first, in the order your agent uses when it looks for one itself:
 Inside each group, what you've used in the last 30 days comes first (read from the
 ledger), then the closest name. Each row says why it is there, and its button does the next
 thing: Use, Sign in, Connect, Open or Read first. Connecting goes through the same steps as
-the MCP Servers app, and a server that wants a sign-in opens its sign-in page when you tap.
+the Store's Connectors tab, and a server that wants a sign-in opens its sign-in page when you tap.
 
 ![Connect a tool: a GitHub search, grouped and ranked best first](screenshots/chat/chat-connect-desk.png)
 

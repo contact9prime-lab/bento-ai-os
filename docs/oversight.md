@@ -143,7 +143,7 @@ A tool server is a standing program, so it's treated differently from code insid
 - **With nobody at a screen it waits.** After a restart or an update a tool server asks before anyone has
   opened Bento. It stays paused, for up to twelve hours, and the card is on your screen when you arrive.
   It used to be ended after two minutes, so every restart lost the account's tool servers.
-- **Ended is said on the server itself.** In MCP Servers it reads *ended* with the reason and a **Review**
+- **Ended is said on the server itself.** In Store → Connectors it reads *ended* with the reason and a **Review**
   button that opens Connections. Allow the connection there and the server starts again.
 - **It isn't started again behind your back.** Saving another server's settings used to stop and start
   every server, so each one asked again. Now only the server you changed starts again.
@@ -152,7 +152,7 @@ A tool server is a standing program, so it's treated differently from code insid
 - **One alert.** The same program ended for the same place is said once a day. The ledger still has a row
   for each time, and Connections shows them as one row with a count.
 
-<img src="screenshots/netwatch-mcp-asking-desk.png" alt="MCP Servers with two servers reading waiting for your answer, each with a Review button, beside the card that asks about the connection" width="66%"> <img src="screenshots/netwatch-mcp-ended-phone.png" alt="An ended tool server on a 390px phone, with its reason and Review" width="28%">
+<img src="screenshots/netwatch-mcp-asking-desk.png" alt="Connectors with two servers reading waiting for your answer, each with a Review button, beside the card that asks about the connection" width="66%"> <img src="screenshots/netwatch-mcp-ended-phone.png" alt="An ended tool server on a 390px phone, with its reason and Review" width="28%">
 
 Tool servers whose key or sign-in only works while you're signed in can't start with the machine. They are
 tried again when you sign in or open Bento, and every account's tool servers now start with the machine

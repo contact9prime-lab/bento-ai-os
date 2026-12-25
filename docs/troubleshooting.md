@@ -122,7 +122,7 @@ set a local photo or an image URL as the wallpaper (via `set_wallpaper`, or the 
 
 ### Model download shows GPU is full
 
-The Model Manager shows VRAM used/total. Downloading a model doesn't load it, but running one that
+Settings → AI providers → This computer shows VRAM used/total. Downloading a model doesn't load it, but running one that
 exceeds free VRAM will spill to CPU (slow) or fail. Remove unused models or choose a smaller one — a
 ~14B model needs roughly 9–10 GB of VRAM.
 

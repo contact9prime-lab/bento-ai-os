@@ -3122,7 +3122,7 @@ def _hub_cli(args):
                     "agent": f"bento agent fork {out}",
                     "skill": "Store → Registry in the desktop (it never replaces a skill you have)",
                     "soul": "Profile → Soul in the desktop, read it before you adopt it",
-                    "tool": "MCP Servers in the desktop (it arrives switched off)",
+                    "tool": "Store → Connectors on the desktop (it arrives switched off)",
                     "dataset": "Store → Registry in the desktop (read its claims and licence, then Add it to Train)",
                     "company": "", "scene": ""}[kind]
             if kind == "company":
@@ -7790,7 +7790,7 @@ def _company_cli(args):
         if not getattr(args, "yes", False):
             print(f"\n  give it to {dept['name']}: bento company kit \"{dept['name']}\" "
                   + " ".join(f"{k}={v}" for k, v in offer["answers"].items()) + " --yes")
-            print("  servers are never installed by a kit: set each one up in the MCP app with its own key.")
+            print("  servers are never installed by a kit: set each one up in the Store, under Connectors with its own key.")
             return
         kit = {"tools": offer["tools"], "skills": [s["id"] for s in offer["skills"]],
                "mcp": [m["id"] for m in offer["mcp"]]}
@@ -7806,7 +7806,7 @@ def _company_cli(args):
               f"{len(d.get('agents') or [])} agents; {len(d.get('skills_made') or [])} new skills.")
         for m in (d.get("kit") or {}).get("mcp") or []:
             if not m.get("added"):
-                print(f"  set up {m['name']} in the MCP app ({m['why']})")
+                print(f"  set up {m['name']} in the Store, under Connectors ({m['why']})")
         return
     if a == "code":
         # bento company code                     who can run Python

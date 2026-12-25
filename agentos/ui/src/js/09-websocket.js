@@ -1089,9 +1089,9 @@ function handle(ev){
     case 'eval_result': case 'evals_done':
       EVAL_LISTENERS.forEach(fn=>{try{fn(ev)}catch(e){}}); break;
     case 'files': refreshApp('files'); break;
-    case 'models': refreshApp('models'); loadModels(); loadBrains(); break;
-    case 'model_pull':{if(typeof obBrainPull==='function')obBrainPull(ev);const p=$('#mdl-prog');if(p)p.textContent=ev.done?'':(''+ev.name+': '+ev.status);
-      if(ev.done){refreshApp('models');toast(''+ev.name+' '+(String(ev.status).startsWith('error')?ev.status:'ready'))} break;}
+    case 'models': localModels(); loadModels(); loadBrains(); break;
+    case 'model_pull':{if(typeof obBrainPull==='function')obBrainPull(ev);localPullEvent(ev);
+      if(ev.done){toast(''+ev.name+' '+(String(ev.status).startsWith('error')?ev.status:'ready'))} break;}
     case 'whatsapp_in':
     case 'telegram_in':{
       toast((ev.type==='whatsapp_in'?'WhatsApp: ':'Telegram: ')+ev.text); jarvisOn(3);

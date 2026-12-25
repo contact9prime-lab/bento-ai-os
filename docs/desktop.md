@@ -941,13 +941,10 @@ A toast that a dialog causes (adding someone to a company, say) shows above the 
 | **Files** | browse your workspace; click a file to open it |
 | **Terminal** | a real shell on your machine (sandboxed if enabled) |
 | **Quick Settings** | sound, network, battery, and shortcuts to native settings |
-| **Store** | install ready-made apps, add tool channels, or build with AI |
+| **Store** | get things. Tabs: **Browse** (the registry), **Connectors** (what's connected, and services to add), **Skills** (what your agent knows how to do), **Starter apps** and **Add your own** |
 | **App Studio** | build and refine apps by describing them |
 | **Task Manager** | live CPU / memory / disk, processes, open windows |
-| **Model Manager** | manage local Ollama models and view GPU usage |
 | **Profile** | what the agent knows about you. Tabs: Overview, **Memory** (long-term facts it remembers), **Graph** (the knowledge graph, live) and **Soul** (its identity and personality) |
-| **Skills** | reusable procedures; install from git or a URL |
-| **MCP Servers** | connect external tool servers |
 | **Telegram** | control the agent from your phone |
 | **Permissions** | what your agents may do and what they did. Tabs: the policy map, grants, review, **Quarantine**, **Rules** (always-allow / always-deny) and the **Ledger** (every decision) |
 | **Logs** | everything the system did. On a machine with accounts an admin picks the diary: their own, **This machine** (devices, links, setting machines up, the server's own work) or **Server output** |
@@ -955,7 +952,7 @@ A toast that a dialog causes (adding someone to a company, say) shows above the 
 | **Missions** | what the machine does for you. Tabs: **Missions** (your missions and your agent's schedules), **Flows**, **History** and **Shortcuts** (named sequences and hot corners) |
 | **Personalize** | wallpapers and gallery |
 | **Snapshots** | restore points for the whole system |
-| **Settings** | providers, model, autonomy, appearance, voice, sandbox |
+| **Settings** | AI providers and the models on this computer, agents, autonomy, appearance, voice, sandbox |
 | ▲ **About** | system information |
 
 Details for the interactive and integration apps are in [Building Apps](building-apps.md) and

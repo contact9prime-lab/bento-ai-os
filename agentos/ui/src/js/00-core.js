@@ -268,7 +268,7 @@ function jsq(s){return String(s).replace(/[^A-Za-z0-9 _.,:\/@+=~-]/g,c=>'\\u'+c.
 var DO_FNS=new Set(['briefAct','briefOpenMail','tlPassHuddle','tlStandRemove','tlMissionStop',
   'ocpReview','ocpInstall','ocpEnable','ocpUpdate','ocpNative','ocpVerify','ocpReport','ocpHold','ocpUninstall','ocpSendBrief',
   'teamLinkAnswer','teamLinkWithdraw','openTeamChat','teamLinkRemove',
-  'mcpSignOut','mcpSignIn','mcpToggle','mcpDel','mcpConnectCurated','modelSetDefault','modelDelete','chanSave',
+  'chanSave',
   'wifiJoin','wifiAct','btRemove','speechSet',
   // the Brief's Suggested and How I'm doing tabs (24bb-selfloop.js)
   'briefGoal','selfTab','selfGo','sugAct','sugAgain','selfGapDismiss']);

@@ -286,6 +286,17 @@ def _snap(conf: dict) -> str:
         return repr(conf)
 
 
+def _plain_error(e: BaseException, conf: dict) -> str:
+    """Why a server didn't start, for the person who added it. A program that isn't here read as
+    "FileNotFoundError: [Errno 2] No such file or directory: 'npx'"."""
+    from . import mcp_oauth
+    leaf = mcp_oauth._leaf(e)[:300]
+    if leaf.startswith("FileNotFoundError") and (conf or {}).get("transport") != "http":
+        name = os.path.basename(str((conf or {}).get("command") or "").split(" ")[0]) or "its program"
+        return f"It needs {name}, which isn't on this computer."
+    return leaf
+
+
 class MCPServer:
     def __init__(self, name: str, conf: dict):
         self.name = name
@@ -353,7 +364,7 @@ class MCPServer:
         except BaseException as e:  # anyio may raise ExceptionGroup
             self.status = "error"
             from . import mcp_oauth
-            self.error = mcp_oauth._leaf(e)[:300]
+            self.error = _plain_error(e, self.conf)
             self.session = None
             if self.net:
                 from . import netwatch
@@ -371,7 +382,7 @@ class MCPServer:
                     d = {}
                 keyed = any(str(k).lower() == "authorization" for k in (self.conf.get("headers") or {}))
                 if d.get("step") == "needs_key" and keyed:
-                    d["words"] = d["words"].split(" wants a key")[0] + " refused the key it was given. Check it in MCP Servers."
+                    d["words"] = d["words"].split(" wants a key")[0] + " refused the key it was given. Check it in the Store, under Connectors."
                 if d.get("step") == "needs_signin" and (self.conf.get("auth") or "") == "oauth":
                     # it does sign in this way: what went wrong is the sign-in itself, said as it was
                     d["words"] = f"Signing in didn't work ({self.error}). Press Sign in to try again."
