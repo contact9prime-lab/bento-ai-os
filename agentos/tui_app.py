@@ -99,6 +99,9 @@ class ApprovalScreen(ModalScreen):
                 if self._offer and self._offer.get("sealed"):
                     # Auto in the sandbox (policy.sealed_offer): one button, this chat's
                     yield Button("Auto in the sandbox", id="ap-chat")
+                elif self._offer and self._offer.get("script"):
+                    # a kept script (scripts.py): the yes is for it until it changes
+                    yield Button("Approve this script", id="ap-always")
                 elif self._offer:
                     if self._offer.get("conversation_id"):
                         yield Button("This chat", id="ap-chat")

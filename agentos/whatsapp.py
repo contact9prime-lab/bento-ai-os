@@ -1113,7 +1113,8 @@ class WhatsAppBridge(usersmod.Scoped):
             # Auto in the sandbox (policy.sealed_offer) is this chat's, said as that
             rows.append({"type": "reply",
                          "reply": {"id": f"ap:{aid}:2",
-                                   "title": "Auto in sandbox" if offer.get("sealed") else _TITLES["always"]}})
+                                   "title": "Auto in sandbox" if offer.get("sealed") else "Approve script"
+                                   if offer.get("script") else _TITLES["always"]}})
         fut: asyncio.Future = asyncio.get_event_loop().create_future()
         self._pending[aid] = fut
         try:
@@ -1124,7 +1125,7 @@ class WhatsAppBridge(usersmod.Scoped):
                 from . import wa_baileys
                 opts = "1 to deny · 2 to allow once"
                 if offer:
-                    opts += " · 3 to allow and remember"
+                    opts += " · 3 to approve this script until it changes" if offer.get("script") else " · 3 to allow and remember"
                 sent = await self.link.send(
                     approvalcard.message(card, reason, limit=3500, buttons=("allow", "deny", "always"), labels={"always": _TITLES["always"]}) + f"\n\nReply {opts}",
                     wa_id) if self.link else "[error] no link"

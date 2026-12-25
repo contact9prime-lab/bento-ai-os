@@ -62,7 +62,7 @@ CORE = {
     # see things
     "read_file", "list_dir", "search_files", "fetch_url",
     # do things
-    "write_file", "run_command", "run_python",
+    "write_file", "run_command", "run_python", "save_script", "run_script", "list_scripts",
     # say things
     "save_report", "llm_generate", "show_scene", "show_big", "work_plan", "stage_file", "make_document", "make_deck", "make_sheet", "make_page",
     # what the person is trying to reach (goals.py)

@@ -27746,6 +27746,67 @@ async def _project_fire(owner: str, rule: dict, ev: dict) -> None:
                               trigger_id=rule["id"], tainted=True)
 
 
+# ---- scripts your agents keep (scripts.py). A person looks, approves, takes the yes back and removes;
+# no agent tool does any of the last three.
+def _script_view(row: dict, full: bool = False) -> dict:
+    from . import scripts as sc
+    st = sc.state(state["cfg"], state["store"], row)
+    out = {k: row.get(k) for k in ("name", "heading", "about", "inputs", "made_by", "conversation_id", "created_at",
+                                   "updated_at", "runs", "last_run", "last_ok")}
+    out.update({"path": str(sc.path_of(state["cfg"], row)), **{k: st.get(k) for k in ("state", "words", "does", "bound", "lines")}})
+    if full:
+        out.update({"text": st.get("text", ""), "changed": sc.changes(row, st.get("text", ""))})
+    return out
+
+
+@app.get("/api/scripts")
+async def api_scripts():
+    from . import scripts as sc
+    return {"scripts": [_script_view(r) for r in sc.rows(state["store"])], "folder": str(sc.root(state["cfg"]))}
+
+
+@app.get("/api/scripts/{name}")
+async def api_script(name: str):
+    from . import scripts as sc
+    r = sc.get(state["store"], name)
+    return _script_view(r, True) if r else JSONResponse({"error": "there is no such script"}, status_code=404)
+
+
+@app.post("/api/scripts/{name}/{act}")
+async def api_script_act(name: str, act: str, request: Request):
+    """approve, or take-back: the person's, from the page."""
+    from . import scripts as sc
+    store = state["store"]
+    r = sc.get(store, name)
+    if not r or act not in ("approve", "take-back"):
+        return JSONResponse({"error": "there is no such script"}, status_code=404)
+    if act == "approve":
+        # the version that was on the screen: one that changed since is shown again first
+        try:
+            b = await request.json() or {}
+        except ValueError:
+            b = {}
+        now = sc.state(state["cfg"], store, r)
+        if str(b.get("text") or "") != now.get("text"):
+            return JSONResponse({"error": "it changed while you were reading. Here is the new one."}, status_code=409)
+        got = sc.approve(state["cfg"], store, r["name"])
+        if not got["ok"]:
+            return JSONResponse({"error": got["error"]}, status_code=409)
+    else:
+        sc.take_back(store, r["name"])
+    await state["broadcast_user"]({"type": "grants"}, usersmod.current() or "")
+    return _script_view(sc.get(store, name), True)
+
+
+@app.delete("/api/scripts/{name}")
+async def api_script_delete(name: str):
+    from . import scripts as sc
+    ok = sc.remove(state["cfg"], state["store"], name)
+    if ok:
+        _ledger("script.delete", f"script:{name[:60]}", "removed by you")
+    return {"ok": ok}
+
+
 @app.get("/api/recordings")
 async def api_recordings():
     """This person's recordings, whether one is being made, and whether one is replaying."""

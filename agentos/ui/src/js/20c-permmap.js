@@ -52,6 +52,8 @@ function pmSay(g){
     :a==='mcp.use'?(v.endsWith('/*')?'use every tool of '+v.slice(0,-2):'use '+v)
     :a==='skill.use'?'use the skill '+glob(v)
     :a==='model.use'?'use the model '+glob(v)
+    :a==='script.run'?(m=>'run the script '+(m?m[1]:'')+(m&&m[2]?', as you approved it and with those inputs':', as you approved it'))(String(r).match(/^script:([\w-]+)@\w+(#\w+)?/))
+    :a==='script.write'?'keep the script '+String(r).replace(/^script:/,'')
     :a==='code.sealed'?'run code in the sealed sandbox in that chat, with no network'
     :a.startsWith('app.db')?'keep its own database'
     :a.startsWith('app.data')?(a.endsWith('read')?'read':a.endsWith('write')?'write':'read and write')+' its own data'

@@ -2168,7 +2168,8 @@ async def install(note=None) -> tuple[bool, str]:
 # the lead builds a specialist for it (the person approves it the first time it works) or
 # asks the person for the ability. Reported as "Aria has a lot of other agents to build the
 # tool but it isn't using that" and a Research memo that stopped at "no shell or Python".
-TEAM_TOOLS = ("delegate", "huddle", "department_task", "create_flow", "list_flows", "schedule_task",
+TEAM_TOOLS = ("run_script", "list_scripts", "save_script",      # code kept once and approved once (scripts.py)
+              "delegate", "huddle", "department_task", "create_flow", "list_flows", "schedule_task",
               "create_subagent", "request_capability", "linked_teams",
               # the work asked for is another company's, or no company's: the lead offers to
               # open that one or start one, and the person answers on a card (company.others_note)

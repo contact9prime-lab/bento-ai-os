@@ -534,7 +534,7 @@ BUILTIN_THEMES = ["agentos", "ubuntu", "ubuntu-light", "dracula", "nord",
 # runs inside OpenClaw's own process, so this confirmation is the LAST point at
 # which this OS can refuse anything about it.
 # What request_capability can ask for: one closed set, each an ability and its one tool.
-ABILITIES = {"run_code": ("run_python", "run Python code, asked each time")}
+ABILITIES = {"run_code": ("run_python", "run Python code, asked each time, or once for a script it keeps")}
 ABILITY_WORDS = {"run_code": "run_code", "code": "run_code", "python": "run_code",
                  "run_python": "run_code", "run_code_(python)": "run_code"}
 
@@ -608,7 +608,7 @@ HOST_TOOLS = {
 # Asked of a PERSON every time a specialist calls them, at every autonomy level, unless
 # somebody wrote an explicit grant (the card's "remember" is one). A department that can
 # run code was the owner's choice on exactly those terms (company.set_code).
-ASK_FROM_SPECIALISTS = {"run_python", "run_tests"}
+ASK_FROM_SPECIALISTS = {"run_python", "run_script", "run_tests"}
 
 
 # Tools that change nothing outside this OS's own records, named one by one. risk_of
@@ -632,6 +632,8 @@ def run_folder(cfg: dict) -> str:
 
 
 SAFE_TOOLS = {
+    # scripts.py: writes one file in the workspace's scripts folder and runs nothing. Running it asks.
+    "save_script", "list_scripts",
     # a project's own state (projects.py): reads only
     "project_list", "project_status", "company_status", "mission_status", "schedule_list", "agent_list", "app_list",
     # its brief, its goal, its team and what it knows: all undone on its page, held after untrusted content
@@ -977,7 +979,7 @@ def _root_not_theirs(cfg: dict, root: str) -> bool:
 # A person said yes to this one step knowing there are no walls (agent.py sets it around the call).
 _jail_waived = contextvars.ContextVar("jail_waived", default=False)
 # The tools that run code on this machine, and so need a jail or a person's yes.
-JAILED_TOOLS = ("run_command", "run_python", "terminal_send")
+JAILED_TOOLS = ("run_command", "run_python", "run_script", "terminal_send")
 # A company agent's code runs inside its company's folders (company.py). The agent loop sets this
 # around the call from the principal it is running as, never from the model's arguments:
 # {"name": company, "rw": [real paths], "ro": [real paths]}.
@@ -986,7 +988,7 @@ company_jail = contextvars.ContextVar("company_jail", default=None)
 # untrusted reading, in this chat, runs with NO network and can write only in its sandbox folder.
 # The agent loop sets it around a call the gate decided with rule "sealed", never from arguments.
 sealed_run = contextvars.ContextVar("sealed_run", default=False)
-SEALABLE = ("run_command", "run_python")
+SEALABLE = ("run_command", "run_python", "run_script")
 
 
 def sealed_gap(cfg: dict) -> str:
@@ -4927,6 +4929,12 @@ class Toolbox(usersmod.Scoped):
                            "public registry, npm and GitHub for any service you name.")
         except Exception:
             kind = None
+        with contextlib.suppress(Exception):
+            from . import scripts as _scripts
+            kept = [s for s in _scripts.find(self.store, need, 5)]
+            if kept:
+                out.append("\nScripts already kept here (run_script; an approved one doesn't ask again):")
+                out += [f"- {s['heading']}: {_scripts.line(s)}" for s in kept]
         if names:
             out.append("\nReady now (they are offered to you from your next step):")
             out += [f"- {n}: {(by_name[n].get('description') or '')[:200]}" for n in names]
@@ -5917,6 +5925,8 @@ class Toolbox(usersmod.Scoped):
             # Code, so it can do anything a shell can. It runs through the shell's jail,
             # but the jail is not an approval: this is the same question run_command asks.
             return "risky", "Runs Python code on this machine."
+        if name == "run_script":
+            return "risky", "Runs a script your agents keep. Your yes is for the script as it is now."
         if name == "delete_skill":
             return "risky", f"Deletes the skill '{args.get('name', '?')}'."
         if name == "delete_asset":
@@ -6865,7 +6875,8 @@ class Toolbox(usersmod.Scoped):
             lines.append("custom: " + ", ".join(custom))
         return "\n".join(lines)
 
-    async def run_python(self, code: str, timeout: int = 120, where: str = "auto", folder: str = "") -> str:
+    async def run_python(self, code: str, timeout: int = 120, where: str = "auto", folder: str = "",
+                         _argv: str = "", _alone: bool = False) -> str:
         """Run a Python snippet and return its output.
 
         Goes through run_command rather than around it, so the sandbox jail, the
@@ -6880,7 +6891,7 @@ class Toolbox(usersmod.Scoped):
         if cj is not None:
             # a company's agent stays in its company's folders, sealed or not (_company_run
             # takes the network away when sealed)
-            return await self._company_python(cj, code, folder)
+            return await self._company_python(cj, code, folder, _argv, _alone)
         from . import edgecode
         enabled, root = sandbox_conf(self.cfg)
         jailed = enabled or usersmod.enabled() or sealed
@@ -6902,24 +6913,82 @@ class Toolbox(usersmod.Scoped):
                 return f"[error] there is no folder '{folder}' in the workspace"
             cwd = str(d)
         path = os.path.join(base, f".agentos-run-{uuid.uuid4().hex[:8]}.py")
+        tail = f" {_argv}" if _argv else ""
+        iso = " -I" if _alone else ""        # a kept script: no file beside it, and no setting, can change what it does
         try:
             with open(path, "w") as fh:
                 fh.write(code)
             py = jail_python(sys.executable) if jailed else sys.executable
             if hub:
-                out = await self.run_command(edgecode.local_command(py, path, cwd))
+                out = await self.run_command(edgecode.local_command(py, path, cwd) + tail)
             else:
                 lead = f"cd {shlex.quote(cwd)} && " if cwd else ""
-                out = await self.run_command(f"{lead}{shlex.quote(py)} {shlex.quote(path)}")
+                out = await self.run_command(f"{lead}{shlex.quote(py)}{iso} {shlex.quote(path)}{tail}")
         finally:
             with contextlib.suppress(OSError):
                 os.unlink(path)
         why = edgecode.stopped_by_limit(out) if hub and where != "here" else ""
         if why:
+            if _argv:       # the hub is handed code only, so the inputs go in as the code's own first line
+                code = f"import sys; sys.argv = ['script', *{shlex.split(_argv)!r}]\n" + code
             return await edgecode.offload(self.cfg, code, Path(base), folder, why)
         return out or "(no output)"
 
-    async def _company_python(self, cj: dict, code: str, folder: str) -> str:
+    # -- scripts: code kept once and run again (scripts.py) --------------------
+
+    async def save_script(self, name: str, code: str, heading: str = "", about: str = "", inputs=None,
+                          _by: str = "", _conv: str = "", _space: str = "", _taint=None) -> str:
+        """Keep a piece of Python as a named file under a heading. It runs nothing."""
+        from . import scripts
+        if isinstance(inputs, str):
+            with contextlib.suppress(ValueError):
+                inputs = json.loads(inputs)
+        got = scripts.save(self.cfg, self.store, name, heading, code, about, inputs, by=_by, conversation_id=_conv,
+                           space_id=_space, tainted=bool(_taint))
+        if not got["ok"]:
+            return f"[error] not saved: {got['error']}."
+        row = got["row"]
+        st = scripts.state(self.cfg, self.store, row)
+        out = [f"[saved] {scripts.path_of(self.cfg, row)} ({row['heading']})", f"Run it with run_script: {scripts.line(row)}"]
+        if got["left"]:
+            out.append("Left out, not usable as input names: " + ", ".join(got["left"]))
+        out.append("It's the version already approved." if st["state"] == "approved" else
+                   "It changed, so the person is asked about it once more when it runs." if got["changed"] else
+                   "The person reads it and says yes when it first runs, then it runs without asking until it changes.")
+        others = sorted({r["heading"] for r in scripts.rows(self.store)} - {row["heading"]})
+        if others and got["new"]:
+            out.append("Other headings: " + ", ".join(others[:12]))
+        return "\n".join(out)
+
+    async def list_scripts(self, about: str = "") -> str:
+        """The scripts kept here, by heading, with their inputs and whether each is approved."""
+        from . import scripts
+        rs = scripts.find(self.store, about, limit=60)
+        if not rs:
+            return ("no script here is about that. " if about else "no scripts are kept yet. ") + \
+                "Keep one with save_script when code will run more than once."
+        out, h = [], None
+        for r in sorted(rs, key=lambda r: (r["heading"].lower(), r["name"])):
+            if r["heading"] != h:
+                h = r["heading"]
+                out.append(h)
+            out.append(f"- {scripts.line(r)}  [{scripts.state(self.cfg, self.store, r)['words'].lower()}]")
+        return "\n".join(out)
+
+    async def run_script(self, name: str, inputs=None, folder: str = "", timeout: int = 120, _sha: str = "",
+                         _values=None) -> str:
+        """Run a kept script with these inputs: the bytes the gate decided on, or nothing."""
+        from . import scripts
+        c = scripts.call(self.cfg, self.store, {"name": name, "inputs": inputs})
+        if c.get("error"):
+            return f"[error] {c['error']}."
+        if c["sha"] != _sha or c["values"] != _values:
+            return "[error] the script changed while this was being decided. Run it again, and the person is asked about the new one."
+        out = await self.run_python(c["text"], timeout=timeout, folder=folder, _argv=scripts.argv(c["values"]), _alone=True)
+        scripts.ran(self.store, c["name"], not out.startswith(("[error]", "[exit code", "[denied]")))
+        return out
+
+    async def _company_python(self, cj: dict, code: str, folder: str, _argv: str = "", _alone: bool = False) -> str:
         """run_python for a company agent: the script sits in the throwaway folder the jail is
         built on, and `folder` is one of the company's own (a full path, or one relative to its
         first folder). It never goes to a hub: the hub does not know this company's folders."""
@@ -6938,7 +7007,8 @@ class Toolbox(usersmod.Scoped):
                 fh.write(code)
             py = jail_python(sys.executable)
             lead = f"cd {shlex.quote(cwd)} && " if cwd else ""
-            out = await self._company_run(cj, f"{lead}{shlex.quote(py)} {shlex.quote(path)}", cwd, scratch)
+            out = await self._company_run(cj, f"{lead}{shlex.quote(py)}{' -I' if _alone else ''} {shlex.quote(path)}"
+                                          + (f" {_argv}" if _argv else ""), cwd, scratch)
         finally:
             shutil.rmtree(scratch, ignore_errors=True)
         return out or "(no output)"
@@ -7668,7 +7738,7 @@ class Toolbox(usersmod.Scoped):
                     f"payload (e.g. a whole app's html), emit it as a ```html code block in "
                     f"plain text instead of a tool call, or produce a smaller version.")
         try:
-            keep = ({"_flow", "_run_id"} if name == "brief_item" else {"_flow"} if name in ("mission_db_query", "mission_db_run") else {"_conv", "_taint"} if name == "department_task" else {"_taint"} if name in ("huddle", "run_flow") else {"_conv"} if name in ("goal_save", "goal_update", "project_create", "create_app", "work_plan", "show_scene", "show_big", "stage_file", "make_document", "make_deck", "make_sheet", "make_page", "create_subagent", "find_services") else {"_from"} if name == "request_capability" else {"_surface", "_conv"} if name in ("open_company", "new_company") else {"_who", "_why"} if name in ("device_get", "device_set") else {"_taint", "_space", "_files", "_files_note", "_root", "_escalate"} if name == "delegate" else {"_taint"} if name == "run_automation" else {"_rec", "_pin"} if name == "replay_recording" else
+            keep = ({"_flow", "_run_id"} if name == "brief_item" else {"_flow"} if name in ("mission_db_query", "mission_db_run") else {"_conv", "_taint"} if name == "department_task" else {"_taint"} if name in ("huddle", "run_flow") else {"_conv"} if name in ("goal_save", "goal_update", "project_create", "create_app", "work_plan", "show_scene", "show_big", "stage_file", "make_document", "make_deck", "make_sheet", "make_page", "create_subagent", "find_services") else {"_from"} if name == "request_capability" else {"_surface", "_conv"} if name in ("open_company", "new_company") else {"_who", "_why"} if name in ("device_get", "device_set") else {"_taint", "_space", "_files", "_files_note", "_root", "_escalate"} if name == "delegate" else {"_taint"} if name == "run_automation" else {"_rec", "_pin"} if name == "replay_recording" else {"_by", "_conv", "_space", "_taint"} if name == "save_script" else {"_sha", "_values"} if name == "run_script" else
                     {"_app"} if name in APP_BOUND_TOOLS else
                     {"_from", "_chain", "_root", "_run_id", "_conv", "_space", "_taint"}
                     if name == "ask_agent" else set())
@@ -9399,7 +9469,9 @@ AUTOMATION_TOOL_SCHEMAS = [
                        "one-liner would be awkward. It runs with the same interpreter Bento uses, "
                        "inside the same sandbox jail and permission gate as run_command, so treat it "
                        "as a real program on the user's computer. Print what you want to see — the "
-                       "return value is the process output.",
+                       "return value is the process output. This is for something you'll do once: the person is "
+                       "usually asked each time. Code that will run again, now or later, with the same or other "
+                       "values, goes in save_script and run_script, which they approve once.",
         "parameters": {
             "type": "object",
             "properties": {
@@ -9415,6 +9487,47 @@ AUTOMATION_TOOL_SCHEMAS = [
             },
             "required": ["code"],
         },
+    },
+    {
+        "name": "save_script",
+        "description": "Keep a piece of Python as a named script, under a heading, to run again with run_script. "
+                       "The person reads it once and says yes, and it then runs without asking until it changes. "
+                       "Write it for the whole kind of job: every value that could differ (a symbol, a date, a "
+                       "folder, how many) is an input, read with argparse as --name, never written into the code. "
+                       "Start it with a docstring saying what it does. Print the result. It runs alone, so it can't "
+                       "import files beside it. Saving under a name that exists changes that script, and the person "
+                       "is asked about it once more. Look at list_scripts first: one that nearly fits is better "
+                       "given another input than copied.",
+        "parameters": {"type": "object", "properties": {
+            "name": {"type": "string", "description": "short, says what it does: price-history, clean-invoices"},
+            "heading": {"type": "string", "description": "the subject it is filed under, e.g. Money, Photos, Website"},
+            "about": {"type": "string", "description": "one line: what it does and what it prints"},
+            "code": {"type": "string", "description": "the whole Python file"},
+            "inputs": {"type": "array", "description": "what it takes, one for each --name the code reads",
+                       "items": {"type": "object", "properties": {
+                           "name": {"type": "string"}, "about": {"type": "string"},
+                           "kind": {"type": "string", "enum": ["text", "number", "whole number", "yes or no", "file"]},
+                           "default": {"type": "string", "description": "leave out when it must be given"}},
+                           "required": ["name"]}}},
+            "required": ["name", "heading", "about", "code"]},
+    },
+    {
+        "name": "run_script",
+        "description": "Run a script kept with save_script, with its inputs. One the person approved runs without "
+                       "asking, in a mission or a schedule too.",
+        "parameters": {"type": "object", "properties": {
+            "name": {"type": "string"},
+            "inputs": {"type": "object", "description": "a value for each input, by name", "additionalProperties": True},
+            "folder": {"type": "string", "description": "a folder of the workspace to run in"},
+            "timeout": {"type": "integer", "description": "seconds before it is killed (default 120)"}},
+            "required": ["name"]},
+    },
+    {
+        "name": "list_scripts",
+        "description": "The scripts kept here, by heading: what each does, its inputs, and whether it's approved. "
+                       "Look before writing code.",
+        "parameters": {"type": "object", "properties": {
+            "about": {"type": "string", "description": "what you need, in a few words (leave out for all)"}}},
     },
     {
         "name": "list_automations",

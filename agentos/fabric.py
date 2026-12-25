@@ -1591,6 +1591,8 @@ class ControlPlane(usersmod.Scoped):
                   "make_document", "make_deck", "make_sheet", "make_page"):        # "nobody on this team can save files"
             if t not in tools:
                 tools.append(t)
+        if "run_python" in tools:         # whoever may run code keeps it and runs it again (scripts.py)
+            tools += [t for t in ("save_script", "run_script", "list_scripts") if t not in tools]
         if flow:                          # one that works by itself asks in one place: a yes to words on the Brief places no order
             from . import pursuit as _ps
             if _ps.by_flow(self.store, flow):

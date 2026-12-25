@@ -76,6 +76,7 @@ GOALS = {
     "fetch_url": "Open a web page",
     "net_connect": "Keep a connection it opened",
     "run_python": "Run Python code",
+    "run_script": "Run a script your agents keep",
     "install_mcp_server": "Install a tool server",
     "install_skill": "Install a skill from the internet",
     "replay_recording": "Replay a recording in your browser",
@@ -209,6 +210,12 @@ def body(name: str, args: dict) -> str:
         if args.get("process"):
             lines.append(f"process: {args['process']}")
         return "\n".join(lines)
+    if name == "run_script":
+        # what changed since your last yes, the inputs, then the whole script
+        vals = args.get("_values") if isinstance(args.get("_values"), dict) else args.get("inputs") or {}
+        ins = "\n".join(f"  {k}: {v}" for k, v in vals.items()) if isinstance(vals, dict) else str(vals)
+        return ((f"What changed since you approved it:\n{args['_changed']}\n\n" if args.get("_changed") else "")
+                + (f"With:\n{ins}\n\n" if ins else "") + "The script:\n" + str(args.get("_text") or "").rstrip())
     if name == "send_files":
         # what leaves this machine, by name, and for whom (linkfiles.py)
         names = [str(x) for x in (args.get("files") or [])][:12]
@@ -520,6 +527,9 @@ def choices(offer: dict | None, who: str) -> dict:
     if not offer:
         return {"allow": "It runs now. This kind of step asks you every time.",
                 "deny": f"Nothing runs, and {_lc(who)} is told you said no."}
+    if offer.get("script"):
+        return {"allow": "It runs now, this once. Next time it asks again.",
+                "deny": f"Nothing runs, and {_lc(who)} is told you said no.", "always": str(offer.get("note") or "")}
     if offer.get("label"):
         return {"allow": "It runs now, this once. Next time it asks again.",
                 "deny": f"Nothing runs, and {_lc(who)} is told you said no.",
@@ -588,6 +598,16 @@ def meaning(name: str, args: dict, who: str, hidden: list[dict], script: dict | 
         found = does(str(args.get("code") or ""))
         if found:
             lines.append("Read from its text, it " + _join(found) + ". That is a reading, not a check.")
+    elif name == "run_script":
+        text = str(args.get("_text") or "")
+        lines.append(f"{who} wants to run {args.get('name') or 'a script'}, a {text.count(chr(10)) + 1}-line script "
+                     f"kept under {args.get('_heading') or 'your scripts'}"
+                     + (f". It says it is for: {str(args['_about']).rstrip('. ')}." if args.get("_about") else "."))
+        if args.get("_changed"):
+            lines.append("It changed since you approved it. The changes are first below.")
+        found = does(text)
+        lines.append(("Read from its text, it " + _join(found) + ". That is a reading, not a check. " if found else "")
+                     + "Approve it once and it runs without asking until it changes.")
     else:
         g = GOALS.get(name) or _words(name)
         lines.append(f"{who} wants to: {g[:1].lower() + g[1:]}.")

@@ -271,7 +271,10 @@ function buildApprovalBox(ev,cur){
     +((card.means||[]).length?`<div class="ameans${card.hidden?' warn':''}">${(card.means||[]).map(m=>`<p>${esc(m)}</p>`).join('')}</div>`:'')
     +(card.body?`<div class="acmd${long?' clip':''}">${esc(card.body)}</div>`:'')
     +`<button class="amore" type="button"${long?'':' hidden'}>Show all · ${card.lines} line${card.lines===1?'':'s'}</button>${cut}`
-    +`<div class="areason">${esc(ev.reason||'')}</div><div class="btns"><button class="allow">${o?'Allow once':'Allow'}</button><button class="deny">Deny</button>${rem}</div>`;
+    +`<div class="areason">${esc(ev.reason||'')}</div><div class="btns">${o&&o.script
+      // a kept script (scripts.py): the yes is for the script, so that is the button; once is the smaller one
+      ?`<button class="allow always" data-rem="always">${esc(o.label)}</button><button class="deny always" data-rem="once">Only this once</button><button class="deny">Deny</button>`
+      :`<button class="allow">${o?'Allow once':'Allow'}</button><button class="deny">Deny</button>${rem}`}</div>`;
   const pre=box.querySelector('.acmd'),more=box.querySelector('.amore');
   more.onclick=e=>{e.stopPropagation();const open=pre.classList.toggle('open');
     more.textContent=open?'Show less':'Show all · '+card.lines+' line'+(card.lines===1?'':'s')};
@@ -287,6 +290,7 @@ function buildApprovalBox(ev,cur){
   box.querySelector('.deny:not(.always)').onclick=()=>resolveApproval(ev.id,false);
   box.querySelectorAll('.always').forEach(b=>b.onclick=()=>{
     const scope=b.dataset.rem;
+    if(scope==='once')return resolveApproval(ev.id,true);
     resolveApproval(ev.id,true,scope);
     const words={chat:'for this chat',hour:'for an hour',always:'until you revoke it'}[scope]||'';
     toast(o.note&&standing?o.note:('✓ '+who+' may do this '+words+' (Permissions)'));
@@ -300,6 +304,7 @@ function apChoices(box,card){
   const ch=card.choices||{};if(!Object.keys(ch).length)return;
   const btn={allow:box.querySelector('.allow'),deny:box.querySelector('.deny:not(.always)')};
   box.querySelectorAll('.always').forEach(b=>btn[b.dataset.rem]=b);
+  if(btn.once)btn.allow=btn.once;
   const names={allow:btn.allow&&btn.allow.textContent,deny:'Deny',chat:'This chat',hour:'1 hour',always:btn.always&&btn.always.textContent};
   const rows=[];
   ['allow','deny','chat','hour','always'].forEach(k=>{if(!ch[k]||!btn[k])return;
