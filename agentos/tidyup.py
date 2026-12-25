@@ -175,8 +175,9 @@ def plan_words(p: dict) -> str:
     for m in p["moves"]:
         groups.setdefault(m["into"], []).append(m["name"])
     rows = [f"{k} ({len(v)}): {', '.join(v[:6])}{f' and {len(v) - 6} more' if len(v) > 6 else ''}" for k, v in groups.items()]
-    return (f"In {p['folder']}\n" + "\n".join(rows) + (f"\nStays where it is: {', '.join(p['left'][:8])}{f' and {len(p['left']) - 8} more' if len(p['left']) > 8 else ''}" if p["left"] else "")
-            + "\nNothing is deleted or overwritten, and it can all be put back.")
+    left, more = p["left"], len(p["left"]) - 8
+    stays = ("\nStays where it is: " + ", ".join(left[:8]) + (f" and {more} more" if more > 0 else "")) if left else ""
+    return f"In {p['folder']}\n" + "\n".join(rows) + stays + "\nNothing is deleted or overwritten, and it can all be put back."
 
 
 def _enter(fd: int, parts: list[str], made: list[str]) -> int:

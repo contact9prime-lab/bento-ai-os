@@ -1328,7 +1328,10 @@ def commit_app(store, co: dict, note: str = "", finished: bool = True) -> tuple[
             pass
     if not co.get("app_id") and aid:
         for f in APP_SAVED:
-            f(aid)
+            try:
+                f(aid)
+            except Exception as exc:              # the app is saved whatever happens to the question about it
+                store.log("system", f"“{co['name']}” was saved, but its permissions could not be put to you: {exc}")
     # "a new version" is true for a checkout of an existing app and false for one
     # the executor has just built — and the difference is exactly what the reader
     # needs to know: whether there is now something new on their desktop.

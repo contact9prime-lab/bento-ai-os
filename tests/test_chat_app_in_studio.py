@@ -169,7 +169,7 @@ def test_a_new_app_from_a_chat_puts_its_permissions_to_the_person(monkeypatch, t
     assert executors.APP_SAVED, "the server hears of each new app an agent saves"
     st = memory.Store(tmp_path / "a.db")
     told = []
-    monkeypatch.setattr(executors, "APP_SAVED", [told.append])
+    monkeypatch.setattr(executors, "APP_SAVED", [told.append, lambda aid: 1 / 0])      # a failure there never loses the app
     d = tmp_path / "b"
     d.mkdir()
     (d / "app.html").write_text("<!doctype html><html><head><title>My Spending</title></head><body>hi</body></html>")
