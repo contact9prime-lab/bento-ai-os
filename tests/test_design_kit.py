@@ -29,6 +29,7 @@ KIT_APPS = {
     "14g-shortcuts.js": "auto-card",
     "14h-pursuit.js": "pur-",
     "27f-goals.js": "goal-",
+    "27h-goalguide.js": "gg-",
     # the Brief with its two other tabs, the Store, and App Studio's start page
     "24b-brief.js": "br-",
     "24bb-selfloop.js": "sg-",
@@ -65,7 +66,7 @@ def kit_classes():
     css = KIT_CSS.read_text()
     return set(re.findall(r"\.(k(?:-[a-z0-9]+)*)\b", css)) | {
         # states and variants the kit's own selectors combine with a kit class
-        "on", "primary", "quiet", "danger", "sm", "lg", "tinted", "flush", "sunk", "wide", "end",
+        "on", "primary", "quiet", "danger", "sm", "lg", "tinted", "flush", "sunk", "wide", "end", "big",
         "ok", "warn", "err", "acc", "dot", "done", "now", "fail",
     }
 

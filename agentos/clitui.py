@@ -199,6 +199,7 @@ async def run_tui():
                             pv = "\n".join("  " + ln[:_w() - 4] for ln in approvalcard.preview(card).splitlines())
                             means = " ".join(card.get("means") or [])
                             print(f"\n{C['warn']}⚠ approval: {approvalcard.headline(card)}{C['r']}\n"
+                                  + (f"  {approvalcard.told(card)}\n" if approvalcard.told(card) else "")
                                   + (f"  {means}\n" if means else "")
                                   + f"{C['dim']}{pv}{C['r']}\n{C['warn']}  {ev.get('reason','')}{C['r']}")
                             ch = card.get("choices") or {}

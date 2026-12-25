@@ -71,6 +71,8 @@ class ApprovalScreen(ModalScreen):
                 # long command used to push the buttons off the bottom of the terminal
                 from . import approvalcard
                 yield Static(f"[b]{_esc(approvalcard.headline(self._card))}[/b]", id="ap-goal")
+                if approvalcard.told(self._card):
+                    yield Static(_esc(approvalcard.told(self._card)), id="ap-story")
                 ch = self._card.get("choices") or {}
                 with VerticalScroll(id="ap-scroll"):
                     if self._card.get("means"):

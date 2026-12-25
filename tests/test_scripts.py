@@ -213,6 +213,8 @@ def test_the_same_code_with_other_values_goes_back_to_be_kept(world, name, args)
     step(cfg, tb, person, name, args("jan"))
     out, _ = step(cfg, tb, person, name, args("feb"))
     assert out.startswith("[not run]") and "save_script" in out and len(person.cards) == 1
+    last = store.db.execute("SELECT outcome FROM audit WHERE action='tool.use' ORDER BY seq DESC LIMIT 1").fetchone()
+    assert last["outcome"] == "denied", "nothing ran, and the ledger says so"
     step(cfg, tb, person, name, {k: v + "\nprint('something else entirely', len(rows), 5)\n" if k == "code" else
                                  v.replace("print(", "x = 1; print(") for k, v in args("mar").items()})
     assert len(person.cards) == 2, "other code is another question"

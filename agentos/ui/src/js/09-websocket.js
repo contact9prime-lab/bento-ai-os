@@ -236,6 +236,16 @@ function apCard(ev){
   return {goal:(w[0]||'').toUpperCase()+w.slice(1)+(d&&d.length<80?': '+d:''),said:false,
           body,lines:body?body.split('\n').length:0,chars:body.length,cut:0};
 }
+/* Whose work it is and why it came up now (agentos/askedfor.py). Reported from a goal's page: "suddenly it's
+   asking me to run a code … without the context". Another company's step offers that company; the answer
+   counts right here either way, and the card stays through the change. */
+function apStory(s){
+  if(!s||!s.line)return '';
+  const chip=(k,v)=>v?`<span><i>${k}</i> ${esc(v)}</span>`:'';
+  return `<div class="astory"><div class="awho">${chip('Company',s.company)}${chip('Mission',s.mission)}${s.goal&&s.goal!==s.mission?chip('Goal',s.goal):''}${s.mission?'':chip('Chat',s.chat)}</div>`
+    +(s.mission?(s.why?`<p>${esc(s.why)}</p>`:''):s.asked?`<p>You asked: “${esc(s.asked)}”</p>`:'')
+    +(s.company?`<p class="aother" data-co="${esc(s.company)}"${s.other&&!coHere(s.company)?'':' hidden'}>You have another company open. Answer here and stay, or <button type="button">open ${esc(s.company)}</button></p>`:'')+'</div>';
+}
 function apGoalLine(c){return c.said?'“'+c.goal+'”':c.goal}
 function buildApprovalBox(ev,cur){
   const box=document.createElement('div');box.className='approval';box.id='ap-'+ev.id;
@@ -264,23 +274,28 @@ function buildApprovalBox(ev,cur){
   // the goal in the agent's own words is a quote (its claim), else the tool's phrase;
   // the body is shown from the top, a few lines, with Show all for the rest
   const long=card.lines>6||card.chars>320;
+  // code is said in words first and folded: nobody has to read Python to answer
+  const fold=!!card.code&&!card.hidden;
   const cut=card.cut?`<div class="acut">${card.cut} more characters are not shown here.</div>`:'';
   box.innerHTML=`<div class="atitle">${avatarImg(askKey,'av-ap')}Approval needed${who?' · '+esc(who):''}${from}</div>`
+    +apStory(card.story)
     +`<div class="agoal${card.said?' said':''}" title="${card.said?'What the agent said it is doing':'What this step does'}">${esc(apGoalLine(card))}</div>`
     // what it means for you: who wants what, a hidden script decoded, what its text does
     +((card.means||[]).length?`<div class="ameans${card.hidden?' warn':''}">${(card.means||[]).map(m=>`<p>${esc(m)}</p>`).join('')}</div>`:'')
-    +(card.body?`<div class="acmd${long?' clip':''}">${esc(card.body)}</div>`:'')
-    +`<button class="amore" type="button"${long?'':' hidden'}>Show all · ${card.lines} line${card.lines===1?'':'s'}</button>${cut}`
-    +`<div class="areason">${esc(ev.reason||'')}</div><div class="btns">${o&&(o.script||o.mission)
+    +(card.body?`<div class="acmd${long?' clip':''}"${fold?' hidden':''}>${esc(card.body)}</div>`:'')
+    +`<button class="amore" type="button"${long||fold?'':' hidden'}>${fold?'See the code':'Show all'} · ${card.lines} line${card.lines===1?'':'s'}</button>${cut}`
+    +`<div class="areason">${card.code&&/^Runs Python code/.test(ev.reason||'')?'':esc(ev.reason||'')}</div><div class="btns">${o&&(o.script||o.mission)
       // a kept script (scripts.py): the yes is for the script, so that is the button; once is the smaller one
       ?`<button class="allow always" data-rem="always">${esc(o.label)}</button><button class="deny always" data-rem="once">Only this once</button><button class="deny">Deny</button>`
       :`<button class="allow">${o?'Allow once':'Allow'}</button><button class="deny">Deny</button>${rem}`}</div>`;
   const pre=box.querySelector('.acmd'),more=box.querySelector('.amore');
-  more.onclick=e=>{e.stopPropagation();const open=pre.classList.toggle('open');
-    more.textContent=open?'Show less':'Show all · '+card.lines+' line'+(card.lines===1?'':'s')};
+  more.onclick=e=>{e.stopPropagation();const open=pre.classList.toggle('open');if(fold)pre.hidden=!open;
+    more.textContent=open?(fold?'Hide the code':'Show less'):(fold?'See the code · ':'Show all · ')+card.lines+' line'+(card.lines===1?'':'s')};
   // wrapping can make a short body tall (one 300-character line): measure once placed
   requestAnimationFrame(()=>{if(pre&&!pre.classList.contains('open')&&pre.scrollHeight>pre.clientHeight+2){
     pre.classList.add('clip');more.hidden=false}});
+  const go=box.querySelector('.astory button');
+  if(go)go.onclick=e=>{e.stopPropagation();coOpenNamed(card.story.company)};
   if(ev.ethics){apEthics(box,ev);return box}
   apChoices(box,card);
   /* a connection a program opened (netwatch.py): the AI may explain it, never answer it */
@@ -1139,7 +1154,7 @@ function permPrincipalLabel(kind,id){
   // "user" is what the ledger calls the main agent acting as you; on a card asking
   // for your permission it reads as though YOU are the one being restricted.
   if(kind==='user')return agentName();
-  if(kind==='subagent')return 'agent "'+id+'"';
+  if(kind==='subagent')return 'your agent '+id;
   if(kind==='team')return 'the linked team "'+String(id||'').replace(/\/\*$/,'')+'"';
   if(kind==='client')return 'the connected app "'+String(id||'').replace(/-[0-9a-f]{4}$/,'').replace(/-/g,' ')+'"';
   if(kind==='mcp')return 'MCP program "'+id+'"';

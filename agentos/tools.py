@@ -1980,7 +1980,7 @@ class Toolbox(usersmod.Scoped):
         result = _truncate(text) if text.strip() else "(no output)"
         return result if code == 0 else f"[exit code {code}]\n{result}"
 
-    async def run_command(self, command: str, cwd: str = "") -> str:
+    async def run_command(self, command: str, cwd: str = "", purpose: str = "") -> str:
         cj = company_jail.get()
         if sealed_run.get() and cj is None:
             argv = sealed_argv(self.cfg, command, cwd)
@@ -3054,6 +3054,10 @@ class Toolbox(usersmod.Scoped):
         res = await self.fabric.run_subagent(defn, task, conversation_id=conversation_id,
                                              taint=list(_taint or []) or None, space_id=_space or "", **ask)
         head = f"[subagent {defn['name']} · {res['status']} · model {res['model']}]"
+        if res["status"] not in ("ok", "partial", "parked") and not (res["content"] or "").strip():
+            # it read "done" in the chat while the answer said it had failed, and the lead only promised to try again
+            return (f"[error] {defn['name']} didn't answer: {(res['fault'] or res['status'])[:400]}\n"
+                    "Don't stop here and don't only say you'll try again. Do this part yourself now with what you have, and say in half a sentence that you did.")
         body = res["content"] or res["fault"] or "(no output)"
         # what the specialist read comes back with its answer, or the lead acts on a page's
         # words with no ceiling. Only what is new: taint this turn already carries needs
@@ -6882,7 +6886,7 @@ class Toolbox(usersmod.Scoped):
             lines.append("custom: " + ", ".join(custom))
         return "\n".join(lines)
 
-    async def run_python(self, code: str, timeout: int = 120, where: str = "auto", folder: str = "",
+    async def run_python(self, code: str, timeout: int = 120, where: str = "auto", folder: str = "", purpose: str = "",
                          _argv: str = "", _alone: bool = False) -> str:
         """Run a Python snippet and return its output.
 
@@ -7870,6 +7874,7 @@ TOOL_SCHEMAS = [
             "properties": {
                 "command": {"type": "string", "description": "The shell command to run."},
                 "cwd": {"type": "string", "description": "Working directory (optional)."},
+                "purpose": {"type": "string", "description": "what this is for, as one short plain sentence starting with a verb, for a person who doesn't read code: they see it when they are asked"},
             },
             "required": ["command"],
         },
@@ -9461,11 +9466,12 @@ AUTOMATION_TOOL_SCHEMAS = [
                 "code": {"type": "string", "description": "the Python source to execute; print() what you need back"},
                 "timeout": {"type": "integer", "description": "seconds before it is killed (default 120)"},
                 "folder": {"type": "string", "description": "a folder of the workspace to run in"},
+                "purpose": {"type": "string", "description": "what this is for and why now, as one plain sentence starting with a verb, for a person who doesn't read code: they see it when they are asked"},
                 "where": {"type": "string", "enum": ["auto", "here", "hub"],
                           "description": "only on a machine a hub set up: 'auto' hands it to the hub if it runs out of time or "
                                          "memory; 'hub' sends it straight there, with no network"},
             },
-            "required": ["code"],
+            "required": ["code", "purpose"],
         },
     },
     {

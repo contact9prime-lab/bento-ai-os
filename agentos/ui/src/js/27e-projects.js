@@ -57,16 +57,15 @@ function projPaint(){
   const body=projBody();if(!body)return;
   const root=body.querySelector(':scope > .k');if(!root)return;
   if(PROJ.briefDirty&&PROJ.view==='one'&&root.contains(document.activeElement))return;   // never repaint under somebody typing a brief
-  if(PROJ.chatEl&&PROJ.chatEl.contains(document.activeElement)&&PROJ.view==='one'){PROJ.owed=true;return}  // nor under somebody typing to the team
-  PROJ.owed=false;
-  const sc=root.scrollTop;
+  if(PROJ.view==='one'&&kChatBusy(PROJ.chatEl,projPaint))return;  // nor under somebody typing to the team
+  const cursor=kChatCursor(PROJ.chatEl),sc=root.scrollTop;
   const page=kPage(PROJ.view==='one'?{wide:true}:{});
   if(PROJ.err)page.append(kNote(PROJ.err,'err'));
   else if(!PROJ.d)page.append(kText('loading…'));
   else if(PROJ.view==='new')projNew(page);
   else if(PROJ.view==='one')projOne(page);
   else projList(page);
-  root.replaceChildren(page);
+  root.replaceChildren(page);cursor();
   root.scrollTop=sc;
   if(PROJ.view==='new')projPaintPlan();
 }
@@ -446,7 +445,6 @@ function projChatBox(p,height){
     kBar({},kBtn('Start the chat',async()=>{await projDo('chat',()=>projApi(projUrl(p.name,'/chat'),'POST',{}))},{kind:'primary',icon:'k_chat'})));
   if(!PROJ.chatEl||PROJ.chatCid!==p.chat){
     PROJ.chatEl=kChat(projWin(),p.chat,p.title||p.name,height,'Talk to the team…');PROJ.chatCid=p.chat;
-    PROJ.chatEl.addEventListener('focusout',()=>setTimeout(()=>{if(PROJ.owed&&!PROJ.chatEl.contains(document.activeElement))projPaint()},60));
   }
   PROJ.chatEl.style.setProperty('--h',height+'px');
   kChatBack(PROJ.chatEl);return PROJ.chatEl;

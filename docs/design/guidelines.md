@@ -96,6 +96,9 @@ or dark, plain or immersive.
 | Frame | `kFrame` | A page shown inside the app, always sandboxed, with its address on top. |
 | Code and steps | `kCode`, `kSteps` | Monospace text, and things that happen in order with where each one is. |
 | Meter | `kMeter` | How far along something counted is: the words above, the filled bar below. Only for a real number with an end. |
+| Chat that is being typed in | `kChatBusy`, `kChatCursor` | A page with a chat beside it asks `kChatBusy` before it repaints (it waits while somebody types) and puts the cursor back with `kChatCursor`. |
+| The one thing a page is about | `kHead({strip})`, `kCard({big})` | When a page has one thing for the person now, its head steps back to a strip and that thing is the large card under it. One big card on a page. |
+| Something finished to take away | `kCopy` | A text ready to paste: its name opens it and Copy takes it. |
 | Flow | `kFlow`, `kLines` | What happens, top to bottom: each part a card on a line, pressed to read about it. `state` marks a part done or running. |
 | A number a day | `kDayBars` | A number a day, split into two or three named parts: the quiet one at the bottom, the one that matters at the top. Each day says its numbers when it's pointed at, tapped or reached by keyboard, and the same numbers are a list below. |
 | Gate | `kGate` | A fixed order something goes down until one step answers. Close together, numbered; the step that answered is lit in the colour of its answer, the ones after it step back. |

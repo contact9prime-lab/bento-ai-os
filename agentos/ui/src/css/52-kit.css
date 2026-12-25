@@ -325,6 +325,27 @@ body.dev-touch .k :is(.k-btn,.k-tab,.k-check,.k-link,.k-stp,.k-in-link),body.dev
 .k .k-flow-i.now:before{background:var(--acc);border-color:var(--acc);box-shadow:0 0 0 4px var(--k-acc-soft)}
 .k .k-flow-i>.k-card{padding:14px 16px;gap:6px;width:100%}
 .k .k-lines{display:flex;flex-direction:column;gap:3px;font-size:var(--fs-md);color:var(--k-mute);overflow-wrap:anywhere}
+/* a head that steps back: the page is about the one thing under it */
+.k .k-strip{display:grid;grid-template-columns:minmax(0,1fr) 172px;gap:16px;align-items:center;padding:0}
+.k .k-strip .k-head-w{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;padding:0;text-align:left}
+.k .k-strip .k-title{font-size:27px;line-height:1.15;margin:0}
+.k .k-strip .k-sub{font-size:var(--fs-md);margin:0}
+.k .k-strip .k-pic{position:relative;height:112px;border-radius:var(--k-r-card);overflow:hidden}
+.k .k-strip .k-facts{margin:3px 0 0;align-items:center}
+@container k (max-width:620px){.k .k-strip{grid-template-columns:minmax(0,1fr) 84px;align-items:start;gap:4px 12px}.k .k-strip .k-pic{height:84px;margin-top:8px}.k .k-strip .k-title{font-size:23px}.k .k-strip .k-head-w{display:contents}.k .k-strip .k-head-w>*{grid-column:1/-1}
+  .k .k-strip :is(.k-eyebrow,.k-title){grid-column:1!important}.k .k-strip .k-pic{grid-column:2;grid-row:1/4}.k .k-strip .k-back{grid-column:1!important;justify-self:start}}
+/* the one card a page is about */
+.k .k-card.big{padding:24px 26px;gap:14px}
+.k .k-card.big>.k-card-top .k-card-t{font:440 27px/1.18 var(--k-face);letter-spacing:-.012em;text-wrap:balance}
+.k .k-card.big>.k-card-top .k-card-s{font-size:var(--fs-base);margin-top:6px}
+.k .k-card.big>.k-card-e{color:var(--acc);font-weight:650}
+@container k (max-width:620px){.k .k-card.big{padding:18px 16px}.k .k-card.big>.k-card-top .k-card-t{font-size:23px}}
+
+/* a finished text: its name opens it, Copy takes it */
+.k .k-copy{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start;padding:6px 10px 6px 14px;border:1px solid var(--k-line);border-radius:var(--k-r-ctl);background:var(--k-sunk)}
+.k .k-copy>.k-fold{min-width:0}
+.k .k-copy>.k-fold>summary{color:var(--k-ink)}
+.k .k-copy .k-words{padding-bottom:8px}
 
 /* ---- side: a list of the things like this one, beside the one that's open (a wide page only) ---- */
 .k .k-side{display:grid;grid-template-columns:var(--side,230px) minmax(0,1fr);gap:var(--k-gap);align-items:start}

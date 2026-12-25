@@ -326,6 +326,10 @@ def view(store, goal: dict, cfg: dict | None = None, now: float | None = None, f
     from . import goalwork
     out["working"] = goalwork.brief(store, goal)
     out["standing"] = goalwork.pace(st, out["working"])
+    from . import goalguide
+    out["now"] = goalguide.focus(store, goal, out, now)
+    f = goalguide.fit(store, goal["id"])
+    out["fit"] = f
     if full:
         out["steps"] = [{**s, "when": when_words(s, now), "late": late_days(s, now),
                          "owner_words": owner_words(s["owner"]) if s["kind"] == "work" else ""} for s in rows]
@@ -822,6 +826,10 @@ def set_progress(store, gid: str, n, note: str = "", who: str = "you") -> dict:
 
 
 def remove(store, gid: str) -> bool:
+    from . import goalguide
+    goalguide.ensure(store)
+    store.db.execute("DELETE FROM goal_prep WHERE goal_id=?", (gid,))
+    store.db.execute("DELETE FROM goal_fit WHERE goal_id=?", (gid,))
     ensure(store)
     if not get(store, gid):
         return False
@@ -924,6 +932,12 @@ def brief_acted(cfg: dict, store, item: dict, action: str, choice: str = "") -> 
             store.db.commit()
             return {"goal": get(store, g["id"]), "look": "date"}
         if action == "decide":
+            from . import goalguide
+            c = (goalguide.preps(store, g["id"]).get(sid) or {}).get("body", {}).get("choose")
+            if c and store.db.execute("SELECT 1 FROM goal_steps WHERE id=? AND kind='step'", (sid,)).fetchone():
+                full = next((o["title"] for o in c["options"] if o["title"][:60] == choice[:60]), choice)
+                goalguide.chose(store, g["id"], sid, full)
+                return {"goal": g, "look": "prep"}       # Bento gets the rest ready with it
             return set_step(store, sid, "answer", choice)
         if action == "later":
             r = store.db.execute("SELECT kind FROM goal_steps WHERE id=?", (sid,)).fetchone()
@@ -1130,6 +1144,7 @@ def about(store, message: str, space_id: str = "") -> list[dict]:
 
 def line(cfg: dict, store, message: str, conversation_id: str = "", space_id: str = "", prefix: str = "") -> str:
     """What the lead hears about goals for this message, said before who does the work."""
+    from . import goalguide
     ensure(store)
     here = next((g for g in listing(store) if g["conversation_id"] and g["conversation_id"] == conversation_id
                  and g["state"] in ("active", "paused")), None)
@@ -1137,12 +1152,19 @@ def line(cfg: dict, store, message: str, conversation_id: str = "", space_id: st
     if near:
         out = ("\n\nTHIS IS ABOUT A GOAL THE PERSON KEEPS" + ("" if len(near) == 1 else " (one of these)") + ":\n"
                + "\n\n".join(text(view(store, g, cfg, full=True)) for g in near[:2])
+               + "".join("\nWhat their page shows them now, for " + g["title"] + ":\n" + goalguide.words(goalguide.focus(store, g)) for g in near[:1] if g["state"] == "active")
+               + "\nHELP, don't assign. Never answer with a task and stop: do your part of it first and bring it ready to use. When something is theirs to "
+                 "choose (a name, a language, a price), offer three or four real ones and say which you'd take and why. When they ask what you'd recommend, answer "
+                 "with your pick in the first sentence, then record it as the answer if they agree. Do small thinking yourself: don't hand a question like that to somebody else. "
+                 "End with the one thing that comes next, and who does it."
                + f"\nWhen they say what they did, how it went, or that something changed, record it with {prefix}goal_update "
                  f"in this same turn (done, move, skip, add, progress, answer), then say what is next. The plan is kept there, "
                  f"never in a file, a memory or a separate schedule. Change the finish or the date only when they ask.\n")
         return out
     if looks_like_goal(message):
-        return ("\n\nTHIS IS A GOAL: something they want to reach over time. When its steps are theirs to do, work out the plan, then KEEP it with "
+        return ("\n\nTHIS IS A GOAL: something they want to reach over time. If they said what they want and not how (grow my money, get known), it is "
+                "YOUR job to find the ways: ask at most two or three things only they can say, each with what you'd answer for them, then lay out two to four real, "
+                "different ways with what each takes from them, what it could bring and what can go wrong, and say which you'd take. Plan the one they choose. When its steps are theirs to do, work out the plan, then KEEP it with "
                 f"{prefix}goal_save, in this same turn. That is what puts today's step on their Home, their phone and their Brief, "
                 "remembers what they did, and has you look at it every week. Do not make a schedule, a mission, a plan file, a "
                 "calendar file or a memory for it: the goal is all of those, and they would be five places to look instead of one. "
@@ -1177,8 +1199,8 @@ DRAFT_SYSTEM = ("You turn something a person wants into a plan they can start to
                 "nothing else.")
 
 
-def draft_prompt(cfg: dict, store, said: str, start: str = "", due: str = "", now: float | None = None) -> str:
-    from . import company as companymod
+def draft_prompt(cfg: dict, store, said: str, start: str = "", due: str = "", now: float | None = None, answers=None, way: str = "") -> str:
+    from . import company as companymod, goalguide
     d = today(now)
     who = []
     with contextlib.suppress(Exception):
@@ -1187,18 +1209,18 @@ def draft_prompt(cfg: dict, store, said: str, start: str = "", due: str = "", no
             who.append(f"- company {c['name']}: {_plain(c.get('about'), 120)}" + (f" (departments: {', '.join(depts)})" if depts else ""))
     with contextlib.suppress(Exception):
         who += [f"- agent {s['name']}: {_plain(s.get('soul'), 100)}" for s in store.list_subagents() if s.get("enabled") is not False][:12]
-    return (f"Today is {d} ({dt.date.fromisoformat(d).strftime('%A')}). The person wants:\n<wanted>\n{_para(said, 1200)}\n</wanted>\n"
-            + (f"Where they are now: {_plain(start, 200)}\n" if start else "") + (f"By: {clean_day(due)}\n" if clean_day(due) else "")
+    return (f"Today is {d} ({dt.date.fromisoformat(d).strftime('%A')}). {goalguide.where(cfg)}{goalguide.said_so_far(said, start, due, answers, way)}\n"
             + ("\nWho can do parts of it for them:\n" + "\n".join(who) + "\n" if who else "")
+            + ("\nTheir companies, with who is in them:\n" + goalguide.team_text(cfg, store) + "\n")
             + """
 Answer with this JSON:
 {"title": "short name of the goal, a verb first, no date in it",
- "target": "the finish, so clear that anybody could say whether it was reached",
+ "target": "the finish in one short sentence, fifteen words at most, so clear that anybody could say whether it was reached",
  "due": "YYYY-MM-DD, or \\"\\" when they gave no date and none is implied",
  "start": "where they are now, from what they said, or \\"\\"",
  "why": "their reason, only if they said one, or \\"\\"",
  "unit": "what is counted, such as customers or km, or \\"\\"", "from": number or null, "to": number or null,
- "company": "the company above this belongs to, or \\"\\" when it is personal",
+ "who": """ + goalguide.FIT_SHAPE + """,
  "steps": [{"kind": "step", "title": "Run 4 km, easy", "detail": "one plain line: how, and what good looks like", "due": "YYYY-MM-DD"},
            {"kind": "work", "title": "Find three races that fit", "detail": "...", "due": "YYYY-MM-DD", "by": "researcher"},
            {"kind": "checkpoint", "title": "Can you run 11 km comfortably?", "detail": "what to do if not", "due": "YYYY-MM-DD"},
@@ -1206,8 +1228,10 @@ Answer with this JSON:
 
 Rules. The first step is small and is today or tomorrow. The next two weeks are in detail, every step dated; after that only
 checkpoints and broad steps, because the plan is looked at every week. Between 6 and 20 steps, on days that suit the thing.
-"step" is what the person does. "work" is what their AI agents can do for them (find out, compare, write, build, watch); give it
-to somebody above when one fits, and never put on the person what an agent could do. One to three checkpoints. At most two
+"step" is only what needs the person: their hands, body, face, voice, sign-in, money or taste. "work" is what their AI agents can do for them (find out, compare,
+name, write, design, build, watch); give it to somebody above when one fits, and never put on the person what an agent could do. A step that needs something made first
+comes after the "work" that makes it: names are proposed before the account is opened, a text is written before it is posted. Judge "who" by what the goal needs and what those people do; use
+their company's name exactly. One to three checkpoints. At most two
 questions, only those whose answer changes the plan. A checkpoint's title is a question with a yes or no answer. Plain words,
 no pep talk. If it touches health, money or the law, keep to widely accepted practice and say in a detail when to ask a professional.""")
 
@@ -1224,10 +1248,11 @@ def read_draft(reply: str, now: float | None = None) -> dict | None:
     if not isinstance(raw, dict) or not _plain(raw.get("title"), 120):
         return None
     rows, dropped = clean_plan(raw.get("steps"), now, 30)
+    who = raw.get("who") if isinstance(raw.get("who"), dict) else {}
     return {"title": _plain(raw["title"], 120), "target": _plain(raw.get("target"), 200), "due": clean_day(raw.get("due")),
             "start": _plain(raw.get("start"), 160), "why": _para(raw.get("why"), 600), "unit": _plain(raw.get("unit"), 24),
-            "from_n": _num(raw.get("from")), "to_n": _num(raw.get("to")), "company": _plain(raw.get("company"), 60),
-            "plan": rows, "dropped": dropped}
+            "from_n": _num(raw.get("from")), "to_n": _num(raw.get("to")), "company": _plain(raw.get("company") or who.get("company"), 60),
+            "who_does": who, "plan": rows, "dropped": dropped}
 
 
 def from_words(said: str, start: str = "", due: str = "") -> dict:
@@ -1255,13 +1280,17 @@ def preview(cfg: dict, store, d: dict, now: float | None = None) -> dict:
         words_ = " ".join([str(d.get("title") or ""), str(d.get("target") or ""), str(d.get("why") or "")]
                           + [s["title"] for s in rows if s["kind"] == "work"])
         co = (company_for(cfg, store, words_, named) if named else None) or company_for(cfg, store, words_)
+    from . import goalguide
+    judged = goalguide.read_fit(cfg, d.get("who_does") or {}) if d.get("who_does") else None
+    if judged and judged["verdict"] in ("new", "you") and not str(d.get("company") or "").strip():
+        co = None                                    # judged on what they do: shared words are no reason to give it to somebody
     g = {"company": (co or {}).get("id") or ""}
     placed = [_place(cfg, store, g, s, dropped) for s in rows]
     return {**d, "due_words": day_words(d.get("due") or "", now) if d.get("due") else "",
             "company": (co or {}).get("name") or "none", "company_name": (co or {}).get("name") or "",
             "plan": [{**s, "when": when_words({**s, "state": "todo"}, now),
                       "owner_words": owner_words(s["owner"]) if s["kind"] == "work" else ""} for s in placed],
-            "offer": _offer(cfg, store, {**d, **g}, placed, now),
+            "offer": _offer(cfg, store, {**d, **g}, placed, now), "fit": judged,
             "dropped": list(d.get("dropped") or []) + dropped}
 
 
@@ -1310,6 +1339,9 @@ def hello(store, gid: str) -> None:
     if work:
         said.append("I'm doing " + _n(len(work), "step") + " of it: " + "; ".join(s["title"] for s in work[:4]) + ".")
     said += ["I'd like to know: " + q["title"] for q in v["questions"][:3]]
+    ready = [s for s in v["steps"] if s["kind"] in ("step", "checkpoint") and s["state"] == "todo"][:1]
+    if ready:
+        said.append(f"I'm getting “{ready[0]['title']}” ready for you now, so you only have to choose or press send.")
     said.append("Tell me here when you've done something, or when something changes, and I'll change the plan.")
     store.add_message(cid, "assistant", "\n\n".join(said))
 
