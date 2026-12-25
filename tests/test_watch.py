@@ -73,7 +73,7 @@ def test_only_doors_are_noted_and_only_a_persons_own():
     # the hooks: openApp, places, the Settings rail, Missions tabs, the Logs filter
     hooks = {"04-wm.js": "watchNote('app',id)", "05b-places.js": "watchNote('place',label)",
              "11-settings.js": "watchNote('view','settings',SETTAB)", "14a-jobs.js": "watchNote('view','jobs',JOBS.tab)",
-             "16-mcp-telegram-logs.js": "watchNote('view','logs',w.kind)"}
+             "16c-logs.js": "watchNote('view','logs',w.kind)"}
     for f, hook in hooks.items():
         assert hook in (JS / f).read_text(), f
     assert "pSwitch('s-watch',watchOn())" in (JS / "11-settings.js").read_text()

@@ -41,6 +41,12 @@ KIT_APPS = {
     "18b-themes.js": "gq",
     "25f-store-mine.js": "mreads",
     "11s-localmodels.js": "mdl",
+    # Profile's own tabs, Logs, the Timeline and Token Analytics
+    "12-memory-profile.js": "mem-",
+    "17-soul-kg.js": "mind-kept",
+    "12b-timeline.js": "tlmark",
+    "16c-logs.js": "loglist",
+    "19c-usage.js": "usg-",
 }
 
 

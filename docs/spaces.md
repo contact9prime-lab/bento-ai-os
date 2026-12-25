@@ -113,6 +113,9 @@ message *is* the message list, and there is already one of those.
 It is a table rather than a five-way UNION view because the sources share no key and none
 of them were indexed for this question.
 
+The app tells it by the day, newest first: who finished what, with the start of what they were asked,
+and pictures of what was made. A line opens to the thing itself.
+
 ---
 
 ## The Audit ledger

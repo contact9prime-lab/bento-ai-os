@@ -80,7 +80,7 @@ async def sign_in(p, name, pw):
     await desk(p)
 
 
-async def usage_app(p, shot, wait=".usg-llm"):
+async def usage_app(p, shot, wait="[data-llm]"):
     await p.evaluate("()=>{document.querySelectorAll('.win').forEach(w=>{});openApp('tokens')}")
     await p.wait_for_selector(wait, timeout=20000)
     await p.wait_for_timeout(900)
@@ -180,8 +180,8 @@ def main():
                 "off": ["anthropic"], "quota": {bob: {"openai": {"tokens": 6000, "usd": 1}},
                                                 "*": {"openrouter": {"usd": 0.5}}}})
             check(r.ok, "she sets bob 6,000 OpenAI tokens a day, and everyone $0.50 of OpenRouter")
-            await usage_app(a, shots / "wide-usage-admin.png", ".usg-qrow")
-            await a.evaluate("()=>{const e=document.querySelector('.usg-share');e&&e.scrollIntoView({block:'start'})}")
+            await usage_app(a, shots / "wide-usage-admin.png", "[data-limits]")
+            await a.evaluate("()=>{const e=document.querySelector('[data-limits]');e&&e.scrollIntoView({block:'start'})}")
             await a.wait_for_timeout(400)
             await a.screenshot(path=str(shots / "wide-usage-quotas.png"))
             apc = await br.new_context(**phone)
@@ -189,11 +189,11 @@ def main():
             ap = await apc.new_page()
             await ap.goto(BASE + "/")
             await desk(ap)
-            await usage_app(ap, shots / "phone-usage-admin.png", ".usg-t")
-            await ap.evaluate("()=>{const e=document.querySelector('.usg-tw');e&&e.scrollIntoView({block:'start'})}")
+            await usage_app(ap, shots / "phone-usage-admin.png", "[data-everyone]")
+            await ap.evaluate("()=>{const e=document.querySelector('[data-everyone]');e&&e.scrollIntoView({block:'start'})}")
             await ap.wait_for_timeout(400)
             await ap.screenshot(path=str(shots / "phone-usage-everyone.png"))
-            await ap.evaluate("()=>{const e=document.querySelector('#usg-quotas');e&&e.scrollIntoView({block:'start'})}")
+            await ap.evaluate("()=>{const e=document.querySelector('[data-limits]');e&&e.scrollIntoView({block:'start'})}")
             await ap.wait_for_timeout(400)
             await ap.screenshot(path=str(shots / "phone-usage-quotas.png"))
             await apc.close()
@@ -207,13 +207,13 @@ def main():
             await b.request.post(BASE + "/api/chat", data={"text": "And again"}, timeout=60000)
             check(len(get(BRAIN, "/calls")) == before, "and nothing reached the provider")
             await sign_in(b, "bob", PW["bob"])
-            await usage_app(b, shots / "wide-usage-bob.png", ".usg-q")
+            await usage_app(b, shots / "wide-usage-bob.png", "[data-llm] .k-meter")
             bpc = await br.new_context(**phone)
             await bpc.add_cookies(await bc.cookies())
             bp = await bpc.new_page()
             await bp.goto(BASE + "/")
             await desk(bp)
-            await usage_app(bp, shots / "phone-usage-bob.png", ".usg-q")
+            await usage_app(bp, shots / "phone-usage-bob.png", "[data-llm] .k-meter")
             await br.close()
 
     try:

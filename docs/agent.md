@@ -246,10 +246,10 @@ restarts.
 
 - **Memory (◈)** — two tiers, both injected into every turn and fully manageable in **Profile → Memory**:
   - **User memory** — durable facts about you and your machine, shared across all conversations.
-    Pin () the ones that must always be injected first; edit (✎) or delete (✕) any of them.
+    Press one to put it right, to always keep it in mind (it's heard first), or to forget it.
   - **Session memory** — the working context of one conversation (goals, decisions, constraints).
-    It is injected only into that conversation and deleted with it. Promote (⤴) a session memory
-    to user memory to keep it forever.
+    It is injected only into that conversation and deleted with it. Press one and Keep for good
+    makes it a user memory.
 - **Auto-learn ()** — after every chat turn a background pass mines the exchange for user
   memories, session memories, and knowledge-graph facts, so memory and the knowledge base
   populate themselves — no `remember` call needed. It also applies **corrections**: a fact you

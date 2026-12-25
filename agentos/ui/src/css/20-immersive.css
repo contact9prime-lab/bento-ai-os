@@ -290,8 +290,8 @@ body.immersive .provbox{padding:14px 16px;margin-bottom:12px}
 body.immersive .empty{border-style:solid;padding:40px 20px}
 body.immersive .badge,body.immersive .lbadge{border-radius:999px;background:color-mix(in srgb,var(--txt) 9%,transparent);border-color:transparent;padding:2px 9px}
 body.immersive .stat .val{font-weight:700;letter-spacing:-.02em}
-body.immersive table.plist th,body.immersive table.loglist th{font-size:var(--fs-2xs);padding:6px 10px;border-bottom-color:color-mix(in srgb,var(--txt) 10%,transparent)}
-body.immersive table.plist td,body.immersive table.loglist td{padding:8px 10px;border-bottom-color:color-mix(in srgb,var(--txt) 6%,transparent)}
+body.immersive table.plist th{font-size:var(--fs-2xs);padding:6px 10px;border-bottom-color:color-mix(in srgb,var(--txt) 10%,transparent)}
+body.immersive table.plist td{padding:8px 10px;border-bottom-color:color-mix(in srgb,var(--txt) 6%,transparent)}
 body.immersive .fitem{padding:9px 12px;border-radius:10px}
 body.immersive .fitem:hover,body.immersive .stapp:hover,body.immersive .conv:hover{background:color-mix(in srgb,var(--txt) 7%,transparent)}
 body.immersive .stapp.on,body.immersive .conv.active{background:color-mix(in srgb,var(--acc) 16%,transparent);box-shadow:none}

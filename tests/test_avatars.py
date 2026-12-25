@@ -336,7 +336,7 @@ def test_every_surface_shows_the_face_through_one_door():
     assert "avatarImg((ev.args||{}).subagent" in ws and "avatarImg(askKey,'av-ap')" in ws
     assert "function curWho(" in ws and "speaker:ev.speaker" in ws
     assert "case 'avatars':" in ws, "an edit anywhere must repaint every open desktop"
-    assert "avatarImg(avatarKeyOf(m.principal),'av-log')" in _js("16-mcp-telegram-logs.js")
+    assert "avatarKeyOf(key)" in _js("16c-logs.js") and "kFace(avatarSrc(s.face))" in _js("16c-logs.js")
     hands = _js("11e-hands.js")
     assert "avatarEdit('${jsq(a.key)}')" in hands and "avatarImg(a.key" in hands, "Settings, Agents"
     assert "kFace(avatarSrc(m.name))" in _js("14d-missionstudio.js"), "a mission's team"

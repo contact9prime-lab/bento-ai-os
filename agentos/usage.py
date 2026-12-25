@@ -515,7 +515,8 @@ def quota_refusal(cfg: dict, model_id: str) -> str:
 def by_llm(store, cfg: dict, days: float = 1.0, uid: str = "") -> list[dict]:
     """One account's spend per LLM (provider) and per model: tokens in, out, total, dollars, and
     how much of the dollars is the provider's own figure against our estimate."""
-    since = day_start() if days <= 1 else time.time() - days * 86400
+    # whole days here, today included: the page's total is the sum of its bars
+    since = day_start() - (max(1, int(days)) - 1) * 86400
     rows = store.db.execute(
         "SELECT model, COUNT(*) n, SUM(tokens_in) tin, SUM(tokens_out) tout, "
         "SUM(CASE WHEN cost_src='reported' THEN cost_usd ELSE 0 END) exact, "
@@ -548,6 +549,21 @@ def by_llm(store, cfg: dict, days: float = 1.0, uid: str = "") -> list[dict]:
                               "left_usd": round(max(0.0, q["usd"] - today["usd"]), 4) if q["usd"] else None}
         res.append(d)
     return sorted(res, key=lambda d: (-d["usd"], -d["total"]))
+
+
+def daily(store, days: int = 14) -> list[dict]:
+    """The last `days` days on this machine's clock, oldest first, a day with no calls included."""
+    first = day_start() - (days - 1) * 86400
+    got = {r["d"]: r for r in store.db.execute(
+        "SELECT strftime('%Y-%m-%d', ts, 'unixepoch', 'localtime') d, COUNT(*) n, SUM(tokens_in) tin, "
+        "SUM(tokens_out) tout, SUM(COALESCE(cost_usd,0)) usd FROM usage WHERE ts >= ? GROUP BY d", (first,)).fetchall()}
+    out = []
+    for i in range(days):
+        d = time.strftime("%Y-%m-%d", time.localtime(first + i * 86400 + 43200))   # noon: a clock change can't skip a day
+        r = got.get(d)
+        out.append({"day": d, "calls": r["n"] if r else 0, "in": (r["tin"] or 0) if r else 0,
+                    "out": (r["tout"] or 0) if r else 0, "usd": round(r["usd"] or 0, 4) if r else 0.0})
+    return out
 
 
 def everyone(cfg: dict, days: float = 1.0, viewer: str = "") -> list[dict]:

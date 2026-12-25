@@ -976,9 +976,6 @@ select.modelchip option{background:var(--bg2);color:var(--txt)}
 .spchip:hover{border-color:var(--accent,#6ea8fe)}
 .spdot{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
 
-/* ---- timeline ---- */
-.tlmark{flex:0 0 18px;text-align:center;opacity:.55;font-size:13px}
-
 /* ---- audit ---- */
 .audpill{flex:0 0 auto;font-size:10px;line-height:1;padding:4px 7px;border-radius:5px;
   text-transform:uppercase;letter-spacing:.04em;align-self:flex-start;margin-top:2px}
@@ -1061,18 +1058,7 @@ details.mtools[open] summary::before{content:'▾ '}
 .catcard .ck{font-size:var(--fs-2xs);color:var(--warn);margin-top:2px}
 .catcard.inst{opacity:.5;pointer-events:none}
 .catcard.inst::after{content:'✓ added';position:absolute;top:8px;right:9px;font-size:var(--fs-2xs);color:var(--ok)}
-table.loglist{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
-table.loglist td{padding:5px 8px;border-bottom:1px solid rgba(35,42,53,.5);vertical-align:top}
-table.loglist td.lk{white-space:nowrap;color:var(--dim2);font-variant-numeric:tabular-nums}
-/* a long line (a path, a journal line) wraps inside its cell rather than pushing the table past the screen */
-table.loglist{table-layout:fixed}
-table.loglist td:first-child{width:96px}
-table.loglist td:nth-child(2){width:84px}
-table.loglist td:last-child{overflow-wrap:anywhere}
 .lbadge{font-size:var(--fs-2xs);padding:1px 7px;border-radius:var(--r-md);background:var(--bg4);font-weight:700;text-transform:uppercase;letter-spacing:.4px}
-.lk-tool .lbadge{color:var(--acc)} .lk-turn .lbadge{color:var(--acc2)} .lk-error .lbadge{color:var(--err)}
-.lk-telegram .lbadge{color:#60a5fa} .lk-mcp .lbadge{color:#c084fc} .lk-task .lbadge{color:var(--warn)} .lk-system .lbadge{color:var(--dim)}
-#soul-ta{flex:1;resize:none;border-radius:0;border:none;background:var(--bg);font-family:var(--mono);font-size:var(--fs-md);line-height:1.6;padding:16px}
 .apptop{display:flex;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap}
 .apptop input{flex:1;min-width:90px}
 .stepnum{display:inline-flex;width:20px;height:20px;border-radius:50%;background:var(--bg4);color:var(--acc);font-size:var(--fs-xs);font-weight:800;align-items:center;justify-content:center;margin-right:8px;flex:none}
@@ -2702,9 +2688,7 @@ body.dev-mobile .prefs .s-modelrow>select{flex:1 1 100%;min-width:0;max-width:10
 body.dev-mobile .inner,body.dev-mobile #combox{max-width:100%;padding-left:12px;padding-right:12px}
 body.dev-mobile .msg.user .bubble{max-width:92%}
 body.dev-mobile .pad{padding:12px 14px}
-body.dev-mobile table.plist,body.dev-mobile table.loglist{font-size:var(--fs-xs)}
-body.dev-mobile table.loglist td:first-child{width:74px}
-body.dev-mobile table.loglist td:nth-child(2){width:70px}
+body.dev-mobile table.plist{font-size:var(--fs-xs)}
 /* a panel header costs three lines on a phone — the title carries it alone */
 body.dev-mobile .phead .ps{display:none}
 /* hot corners need a pointer that can rest in a corner; a phone has neither the
@@ -3697,8 +3681,8 @@ body.immersive .provbox{padding:14px 16px;margin-bottom:12px}
 body.immersive .empty{border-style:solid;padding:40px 20px}
 body.immersive .badge,body.immersive .lbadge{border-radius:999px;background:color-mix(in srgb,var(--txt) 9%,transparent);border-color:transparent;padding:2px 9px}
 body.immersive .stat .val{font-weight:700;letter-spacing:-.02em}
-body.immersive table.plist th,body.immersive table.loglist th{font-size:var(--fs-2xs);padding:6px 10px;border-bottom-color:color-mix(in srgb,var(--txt) 10%,transparent)}
-body.immersive table.plist td,body.immersive table.loglist td{padding:8px 10px;border-bottom-color:color-mix(in srgb,var(--txt) 6%,transparent)}
+body.immersive table.plist th{font-size:var(--fs-2xs);padding:6px 10px;border-bottom-color:color-mix(in srgb,var(--txt) 10%,transparent)}
+body.immersive table.plist td{padding:8px 10px;border-bottom-color:color-mix(in srgb,var(--txt) 6%,transparent)}
 body.immersive .fitem{padding:9px 12px;border-radius:10px}
 body.immersive .fitem:hover,body.immersive .stapp:hover,body.immersive .conv:hover{background:color-mix(in srgb,var(--txt) 7%,transparent)}
 body.immersive .stapp.on,body.immersive .conv.active{background:color-mix(in srgb,var(--acc) 16%,transparent);box-shadow:none}
@@ -4106,7 +4090,6 @@ img.av{image-rendering:pixelated;image-rendering:crisp-edges;display:inline-bloc
   vertical-align:middle;border-radius:8px;background:color-mix(in srgb,var(--txt) 7%,transparent)}
 .msg .who img.av-who{width:26px;height:26px;margin-right:8px;vertical-align:-8px;border-radius:8px}
 .tool .head img.av-tool{width:20px;height:20px;margin-right:6px;border-radius:6px;vertical-align:-5px}
-img.av-log{width:22px;height:22px;margin-right:7px;border-radius:6px;vertical-align:-6px}
 .approval .atitle img.av-ap{width:26px;height:26px;margin-right:8px;border-radius:8px;vertical-align:-8px}
 .hm-now img.av-home{width:22px;height:22px;margin-right:8px;border-radius:6px;vertical-align:-6px}
 img.av-set{width:30px;height:30px;border-radius:8px;margin-right:8px}
@@ -5622,9 +5605,6 @@ body.dev-touch .net-hw-open{min-height:var(--tap,40px);align-items:center}
 .net-esp-add input{min-width:0}
 @media (max-width:600px){.net-esp li{grid-template-columns:minmax(0,1fr) 7em}
   .net-esp-add{grid-template-columns:1fr 1fr}.net-esp-add input{min-height:var(--tap,40px)}}
-
-/* A Zero's memory, graph and soul are kept on its hub (zeromind.py): the line that says so */
-.mind-kept{margin:6px 16px 8px;font-size:12px;line-height:1.45}
 
 /* A Zero's light face (00k-zeroface.js): which hub it belongs to, on the bar and in Settings */
 .zero-chip{display:inline-flex;align-items:center;height:22px;padding:0 10px;margin-right:6px;border-radius:11px;
@@ -8445,40 +8425,6 @@ body.mb-rail #ccpop,body.mb-rail #netpop,body.mb-rail #notifpanel,body.mb-rail #
 /* what the vault keeps: one row per secret, revoked ones dimmed */
 .seal-item .pc{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center}
 .seal-item.off .pl b{color:var(--dim);text-decoration:line-through}
-/* Token Analytics: by LLM, everyone, and the shared LLMs with their daily quotas (19-tokens…js). */
-.usg-llm{padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-md,10px);margin-bottom:8px;background:color-mix(in srgb,var(--bg2) 60%,transparent)}
-.usg-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.usg-usd{font-variant-numeric:tabular-nums;font-weight:700}
-.usg-nums{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:var(--fs-xs);color:var(--dim);margin:4px 0 6px;font-variant-numeric:tabular-nums}
-.usg-how{font-size:var(--fs-xs);margin-top:5px;overflow-wrap:anywhere}
-.usg-q{margin-top:8px;font-size:var(--fs-xs)}
-.usg-q .bar{margin-top:4px}
-.usg-chart{display:flex;align-items:flex-end;gap:5px;height:96px;padding:6px 0}
-.usg-col{flex:1;min-width:0;max-width:56px;display:flex;flex-direction:column;align-items:center;gap:3px;height:100%}
-.usg-col span{font-size:9px;color:var(--dim2)}
-.usg-bh{flex:1;width:100%;display:flex;align-items:flex-end}
-.usg-bh div{width:100%;border-radius:4px 4px 0 0;background:var(--acc-grad,linear-gradient(var(--acc),var(--acc2)));min-height:2px}
-.usg-tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.usg-t{width:100%;border-collapse:collapse;font-size:var(--fs-sm);font-variant-numeric:tabular-nums}
-.usg-t th,.usg-t td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:top}
-.usg-t th{font-size:var(--fs-2xs);color:var(--dim2);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
-.usg-t td small{display:block;color:var(--dim2);font-size:var(--fs-2xs)}
-.usg-share{display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:10px}
-.usg-chk{display:inline-flex;align-items:center;gap:8px;min-height:var(--tap,32px);white-space:nowrap}
-.usg-chk input[type=checkbox]{margin:0;flex:0 0 auto;width:18px;height:18px;min-width:0;max-width:18px;padding:0}
-.usg-qrow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:center;margin-bottom:8px}
-.usg-qrow label{display:flex;flex-direction:column;gap:2px;font-size:var(--fs-2xs);color:var(--dim2)}
-.usg-qrow input,.usg-qrow select{width:100%;min-width:0}
-.usg-qrow button{min-width:var(--tap,32px);min-height:var(--tap,32px)}
-.usg-act{gap:8px;justify-content:flex-end;margin-top:6px}
-.usg-act button{flex:0 0 auto}
-.usg-days button{min-height:var(--tap,28px)}
-@media (max-width:560px){
-  .usg-qrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;padding:8px;border:1px solid var(--line);border-radius:8px}
-  .usg-qrow > button{grid-column:3;grid-row:1}
-  .usg-qrow > label:nth-of-type(1){grid-column:1;grid-row:2}
-  .usg-qrow > label:nth-of-type(2){grid-column:2;grid-row:2}
-}
 /* Train (27b-train.js): a small language model of your own.
    A rail and a pane. What carries the look is three things drawn from the work itself: the
    hero's one question, the plan as teacher → student → this machine, and a model as two bars
@@ -10442,7 +10388,7 @@ body.dev-touch .k :is(.k-btn,.k-tab,.k-check,.k-link,.k-stp,.k-in-link),body.dev
 
 /* ---- segmented choice ---- */
 .k .k-seg{display:inline-flex;align-self:flex-start;gap:2px;padding:3px;border-radius:12px;background:var(--k-tone);max-width:100%;overflow-x:auto;scrollbar-width:none}
-.k .k-seg button{min-height:calc(var(--k-ctl) - 6px);padding:0 14px;border-radius:9px;border:0;background:none;font:inherit;font-size:var(--fs-md);font-weight:600;
+.k .k-seg button{flex:none;min-height:calc(var(--k-ctl) - 6px);padding:0 14px;border-radius:9px;border:0;background:none;font:inherit;font-size:var(--fs-md);font-weight:600;
   color:var(--k-mute);cursor:pointer;white-space:nowrap}
 .k .k-seg button.on{background:var(--k-surface);color:var(--k-ink);box-shadow:var(--el-1)}
 
@@ -10778,6 +10724,54 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 .k .k-tpic-w b{width:46%;height:8px;border-radius:3px;background:var(--tp-t)}.k .k-tpic-w i{width:84%;height:4px;border-radius:2px;background:var(--tp-m)}.k .k-tpic-w i+i{width:62%}
 .k .k-tpic-w u{margin-top:auto;width:34%;height:12px;border-radius:5px;background:linear-gradient(90deg,var(--tp-p),var(--tp-q,var(--tp-p)))}
 .k .k-card>.k-pic:has(>.k-tpic){height:150px;border-bottom:1px solid var(--k-line)}
+
+/* ---- what happened, with a face or a mark before the words, and a line that joins them ---- */
+.k .k-log>li.lead{position:relative;grid-template-columns:62px 32px minmax(0,1fr);gap:0 14px;padding:9px 0 13px;border:0}
+.k .k-log>li.lead:not(:last-child):after{content:"";position:absolute;left:91px;top:45px;bottom:-5px;width:2px;border-radius:2px;background:var(--k-line)}
+.k .k-log>li.lead>.k-log-w{padding-top:7px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.k .k-log>li.lead>.k-face{width:32px;height:32px;border:0}
+.k .k-log>li.lead>.k-mark{box-shadow:none}
+.k .k-log>li.lead>:last-child{padding-top:5px;min-width:0}
+.k .k-log>li.lead summary{list-style:none}.k .k-log>li.lead summary::-webkit-details-marker{display:none}
+.k .k-log>li.lead summary:hover{text-decoration:underline;text-decoration-color:var(--k-line-strong);text-underline-offset:4px}
+.k .k-log>li.lead details>.k-lines{margin:8px 0 2px;gap:6px}
+.k .k-log .k-pic{width:148px;height:94px;margin-top:10px;border-radius:10px;border:1px solid var(--k-line)}
+@media (pointer:coarse){.k .k-log>li.lead summary{min-height:44px;margin-top:-10px}}
+@container k (max-width:620px){.k .k-log>li.lead{grid-template-columns:32px minmax(0,1fr);gap:0 12px}
+  .k .k-log>li.lead>.k-log-w{grid-column:2;grid-row:1;padding:0;text-align:left;font-size:var(--fs-xs)}
+  .k .k-log>li.lead>:nth-child(2){grid-column:1;grid-row:1/3}.k .k-log>li.lead>:last-child{grid-column:2;padding-top:0}
+  .k .k-log>li.lead:not(:last-child):after{left:15px;top:46px}}
+@container k (max-width:620px){@media (pointer:coarse){.k .k-log>li.lead summary{margin-top:0;align-items:flex-start}}}
+
+/* ---- day by day: the day beside what happened in it ---- */
+.k .k-days{display:flex;flex-direction:column;gap:34px}
+.k .k-day{display:grid;grid-template-columns:minmax(150px,200px) minmax(0,1fr);gap:0 var(--k-gap)}
+.k .k-day-h{padding-top:9px}.k .k-day-h .k-sec-t{position:sticky;top:12px}
+.k .k-day-b{min-width:0;display:flex;flex-direction:column;gap:12px}
+.k .k-day+.k-day{border-top:1px solid var(--k-line);padding-top:22px}
+@container k (max-width:760px){.k .k-days{gap:20px}.k .k-day{grid-template-columns:minmax(0,1fr);gap:8px}.k .k-day-h{display:flex;align-items:baseline;gap:10px;padding:0}.k .k-day-h .k-sec-t{position:static}}
+
+/* ---- bars: one measure over even steps, in the accent ---- */
+.k .k-bars{display:flex;flex-direction:column;gap:6px;min-width:0}
+.k .k-bars-r{font-size:var(--fs-md);color:var(--k-mute);min-height:1.5em}
+.k .k-bars-p{position:relative;height:var(--h,220px);margin:18px 0 26px;padding-right:56px;border-bottom:1px solid var(--k-line-strong)}
+.k .k-bars-g{position:absolute;left:0;right:0;bottom:var(--v);height:0;border-top:1px solid var(--k-line);font-size:var(--fs-xs);line-height:1;color:var(--k-mute);text-align:right;font-variant-numeric:tabular-nums}
+.k .k-bars-g{text-indent:0;padding-top:4px}
+.k .k-bars-c{position:relative;height:100%;display:flex;gap:2px}
+.k .k-bars-i{position:relative;flex:1 1 0;min-width:0;display:flex;align-items:flex-end;justify-content:center;outline:none;border-radius:6px 6px 0 0}
+.k .k-bars-i>i{position:relative;display:block;width:min(24px,82%);height:max(3px,var(--v));border-radius:4px 4px 0 0;background:var(--acc);transition:opacity var(--d-fast) var(--ease-out)}
+.k .k-bars-i>i>b{position:absolute;left:50%;bottom:calc(100% + 5px);transform:translateX(-50%);font-style:normal;font-size:var(--fs-sm);font-weight:650;color:var(--k-ink);white-space:nowrap}
+.k .k-bars-i>span{position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);font-size:var(--fs-xs);color:var(--k-mute);white-space:nowrap}
+.k .k-bars-i:hover,.k .k-bars-i:focus-visible{background:var(--k-tone)}
+.k .k-bars-c:hover .k-bars-i:not(:hover)>i{opacity:.45}
+
+/* ---- the people a page is about, standing in its header ---- */
+.k .k-figs{height:100%;min-height:200px;display:flex;align-items:flex-end;justify-content:center;gap:clamp(28px,7cqw,72px);padding:26px 20px 0;
+  background:radial-gradient(90% 70% at 50% 100%,color-mix(in srgb,var(--acc) 20%,transparent),transparent 70%),linear-gradient(180deg,color-mix(in srgb,var(--acc) 5%,var(--k-surface)),color-mix(in srgb,var(--acc) 12%,var(--k-surface)))}
+.k .k-figs figure{margin:0;display:flex;flex-direction:column;align-items:center}
+.k .k-figs img{--f:178px;height:var(--f);width:calc(var(--f)*16/26);image-rendering:pixelated;filter:drop-shadow(0 6px 8px color-mix(in srgb,#000 22%,transparent))}
+.k .k-figs figcaption{padding:8px 0 14px;font-size:var(--fs-md);font-weight:600;color:var(--k-ink)}
+@container k (max-width:760px){.k .k-figs{padding-top:14px}.k .k-figs img{--f:128px}}
 /* ================= The kit, for the screens that came before it =================
    Projects, Missions, the graph, the Store and the Brief are built from the kit (52-kit.css). Settings,
    Chat, App Studio's editor and the Registry's cards still build their own markup out of the shared
@@ -10826,12 +10820,12 @@ body.immersive .win .item .grow>b{font-weight:600}
 
 /* ---- labels are words, not shouts ---- */
 body.immersive .win :is(.sect,.sawgrp,.tmsec,.smsect,.pgh,.chsec,.of-sec,.pgroup>h3,.stat .lbl,.reg-kind,.ide-sec,.trn-sec,.ov-sec,.pm-sech,.dvs-g h3,.sca-group h3,.reg-upd-box h3,.appver-sub,.made-h,.made-k,
-  .co-hand-sec,.ind-sec,.ov-k,.co-kh,.fr-runs-l,.fr-h,.np-gapp,.convgrp,table.plist th,.usg-t th,.trn-t th,.whotab th,.dvs-tab th,.of-objt>.mut,.spco-kick,.ag-head h3,.stg-q,.trn-rig span,.trn-tile span,.trn-sys span,.ov-foot span,.wd-h,.smapp .nafallback){
+  .co-hand-sec,.ind-sec,.ov-k,.co-kh,.fr-runs-l,.fr-h,.np-gapp,.convgrp,table.plist th,.trn-t th,.whotab th,.dvs-tab th,.of-objt>.mut,.spco-kick,.ag-head h3,.stg-q,.trn-rig span,.trn-tile span,.trn-sys span,.ov-foot span,.wd-h,.smapp .nafallback){
   text-transform:none;letter-spacing:0}
 body.immersive .win :is(.sect,.sawgrp,.tmsec,.smsect,.chsec,.of-sec,.ov-sec,.pm-sech,.trn-sec,.pgh,.ind-sec,.co-hand-sec){font-size:var(--fs-base);font-weight:650;color:var(--txt)}
 body.immersive .win .pgroup>h3{font-size:var(--fs-lg);font-weight:650;letter-spacing:-.01em;color:var(--txt)}
 body.immersive .win :is(.reg-kind,.convgrp,.ide-sec,.made-h,.made-k,.stat .lbl){font-size:var(--fs-sm);font-weight:600;color:var(--s-mute)}
-body.immersive .win :is(table.plist,.usg-t,.trn-t,.whotab,.dvs-tab) th{font-size:var(--fs-sm);font-weight:600;color:var(--s-mute)}
+body.immersive .win :is(table.plist,.trn-t,.whotab,.dvs-tab) th{font-size:var(--fs-sm);font-weight:600;color:var(--s-mute)}
 
 /* ---- Settings: a quiet rail, one calm column, tabs that read as tabs ---- */
 body.immersive .win .phead{border-bottom-color:var(--s-line)}
@@ -13902,6 +13896,42 @@ function kRooms(rooms,small){
     d.append(kEl('div','k-room-n',r.name),w);if(r.note&&!small)d.append(kEl('div','k-room-s',r.note));b.append(d)});
   return b;
 }
+/* a small number as a word, for a sentence: "two things", "14 things" */
+function kSpell(n){return ['no','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'][n]||Number(n).toLocaleString()}
+/* the day a moment (in seconds) was on, as somebody would say it */
+function kDayName(ts){const d=new Date(ts*1000),n=new Date(),off=Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);
+  return off===0?'Today':off===1?'Yesterday':d.toLocaleDateString(undefined,off>1&&off<7?{weekday:'long'}:{weekday:'short',day:'numeric',month:'long'})}
+/* something told day by day: {title, sub, kids}, the day beside what happened in it (above it on a phone) */
+function kDays(days){
+  return kKids(kEl('div','k-days'),days.map(d=>{const s=kEl('section','k-day'),h=kEl('div','k-day-h');
+    h.append(kEl('h2','k-sec-t',d.title));if(d.sub)h.append(kEl('p','k-sec-s',d.sub));
+    return kKids(s,[h,kKids(kEl('div','k-day-b'),d.kids)])}));
+}
+/* one measure over a row of days (or any even steps): thin bars in one colour, a line that reads out the one
+   you point at, the largest named, and the same numbers as a list. items: [{label, n, words}], `label` under
+   the bar where there is room, `words` the whole of it; o: {fmt, say, height} */
+function kBars(items,o){
+  o=o||{};
+  const f=o.fmt||(x=>x.toLocaleString()),max=Math.max(...items.map(x=>x.n),0),w=kEl('div','k-bars'),read=kEl('p','k-bars-r',o.say||''),p=kEl('div','k-bars-p');
+  let step=1;if(max>0){const e=Math.pow(10,Math.floor(Math.log10(max/3)));step=[1,2,2.5,5,10].map(x=>x*e).find(x=>x*3>=max*.999)||e*10}
+  const top=max>0?step*Math.ceil(max/step-.001):1,best=items.findIndex(x=>x.n===max&&max>0),every=items.length<=7?1:Math.ceil(items.length/5);
+  if(o.height)p.style.setProperty('--h',o.height+'px');
+  if(max>0)for(let t=step;t<=top*1.001;t+=step){const g=kEl('span','k-bars-g',f(t));g.style.setProperty('--v',t/top*100+'%');p.append(g)}
+  const row=kEl('div','k-bars-c');
+  items.forEach((x,i)=>{
+    const b=kEl('div','k-bars-i'),bar=kEl('i');b.tabIndex=0;b.title=x.words;b.setAttribute('role','img');b.setAttribute('aria-label',x.words);
+    b.style.setProperty('--v',x.n/top*100+'%');if(x.n>0)b.append(bar);
+    if(i===best)bar.append(kEl('b','',f(x.n)));
+    if((items.length-1-i)%every===0)b.append(kEl('span','',x.label));
+    b.onpointerenter=b.onfocus=()=>{read.textContent=x.words};b.onpointerleave=b.onblur=()=>{read.textContent=o.say||''};
+    row.append(b)});
+  p.append(row);
+  return kKids(w,[read,p,kFold('The numbers',{},kLines(items.slice().reverse().map(x=>x.words)))]);
+}
+/* who a page is about, standing: whole characters from the one painter, each with a name. For kHead's `pic` */
+function kFigures(who){
+  return kKids(kEl('div','k-figs'),who.map(x=>{const f=kEl('figure'),i=kEl('img');i.src=x.src;i.alt='';f.append(i,kEl('figcaption','',x.name));return f}));
+}
 
 /* every component on one page, made by the builders above: the picture in docs/design/guidelines.md
    and a place to look at a change to the kit on every theme (packaging/dev/projects/run.py shoots it) */
@@ -13935,6 +13965,9 @@ function kGallery(){
     kCourse({n:19,to:40,from:12,unit:'students',start:0,now:26*86400,end:'28 Feb',points:[[0,12],[7,13],[13,15],[19,16],[26,19]].map(([d,n])=>({at:d*86400,n})),
       band:[[0,12,12],[26,20,24],[60,29,34],[89,38,40]].map(([d,low,high])=>({at:d*86400,low,high})),words:['students now. Expected 20 to 24 by today.','Class list, 2 hours ago']}),
     kLoop([{id:'a',label:'Prepare',sub:'6 questions answered',state:'done'},{id:'b',label:'What\u2019s next',sub:'Write to five offices',state:'done'},{id:'c',label:'Act',sub:'Growth is on it',state:'now'},{id:'d',label:'Look back',sub:'Nothing judged yet'}],noop),
+    kBars([420,0,380,610,905,300,540].map((n,i)=>({label:'Mon Tue Wed Thu Fri Sat Sun'.split(' ')[i],n,words:'Mon Tue Wed Thu Fri Sat Sun'.split(' ')[i]+': '+n+' steps'})),{say:'Point at a day to read it.'}),
+    kDays([{title:'Today',sub:'Two things',kids:[kLog([{when:'14:20',lead:kMark('k_book','#6d5bd0','sm'),text:'Learned that Dana reorders in June.',more:['From a chat.']},{when:'09:05',lead:kMark('image','#0284c7','sm'),text:'Made a picture of the shelf.'}])]},
+      {title:'Yesterday',sub:'One thing',kids:[kLog([{when:'18:40',lead:kMark('k_flag','#16a34a','sm'),text:'The weekly report ran.'}])]}]),
     kLog([{when:'2 h ago',text:'Dropped the paid ad.',more:['Why: the last one brought nobody.']},{when:'yesterday',text:'You changed it: weekday evenings only.',tone:'you'}]),
     kSec({title:'A flow',sub:'What happens, top to bottom. A part you can press opens beside it.'},kFlow([
       {title:'Starts',lines:['every weekday at 08:00'],state:'done'},
@@ -13990,11 +14023,24 @@ function kAsk(o,acts){
   const a=kEl('div','k-ask'+(o.tall?' tall':'')),t=kEl('div','k-ask-t');t.append(kEl('b','',o.title));if(o.sub)t.append(kEl('span','',o.sub));
   a.append(t,kKids(kEl('div','k-bar'),acts));return a;
 }
-/* what happened, newest first: {when, text, tone, more}. A row with `more` opens */
+/* what happened, newest first: {when, text, tone, more}. A row with `more` opens; `more` may be a function,
+   asked for what is under the line the first time it is opened. `lead` is a face or a small mark before the
+   words, `pic` a picture of what was made, `open`/`onOpen` for a list that is drawn again while it is read */
 function kLog(rows){
   const l=kEl('ol','k-log');
-  rows.forEach(r=>{const li=kEl('li',r.tone||'');li.append(kEl('span','k-log-w',r.when));
-    if((r.more||[]).length){const d=kEl('details');d.append(kEl('summary','',r.text),kLines(r.more));if(r.act)d.append(r.act);li.append(d)}else{const d=kEl('div','',r.text);if(r.act)d.append(r.act);li.append(d)}l.append(li)});
+  rows.forEach(r=>{const li=kEl('li',(r.tone||'')+(r.lead?' lead':''));li.append(kEl('span','k-log-w',r.when));
+    if(r.lead)li.append(r.lead);
+    const late=typeof r.more==='function';let d;
+    if(late||(r.more||[]).length){
+      d=kEl('details');d.append(kEl('summary','',r.text));
+      const fill=()=>{if(!d.fill){d.fill=1;d.append(kLines([].concat(late?r.more():r.more)))}};
+      if(!late||r.open)fill();
+      if(r.open)d.open=true;
+      d.ontoggle=()=>{if(d.open)fill();if(r.onOpen)r.onOpen(d.open)};
+    }else d=kEl('div','',r.text);
+    if(r.act)d.append(r.act);
+    if(r.pic){const p=kEl('div','k-pic');p.append(r.pic);d=kKids(kEl('div'),[d,p])}
+    li.append(d);l.append(li)});
   return l;
 }
 /* a number on its way somewhere: how it stands in large type, and beside it what was expected (a
@@ -35899,123 +35945,156 @@ function localPullEvent(ev){
   LOCALM.pull=ev.name;LOCALM.words=ev.done?String(ev.status):ev.pct!=null?ev.pct+'%':String(ev.status||'');
   if(ev.done)LOCALM.pull='';localModels();
 }
-/* ================= memory app ================= */
-let memTab='user';
-async function renderMemory(body){
-  await loadConfig();
-  const r=await fetch('/api/memories');const d=await r.json();
-  if(!r.ok){body.innerHTML=emptyBox('Memory is out of reach',esc(d.error||'It could not be read.'));return}
-  const auto=(cfg.memory||{}).auto_extract!==false;
-  const srcBadge=m=>(m.zero?`<span class="badge" title="kept here for the Zero ${esc(m.zero)}, in its own section" style="font-size:9px;padding:1px 6px;margin-right:4px">Zero · ${esc(m.zero)}</span>`:'')
-    +(m.source==='auto'?'<span class="badge" title="learned automatically" style="font-size:9px;padding:1px 6px;margin-right:4px">auto</span>':'');
-  const when=m=>new Date(m.created_at*1000).toLocaleString();
-  const user=d.memories.filter(m=>(m.scope||'user')==='user');
-  const sess=d.memories.filter(m=>m.scope==='session');
-  let items='';
-  if(memTab==='user'){
-    items=user.map(m=>`<div class="item" data-f="${esc(m.content)}"><div class="grow">${srcBadge(m)}${esc(m.content)}<div class="sub">${when(m)}</div></div>
-      <button title="${m.pinned?'unpin':'pin (always injected first)'}" style="${m.pinned?'':'opacity:.45'};font-size:11px" onclick="pinMemory('${jsq(m.id)}',${m.pinned?0:1})">${m.pinned?'pinned':'pin'}</button>
-      <button title="edit" onclick="editMemory('${jsq(m.id)}')">✎</button>
-      <button title="delete" onclick="delMemory('${jsq(m.id)}')">✕</button></div>`).join('')
-      ||emptyBox('No user memories yet','They appear here as you chat (auto-learn), when the agent calls <code>remember</code>, or when you add one below.','','memory','What should you remember about me? Interview me briefly.');
-  }else{
-    const groups={};
-    sess.forEach(m=>{(groups[m.conversation_id||'?']=groups[m.conversation_id||'?']||{title:m.conversation_title||'(deleted conversation)',items:[]}).items.push(m)});
-    items=Object.entries(groups).map(([cid,g])=>`<div data-fgroup><div class="ptitle" style="margin-top:10px">${esc(g.title)}</div>`+
-      g.items.map(m=>`<div class="item" data-f="${esc(g.title+' '+m.content)}"><div class="grow">${srcBadge(m)}${esc(m.content)}<div class="sub">${when(m)}</div></div>
-        <button title="promote to user memory (durable)" onclick="promoteMemory('${jsq(m.id)}')">⤴</button>
-        <button title="edit" onclick="editMemory('${jsq(m.id)}')">✎</button>
-        <button title="delete" onclick="delMemory('${jsq(m.id)}')">✕</button></div>`).join('')+'</div>').join('')
-      ||emptyBox('No session memories yet','These capture the working context of each conversation (goals, decisions, constraints) and are injected only into that conversation.');
-  }
-  window.__mems=Object.fromEntries(d.memories.map(m=>[m.id,m.content]));
-  const pb=panelShell(body,{
-    title:'Memory',
-    search:{id:'mem-q',placeholder:'Search memories…'},
-    actions:segTabs('mem-tabs',[`User (${user.length})`,`Sessions (${sess.length})`],memTab==='user'?0:1,'memSetTab')
-      +`<label class="row" style="flex:0 0 auto;align-items:center;gap:6px;margin:0;font-size:12px" title="After every chat turn, a background pass extracts user memories, session memories and knowledge-graph facts">
-        <input type="checkbox" id="mem-auto" style="width:auto" ${auto?'checked':''} onchange="setAutoLearn(this.checked)">auto-learn</label>
-      <button class="pghost" title="merge duplicate entities, roll up idle sessions, re-index memory" onclick="tidyKnowledge()">Tidy</button>`,
-  });
-  pb.innerHTML=`
-    ${d.kept_on?mindKeptOn(d):''}
-    ${items}
-    <div class="sect">Add a ${memTab==='user'?'user':'session'} memory</div>
-    <div class="row"><input id="mem-new" placeholder="${memTab==='user'?'e.g. My name is Ada; I work at Northwind.':'e.g. We decided to use SQLite for this project.'}">
-      <button class="pact" style="flex:0 0 90px" onclick="addMemory()">Add</button></div>
-    ${memTab==='session'&&!currentConv?'<p class="mut" style="margin-top:8px">Session memories attach to the active chat — open a conversation first.</p>':''}`;
-}
-function memSetTab(i){memTab=i===0?'user':'session';refreshApp('memory')}
-async function addMemory(){const v=$('#mem-new').value.trim();if(!v)return;
-  const b={content:v,scope:memTab};
-  if(memTab==='session'){if(!currentConv){toast('open a conversation first');return}b.conversation_id=currentConv}
-  await fetch('/api/memories',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});refreshApp('memory');}
-async function delMemory(id){await fetch('/api/memories/'+id,{method:'DELETE'});refreshApp('memory');}
-async function pinMemory(id,p){await fetch('/api/memories/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({pinned:p})});refreshApp('memory');}
-async function promoteMemory(id){await fetch('/api/memories/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({scope:'user'})});toast('promoted to user memory');refreshApp('memory');}
-async function editMemory(id){
-  const cur=(window.__mems||{})[id]||'';
-  const v=await osPrompt('Edit memory',{value:cur,confirmText:'Save'});
-  if(v===null||!v.trim()||v.trim()===cur)return;
-  await fetch('/api/memories/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:v.trim()})});refreshApp('memory');}
-async function setAutoLearn(on){
-  await fetch('/api/config',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({memory:{auto_extract:!!on}})});
-  toast(on?'auto-learn on — memory & knowledge graph populate from every chat':'auto-learn off');}
-async function tidyKnowledge(){
-  await fetch('/api/knowledge/maintain',{method:'POST'});
-  toast('tidying knowledge in the background — merging duplicates, rolling up idle sessions, indexing memory');}
+/* ================= Profile: what your agent knows about you, on the kit =================
+   The one app for it: Memory, the knowledge graph and the soul are its tabs (APP_FOLD in 04-wm.js), so "what
+   it remembers", "how things connect" and "who it is" are one place. Overview reads like a page about the
+   person: the two of you, what it knows as sentences you can put right where they stand, the graph drawn,
+   and who the agent is in its own words. Memory is all of them, found, pinned, changed and forgotten.
 
-/* ================= profile app — everything the agent knows about you ================= */
-/* Profile is everything the agent knows about you, and it is the one app for it:
-   Memory, the knowledge graph and the soul are its tabs (APP_FOLD in 04-wm.js), so
-   "what it remembers", "how things connect" and "who it is" are one place. */
+   Text nodes only: a memory is words somebody (or a model) wrote.
+   Faces. GUI and SUI: this window. Phone: one column. TUI: the terminal app's Memory tab, `bento kg`. On a Zero these pages
+   read the hub (zeromind.py) and say so. `var`: 04-wm.js reads PROFILE_TAB before this file has run. */
 var PROFILE_TAB='overview';
 var PROFILE_TABS=[['overview','Overview'],['memory','Memory'],['graph','Graph'],['soul','Soul']];
+/* tab: about you or from chats; edit: the memory being changed and the words so far; kg: Overview's own graph */
+var MEM={tab:'user',q:'',edit:'',draft:'',all:null,kg:{d:null,sel:'',hover:'',pos:null,cam:null},kgSig:''};
+
 function profileSetTab(i){PROFILE_TAB=(PROFILE_TABS[i]||PROFILE_TABS[0])[0];refreshApp('profile')}
 function profileStopGraph(w){
-  // the graph animates and watches its size; leaving its tab must stop both
+  // the graph watches its size; leaving its tab must stop that
   if(!w)return;cancelAnimationFrame(w.raf);w.raf=0;try{w._kgro&&w._kgro.disconnect()}catch(e){}
+  try{MEM.kg.ro&&MEM.kg.ro.disconnect()}catch(e){}
+}
+function profileTabs(){return kTabs(PROFILE_TABS.map(([id,label])=>({id,label})),PROFILE_TAB,id=>profileSetTab(PROFILE_TABS.findIndex(t=>t[0]===id)))}
+/* one tab's page: the tabs, then what it holds. What somebody is typing stays */
+function profilePage(body,...kids){
+  const keep=kKeep(body),r=kRoot(kPage({wide:true},profileTabs(),...kids));r.dataset.profile=PROFILE_TAB;
+  body.replaceChildren(r);if(keep)keep(body);return r;
 }
 async function renderProfile(body,w){
   if(PROFILE_TAB!=='graph')profileStopGraph(w);
-  const i=Math.max(0,PROFILE_TABS.findIndex(t=>t[0]===PROFILE_TAB));
-  body.innerHTML=`<div class="fold-tabs">${segTabs('profile-tabs',PROFILE_TABS.map(t=>t[1]),i,'profileSetTab')}</div>
-    <div class="fold-body"></div>`;
-  const inner=body.querySelector('.fold-body');
-  await ({memory:renderMemory,graph:renderKG,soul:renderSoul}[PROFILE_TAB]||profileOverview)(inner,w||{});
+  const tab=PROFILE_TAB,shown=body.querySelector('[data-profile]');
+  if(tab!=='graph'&&(!shown||shown.dataset.profile!==tab))profilePage(body,kText('Reading\u2026'));
+  const done=({memory:renderMemory,graph:renderKG,soul:renderSoul}[tab]||profileOverview)(body,w||{});
+  // the graph makes a page of its own (17b-kg.js): the tabs go on top of it
+  if(tab==='graph'){const p=body.querySelector('.k-page');if(p)p.prepend(profileTabs())}
+  await done;
 }
+function profileFail(body,e,title){profilePage(body,kEmpty({icon:'k_book',title,body:String((e&&e.message)||e||''),action:kBtn('Try again',()=>refreshApp('profile'))}))}
+
+/* ---- Overview ---- */
 async function profileOverview(body){
-  const [ms,kg,soul,st]=await Promise.all([
-    fetch('/api/memories').then(r=>r.json()),
-    fetch('/api/kg').then(r=>r.json()),
-    fetch('/api/soul').then(r=>r.json()),
-    fetch('/api/knowledge/status').then(r=>r.json()).catch(()=>({}))]);
-  const user=ms.memories.filter(m=>(m.scope||'user')==='user');
-  const byid={};kg.nodes.forEach(n=>byid[n.id]=n.name);
-  const facts=kg.edges.map(e=>({s:byid[e.src]||'?',r:e.relation,o:byid[e.dst]||'?'}));
-  const stat=(n,l)=>`<div class="stat" style="text-align:center"><div class="val">${n}</div><div class="lbl">${l}</div></div>`;
-  body.innerHTML=`<div class="pad">
-    <div class="tmgrid" style="margin-bottom:12px">
-      ${stat(user.length,'user memories')}${stat(st.session_memories??ms.memories.length-user.length,'session memories')}
-      ${stat(facts.length,'known facts')}${stat(st.kg_nodes??kg.nodes.length,'entities')}
-    </div>
-    <p class="mut" style="margin:0 0 12px">Semantic recall: ${st.embed_model?('<b>on</b> · '+esc(st.embed_model)+(st.unembedded?` (${st.unembedded} to index)`:'')):'<b>off</b> — install an Ollama embedding model (e.g. <code>nomic-embed-text</code>)'} ·
-      Auto-learn: <b>${st.auto_extract===false?'off':'on'}</b></p>
-    <div class="ptitle">What the agent knows about you</div>
-    ${user.slice(0,50).map(m=>`<div class="item"><div class="grow">${m.pinned?'<span class="badge" style="font-size:9px;padding:1px 6px;margin-right:4px">pinned</span>':''}${esc(m.content)}</div></div>`).join('')||'<p class="mut">Nothing yet — it learns as you chat.</p>'}
-    <div class="ptitle" style="margin-top:14px">How things connect</div>
-    ${facts.slice(0,50).map(f=>`<div class="item"><div class="grow">${esc(f.s)} <span class="mut">—${esc(f.r)}→</span> ${esc(f.o)}</div></div>`).join('')||'<p class="mut">The knowledge graph is empty.</p>'}
-    <div class="ptitle" style="margin-top:14px">Soul</div>
-    <pre style="white-space:pre-wrap;font-size:12px;opacity:.85;max-height:180px;overflow:auto">${esc((soul.content||'').slice(0,2500))}</pre>
-    <div class="row" style="margin-top:10px">
-      <button class="endbtn" onclick="profileSetTab(1)">◈ Manage memory</button>
-      <button class="endbtn" onclick="profileSetTab(2)">Knowledge graph</button>
-      <button class="endbtn" onclick="profileSetTab(3)">Edit soul</button>
-      <button class="endbtn" onclick="tidyKnowledge()">Tidy now</button>
-    </div></div>`;
+  let ms,kg,soul,st;
+  try{[ms,kg,soul,st]=await Promise.all([apiJSON('/api/memories'),apiJSON('/api/kg/view'),apiJSON('/api/soul'),apiJSON('/api/knowledge/status').catch(()=>({})),AVATARS.loaded?0:avatarsLoad(),loadSpaces()])}
+  catch(e){return profileFail(body,e,'What it knows couldn\u2019t be read')}
+  if(PROFILE_TAB!=='overview')return;
+  profilePaint(body,ms,kg,soul,st);
+}
+function profilePaint(body,ms,kg,soul,st){
+  const again=()=>profilePaint(body,ms,kg,soul,st),user=memMine(ms.memories),facts=kg.facts||[],name=agentName(),n=user.length;
+  const newest=user.reduce((a,m)=>!a||m.created_at>a.created_at?m:a,null);
+  const head=kHead({pic:AVATARS.off?null:kFigures([{src:avatarSrc('@me',{crop:''}),name:'You'},{src:avatarSrc('@agent',{crop:''}),name}]),
+    eyebrow:'You and '+name,title:n?'I know '+kSpell(n)+(n===1?' thing':' things')+' about you.':'We\u2019ve only just met.',
+    sub:n?'The newest is from '+homeAgo(newest.created_at).replace('just now','a moment ago')+'. Press anything that\u2019s wrong and put it right.':'Tell me about yourself, or just start a chat. I keep what matters.',
+    actions:[n?kBtn('Tell me something',()=>{MEM.tab='user';profileSetTab(1);setTimeout(()=>{const i=document.querySelector('[data-memadd] input');if(i)i.focus()},500)},{icon:'plus'})
+      :kBtn('Interview me',()=>memAsk('What should you remember about me? Interview me briefly.'),{kind:'primary',icon:'k_chat'})]});
+  const know=n?kSec({title:'About you',actions:n>7?[kBtn('All '+n,()=>{MEM.tab='user';profileSetTab(1)},{size:'sm',kind:'quiet'})]:[]},kList(user.slice(0,7).map(m=>memRow(m,again)))):null;
+  let graph=null;
+  if(facts.length){
+    // laid out once for one answer, so a repaint doesn't throw the picture about
+    const sig=facts.map(f=>f.id).join();if(sig!==MEM.kgSig){MEM.kgSig=sig;Object.assign(MEM.kg,{d:kg,pos:null,cam:null,sel:'',hover:''})}
+    const box=kgGraphBox(MEM.kg,Math.min(460,Math.max(300,60*Math.min(n||7,7)+20)),id=>{if(!id)return;KG.sel=id;KG.q='';profileSetTab(2)});
+    graph=kSec({title:'How it connects',sub:kCount(facts.length,'connection','connections')+' between '+kCount((kg.nodes||[]).length,'thing','things')+'.',actions:[kBtn('Open the graph',()=>profileSetTab(2),{size:'sm',kind:'quiet'})]},box,
+      kFold('In words',{},kLines(facts.slice(0,30).map(f=>f.s+' '+f.r+' '+f.o+'.'))));
+  }
+  const s=soulParts(soul.content),who=kSec({title:'Who '+name+' is',actions:[kBtn('Read all',()=>profileSetTab(3),{size:'sm',kind:'quiet'})]},
+    kCard({},kDoc((s.first?s.first+'\n\n':'')+s.rest.split(/\n(?=##? )/).slice(0,s.first?1:2).join('\n'))));
+  profilePage(body,ms.kept_on?mindKeptOn(ms):null,head,know&&graph?kSplit('1fr',know,graph):know||graph,who,memHow(st));
+}
+/* how it remembers, in plain words: the switch, the tidy, and what finds things by meaning */
+function memHow(st,open){
+  const on=st.auto_extract!==false,wrap=l=>open?kSec({title:'How it remembers'},l):kFold('How it remembers',{},l);
+  return wrap(kList([
+    kRow({lead:kMark('sparkles',on?'#16a34a':'#64748b','sm'),title:on?'It learns from your chats':'It doesn\u2019t learn from your chats',sub:on?'After each one it keeps what matters: things about you, and what that chat decided.':'Only what you add, or ask it to remember, is kept.',
+      meta:[kBtn(on?'Turn off':'Turn on',async()=>{await setAutoLearn(!on);refreshApp('profile')},{size:'sm'})]}),
+    kRow({lead:kMark('refresh','#0284c7','sm'),title:'Tidy',sub:'Puts doubles together and turns finished chats into a few things worth keeping. It does this by itself now and then.',meta:[kBtn('Tidy now',()=>tidyKnowledge(),{size:'sm'})]}),
+    kRow({lead:kMark('search','#6d5bd0','sm'),title:st.embed_model?'It finds things by what they mean':'It finds things by their words',
+      sub:st.embed_model?'With '+st.embed_model+', on this computer.'+(st.unembedded?' '+kCount(st.unembedded,'memory is','memories are')+' still to be read.':''):'A small model on this computer would let it find them by meaning too. Get nomic-embed-text in Models.',
+      meta:st.embed_model?[]:[kBtn('Open Models',()=>openApp('models'),{size:'sm'})]})]));
+}
+function memAsk(text){openApp('chat');setTimeout(()=>{const i=document.getElementById('input');if(i){i.value=text;i.dispatchEvent(new Event('input'));i.focus()}},300)}
+
+/* ---- one memory: a line you can press to put right ---- */
+function memMine(all){return all.filter(m=>(m.scope||'user')==='user').sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||b.created_at-a.created_at)}
+function memFrom(m){
+  const sp=m.space_id&&!m.zero&&spaceById(m.space_id);
+  return ({auto:'Learned from a chat',ui:'You added it',agent:agentName()+' noted it'}[m.source]||'Kept')+' '+homeAgo(m.created_at)+(sp?', for '+sp.name:'');
+}
+/* `again` draws the page this row stands on: opening one to change it asks the server nothing new */
+function memRow(m,again){
+  if(MEM.edit!==m.id){
+    const r=kRow({title:m.content,sub:memFrom(m),on:()=>{MEM.edit=m.id;MEM.draft=m.content;again();const t=document.querySelector('[data-memory] textarea');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length);t.closest('[data-memory]').scrollIntoView({block:'nearest'})}},
+      meta:[m.zero?kChip('Zero · '+m.zero):null,m.pinned?kChip('Always in mind','acc'):null].filter(Boolean),noChev:true});
+    r.title='Change it';r.dataset.mem=m.id;return r;
+  }
+  const t=kInput({rows:3,value:MEM.draft,label:'What it should remember',on:v=>{MEM.draft=v}}),done=()=>{MEM.edit='';MEM.draft=''};
+  t.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();done();again()}else if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();save()}});
+  const save=async()=>{const v=MEM.draft.trim();if(!v||v===m.content){done();return again()}
+    if(await memPut(m.id,{content:v})){done();toast('\u2713 Put right');refreshApp('profile')}};
+  const c=kCard({sunk:true},t,kBar({},kBtn('Save',save,{kind:'primary',size:'sm'}),kBtn('Cancel',()=>{done();again()},{size:'sm'}),
+    m.scope==='session'?kBtn('Keep for good',async()=>{if(await memPut(m.id,{scope:'user'})){done();toast('\u2713 Kept for every chat');refreshApp('profile')}},{size:'sm',kind:'quiet',icon:'pin',title:'Use it in every chat, and not only in this one'})
+      :kBtn(m.pinned?'Unpin':'Always keep in mind',async()=>{if(await memPut(m.id,{pinned:m.pinned?0:1})){done();refreshApp('profile')}},{size:'sm',kind:'quiet',icon:'pin',title:'It hears this one first, in every chat'}),
+    kBtn('Forget it',()=>memForget(m,done),{size:'sm',kind:'danger',icon:'k_trash'})));
+  c.dataset.memory=m.id;return c;
+}
+async function memPut(id,b){try{await apiJSON('/api/memories/'+encodeURIComponent(id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});return true}catch(e){toast(e.message||'That couldn\u2019t be saved.',{kind:'err'});return false}}
+async function memForget(m,done){
+  try{await apiJSON('/api/memories/'+encodeURIComponent(m.id),{method:'DELETE'})}catch(e){return toast(e.message||'That couldn\u2019t be done.',{kind:'err'})}
+  done();refreshApp('profile');
+  toast('Forgotten: '+m.content.slice(0,60),{label:'Undo',go:async()=>{await apiJSON('/api/memories',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:m.content,scope:m.scope||'user',conversation_id:m.conversation_id||'',pinned:!!m.pinned})});refreshApp('profile')}});
 }
 
-/* ================= spaces & timeline =================
+/* ---- Memory: all of them ---- */
+async function renderMemory(body){
+  let d,st;try{[d,st]=await Promise.all([apiJSON('/api/memories'),apiJSON('/api/knowledge/status').catch(()=>({})),loadSpaces()])}catch(e){return profileFail(body,e,'What it remembers couldn\u2019t be read')}
+  if(PROFILE_TAB!=='memory')return;
+  memPaint(body,d,st);
+}
+function memPaint(body,d,st){
+  const user=memMine(d.memories),chats=d.memories.filter(m=>m.scope==='session'),mine=MEM.tab==='user',again=()=>memPaint(body,d,st),list=kStack();
+  const draw=()=>{
+    const w=MEM.q.toLowerCase().split(/\s+/).filter(Boolean),hit=m=>w.every(x=>(m.content+' '+(m.conversation_title||'')).toLowerCase().includes(x));
+    const rows=(mine?user:chats).filter(hit);
+    if(!rows.length)return list.replaceChildren(w.length?kEmpty({icon:'search',title:'Nothing matches \u201c'+MEM.q.trim()+'\u201d',body:'Try one word.'})
+      :mine?kEmpty({icon:'k_book',title:'Nothing yet',body:'It keeps things as you chat, or when you add one here.',action:kBtn('Interview me',()=>memAsk('What should you remember about me? Interview me briefly.'))})
+      :kEmpty({icon:'k_chat',title:'Nothing from your chats yet',body:'What a chat decided is kept with that chat, and used only there.'}));
+    if(mine)return list.replaceChildren(kList(rows.map(m=>memRow(m,again))));
+    // the chat that's open stands first: it's the one somebody means by "this chat"
+    const by=new Map();rows.forEach(m=>{const k=m.conversation_id||'';if(!by.has(k))by.set(k,[]);by.get(k).push(m)});
+    const cur=typeof currentConv!=='undefined'&&currentConv,keys=[...by.keys()].sort((a,b)=>(b===cur)-(a===cur));
+    list.replaceChildren(...keys.map(k=>kSec({title:by.get(k)[0].conversation_title||'A chat that was deleted',sub:k&&k===cur?'The chat you have open':'',
+      actions:by.get(k)[0].conversation_title?[kBtn('Open the chat',()=>{openApp('chat');setTimeout(()=>openConv(k),200)},{size:'sm',kind:'quiet'})]:[]},kList(by.get(k).map(m=>memRow(m,again))))));
+  };
+  const field=kInput({placeholder:mine?'I work from home on Fridays':'We decided on the small box',label:mine?'Something to remember about you':'Something to remember in the open chat',enter:()=>add()});
+  const add=async()=>{const v=field.value.trim();if(!v)return field.focus();
+    if(!mine&&!currentConv)return toast('Open the chat it belongs to first.',{kind:'warn'});
+    try{await apiJSON('/api/memories',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:v,scope:MEM.tab,...(mine?{}:{conversation_id:currentConv})})})}catch(e){return toast(e.message||'That couldn\u2019t be saved.',{kind:'err'})}
+    kUsed(field);field.value='';toast('\u2713 I\u2019ll remember that');refreshApp('profile')};
+  const bar=kBar({fill:true},field,kBtn('Remember it',add,{kind:'primary'}));bar.dataset.memadd='';
+  const n=user.length,pin=user.filter(m=>m.pinned).length;
+  profilePage(body,d.kept_on?mindKeptOn(d):null,
+    kHead({title:mine?(n?kSpell(n).replace(/^./,c=>c.toUpperCase())+(n===1?' thing':' things')+' I keep in mind.':'Nothing to keep in mind yet.'):(chats.length?'What your chats decided.':'Nothing from your chats yet.'),
+      sub:mine?'Used in every chat'+(pin?', the '+(pin===1?'one':kSpell(pin))+' marked first of all':'')+'. Press one to change it.':'Each is used only in its own chat. Press one to change it, or to keep it for good.'}),
+    kAside(kStack(bar,kBar({},kSeg([{value:'user',label:'About you '+n},{value:'session',label:'From chats '+chats.length}],MEM.tab,v=>{MEM.tab=v;MEM.edit='';again()}),kSearch('Search what it remembers',MEM.q,v=>{MEM.q=v;draw()})),list),memHow(st,true),360));
+  draw();
+}
+async function setAutoLearn(on){
+  await fetch('/api/config',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({memory:{auto_extract:!!on}})});
+  toast(on?'\u2713 It learns from your chats now':'It stopped learning from your chats');}
+async function tidyKnowledge(){
+  await fetch('/api/knowledge/maintain',{method:'POST'});
+  toast('Tidying in the background');}
+/* ================= spaces =================
    A space is a thing the user is working on. Everything it groups — conversations,
    memory, facts, assets, runs — is visible from inside it ALONGSIDE what is true
    everywhere; never instead of it. That is why the global scope is labelled
@@ -36023,8 +36102,6 @@ async function profileOverview(body){
 
    `var`, not `let` — see the note at the top of 25a-gallery.js. */
 var SPACES={list:[],active:{},loaded:false};
-var tlKind='';
-var tlSince=168;
 
 function activeSpace(){return (SPACES.active||{}).gui||''}
 function spaceById(id){return (SPACES.list||[]).find(s=>s.id===id)||null}
@@ -36240,43 +36317,76 @@ async function spaceDispose(id,contents){
        :contents==='global'?'moved to the shared scope':'deleted');
   refreshApp('spaces');
 }
+/* ================= Timeline: what was finished, made and started, day by day, on the kit =================
+   Milestones and never every message: a run that ended, a file or a picture made, a space started
+   (memory.timeline_add writes them). Each says what kind of thing it was with its mark, a run says what it was
+   asked, a picture is shown, and a line opens to the door to it. Logs is every step; this is what came of them.
 
-/* ---- the Timeline app ---------------------------------------------------
-   Milestones, not messages. A timeline containing every message IS the message
-   list, and there is already one of those. */
+   Faces. GUI and SUI: this window. Phone: the same page in one column. TUI: `bento log` has the steps; the
+   milestones are not drawn there. */
+var TIMELINE={since:168,kind:'',sig:'',open:new Set()};
+var TL_RANGE=[[24,'Today',' today'],[168,'This week',' this week'],[720,'This month',' this month'],[0,'All','']];
+/* each kind: [the filter's word, its icon, its colour] */
+var TL_KIND={run:['Finished','k_flag','#6d5bd0'],asset:['Made','image','#0284c7'],memory:['Learned','k_book','#16a34a'],app_version:['Apps','grid','#d97706'],
+  conversation:['Chats','k_chat','#0f766e'],task:['Schedules','clock','#d97706'],space:['Spaces','layers','#db2777']};
+
 async function renderTimeline(body,w){
-  const qs=new URLSearchParams();
-  if(activeSpace())qs.set('space',activeSpace());
-  if(tlKind)qs.set('kind',tlKind);
-  if(tlSince)qs.set('since',String(Math.floor(Date.now()/1000-tlSince*3600)));
-  const d=await fetch('/api/timeline?'+qs).then(r=>r.json()).catch(()=>({events:[]}));
-  const KINDS=['','run','asset','memory','app_version','conversation','task','space'];
-  const MARK={run:'▸',asset:'◧',memory:'◈',app_version:'⌾',conversation:'❯',task:'⏱',space:'▣'};
-  const RANGE=[[24,'Today'],[168,'Week'],[720,'Month'],[0,'All']];
-  const pb=panelShell(body,{
-    title:'Timeline',
-    sub:activeSpace()?esc(spaceName(activeSpace())):'everywhere',
-    actions:`<span class="seg">${RANGE.map(([h,l])=>
-        `<button class="${tlSince===h?'on':''}" onclick="tlRange(${h})">${l}</button>`).join('')}</span>
-      <select onchange="tlSetKind(this.value)" style="flex:0 0 auto">
-        ${KINDS.map(k=>`<option value="${k}" ${k===tlKind?'selected':''}>${k?k.replace(/_/g,' '):'everything'}</option>`).join('')}
-      </select>`,
-  });
-  const ev=d.events||[];
-  let day='',out='';
-  ev.forEach(e=>{
-    const dt=new Date(e.ts*1000),dd=dt.toLocaleDateString();
-    if(dd!==day){day=dd;out+=`<div class="ptitle" style="margin-top:12px">${esc(dd)}</div>`}
-    out+=`<div class="item"><span class="tlmark">${MARK[e.kind]||'•'}</span>
-      <div class="grow">${esc(e.title||e.kind)}
-        <div class="sub">${dt.toLocaleTimeString()} · ${esc(e.kind.replace(/_/g,' '))}</div></div></div>`;
-  });
-  pb.innerHTML=out||emptyBox('Nothing yet in this period',
-    'The timeline records milestones — runs that finished, assets produced, memory learned, apps changed — not every message.');
-  if(w)winTick(w,()=>refreshApp('timeline'),15000,{key:'timeline',now:false});
+  const top=kStack(),bar=kStack(),list=kStack();
+  if(!w)w={};w.tlAt={top,bar,list};
+  TIMELINE.sig='';
+  if(!body.querySelector('[data-timeline]'))list.append(kText('Reading\u2026'));else list.append(...body.querySelectorAll('[data-timeline] .k-days'));
+  const r=kRoot(kPage({},top,bar,list));r.dataset.timeline='';body.replaceChildren(r);
+  await tlLoad(w);
+  if(w.el)winTick(w,()=>tlLoad(w),15000,{key:'timeline',now:false});
 }
-function tlSetKind(k){tlKind=k;refreshApp('timeline')}
-function tlRange(h){tlSince=h;refreshApp('timeline')}
+/* the first moment of the range, on this clock: today means since midnight */
+function tlFrom(){const d=new Date();d.setHours(0,0,0,0);return TIMELINE.since?Math.floor(d/1000)-(TIMELINE.since/24-1)*86400:0}
+function tlSet(o){Object.assign(TIMELINE,o);refreshApp('timeline')}
+async function tlLoad(w){
+  const at=w.tlAt;if(!at||!at.list.isConnected)return;
+  const q=new URLSearchParams({limit:'1000'}),sp=activeSpace(),from=tlFrom();
+  if(sp)q.set('space',sp);if(from)q.set('since',String(from));
+  let ev;try{ev=(await apiJSON('/api/timeline?'+q)).events||[]}catch(e){if(!TIMELINE.sig)at.list.replaceChildren(kNote('The timeline couldn\u2019t be read. '+(e.message||''),'err'));return}
+  const sig=[sp,TIMELINE.since,TIMELINE.kind,ev.length,(ev[0]||{}).id].join('|');
+  if(sig===TIMELINE.sig||!at.list.isConnected)return;TIMELINE.sig=sig;
+  const kinds=[...new Set(ev.map(e=>e.kind))].filter(k=>TL_KIND[k]),shown=TIMELINE.kind?ev.filter(e=>e.kind===TIMELINE.kind):ev;
+  at.top.replaceChildren(kHead({title:tlTitle(ev),sub:sp?'In '+spaceName(sp)+', and what belongs to every company. Press one to see more of it.':'Newest first. Press one to see more of it.'}));
+  at.bar.replaceChildren(kBar({},kSeg(TL_RANGE.map(([v,label])=>({value:v,label})),TIMELINE.since,v=>tlSet({since:v})),
+      kinds.length>1||TIMELINE.kind?kSeg([{value:'',label:'Everything'}].concat(kinds.concat(TIMELINE.kind&&!kinds.includes(TIMELINE.kind)?[TIMELINE.kind]:[]).map(k=>({value:k,label:TL_KIND[k][0]}))),TIMELINE.kind,v=>tlSet({kind:v})):null));
+  if(!shown.length)return at.list.replaceChildren(kEmpty({icon:'clock',title:'Nothing here'+(TL_RANGE.find(r=>r[0]===TIMELINE.since)||['','',''])[2]+' yet',
+    body:'When an agent finishes something, or a file or a picture is made, it stands here.',action:TIMELINE.since?kBtn('Show all of it',()=>tlSet({since:0,kind:''})):null}));
+  const days=[];shown.forEach(e=>{const t=kDayName(e.ts);let g=days[days.length-1];if(!g||g.t!==t)days.push(g={t,ev:[]});g.ev.push(e)});
+  at.list.replaceChildren(kDays(days.map(g=>({title:g.t,sub:kCount(g.ev.length,'thing','things'),kids:[kLog(g.ev.map(tlRow))]}))));
+}
+function tlMeta(e){try{return JSON.parse(e.meta||'{}')||{}}catch(x){return {}}}
+/* the page's point: what was finished and what was made in the range */
+function tlTitle(ev){
+  const when=(TL_RANGE.find(r=>r[0]===TIMELINE.since)||TL_RANGE[3])[2],n=k=>ev.filter(e=>e.kind===k&&(k!=='run'||tlMeta(e).status==='ok')).length,run=n('run'),made=n('asset');
+  const say=[run?'finished '+kSpell(run)+(run===1?' piece of work':' pieces of work'):'',made?'made '+kSpell(made)+(made===1?' thing':' things'):''].filter(Boolean).join(' and ');
+  return say?'Your agents '+say+when+'.':ev.length?kSpell(ev.length).replace(/^./,c=>c.toUpperCase())+(ev.length===1?' thing':' things')+' happened'+when+'.':'Nothing was finished'+when+' yet.';
+}
+var TL_HOW={ok:'finished',partial:'finished part of its work',error:'couldn\u2019t finish',timeout:'ran out of time',cancelled:'was stopped',interrupted:'was cut short',skipped:'was skipped',budget:'ran out of budget'};
+function tlRow(e){
+  const m=tlMeta(e),k=TL_KIND[e.kind]||['','zap','#64748b'],row={when:logClock(e.ts),open:TIMELINE.open.has(e.id),onOpen:o=>{if(o)TIMELINE.open.add(e.id);else TIMELINE.open.delete(e.id)}};
+  let icon=k[1];
+  if(e.kind==='run'){
+    const ref=String(e.title||'').replace(/ \u2014 [\w ]*$/,''),x=ref.match(/^(.*) \((\w+)\)$/)||['',ref,''],how=TL_HOW[m.status]||'ended',about=String(e.about||'').replace(/\s+/g,' ').trim(),short=about.length>130?about.slice(0,130).replace(/\s+\S*$/,'')+'\u2026':about;
+    const flow=x[2]==='flow',who=flow?'The mission \u201c'+x[1].replace(/-/g,' ')+'\u201d':x[2]==='freetalk'?'A free talk':x[1].replace(/^./,c=>c.toUpperCase());
+    row.text=who+' '+(m.status==='ok'&&x[2]==='audit'?'checked the work':m.status==='ok'&&x[2]==='review'?'looked the work over':how)+(short&&!/^(audit|review)$/.test(x[2])?': '+short:'')+(/[.!?\u2026]$/.test(short)&&short?'':'.');
+    if(!flow&&x[2]!=='freetalk'&&!AVATARS.off)row.lead=kFace(avatarSrc(x[1]));
+    row.more=()=>[about.length>130?kWords(e.about,true):null,m.steps?kCount(m.steps,'step','steps'):null,kBar({},kBtn('Open the run',()=>fgWatch(e.ref_id),{size:'sm'}))].filter(Boolean);
+  }else if(e.kind==='asset'){
+    const made={image:'a picture',video:'a video',audio:'a sound',doc:'a document'}[m.kind]||'a file';icon=m.kind==='image'?'image':m.kind==='audio'?'volume':m.kind==='video'?'camera':'k_book';
+    row.text='Made '+made+': '+(e.title||'no title')+'.';
+    if(m.kind==='image'&&e.ref_id)row.pic=kPhoto('/api/assets/'+encodeURIComponent(e.ref_id)+'/file',e.title);
+    row.more=()=>[kBar({},kBtn('Open in the gallery',()=>{openApp('gallery');setTimeout(()=>{if(typeof galOpen==='function')galOpen(e.ref_id)},250)},{size:'sm'}))];
+  }else if(e.kind==='space'){
+    row.text='Started the space '+String(e.title||'').replace(/^Space '(.*)' created$/,'\u201c$1\u201d')+'.';
+    row.more=()=>[kBar({},kBtn('Open Companies',()=>openApp('spaces'),{size:'sm'}))];
+  }else row.text=String(e.title||k[0]||e.kind);
+  if(!row.lead)row.lead=kMark(icon,k[2],'sm');
+  return row;
+}
 /* ================= Companies, on the kit =================
    Asked for as "Spaces and Companies, we need to start thinking like it's one, I should be able to manage agents from
    there", then "even fix the company look and feel". A company opens as what it is: a box with its departments in it and
@@ -41856,63 +41966,6 @@ async function tgUnpair(){
   toast('unpaired');refreshApp('telegram');
 }
 
-/* ================= logs app ================= */
-function renderLogs(body,w){
-  w.kind=w.kind||'';w.q=w.q||'';w.src=w.src||'';
-  body.innerHTML=`<div class="apptop">
-      <select id="log-src" style="flex:0 0 150px" hidden aria-label="Which diary"></select>
-      <select id="log-kind" style="flex:0 0 130px">
-        <option value="">all kinds</option><option>turn</option><option>tool</option><option>policy</option><option>mcp</option>
-        <option>telegram</option><option>task</option><option>system</option><option>device</option><option>provision</option>
-        <option>screen</option><option>error</option>
-      </select>
-      <input id="log-q" placeholder="search message & details… (e.g. deny, app:, run_command)" style="flex:1">
-      <span class="mut" id="log-count" style="flex:0 0 auto"></span>
-      <button class="endbtn" onclick="refreshApp('logs')">↻</button>
-      <button class="endbtn" onclick="logsClear()">Clear all</button>
-    </div>
-    <div style="flex:1;overflow-y:auto;user-select:text"><table class="loglist"><tbody id="log-rows"></tbody></table></div>`;
-  $('#log-kind').value=w.kind;$('#log-q').value=w.q;
-  $('#log-src').onchange=()=>{w.src=$('#log-src').value;loadLogs(w)};
-  $('#log-kind').onchange=()=>{w.kind=$('#log-kind').value;if(typeof watchNote==='function')watchNote('view','logs',w.kind);loadLogs(w)};
-  let deb;$('#log-q').oninput=e=>{clearTimeout(deb);deb=setTimeout(()=>{w.q=e.target.value;loadLogs(w)},300)};
-  stopWinTicks(w);
-  winTick(w,()=>loadLogs(w),5000,{key:'poll'});
-}
-async function loadLogs(w){
-  const r=await fetch('/api/logs?kind='+encodeURIComponent(w.kind||'')+'&q='+encodeURIComponent(w.q||'')
-    +'&source='+encodeURIComponent(w.src||''));const d=await r.json();
-  const tb=$('#log-rows');if(!tb)return;
-  $('#log-count').textContent=d.logs.length+' entries';
-  /* the diaries this person may read: their own, the machine's (devices, links, setting machines
-     up), and the server's output. One is no choice, so the picker shows only for two or more. */
-  const srcs=d.sources||[],sel=$('#log-src');
-  if(sel&&srcs.length>1){
-    const want=`<option value="">${srcs.filter(x=>x.id!=='service').length>1?'Mine and this machine':'All'}</option>`
-      +srcs.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
-    if(sel.dataset.opts!==want){sel.innerHTML=want;sel.dataset.opts=want;sel.value=w.src||''}
-    sel.hidden=false;
-  }
-  const many=srcs.length>1,WH={mine:'mine',machine:'machine',service:'server'};
-  tb.innerHTML=d.logs.map(l=>{
-    const t=new Date(l.created_at*1000);
-    let m={};try{m=JSON.parse(l.meta||'{}')}catch(e){}
-    const keys=Object.keys(m);
-    const mtxt=keys.map(k=>k+'='+JSON.stringify(m[k])).join('  ');
-    const eff=m.effect==='deny'||l.kind==='error'?'var(--err,#f87171)':(m.effect==='allow'?'var(--ok,#5eead4)':'');
-    return `<tr class="lk-${esc(l.kind)}" style="cursor:${keys.length?'pointer':'default'}" onclick="logExpand(this)">
-      <td class="lk">${t.toLocaleTimeString()}<br><span style="font-size:10px">${t.toLocaleDateString()}</span></td>
-      <td><span class="lbadge" ${eff?`style="color:${eff};border-color:${eff}"`:''}>${esc(l.kind)}</span>${many&&l.where?`<br><span class="mut" style="font-size:10px">${esc(WH[l.where]||l.where)}</span>`:''}</td>
-      <td>${avatarImg(avatarKeyOf(m.principal),'av-log')}${esc(l.message)}
-        ${m.principal?`<span class="badge" style="margin-left:6px">${esc(m.principal)}</span>`:''}
-        ${mtxt?`<div class="tools-mini" style="white-space:normal;word-break:break-word">${esc(mtxt.slice(0,220))}${mtxt.length>220?' …':''}</div>
-        <pre class="log-full" style="display:none;font-size:11px;background:var(--card,#171b22);border:1px solid var(--line,#232a35);border-radius:8px;padding:8px;margin-top:6px;white-space:pre-wrap;max-height:260px;overflow:auto">${esc(JSON.stringify(m,null,2))}</pre>`:''}</td></tr>`;
-  }).join('')||'<tr><td class="mut" style="padding:20px">no log entries</td></tr>';
-}
-function logExpand(tr){const p=tr.querySelector('.log-full');if(p)p.style.display=p.style.display==='none'?'block':'none'}
-async function logsClear(){await fetch('/api/logs',{method:'DELETE'});refreshApp('logs')}
-
-
 /* Arriving at the tailnet's https address from a sign-in (tailHttpsGo): open MCP Servers. */
 addEventListener('load',()=>{
   let got='';try{got=new URLSearchParams(location.search).get('mcp')||''}catch(e){}
@@ -42034,38 +42087,254 @@ function waPeopleTable(d){
   return `<div class="wa-line"><b>Who may talk to the agent here</b> ${pInfo('Everybody who wrote in. A new number is blocked until you allow it, here or from your phone.')}</div>`
     +chanTable(WA_PEOPLE_H,rows,'Nobody has written yet.');
 }
-/* ================= soul app ================= */
-// A Zero's mind is on its hub (zeromind.py): on the Zero this page says where; on the hub,
-// "Whose soul" picks this machine's or one of its Zeros', each kept in that Zero's section.
-var SOUL_ZERO='';
-function mindKeptOn(d){
-  return `<p class="mut mind-kept">Kept on ${esc(d.kept_on)}, in this machine's own section${d.section?' ('+esc(d.section)+')':''}.</p>`;
+/* ================= Logs: what happened here, in words, on the kit =================
+   The diary keeps one row per step. Shown as a table of those rows it was a wall of names and JSON, so the
+   page reads them back: steps one after another by the same agent are one line ("Bento read three files and
+   opened a web page"), what you asked is said as what you asked, and the row as it was written is under it.
+
+   The title is how today went, from the errors of both diaries, whatever the list is filtered to. Filtering
+   or searching shows every row by itself, so a search for a tool's own name finds that step.
+
+   Faces. GUI and SUI: this window. Phone: the same page in one column. TUI: tab 6 and `bento logs`.
+   State is on the window (w.kind, w.q, w.src): a routine opens Logs on a kind by setting w.kind. */
+var LOG_KINDS=[['','Everything'],['turn','What you asked'],['tool','Steps'],['policy','Permissions'],['mcp','Connected services'],['telegram','Telegram'],['whatsapp','WhatsApp'],
+  ['task','Schedules'],['memory','Memory'],['browser','Browser'],['device','Devices'],['provision','Setting machines up'],['screen','This screen'],['system','Bento itself'],['page','Pages that broke'],['error','Went wrong']];
+/* a tool as [to do it, did it, one of them, several, the argument that names it] */
+var LOG_DID={
+  fetch_url:['open','opened','a web page','web pages','url'],browser_open:['open','opened','a page in the browser','pages in the browser','url'],browser_read:['read','read','the page'],browser_click:['click','clicked','in the browser'],browser_type:['type','typed','in the browser'],
+  read_file:['read','read','a file','files','path'],read_handle:['read','read','what a colleague handed over'],list_dir:['look','looked','in a folder','folders'],search_files:['search','searched','your files'],write_file:['write','wrote','a file','files','path'],edit_file:['change','changed','a file','files','path'],
+  run_command:['run','ran','a command','commands'],run_python:['run','ran','some Python','pieces of Python'],recall:['look','looked','through what it remembers'],remember:['remember','remembered','something','things'],forget:['forget','forgot','something','things'],kg_query:['check','checked','how things connect'],kg_add:['note','noted','how two things connect'],
+  delegate:['hand','handed','work to a colleague','pieces of work to colleagues','subagent'],ask_agent:['ask','asked','a colleague','questions of colleagues','agent'],huddle:['call','called','the team together'],department_task:['hand','handed','work to a department','pieces of work to departments','department'],
+  show_scene:['show','showed','something on the Stage','things on the Stage'],show_big:['make','made','a scene on the Stage'],scene_try:['try','tried','a drawing','drawings'],scene_ask:['ask','asked','for pictures and maps'],scene_done:['finish','finished','a scene'],
+  save_report:['write','wrote','a report','reports'],make_document:['make','made','a document','documents','title'],make_deck:['make','made','a deck','decks','title'],make_sheet:['make','made','a spreadsheet','spreadsheets','title'],make_page:['make','made','a page','pages','title'],
+  schedule_task:['set up','set up','a schedule','schedules'],create_app:['build','built','an app','apps','name'],create_flow:['draft','drafted','a mission','missions','name'],run_flow:['start','started','a mission','missions','name'],create_subagent:['add','added','an agent to the team','agents to the team','name'],
+  brief_item:['put','put','something on your Brief','things on your Brief'],notify:['send','sent','a notice','notices'],telegram_send:['send','sent','a message on Telegram','messages on Telegram'],mail_search:['look','looked','through your mail'],mail_read:['read','read','a message','messages'],mail_send:['send','sent','an email','emails'],calendar_events:['check','checked','your calendar'],
+  find_tools:['look','looked','for the right tool'],goal_status:['check','checked','your goals'],mission_status:['check','checked','your missions'],goal_save:['keep','kept','a goal','goals','title'],finish:['finish','finished','and handed it back'],note:['leave','left','a note','notes'],request_capability:['ask','asked','for an ability it lacks'],
+  mission_db_query:['read','read','the mission\u2019s own records'],mission_db_run:['add','added','to the mission\u2019s own records'],llm_generate:['ask','asked','the AI'],appChat:['ask','asked','the AI'],appAgent:['ask','asked','your agent for something','things of your agent'],search_docs:['read','read','the manual'],
+};
+
+/* what Bento's own work failing means, for the errors it writes about itself */
+var LOG_BROKE=[[/^knowledge extraction (failed|could not)/,'It couldn\u2019t learn from a chat'],[/^(session rollup|kg dedup|embedding backfill|filling the graph from memory|suggestion pass) failed/,'Tidying what it remembers didn\u2019t work'],[/^notification triage failed/,'It couldn\u2019t sort your notices'],
+  [/^login briefing failed|^brief: /,'The Brief couldn\u2019t be put together'],[/^whatsapp link resume/,'WhatsApp couldn\u2019t be linked again'],[/^mcp index sync failed/,'The list of connectors couldn\u2019t be fetched'],[/^mission \w+: /,'A mission stopped on a problem'],[/^parked runs/,'Work that was waiting for you couldn\u2019t be picked up'],
+  [/^(retention sweep|search index refresh) failed/,'A tidy-up of Bento\u2019s own files didn\u2019t work'],[/^IO gate blocked/,'Something was stopped: it isn\u2019t allowed from there']];
+
+function renderLogs(body,w){
+  w.kind=w.kind||'';w.q=w.q||'';w.src=w.src||'';w.logSig='';w.logOpen=w.logOpen||new Set();
+  const keep=kKeep(body),head=kStack(),list=kStack(),more=kStack();
+  let deb;const find=kSearch('Search what happened',w.q,v=>{clearTimeout(deb);deb=setTimeout(()=>{w.q=v.trim();logsLoad(w)},300)});
+  const views=kStack(),r=kRoot(kPage({},head,kBar({},find,views),more,list));r.dataset.logs='';w.logAt={head,list,more,views};
+  body.replaceChildren(r);if(keep)keep(body);
+  stopWinTicks(w);
+  winTick(w,()=>logsLoad(w),5000,{key:'poll'});
 }
-async function renderSoul(body){
-  const r=await fetch('/api/soul'+(SOUL_ZERO?'?zero='+encodeURIComponent(SOUL_ZERO):''));const d=await r.json();
-  if(!r.ok){SOUL_ZERO='';toast(d.error||'could not read that soul');return renderSoul(body)}
-  const zeros=d.zeros||[];
-  const pick=zeros.length?`<select id="soul-who" aria-label="Whose soul" onchange="SOUL_ZERO=this.value;renderSoul(this.closest('.pshell').parentNode)">
-      <option value="">This machine's agent</option>${zeros.map(z=>`<option value="${esc(z)}"${z===SOUL_ZERO?' selected':''}>Zero · ${esc(z)}</option>`).join('')}</select>`:'';
-  body.innerHTML=`<div class="pshell">
-    <div class="phead">
-      <span class="pt">Soul</span>
-      <span class="ps">${SOUL_ZERO?`the soul of the Zero ${esc(SOUL_ZERO)}, kept here in its section`:"the agent's persistent identity — injected into every conversation; it can evolve it itself via <code>update_soul</code>"}</span>
-      <span class="sp"></span>${pick}
-      <button class="pact" style="flex:0 0 90px" onclick="soulSave()">Save</button>
-    </div>
-    ${d.kept_on?mindKeptOn(d):''}
-    <textarea id="soul-ta" spellcheck="false"></textarea>
-  </div>`;
-  $('#soul-ta').value=d.content;
+function logsSet(w,o){
+  // what the server printed has no kinds: choosing one leaves the other
+  if(o.src==='service')o.kind='';else if(o.kind&&w.src==='service')o.src='';
+  Object.assign(w,o);
+  if('kind' in o&&typeof watchNote==='function')watchNote('view','logs',w.kind);
+  logsLoad(w);
 }
-async function soulSave(){
-  const r=await fetch('/api/soul',{method:'PUT',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({content:$('#soul-ta').value,...(SOUL_ZERO?{zero:SOUL_ZERO}:{})})});
-  const d=await r.json().catch(()=>({}));
-  toast(r.ok?(SOUL_ZERO?'the soul of '+SOUL_ZERO+' saved':'soul saved'):(d.error||'could not save the soul'));
+/* the bar and its fold: which of two views, and, for somebody looking for one thing, which diary and which kind */
+function logsBar(w,d,wrong){
+  const at=w.logAt,srcs=d.sources||[],sig=JSON.stringify([w.kind,w.src,srcs,wrong,!!w.logMore]);
+  if(at.sig===sig)return;at.sig=sig;
+  const seg=kSeg([{value:'',label:'Everything'},{value:'error',label:'Went wrong'+(wrong?' '+wrong:'')}],w.kind==='error'?'error':w.kind?'other':'',v=>logsSet(w,{kind:v}));
+  const kind=kSelect(LOG_KINDS.map(([value,label])=>({value,label})),w.kind,v=>logsSet(w,{kind:v}));kind.setAttribute('aria-label','What kind of thing');
+  // the diaries this person may read: their own, the machine's (devices, links, setting machines up), and what
+  // the server printed. One is no choice, so it shows only for two or more
+  const src=srcs.length>1?kSelect([{value:'',label:srcs.filter(x=>x.id!=='service').length>1?'Yours and this computer\u2019s':'Bento\u2019s diary'}].concat(srcs.map(x=>({value:x.id,label:x.name}))),w.src,v=>logsSet(w,{src:v})):null;
+  if(src)src.setAttribute('aria-label','Which diary');
+  const f=kFold('Look closer',{open:w.logMore||!!(w.src||(w.kind&&w.kind!=='error'))},kGrid(220,kField('Kind',kind),src?kField('Where from',src):null),
+    w.src==='service'?null:kBar({},kBtn('Clear the diary',()=>logsClear(),{size:'sm',kind:'danger',icon:'k_trash'})));
+  f.ontoggle=()=>{w.logMore=f.open};
+  at.views.replaceChildren(seg);at.more.replaceChildren(f);
+}
+async function logsLoad(w){
+  const at=w.logAt;if(!at||!at.list.isConnected)return;
+  const get=(k,q,src,n)=>apiJSON('/api/logs?limit='+(n||300)+'&kind='+encodeURIComponent(k)+'&q='+encodeURIComponent(q)+'&source='+encodeURIComponent(src));
+  let d;try{d=await get(w.kind==='error'?'error':w.kind,w.q,w.src,w.logN)}catch(e){if(!w.logSig)at.list.replaceChildren(kNote('The diary couldn\u2019t be read. '+(e.message||''),'err'));return}
+  const top=(d.logs[0]||{}).id||'',sig=[w.kind,w.q,w.src,w.logN,top,d.logs.length].join('|');
+  if(sig===w.logSig&&!(w.src==='service'))return;          // nothing new: what somebody is reading stays as it is
+  w.logSig=sig;
+  // how today went is asked for by itself: a filter or a search must not change it
+  let bad=[];try{bad=(await Promise.all(['error','page'].map(k=>get(k,'','',200)))).flatMap(x=>x.logs)}catch(e){}
+  if(sig!==w.logSig||!at.list.isConnected)return;
+  const today=new Date().setHours(0,0,0,0)/1000,now=new Map(bad.filter(l=>l.created_at>=today).map(l=>[logSay(l).text,l]));
+  logsBar(w,d,now.size);
+  const newest=[...now.values()].sort((a,b)=>b.created_at-a.created_at)[0];
+  at.head.replaceChildren(kHead({title:now.size?(now.size===1?'One thing':kSpell(now.size).replace(/^./,c=>c.toUpperCase())+' things')+' went wrong today.':'Nothing went wrong today.',
+    sub:newest?'The last was '+homeAgo(newest.created_at)+': '+logSay(newest).text.replace(/\.$/,'')+'.':'Everything '+agentName()+' and your agents did, newest first.'}));
+  const logs=w.kind==='error'&&!w.q&&w.src!=='service'?bad.filter(l=>!w.src||l.where===w.src).sort((a,b)=>b.created_at-a.created_at):d.logs;
+  const rows=w.kind||w.q||w.src==='service'?logs.map(l=>({at:l.created_at,id:l.id,rows:[l]})):logsTogether(logs);
+  if(!rows.length)return at.list.replaceChildren(kEmpty({icon:w.kind==='error'?'check':'search',title:w.kind==='error'?'Nothing has gone wrong':w.q?'Nothing matches \u201c'+w.q+'\u201d':'Nothing here yet',
+    body:w.q?'Try one word, or a tool\u2019s own name.':w.src==='service'?'This server isn\u2019t keeping its own output. It does when it runs as a service.':'What your agents do is written down here as it happens.'}));
+  const days=[];rows.forEach(r=>{const t=kDayName(r.at);let g=days[days.length-1];if(!g||g.t!==t)days.push(g={t,rows:[]});g.rows.push(r)});
+  at.list.replaceChildren(kDays(days.map(g=>({title:g.t,sub:kCount(g.rows.length,'thing','things'),kids:[w.src==='service'?kCode(g.rows.map(r=>logClock(r.at)+'  '+r.rows[0].message).join('\n')):kLog(g.rows.map(r=>logRow(w,r)))]}))),
+    ...(d.logs.length>=(w.logN||300)&&!w.logN?[kBar({},kBtn('Show earlier',()=>{w.logN=1000;logsLoad(w)}))]:[]));
+}
+async function logsClear(){
+  if(!await osConfirm('Clear the diary?','Every line in Logs goes. What your agents may do, and the ledger of it, stay as they are.',{danger:true,confirmText:'Clear'}))return;
+  await fetch('/api/logs',{method:'DELETE'});refreshApp('logs');
 }
 
+/* ---- rows into lines ---- */
+function logClock(ts){return new Date(ts*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
+function logMeta(l){if(!l._m)try{l._m=JSON.parse(l.meta||'{}')||{}}catch(e){l._m={}}return l._m}
+function logTool(l){return String(l.message||'').replace(/^app\u2192/,'').replace(/\.stream$/,'').replace(/^appLLM$/,'llm_generate')}
+/* steps by the same one, close together, are one stretch of work even when another agent's fall between them */
+function logsTogether(logs){
+  const out=[],open={};
+  logs.forEach(l=>{
+    const m=logMeta(l),who=(l.kind==='tool'||l.kind==='policy')&&m.principal,day=kDayName(l.created_at);
+    if(l.kind==='mcp'&&m.args)return;                       // the same call is there as the agent's own step
+    if(!who){
+      // the same thing done to several, one after another, is one line: "Saved three missions: …"
+      const s=logSay(l),g=out[out.length-1];
+      if(s.each&&g&&g.each===s.each&&g.day===day&&g.last-l.created_at<600){g.rows.push(l);g.last=l.created_at;g.id=l.id;return}
+      return out.push({at:l.created_at,id:l.id,last:l.created_at,day,each:s.each,rows:[l]});
+    }
+    const g=open[who];
+    if(g&&g.day===day&&g.last-l.created_at<600){g.rows.push(l);g.last=l.created_at;g.id=l.id}
+    else out.push(open[who]={at:l.created_at,id:l.id,last:l.created_at,day,who,rows:[l]});
+  });
+  return out;
+}
+function logWho(p){
+  const i=String(p||'').indexOf(':'),k=i<0?p:p.slice(0,i),id=i<0?'':p.slice(i+1);
+  if(k==='user')return agentName();
+  if(k==='subagent')return id;
+  if(k==='flow')return 'The mission \u201c'+id.replace(/-/g,' ')+'\u201d';
+  if(k==='app'){const a=(USERAPPS||[]).find(x=>x.id===id);return a?a.name:'An app'}
+  return typeof permPrincipalLabel==='function'?permPrincipalLabel(k,id):p;
+}
+function logName(v){v=String(v||'').trim();if(/^https?:/i.test(v)){try{return new URL(v).hostname.replace(/^www\./,'')}catch(e){}}return v.replace(/^file:\/\//,'').replace(/\/+$/,'').split('/').pop().slice(0,60)}
+/* one tool, done n times, in words. `inf` says it as something to do */
+function logDid(tool,rows,inf){
+  const n=rows.length,t=LOG_DID[tool];
+  if(!t){
+    const mcp=tool.match(/^mcp_([^_]+)_(.+)$/),what=mcp?mcp[1]+(n>1?'':' to '+mcp[2].replace(/_/g,' ')):tool.replace(/_/g,' ');
+    return (inf?'use ':'used ')+what+(n>1?' '+(n===2?'twice':kSpell(n)+' times'):'');
+  }
+  const a=(logMeta(rows[0]).args||{}),name=n===1&&t[4]&&logName(a[t[4]]),verb=t[inf?0:1];
+  if(name)return tool==='delegate'||tool==='department_task'?verb+' work to '+name:verb+' '+name;
+  return n>1&&t[3]?(tool==='list_dir'?verb+' in ':verb+' ')+kSpell(n)+' '+t[3]:verb+' '+t[2];
+}
+function logJoin(a){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1]}
+/* a stretch of work as one sentence: what was done most first, never more than four things named */
+function logWork(rows){
+  const steps=rows.filter(l=>l.kind==='tool'),by=new Map(),asks=rows.filter(l=>l.kind==='policy');
+  steps.forEach(l=>{const t=logTool(l),m=t.match(/^mcp_([^_]+)_/),k=m?'mcp '+m[1]:t;if(!by.has(k))by.set(k,{t,rows:[]});by.get(k).rows.push(l)});
+  const parts=[...by.values()].sort((a,b)=>b.rows.length-a.rows.length),said=parts.slice(0,parts.length>4?3:4).map(p=>logDid(p.t,p.rows)),left=parts.slice(said.length).reduce((n,p)=>n+p.rows.length,0);
+  if(left)said.push('did '+kSpell(left)+' more '+(left===1?'thing':'things'));
+  const no=asks.filter(l=>logMeta(l).effect==='deny').length,q=asks.length-no;
+  if(!said.length&&asks.length===1)return logAsk(asks[0]);
+  if(q)said.push('asked you '+(q===1?'once':q===2?'twice':kSpell(q)+' times'));
+  if(no)said.push('was told no '+(no===1?'once':no===2?'twice':kSpell(no)+' times'));
+  const bad=steps.filter(l=>logMeta(l).ok===false).length;
+  return logWho(logMeta(rows[0]).principal)+' '+logJoin(said)+'.'+(bad?bad===steps.length?steps.length===1?' It didn\u2019t work.':' None of it worked.':' '+kSpell(bad).replace(/^./,c=>c.toUpperCase())+' of those didn\u2019t work.':'');
+}
+function logAsk(l){
+  const m=logMeta(l),tool=String(m.tool||''),known=LOG_DID[tool]||/^mcp_/.test(tool)||m.action==='tool.use';
+  const what=known?logDid(tool,[{_m:{args:{}}}],true):typeof pmSay==='function'?pmSay({action:m.action,resource:m.resource,effect:'allow'}).replace(/^may /,''):tool;
+  return m.effect==='deny'?logWho(m.principal)+' wasn\u2019t allowed to '+what+'.':logWho(m.principal)+' asked before it could '+what+(m.approved===true?', and the answer was yes.':m.approved===false?', and the answer was no.':'.');
+}
+/* one row by itself: {text, icon, tint, face, chat} */
+function logSay(l){
+  const m=logMeta(l),raw=String(l.message||'').replace(/AgentOS/g,'Bento').trim(),up=s=>s.replace(/^./,c=>c.toUpperCase());
+  const key=String(m.principal||''),face=avatarKeyOf(key);
+  if(l.kind==='tool'||(l.kind==='policy'&&m.principal&&m.effect))return {text:logWork([l]),face,icon:key.startsWith('app:')?'grid':'k_flag'};
+  if(l.kind==='turn'){
+    const step=raw.match(/^Bento started its own step: ([\s\S]*)/),plain=/ wasn't available|not carried on|carried on after|isn't available right now/.test(raw)||!m.conversation_id;
+    if(step)return {text:agentName()+' started on its own: '+step[1],face:'@agent'};
+    return plain?{text:up(raw),face:'@agent'}:{text:(m.origin&&m.origin!=='user'?'Asked by itself: ':'You asked: ')+'\u201c'+raw.replace(/\s+/g,' ')+(raw.length>=179?'\u2026':'')+'\u201d',face:'@me',chat:m.conversation_id};
+  }
+  if(l.kind==='mcp'&&m.args){const s=raw.split('/');return {text:'Used '+s[0]+' to '+(s[1]||'').replace(/_/g,' ')+(m.ok===false?'. It didn\u2019t work.':'.'),icon:'k_puzzle',tint:'#0284c7'}}
+  const look={error:['k_alert','var(--err)'],page:['k_alert','var(--err)'],telegram:['send','#0284c7'],whatsapp:['message','#16a34a'],mcp:['k_puzzle','#0284c7'],memory:['k_book','#6d5bd0'],task:['clock','#d97706'],device:['k_phone','#0f766e'],provision:['k_phone','#0f766e'],
+    browser:['globe','#0284c7'],policy:['shield','#64748b'],security:['shield','#64748b'],vault:['lock','#64748b'],fabric:['k_flag','#d97706'],screen:['k_layout','#64748b'],team:['team','#6d5bd0'],test:['check','#16a34a']}[l.kind]||['zap','#64748b'];
+  let t=raw.replace(/^([^:]{4,40}): (?=\1\b)/,''),x,each='',one='';   // a title said again by the sentence after it
+const q=s=>'\u201c'+String(s).replace(/-/g,' ')+'\u201d';
+  if((x=raw.match(/^flow '([^']+)' saved: (\d+) grants? added/))){t='Saved the mission '+q(x[1])+(+x[2]?', with '+kCount(+x[2],'permission','permissions'):'');each='Saved # missions: ';one=x[1].replace(/-/g,' ')}
+  else if((x=raw.match(/^flow '([^']+)' (enabled|disabled)\b/)))t='Switched '+(x[2]==='enabled'?'on':'off')+' the mission '+q(x[1]);
+  else if(raw==='soul updated via UI')t='You changed the soul';
+  else if((x=raw.match(/^made ([^,]+\.\w+)/))){t='Made '+x[1];each='Made # files: ';one=x[1]}
+  else if((x=raw.match(/^flow '([^']+)': delivery to (\w+) failed: ([\s\S]*)/)))t='The mission '+q(x[1])+' couldn\u2019t send its result to '+x[2].replace(/^(telegram|whatsapp)$/,s=>s==='telegram'?'Telegram':'WhatsApp')+': '+x[3].slice(0,140);
+  else if((x=raw.match(/^flow '([^']+)': ([\s\S]*)/)))t='The mission '+q(x[1])+' had a problem: '+x[2].slice(0,160);
+  else if((x=raw.match(/^task \w+ names flow '([^']+)', which is gone or disabled/)))t='A schedule had nothing to start: the mission '+q(x[1])+' is gone or switched off';
+  else if((x=raw.match(/^(\w+) '([^']+)' was quarantined: ([\s\S]*)/)))t='Stopped '+q(x[2])+' and is holding it: '+x[3].slice(0,140);
+  else if(l.kind==='error'&&LOG_BROKE.some(([r,s])=>r.test(raw)&&(x=s)))t=x;
+  else if((x=raw.match(/^mission '([^']+)' created from/)))t='Set up the mission \u201c'+x[1].replace(/-/g,' ')+'\u201d';
+  else if((x=raw.match(/^flows: seeded the built-in '([^']+)'/)))t='Added the built-in mission \u201c'+x[1].replace(/-/g,' ')+'\u201d, switched off';
+  else if((x=raw.match(/^fabric: seeded built-in subagents \(([^)]*)\)/)))t='Added the first agents: '+x[1];
+  else if(/^permissions framework: manifests drafted/.test(raw))t='Wrote down what each of your apps may do';
+  else if((x=raw.match(/^auto-extracted: (.*)/))){let n=0,f=0;x[1].split(',').forEach(p=>{const q=p.trim().split(' ');if(/fact/.test(q[1]))f+=+q[0];else n+=+q[0]});
+    t='Learned '+[n?kCount(n,'thing','things'):'',f?kCount(f,'connection','connections'):''].filter(Boolean).join(' and ')+' from a chat'}
+  else if((x=raw.match(/^filled the graph from memory: (\d+) facts from (\d+)/)))t='Found '+kCount(+x[1],'connection','connections')+' in what it remembers';
+  else if((x=raw.match(/^MCP '([^']+)' connected \((\d+) tools?\)/)))t='Connected to '+x[1]+', which can do '+kCount(+x[2],'thing','things');
+  else if((x=raw.match(/^profile: (\w+)/)))t='Running at the \u201c'+x[1]+'\u201d setting for this computer';
+  else if((x=raw.match(/^\u2192 (?:sent: )?([\s\S]*)/)))t='Sent: '+x[1];
+  else if((x=raw.match(/^\u2190 ([^(]+?)(?: \([^)]*\))?: ([\s\S]*)/)))t=x[1]+' wrote: '+x[2];
+  else if(l.kind==='error'||l.kind==='page')t=raw.split(/:\s*(?=\w*(?:Error|Exception|Timeout|Refused)\b)/)[0].slice(0,200);
+  else t=raw.split(/ \u2014 /)[0].replace(/^(\w+): (?=[a-z])/,'$1: ');
+  t=up(t.trim());if(!/[.!?\u2026]\u201d?$/.test(t))t+='.';
+  return {text:t,each,one,icon:look[0],tint:look[1],chat:m.conversation_id};
+}
+function logRow(w,r){
+  const one=r.rows[0],many=r.rows.length>1,first=many&&r.each&&logSay(one),s=first?{...first,text:r.each.replace('#',kSpell(r.rows.length))+logJoin([...new Set(r.rows.map(l=>logSay(l).one))].slice(0,6))+(r.rows.length>6?' and more':'')+'.'}:many?{text:logWork(r.rows),face:avatarKeyOf(logMeta(one).principal),icon:'grid',chat:(r.rows.find(l=>l.conversation_id)||{}).conversation_id}:logSay(one),id=r.id;
+  const chat=(one.conversation_id||s.chat);
+  return {when:logClock(r.at),text:s.text.replace(/^./,c=>c.toUpperCase()),lead:s.face&&!AVATARS.off?kFace(avatarSrc(s.face)):kMark(s.icon||'zap',s.tint||'#64748b','sm'),
+    open:w.logOpen.has(id),onOpen:o=>{if(o)w.logOpen.add(id);else w.logOpen.delete(id)},more:()=>logUnder(r.rows,chat)};
+}
+/* what is under a line: the steps one by one, the door back to the chat, and the rows as they were written */
+function logUnder(rows,chat){
+  const steps=rows.length>1?rows.map(l=>{const m=logMeta(l),a=m.args||{},t=LOG_DID[logTool(l)],on=t&&t[4]&&a[t[4]]||a.query||a.command||'';
+    return new Date(l.created_at*1000).toLocaleTimeString()+'  '+(!logMeta(l).principal?logSay(l).text:l.kind==='policy'?logAsk(l):logDid(logTool(l),[l]).replace(/^./,c=>c.toUpperCase())+(m.ok===false?', which didn\u2019t work':''))+(on&&l.kind==='tool'&&String(on).length<140&&!logDid(logTool(l),[l]).includes(on)?' ('+on+')':'')}):[];
+  const said=rows.length===1&&rows[0].message?rows[0].message:'',why=rows.length===1&&logMeta(rows[0]).reason;
+  const f=kFold('As it was written',{});
+  f.ontoggle=()=>{if(f.open&&!f.fill){f.fill=1;f.lastChild.append(kCode(rows.slice(0,60).map(l=>new Date(l.created_at*1000).toLocaleString()+'  '+l.kind+(l.where?'  '+l.where:'')+'\n'+l.message+(Object.keys(logMeta(l)).length?'\n'+JSON.stringify(logMeta(l),null,2):'')).join('\n\n')))}};
+  return [...steps,said&&said.length>12?kWords(said,true):null,why||null,chat?kBar({},kBtn('Open the chat',()=>{openApp('chat');setTimeout(()=>openConv(chat),200)},{size:'sm'})):null,f].filter(Boolean);
+}
+/* ================= Profile, Soul: who your agent is, set to be read =================
+   A soul is a page somebody wrote, so it opens as one (kDoc), with its own first sentence as the title, and
+   Edit opens the text itself. A Zero's mind is on its hub (zeromind.py): on the Zero this page says where; on
+   the hub, "Whose soul" picks this machine's or one of its Zeros', each kept in that Zero's section.
+   Faces. GUI and SUI: this tab. TUI: `soul.md` in Bento's home, in any editor. */
+var SOUL_ZERO='',SOULED={on:false,text:''};
+function mindKeptOn(d){return kNote('Kept on '+d.kept_on+', in this machine\u2019s own section'+(d.section?' ('+d.section+')':'')+'.')}
+/* its name (the first heading), its first paragraph when that is short enough to stand as a title, and the rest */
+function soulParts(text){
+  let t=String(text||'').trim(),name='',first='';
+  const h=t.match(/^#\s+(.+)\n*/);if(h){name=h[1].trim();t=t.slice(h[0].length).trim()}
+  const p=t.match(/^([^#\-*>|`\n][^\n]*(?:\n[^#\-*>|`\n][^\n]*)*)/);
+  if(p&&p[1].length<=170&&!/[*_`\[\]]/.test(p[1])){first=p[1].replace(/\s+/g,' ').trim();t=t.slice(p[0].length).trim()}
+  return {name,first,rest:t};
+}
+async function renderSoul(body){
+  let d;
+  try{d=await apiJSON('/api/soul'+(SOUL_ZERO?'?zero='+encodeURIComponent(SOUL_ZERO):''))}
+  catch(e){if(SOUL_ZERO){SOUL_ZERO='';toast('That Zero\u2019s soul isn\u2019t kept here any more.',{kind:'warn'});return renderSoul(body)}return profileFail(body,e,'The soul couldn\u2019t be read')}
+  if(PROFILE_TAB!=='soul')return;
+  const zeros=d.zeros||[],name=SOUL_ZERO||agentName(),s=soulParts(d.content);let pick=null;
+  if(zeros.length){
+    pick=kSelect([{value:'',label:agentName()+', on this machine'}].concat(zeros.map(z=>({value:z,label:'Zero · '+z}))),SOUL_ZERO,v=>{SOUL_ZERO=v;SOULED.on=false;refreshApp('profile')});
+    pick.id='soul-who';pick.setAttribute('aria-label','Whose soul');
+  }
+  const note=d.kept_on?mindKeptOn(d):null;
+  if(SOULED.on){
+    const t=kInput({rows:24,value:SOULED.text,label:'The soul of '+name,on:v=>{SOULED.text=v}});t.spellcheck=false;
+    return profilePage(body,note,kHead({title:'Say who '+name+' is.',sub:'Write to it as you would to a person. A line starting with # is a heading, one with - is a point.',
+      actions:[kBtn('Cancel',()=>{SOULED.on=false;refreshApp('profile')}),kBtn('Save',soulSave,{kind:'primary'})]}),t);
+  }
+  const edit=kBtn('Edit',()=>{SOULED={on:true,text:d.content};refreshApp('profile');setTimeout(()=>{const t=document.querySelector('[data-profile=soul] textarea');if(t){t.focus();t.setSelectionRange(0,0);t.scrollTop=0}},400)},{icon:'k_edit'});
+  const face=AVATARS.off||SOUL_ZERO?null:kFigures([{src:avatarSrc('@agent',{crop:''}),name}]);
+  const head=kHead({pic:face,eyebrow:'Who '+name+' is',title:s.first||s.name||name,say:!!s.first,sub:'It reads this before every chat. It may ask to change a line, and nothing changes until you say yes.',actions:[edit]});
+  const doc=s.rest?kDoc(s.rest):kText('That is all it says so far.'),parts=s.rest?kDocParts(doc):null;
+  profilePage(body,note,pick?kBar({},pick):null,head,parts?kAside(kStack(doc),parts,300):doc);
+}
+async function soulSave(){
+  try{await apiJSON('/api/soul',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:SOULED.text,...(SOUL_ZERO?{zero:SOUL_ZERO}:{})})})}
+  catch(e){return toast(e.message||'That couldn\u2019t be saved.',{kind:'err'})}
+  toast('\u2713 Saved');SOULED.on=false;refreshApp('profile');
+}
 /* ================= Profile → Graph: how the things you work with connect ======================
    Built from the kit (00l-kit.js, docs/design/guidelines.md) and nothing else (tests/test_design_kit.py).
    Reported as "the knowledge graph doesn't look good, I can't search anything in it, and it isn't
@@ -42630,123 +42899,6 @@ async function renderThemes(body){
     kFold('A theme as a file',{},kText('Save the one you\u2019re using, or paste one somebody sent you.'),kBar({},kBtn('Save '+now.name,themeExport,{size:'sm'})),paste,kBar({end:true},kBtn('Use it',async()=>{if(!paste.value.trim())return paste.focus();await themeImport(paste.value)})))));
   root.dataset.themes='1';body.replaceChildren(root);root.scrollTop=top;if(keep)keep(body);
 }
-/* ================= token analytics app ================= */
-/* ================= usage app =================
-   Every call to an LLM is counted where it is made (usage.meter), in the account that made it:
-   tokens in, out and in all, and dollars, the provider's own figure kept apart from our estimate.
-   An admin also sees every account and sets which LLMs are shared and each account's daily quota.
-   GUI here; TUI `bento usage llms|share|quota`; the agent answers through `usage_report`. */
-var USAGE={days:1,d:null,rows:null};
-function usageFmt(n){n=+n||0;return n>=1e6?(n/1e6).toFixed(2)+'M':n>=1e4?(n/1e3).toFixed(1)+'k':n.toLocaleString()}
-function usageUsd(v){v=+v||0;return v===0?'$0':v<1?'$'+v.toFixed(4):'$'+v.toFixed(2)}
-function usageMoneyWords(l){
-  if(l.usd_exact&&l.usd_estimated)return `${usageUsd(l.usd_exact)} stated by the provider, ${usageUsd(l.usd_estimated)} estimated`;
-  if(l.usd_estimated)return 'estimated from the price list';
-  if(l.usd_exact)return 'as the provider stated it';
-  return l.unpriced?'no price for this model':'';
-}
-async function renderTokens(body){
-  let d;
-  try{d=await apiJSON('/api/usage/llms?days='+USAGE.days+'&everyone=1')}
-  catch(e){body.innerHTML=`<div class="pad"><p class="mut">${esc(e.message||'Usage could not be read.')}</p></div>`;return}
-  USAGE.d=d;
-  const llms=d.llms||[];
-  const sum=llms.reduce((a,l)=>({in:a.in+l.in,out:a.out+l.out,usd:a.usd+l.usd,est:a.est+l.usd_estimated,calls:a.calls+l.calls}),{in:0,out:0,usd:0,est:0,calls:0});
-  const when={1:'Today',7:'Last 7 days',30:'Last 30 days'}[USAGE.days]||'';
-  const seg=`<div class="seg usg-days">${[[1,'Today'],[7,'7 days'],[30,'30 days']].map(([n,t])=>
-    `<button class="${USAGE.days===n?'on':''}" onclick="USAGE.days=${n};refreshApp('tokens')">${t}</button>`).join('')}</div>`;
-  const pb=panelShell(body,{title:'Token Analytics',sub:`${when} · ${sum.calls} call${sum.calls===1?'':'s'}`,actions:seg});
-  const maxT=Math.max(1,...llms.map(l=>l.total));
-  const days=(d.daily||[]).slice(-14),maxD=Math.max(1,...days.map(x=>x.in+x.out));
-  const rows=llms.map(l=>{
-    const q=l.quota;
-    let qh='';
-    if(q){
-      const parts=[];
-      if(q.tokens)parts.push(`${usageFmt(q.left_tokens)} of ${usageFmt(q.tokens)} tokens left`);
-      if(q.usd)parts.push(`${usageUsd(q.left_usd)} of ${usageUsd(q.usd)} left`);
-      const used=q.tokens?1-(q.left_tokens/q.tokens):1-(q.left_usd/q.usd);
-      qh=`<div class="usg-q"><span>Today's quota: ${parts.join(', ')}</span><div class="bar"><i class="${used>=.9?'hot':''}" style="width:${Math.min(100,used*100)}%"></i></div></div>`;
-    }
-    return `<div class="usg-llm" data-f="${esc(l.name+' '+l.models.map(m=>m.model).join(' '))}">
-      <div class="usg-top"><b>${esc(l.name)}</b><span class="usg-usd">${usageUsd(l.usd)}</span></div>
-      <div class="usg-nums"><span>${l.calls} call${l.calls===1?'':'s'}</span><span>${usageFmt(l.in)} in</span><span>${usageFmt(l.out)} out</span><span>${usageFmt(l.total)} in all</span></div>
-      <div class="bar"><i style="width:${l.total/maxT*100}%"></i></div>
-      <div class="usg-how mut">${esc(usageMoneyWords(l))}${l.models.length>1?' · '+l.models.map(m=>esc(m.model.split('/').slice(1).join('/')||m.model)).join(', '):''}</div>
-      ${qh}</div>`;
-  }).join('');
-  pb.innerHTML=`
-    <div class="tmgrid">
-      <div class="stat"><div class="lbl">In all</div><div class="val">${usageFmt(sum.in+sum.out)}</div></div>
-      <div class="stat"><div class="lbl">Input</div><div class="val">${usageFmt(sum.in)}</div></div>
-      <div class="stat"><div class="lbl">Output</div><div class="val">${usageFmt(sum.out)}</div></div>
-      <div class="stat"><div class="lbl">Spent ${pInfo('A provider that states its bill (OpenRouter, an agent CLI) is counted as stated. Everything else is estimated from the price list, cached input included.')}</div><div class="val">${usageUsd(sum.usd)}${sum.est&&sum.est<sum.usd?` <small>${usageUsd(sum.est)} of it estimated</small>`:sum.est?' <small>estimated</small>':''}</div></div>
-    </div>
-    <div class="tmsec">${d.admin?'Yours, by LLM':'By LLM'}</div>
-    ${rows||(d.admin?'<p class="mut">You haven\'t used a model yet. Every call is counted here as it happens.</p>'
-      :emptyBox('Nothing yet','Every call to a model is counted here as it happens.','','tokens','What have I spent on each model this week?'))}
-    ${days.length?`<div class="tmsec">By day</div>
-    <div class="usg-chart">${days.map(x=>`<div class="usg-col"><div class="usg-bh"><div title="${esc(x.day)}: ${usageFmt(x.in+x.out)} tokens, ${usageUsd(x.usd)}" style="height:${(x.in+x.out)/maxD*100}%"></div></div><span>${esc(x.day.slice(5))}</span></div>`).join('')}</div>`:''}
-    ${d.admin?usageAdminHTML(d):''}`;
-  if(d.admin)usageQuotaPaint();
-}
-function usageAdminHTML(d){
-  const ev=d.everyone||[];
-  const llmIds=[...new Set(ev.flatMap(a=>a.llms.map(l=>l.llm)))];
-  const table=ev.length>1||ev.some(a=>a.llms.length)?`<div class="usg-tw"><table class="usg-t"><thead><tr><th>Account</th>${llmIds.map(i=>`<th>${esc((ev.flatMap(a=>a.llms).find(l=>l.llm===i)||{}).name||i)}</th>`).join('')}<th>All</th></tr></thead><tbody>
-    ${ev.map(a=>{const by=Object.fromEntries(a.llms.map(l=>[l.llm,l]));const tot=a.llms.reduce((s,l)=>({t:s.t+l.total,u:s.u+l.usd}),{t:0,u:0});
-      return `<tr><td>${esc(a.name)}</td>${llmIds.map(i=>by[i]?`<td>${usageFmt(by[i].total)}<small>${usageUsd(by[i].usd)}</small></td>`:'<td class="mut">–</td>').join('')}<td><b>${usageFmt(tot.t)}</b><small>${usageUsd(tot.u)}</small></td></tr>`}).join('')}
-    </tbody></table></div>`:'<p class="mut">No account has used a model yet.</p>';
-  USAGE.rows=usageQuotaRows(d.sharing||{});
-  return `<div class="tmsec">Everyone</div>${table}
-    <div class="tmsec">Shared LLMs and daily quotas ${pInfo('Unlimited unless you set a limit. A limit for Everyone applies to each account without its own, and never to an admin. A day ends at midnight here.')}</div>
-    <div class="usg-share">${usageShareable(d).map(p=>`<label class="usg-chk ck"><input type="checkbox" data-p="${esc(p.id)}" ${((d.sharing||{}).off||[]).includes(p.id)?'':'checked'}><span>${esc(p.name)}</span></label>`).join('')||'<p class="mut">No provider is switched on yet.</p>'}</div>
-    <div id="usg-quotas"></div>
-    <div class="row usg-act"><button onclick="usageQuotaAdd()">＋ Add a limit</button><button class="pact" onclick="usageSave()">Save</button></div>`;
-}
-/* The providers worth a tick: switched on, or already not shared. One switched off shares nothing. */
-function usageShareable(d){
-  const off=((d.sharing||{}).off)||[];
-  return (d.providers||[]).filter(p=>p.on||off.includes(p.id));
-}
-function usageQuotaRows(sh){
-  const out=[];
-  for(const [who,per] of Object.entries(sh.quota||{}))for(const [llm,lim] of Object.entries(per||{}))
-    out.push({who,llm,tokens:lim.tokens||'',usd:lim.usd||''});
-  return out;
-}
-function usageQuotaPaint(){
-  const box=$('#usg-quotas');if(!box)return;
-  const d=USAGE.d||{},accs=d.accounts||[],provs=usageShareable(d);
-  if(!USAGE.rows.length){box.innerHTML='<p class="mut">No limits: every account may use every shared LLM as much as it likes.</p>';return}
-  box.innerHTML=USAGE.rows.map((r,i)=>`<div class="usg-qrow" data-i="${i}">
-    <select data-k="who"><option value="*">Everyone</option>${accs.map(a=>`<option value="${esc(a.id)}" ${r.who===a.id?'selected':''}>${esc(a.name)}</option>`).join('')}</select>
-    <select data-k="llm">${provs.map(p=>`<option value="${esc(p.id)}" ${r.llm===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}${r.llm&&!provs.some(p=>p.id===r.llm)?`<option selected value="${esc(r.llm)}">${esc(r.llm)}</option>`:''}</select>
-    <label><input data-k="tokens" type="number" min="0" step="1000" placeholder="no limit" value="${esc(r.tokens)}"><span>tokens a day</span></label>
-    <label><input data-k="usd" type="number" min="0" step="0.5" placeholder="no limit" value="${esc(r.usd)}"><span>$ a day</span></label>
-    <button aria-label="Remove this limit" onclick="USAGE.rows.splice(${i},1);usageQuotaPaint()">✕</button></div>`).join('');
-  box.querySelectorAll('.usg-qrow [data-k]').forEach(el=>el.onchange=()=>{
-    const r=USAGE.rows[+el.closest('.usg-qrow').dataset.i];if(r)r[el.dataset.k]=el.value});
-  USAGE.rows.forEach((r,i)=>{const s=box.querySelector(`.usg-qrow[data-i="${i}"] [data-k="who"]`);if(s)s.value=r.who});
-}
-function usageQuotaAdd(){
-  const p=usageShareable(USAGE.d||{})[0];
-  USAGE.rows.push({who:'*',llm:p?p.id:'',tokens:'',usd:''});usageQuotaPaint();
-}
-async function usageSave(){
-  const off=[...document.querySelectorAll('.usg-share input[data-p]')].filter(x=>!x.checked).map(x=>x.dataset.p);
-  const quota={};
-  for(const r of USAGE.rows){
-    const t=+r.tokens||0,u=+r.usd||0;if(!r.llm||!(t||u))continue;
-    (quota[r.who]=quota[r.who]||{})[r.llm]={...(t?{tokens:t}:{}),...(u?{usd:u}:{})};
-  }
-  const r=await fetch('/api/usage/sharing',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({off,quota})});
-  const j=await r.json().catch(()=>({}));
-  if(!r.ok)return toast(j.error||'Could not save the quotas.',{kind:'err'});
-  toast(j.dropped&&j.dropped.length?`Saved. Left out: ${j.dropped.join(', ')}`:'Saved the shared LLMs and quotas.');
-  refreshApp('tokens');
-}
-
 /* ================= snapshots app ================= */
 async function renderSnapshots(body){
   const d=await (await fetch('/api/snapshots')).json();
@@ -43031,6 +43183,123 @@ function lfPaint(dlg,d,who,close){
   if(!d.ok&&d.why_not)kids.push(lfEl('div','lf-fix',d.why_not));
   kids.push(lfButtons([['Close',close,'dlg-ok']]));
   dlg.replaceChildren(...kids);
+}
+/* ================= Token Analytics: what your AIs cost and did, on the kit =================
+   Every call to an AI is counted where it is made (usage.meter), in the account that made it: tokens in and
+   out, and dollars, the provider's own figure kept apart from our estimate. The page opens with the money (or
+   the tokens, when nothing costs any), then a bar for each day, then each AI's part of it. The title, the bars
+   and the parts are the same days, so they add up. An admin also sees every account, chooses which AIs are
+   shared and sets each account's daily limit; a limit is saved as it is made.
+
+   GUI and SUI: this. Phone: one column. TUI: `bento usage llms|share|quota`. The agent answers through
+   `usage_report`. */
+var USAGE={days:7,by:'',d:null};
+function usageFmt(n){n=+n||0;return n>=1e6?(n/1e6).toFixed(n>=1e7?1:2).replace(/\.?0+$/,'')+'M':n>=1e4?Math.round(n/1e3)+'k':Math.round(n).toLocaleString()}
+function usageUsd(v){v=+v||0;return v===0?'$0':v<.01?'less than $0.01':'$'+v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}
+function usageTokens(n){return usageFmt(n)+(+n===1?' token':' tokens')}
+function usageMoneyWords(l){
+  if(l.usd_exact&&l.usd_estimated)return usageUsd(l.usd_exact)+' as the provider said, '+usageUsd(l.usd_estimated)+' estimated from its prices';
+  if(l.usd_estimated)return 'Estimated from its prices';
+  if(l.usd_exact)return 'As the provider said';
+  return l.unpriced?'No price is known for it, so only tokens are counted':'It costs nothing to use';
+}
+function usageSet(o){Object.assign(USAGE,o);refreshApp('tokens')}
+
+async function renderTokens(body){
+  const keep=kKeep(body);
+  if(!body.querySelector('[data-usage]'))body.replaceChildren(kRoot(kPage({},kText('Adding it up\u2026'))));
+  let d;
+  try{d=await apiJSON('/api/usage/llms?days='+USAGE.days+'&everyone=1')}
+  catch(e){return body.replaceChildren(kRoot(kPage({},kEmpty({icon:'zap',title:'Usage couldn\u2019t be read',body:e.message||'',action:kBtn('Try again',()=>refreshApp('tokens'))}))))}
+  USAGE.d=d;
+  const llms=d.llms||[],sum=llms.reduce((a,l)=>({t:a.t+l.total,in:a.in+l.in,out:a.out+l.out,usd:a.usd+l.usd,est:a.est+l.usd_estimated,calls:a.calls+l.calls}),{t:0,in:0,out:0,usd:0,est:0,calls:0});
+  const when={1:'today',7:'in the last 7 days',30:'in the last 30 days'}[USAGE.days],money=sum.usd>0;
+  const est=!money||!sum.est?'':sum.est>=sum.usd*.995?' The money is estimated from their prices.':' Some of the money is estimated from their prices.';
+  const head=kHead({title:(!sum.calls?(d.admin&&(d.everyone||[]).length>1?'You\u2019ve used nothing':'Nothing used'):money?usageUsd(sum.usd).replace(/^l/,'L'):usageTokens(sum.t))+' '+when+'.',
+    sub:sum.calls?(money?usageTokens(sum.t)+' over ':'')+kCount(sum.calls,'call','calls')+' to '+(llms.length===1?llms[0].name:kSpell(llms.length)+' AIs')+'.'+est:'Every call to an AI is counted here as it happens.'});
+  const range=kSeg([{value:1,label:'Today'},{value:7,label:'7 days'},{value:30,label:'30 days'}],USAGE.days,v=>usageSet({days:v}));
+  const page=kPage({},head,range,usageDays(d,money),llms.length?usageParts(llms,sum,money):null,d.admin?usageEveryone(d):null,d.admin?usageLimits(d):null);
+  const r=kRoot(page);r.dataset.usage=USAGE.days;body.replaceChildren(r);if(keep)keep(body);
+}
+
+/* ---- day by day ---- */
+function usageDays(d,money){
+  // a day alone says little: today is shown at the end of the two weeks it stands in
+  const all=d.daily||[],days=all.slice(-(USAGE.days===1?14:USAGE.days)),spent=days.some(x=>x.usd>0),by=USAGE.by&&(USAGE.by!=='usd'||spent)?USAGE.by:spent?'usd':'t';
+  if(!days.some(x=>x.calls||x.in+x.out))return null;
+  const at=x=>new Date(x.day+'T12:00:00'),last=days.length-1;
+  const items=days.map((x,i)=>({n:by==='usd'?x.usd:x.in+x.out,label:i===last?'Today':at(x).toLocaleDateString(undefined,days.length>7?{day:'numeric',month:'short'}:{weekday:'short'}),
+    words:(i===last?'Today':at(x).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'}))+': '+(x.calls||x.in+x.out?(x.usd?usageUsd(x.usd)+', ':'')+usageTokens(x.in+x.out)+(x.calls?' in '+kCount(x.calls,'call','calls'):''):'nothing used')}));
+  const top=Math.max(...items.map(x=>x.n)),cents=by==='usd'&&top<20;
+  const chart=kBars(items,{fmt:by==='usd'?v=>v>=100?'$'+Math.round(v):'$'+(+v.toFixed(2)).toLocaleString(undefined,{minimumFractionDigits:cents?2:0}):usageFmt,say:'Point at a day to read it, or tap it.'});
+  return kSec({title:'Day by day',actions:spent?[kSeg([{value:'usd',label:'Money'},{value:'t',label:'Tokens'}],by,v=>usageSet({by:v}))]:null},kCard({},chart));
+}
+
+/* ---- each AI's part ---- */
+function usageParts(llms,sum,money){
+  return kSec({title:'What each AI used'},kGrid(300,llms.map(l=>{
+    const names=[...new Set(l.models.map(m=>m.model.split('/').slice(1).join('/')||m.model))],q=l.quota,lim=[];
+    if(q&&q.tokens)lim.push(kMeter(1-q.left_tokens/q.tokens,'Today\u2019s limit: '+usageFmt(q.left_tokens)+' of '+usageTokens(q.tokens)+' left'));
+    if(q&&q.usd)lim.push(kMeter(1-q.left_usd/q.usd,'Today\u2019s limit: '+usageUsd(q.left_usd)+' of '+usageUsd(q.usd)+' left'));
+    const c=kCard({title:l.name,sub:kCount(l.calls,'call','calls')+', '+usageTokens(l.total),side:kEl('span','k-card-t',l.usd?usageUsd(l.usd):usageFmt(l.total))},
+      kMeter(money?l.usd/sum.usd:l.total/(sum.t||1),money?'Its part of the money':'Its part of the tokens'),...lim,
+      kFold('More',{},kLines([usageTokens(l.in)+' read, '+usageTokens(l.out)+' written',usageMoneyWords(l)+'.',...(names.length>1||names[0]!=='default'?l.models.map(m=>(m.model.split('/').slice(1).join('/')||m.model)+': '+kCount(m.calls,'call','calls')):[])])));
+    c.dataset.llm=l.llm;return c})));
+}
+
+/* ---- everyone, and what they may use ---- */
+function usageEveryone(d){
+  const ev=(d.everyone||[]);if(ev.length<2)return null;
+  const tot=a=>a.llms.reduce((s,l)=>({t:s.t+l.total,u:s.u+l.usd}),{t:0,u:0}),rows=ev.map(a=>({a,s:tot(a)})).sort((x,y)=>y.s.u-x.s.u||y.s.t-x.s.t);
+  const l=kList(rows.map(({a,s})=>kRow({lead:kMark('user','#6d5bd0','sm'),title:a.name,
+    sub:a.llms.length?a.llms.map(x=>x.name+' '+(x.usd?usageUsd(x.usd):usageTokens(x.total))).join(', '):'Nothing used',
+    meta:a.llms.length?[kEl('span','k-card-t',s.u?usageUsd(s.u):usageTokens(s.t)),s.u?kChip(usageTokens(s.t)):null].filter(Boolean):[]})));
+  l.dataset.everyone='';
+  return kSec({title:'Everyone',sub:'Each account\u2019s own use, over the same days.'},l);
+}
+/* The AIs worth a tick: switched on, or already not shared. One switched off shares nothing. */
+function usageShareable(d){
+  const off=((d.sharing||{}).off)||[];
+  return (d.providers||[]).filter(p=>p.on||off.includes(p.id));
+}
+function usageLimits(d){
+  const sh=d.sharing||{},off=sh.off||[],accs=d.accounts||[],can=usageShareable(d),quota=sh.quota||{},rows=[];
+  const who=id=>id==='*'?'Everyone':(accs.find(a=>a.id===id)||{}).name||'An account that is gone',ai=id=>(can.find(p=>p.id===id)||(d.providers||[]).find(p=>p.id===id)||{}).name||id;
+  Object.entries(quota).forEach(([u,per])=>Object.entries(per||{}).forEach(([llm,lim])=>rows.push({who:u,llm,tokens:lim.tokens||0,usd:lim.usd||0})));
+  const save=r=>usageSave(off,r),limits=rows.length?kList(rows.map((r,i)=>kRow({title:who(r.who)+', '+ai(r.llm),
+      sub:[r.tokens?usageTokens(r.tokens):'',r.usd?usageUsd(r.usd):''].filter(Boolean).join(' or ')+' a day',
+      meta:[kBtn('Change',()=>usageLimitSheet(d,rows,i),{size:'sm'}),kBtn('Remove',()=>save(rows.filter((x,k)=>k!==i)),{size:'sm',kind:'quiet'})]})))
+    :kText('No limits. Every account may use every shared AI as much as it likes.');
+  const share=can.length?kCard({title:'Shared with every account',sub:'Untick one to keep it for admins.'},kGrid(200,can.map(p=>{const c=kCheck(p.name,!off.includes(p.id),on=>usageSave(on?off.filter(x=>x!==p.id):[...off,p.id],rows));c.dataset.share=p.id;return c}))):null;
+  const box=[limits,share];
+  const add=kBtn('Add a limit',()=>usageLimitSheet(d,rows,-1),{icon:'plus',disabled:!can.length,title:can.length?'':'Switch on an AI service in Settings first'});
+  let s;
+  // with one person on the machine there is nobody to limit: it stays, folded away
+  if(accs.length<2&&!rows.length)s=kFold('Sharing with other accounts',{},kText('When other people have accounts here, you choose which AIs they may use and how much of each in a day.'),share,limits,kBar({},add));
+  else s=kSec({title:'Daily limits',sub:'A limit for everyone counts for each account without its own, and never for an admin. A day ends at midnight here.',actions:[add]},...box);
+  s.dataset.limits='';return s;
+}
+function usageLimitSheet(d,rows,i){
+  const can=usageShareable(d),r=i<0?{who:'*',llm:(can[0]||{}).id||'',tokens:'',usd:''}:{...rows[i]};
+  const ais=can.map(p=>({value:p.id,label:p.name}));if(r.llm&&!can.some(p=>p.id===r.llm))ais.push({value:r.llm,label:r.llm});
+  const go=async()=>{
+    r.tokens=Math.max(0,Math.round(+r.tokens||0));r.usd=Math.max(0,+r.usd||0);
+    if(!r.tokens&&!r.usd)return toast('Say how many tokens, or how much money, a day.',{kind:'warn'});
+    // one limit for each account and AI: the new one takes the place of the old
+    if(await usageSave(((d.sharing||{}).off)||[],[...rows.filter((x,k)=>k!==i&&!(x.who===r.who&&x.llm===r.llm)),r]))sh.close();
+  };
+  const num=(k,label)=>{const f=kInput({type:'number',value:r[k]||'',placeholder:'No limit',label,on:v=>{r[k]=v}});f.min='0';f.step=k==='usd'?'0.5':'1000';return f};
+  const sh=kSheet({title:i<0?'Add a daily limit':'Change this limit',sub:'Fill in one of the two, or both. The first one reached stops it for the day.',actions:[kBtn('Cancel',()=>sh.close(),{kind:'quiet'}),kBtn('Save',go,{kind:'primary'})]},
+    kField('Who',kSelect([{value:'*',label:'Everyone'}].concat((d.accounts||[]).map(a=>({value:a.id,label:a.name}))),r.who,v=>{r.who=v})),
+    kField('Which AI',kSelect(ais,r.llm,v=>{r.llm=v})),
+    kField('Tokens a day',num('tokens','Tokens a day')),kField('Dollars a day',num('usd','Dollars a day')));
+}
+async function usageSave(off,rows){
+  const quota={};
+  rows.forEach(r=>{if(!r.llm||!(r.tokens||r.usd))return;(quota[r.who]=quota[r.who]||{})[r.llm]={...(r.tokens?{tokens:r.tokens}:{}),...(r.usd?{usd:r.usd}:{})}});
+  let j;try{j=await apiJSON('/api/usage/sharing',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({off,quota})})}
+  catch(e){toast(e.message||'That couldn\u2019t be saved.',{kind:'err'});refreshApp('tokens');return false}
+  toast((j.dropped||[]).length?'Saved. Left out: '+j.dropped.join(', '):'\u2713 Saved');refreshApp('tokens');return true;
 }
 /* ================= permissions app: the policy console ================= */
 var PERM={tab:'flow',sel:null,q:'',showRevoked:false,grants:[],apps:[],opts:{principals:[],actions:[],resources:{}},att:null,_attPs:[],_mapPs:[],held:[],qhistory:[]};

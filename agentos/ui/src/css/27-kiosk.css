@@ -378,9 +378,6 @@ body.dev-touch .net-hw-open{min-height:var(--tap,40px);align-items:center}
 @media (max-width:600px){.net-esp li{grid-template-columns:minmax(0,1fr) 7em}
   .net-esp-add{grid-template-columns:1fr 1fr}.net-esp-add input{min-height:var(--tap,40px)}}
 
-/* A Zero's memory, graph and soul are kept on its hub (zeromind.py): the line that says so */
-.mind-kept{margin:6px 16px 8px;font-size:12px;line-height:1.45}
-
 /* A Zero's light face (00k-zeroface.js): which hub it belongs to, on the bar and in Settings */
 .zero-chip{display:inline-flex;align-items:center;height:22px;padding:0 10px;margin-right:6px;border-radius:11px;
   font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;color:var(--txt);

@@ -14,9 +14,6 @@
 .spchip:hover{border-color:var(--accent,#6ea8fe)}
 .spdot{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
 
-/* ---- timeline ---- */
-.tlmark{flex:0 0 18px;text-align:center;opacity:.55;font-size:13px}
-
 /* ---- audit ---- */
 .audpill{flex:0 0 auto;font-size:10px;line-height:1;padding:4px 7px;border-radius:5px;
   text-transform:uppercase;letter-spacing:.04em;align-self:flex-start;margin-top:2px}
