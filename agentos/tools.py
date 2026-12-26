@@ -6882,7 +6882,9 @@ class Toolbox(usersmod.Scoped):
                         f"move one agent with agent+department, remove_department, meeting and lounge "
                         f"(yes/no), decor ({', '.join(of.DECOR)}), pet ({', '.join(of.PETS)}) "
                         f"look ({', '.join(of.LOOKS)}), and for the island look the island: "
-                        f"{of.island_text(v)}.")
+                        f"{of.island_text(v)}. Its look takes "
+                        + ", ".join(f"{k} ({'|'.join(p)})" for k, p in of.LOOK_PARTS.items())
+                        + f" and a #rrggbb colour for {', '.join(of.LOOK_COLORS)}.")
         except ValueError as e:
             return f"[error] {e}"
         cfgmod.save_config(self.cfg)
@@ -9254,16 +9256,15 @@ DESKTOP_TOOL_SCHEMAS = [
             "look": {"type": "string", "enum": ["3d", "flat", "island"],
                      "description": "3d: rooms around the Brain; flat: the comic floor plan; island: a town"},
             "island": {"type": "object",
-                       "description": "For look island, the town. setting: where it stands (islands: joined by footbridges; canals: a "
-                                      "city like Venice; castle: inside walls and a moat). houses: district name → 0 to 12. A field "
-                                      "left out keeps what it was.",
+                       "description": "For look island, the town. setting: where it stands (canals: like Venice). houses: "
+                                      "district name → 0 to 12. A field left out keeps what it was.",
                        "properties": {"setting": {"type": "string", "enum": ["island", "islands", "canals", "castle", "forest"]},
                                       "houses": {"type": "object", "additionalProperties": {"type": "integer"}},
                                       "train": {"type": "boolean"},
                                       "trees": {"type": "string", "enum": ["few", "some", "lots"]},
                                       "look": {"type": "object", "description":
-                                               "house cottage|cube|venetian|timber|cabin, mark lighthouse|windmill|campanile|keep|watchtower, "
-                                               "tree round|olive|cypress|pine; #rrggbb for ground, path, wall, roof, water, leaves. {} resets"}}}}},
+                                               "house, mark (landmark), tree: call with nothing for the choices. #rrggbb for ground, "
+                                               "path, wall, roof, water, leaves. {} resets"}}}}},
     },
     {
         "name": "list_themes",

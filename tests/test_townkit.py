@@ -219,6 +219,8 @@ def test_no_agent_opens_a_town_and_names_are_only_text():
 
 
 def test_the_agents_tool_names_every_part_and_colour():
+    # the catalogue has a budget (test_toolscope_usage), so the choices are in the tool's own answer
     from agentos.tools import TOOL_SCHEMAS
     said = next(t for t in TOOL_SCHEMAS if t["name"] == "set_office")["parameters"]["properties"]["island"]["properties"]["look"]["description"]
-    assert all(w in said for kind, parts in office.LOOK_PARTS.items() for w in (kind, *parts)) and all(c in said for c in office.LOOK_COLORS)
+    assert all(w in said for w in (*office.LOOK_PARTS, *office.LOOK_COLORS)) and "call with nothing" in said
+    assert "of.LOOK_PARTS.items()" in (ROOT / "agentos/tools.py").read_text()
