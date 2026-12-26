@@ -57,6 +57,13 @@
 - **One table for all of it.** Settings → Channels → What Bento tells you has a row for each kind and a switch for each phone. Security and device alarms are always sent.
 - **Every account has its own**, and whoever looks after an account can set it for them.
 
+## 0.127.1 — 2026-12-26
+
+**A new machine can't lose a database in its first second**
+
+- On a brand new home, two things opening their databases at the same moment could each make the key, and whatever was locked with the one that lost couldn't be opened again. The key is made once now, whoever asks first.
+- The tools that film the daily videos can have a narrator, with words that appear as they're said.
+
 ## 0.127.0 — 2026-12-26
 
 **For somebody opening Bento for the first time**
