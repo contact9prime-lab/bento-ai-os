@@ -327,12 +327,13 @@ class WhatsAppBridge(usersmod.Scoped):
         caption = (caption or "")[:CAPTION]
         if c.get("mode") == "baileys":
             return await self.link.send_photo(png, caption, wa_id)
+        kind = "image/jpeg" if png[:2] == b"\xff\xd8" else "image/png"
         try:
             async with httpx.AsyncClient(timeout=60) as client:
                 r = await client.post(
                     f"{GRAPH}/{c['phone_number_id']}/media",
-                    data={"messaging_product": "whatsapp", "type": "image/png"},
-                    files={"file": ("office.png", png, "image/png")},
+                    data={"messaging_product": "whatsapp", "type": kind},
+                    files={"file": ("picture." + kind[6:], png, kind)},
                     headers={"Authorization": f"Bearer {self._secret('access_token')}"})
             up = r.json() if r.content else {}
             if r.status_code >= 400 or not up.get("id"):
@@ -485,6 +486,8 @@ class WhatsAppBridge(usersmod.Scoped):
                 self.store, cid, ans, agent=self.cfg.get("agent_name") or "", still=True), self.cfg)
             items = stagemod.still_items(scenes)
             if pngs and len(pngs) == len(items):
+                from . import storyroom
+                pngs = await storyroom.dress(self.cfg, self.store, items, pngs)      # the same places the Stage shows
                 ok = True
                 caps = [stagemod.still_caption_for(sc, v, i, len(items)) for i, (sc, v) in enumerate(items)]
                 q = stagemod.question_of(self.store, ans)
@@ -494,7 +497,7 @@ class WhatsAppBridge(usersmod.Scoped):
                     res = await self.send_photo(png, cap, wa_id)
                     ok = ok and not str(res).startswith("[error]")
                 if ok:
-                    await self.send_clips(scenes, wa_id, items, pngs)
+                    await self.send_clips([sc for sc in scenes if not storyroom.in_city(sc)], wa_id, items, pngs)
                     await self.send_blueprint_docs(rows, ans, wa_id)
                     return "sent"
             p = stagemod.write_report(self.store, _ex.default_workspace(self.cfg), cid, ans,

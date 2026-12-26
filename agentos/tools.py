@@ -10174,35 +10174,34 @@ STAGE_TOOL_SCHEMAS = [
     },
     {
         "name": "show_big",
-        "description": "Show the answer BIG: Bento makes a place on the person's screen for this one question (a city, "
-                       "Mars, one of their missions). Takes minutes, so a button under your answer "
-                       "asks first. Answer in words first.",
+        "description": "Show the answer BIG: a place made for this one question (a city, Mars, one of their missions). "
+                       "Takes minutes, so a button under your answer asks first.",
         "parameters": {"type": "object", "properties": {
-            "question": {"type": "string", "description": "in their words"},
-            "answer": {"type": "string", "description": "your short answer"},
-            "facts": {"type": "array", "description": "what it may show, their own figures too: "
-                      "[{id, label, value, unit?, source, sure?}], one number each",
+            "question": {"type": "string", "description": "their words"},
+            "answer": {"type": "string", "description": "yours, short"},
+            "facts": {"type": "array", "description": "what it may show, one number each: "
+                      "[{id, label, value, unit?, source, sure?}]",
                       "items": {"type": "object"}},
             "idea": {"type": "string"},
-            "mission": {"type": "string", "description": "one of theirs, to show how it stands"},
-            "now": {"type": "boolean", "description": "only when they already said to show it"}},
+            "mission": {"type": "string", "description": "one of theirs"},
+            "now": {"type": "boolean", "description": "only when they said BIG"}},
             "required": ["question"]},
     },
     {
         "name": "show_scene",
-        "description": "Show ONE scene of your answer on the person's screen, on the Stage, while you answer: "
+        "description": "Show ONE scene of your answer on the person's Stage while you answer: "
                        "chart, map (places, or countries with a value), numbers "
                        "(a few key figures), timeline, steps (a chain: this leads to that), table, image, video "
                        "(YouTube), film (a short 3D animation, for what moves or gets built), blueprint (a thing "
-                       "taken apart) or model (a place or a thing in 3D). Once per scene, in story order, two to five. "
+                       "taken apart) or model (a place or a thing in 3D). Once per scene, in story order. "
                        "Numbers need a source, or illustrative: true.",
         "parameters": {"type": "object", "properties": {
             "kind": {"type": "string", "enum": ["chart", "map", "numbers", "timeline", "steps", "table",
                                                 "image", "video", "film", "blueprint", "model"]},
             "title": {"type": "string", "description": "a few words"},
             "caption": {"type": "string", "description": "one or two sentences: what to notice"},
-            "say": {"type": "string", "description": "read aloud, if not the caption"},
-            "source": {"type": "string", "description": "where the numbers came from"},
+            "say": {"type": "string", "description": "read aloud instead"},
+            "source": {"type": "string", "description": "where numbers came from"},
             "illustrative": {"type": "boolean", "description": "the numbers are only an example"},
             "chart_type": {"type": "string", "enum": ["line", "area", "bar", "scatter", "pie"]},
             "series": {"type": "array", "description": "chart: [{name, points: [[x, y], …]}]",
@@ -10236,7 +10235,10 @@ STAGE_TOOL_SCHEMAS = [
                       "label}])}]. subject: city, tower, bars, rocket, factory, solar, road, conveyor, "
                       "crowd or globe. camera: orbit, push, rise, fly or top",
                       "items": {"type": "object"}},
-            "look": {"type": "string", "enum": ["day", "dusk", "night"], "description": "film: the light"},
+            "look": {"type": "string", "enum": ["day", "dusk", "night", "studio", "space", "sea", "paper"], "description":
+                     "film: its light. Else its world, to overrule Bento's"},
+            "thing": {"type": "string", "description": "city map: on each place a cup, glass, bowl, bed, book, bag, tree, "
+                                                       "house, temple, health or ball"},
             "subject": {"type": "string", "description": "blueprint: the thing taken apart"},
             "form": {"type": "string", "enum": ["tower", "exploded", "flow"], "description":
                      "blueprint: tower (layers, bottom first), exploded (round a core) or flow (a process)"},
@@ -10272,7 +10274,7 @@ STAGE_TOOL_SCHEMAS = [
             "model": {"type": "array", "items": {"type": "object"}, "description":
                       "blueprint: its look in 3D, 5 to 30 solids as in a model, each with part: the part it draws"},
             "style": {"type": "string", "enum": ["real", "paper", "blueprint", "hologram"], "description":
-                      "model or blueprint; real is the default"},
+                      "real is the default"},
             "weather": {"type": "string", "enum": ["none", "petals", "leaves", "snow", "rain",
                                                    "fireflies", "sparks"], "description": "model: what falls"},
             "ground": {"type": "string", "enum": ["none", "grass", "water", "sand", "snow", "stone", "space"],

@@ -318,7 +318,7 @@ def test_the_lead_offers_and_a_board_cannot():
     from agentos import executors, policy, toolscope
     assert "show_big" in executors.DOOR_TOOLS and "show_big" not in executors.STAGE_DOOR_TOOLS and "show_big" in policy.PARANOID_FREE and "show_big" in toolscope.CORE
     n = stage.note({}, tool="mcp__bento__show_scene")
-    assert "mcp__bento__show_big" in n and n.index("Answer in words first") < n.index("show_scene")
+    assert "mcp__bento__show_big" in n and n.index("show_scene") < n.index("show_big")
     assert "show_big" not in stage.note({}, surface="telegram") and "show_big" not in stage.note({}, offer=False)
     assert "When they ask to see it BIG" in stage.note({"stage": {"big": False}})
 

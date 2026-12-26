@@ -5,7 +5,7 @@
    in the first minute and fills as the mission goes. The words around it are the page's. */
 const D = B.data, tall = B.tall, night = D.night, top = .17, k = D.tint % 6;
 const ROOM = [['plaster', '#d8c9ae', '#c4b190', '#6d4a2c'], ['plaster', '#8fa39b', '#7b9088', '#3f2c20'], ['plaster', '#8b9270', '#767d5c', '#4a3324'], ['plaster', '#c98f6b', '#b57a57', '#5a3d28'], ['wood', '#6b4a30', '#4d3421', '#a87a4a'], ['plaster', '#5d7186', '#4d6075', '#7a5535']][k];
-const INK = '#2b211a', PAPER = ['#f7f0df', '#f3e9d2', '#fbf7ec', '#efe3c8'], ACC = ['#8f2416', '#2f4a6b', '#3c5a46', '#8a5a1c', '#6b3550', '#a3401f'][k];
+const ACC = ['#8f2416', '#2f4a6b', '#3c5a46', '#8a5a1c', '#6b3550', '#a3401f'][k];
 B.look({ face: 'warm', accent: ACC, vignette: night ? .7 : .45, brightness: night ? .62 : 1.24 });
 const Wd = tall ? 8.2 : 15.5, back = -2.6, deep = tall ? 3.6 : 3.4;
 if (night) B.light({ from: [-4, 6.5, 5], color: '#ffcf96', power: 3.4, soft: .35, sky: '#2b3850', skyPower: .95, center: [0, 2, 0], radius: 11 });
@@ -14,19 +14,6 @@ B.box(60, 30, .4, ROOM[0], { color: ROOM[1], color2: ROOM[2], scale: .35, at: [0
 B.box(60, .5, deep * 2 + 3, 'wood', { color: ROOM[3], color2: '#c69a66', scale: .55, at: [0, top - .25, back + deep + 1.4] });
 B.box(60, .16, .10, 'wood', { color: '#efe4cf', at: [0, top + .08, back + .05] });
 
-/* ---- paper: a sheet with real words on it, a little bent, a little askew ---- */
-const FONT = { big: '"Fraunces"', text: '"Newsreader"', hand: 'italic 400 "Newsreader"' };
-const wrap = (g, s, w, most) => { const out = []; let l = ''; for (const x of String(s).split(/\s+/)) { const n = l ? l + ' ' + x : x; if (g.measureText(n).width > w && l) { out.push(l); l = x } else l = n } if (l) out.push(l); if (most && out.length > most) { out.length = most; let e = out[most - 1]; while (e && g.measureText(e + '…').width > w) e = e.replace(/\s*\S+$/, ''); out[most - 1] = e + '…' } return out };
-const put = (g, s, x, y, w, o) => { let z = o.size, L; do { g.font = `${o.weight || 400} ${z}px ${o.font || FONT.text}`; if (o.italic) g.font = 'italic ' + g.font; L = wrap(g, s, w); if (!o.most || L.length <= o.most || z <= (o.least || o.size * .62)) break; z *= .94 } while (true); if (o.most) L = wrap(g, s, w, o.most); g.fillStyle = o.color || INK; L.forEach((t, i) => g.fillText(t, x, y + z * .82 + i * z * (o.lead || 1.28))); return y + L.length * z * (o.lead || 1.28) };
-const grain = (g, w, h, c) => { g.fillStyle = c; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { g.fillStyle = i % 2 ? 'rgba(90,60,20,.035)' : 'rgba(255,255,255,.12)'; g.fillRect(B.rnd(i * 1.3) * w, B.rnd(i * 2.7) * h, 1 + B.rnd(i) * 26, 1.4) } };
-function leafOf(w, h, bend) { const g = new T.PlaneGeometry(w, h, 14, 14), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / w, y = p.getY(i) / h; p.setZ(i, bend * (Math.pow(Math.max(0, .5 - y), 2.2) * .9 + Math.pow(Math.max(0, Math.abs(x) - .2), 2) * .5) * Math.min(w, h)) } g.computeVertexNormals(); return g }
-const PX = 190;
-function sheetOn(w, h, draw, at, turn, o = {}) {              // on the wall when it stands, on the table when it lies
-  const m = B.painted(Math.round(w * (o.px || PX)), Math.round(h * (o.px || PX)), (g, a, b) => { grain(g, a, b, o.color || PAPER[Math.floor(B.rnd(at[0] * 7 + at[1]) * 4)]); draw(g, a, b) }, { rough: .95, side: T.DoubleSide });
-  const e = B.mesh(leafOf(w, h, o.lies ? .06 : .16), m, { at, turn: o.lies ? [-Math.PI / 2, 0, turn] : [0, 0, turn] });
-  if (!o.lies && !o.bare) B.ball(.045, 'gold', { color: '#c79a4a', rough: .3, at: [at[0] - Math.sin(-turn) * h * .45, at[1] + h * .45, at[2] + .06] });
-  return e;
-}
 const z0 = back + .06;
 
 /* ---- the name of it, on the biggest sheet ---- */

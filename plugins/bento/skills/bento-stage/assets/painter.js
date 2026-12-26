@@ -210,7 +210,9 @@ function stagePaint(body){
   body=body||stageBody();if(!body)return;
   // a BIG picture goes on through a repaint that changes nothing about it: a frame that is moved starts again
   if(typeof bigHolds==='function'){if(bigHolds(body))return;bigStop()}
-  body.textContent='';
+  // and so does the room an ordinary answer stands in (24zo-story.js): what lies over it is drawn again, never it
+  const keep=typeof storyKeep==='function'?storyKeep(body):null;
+  if(!keep){if(typeof storyDrop==='function')storyDrop();body.textContent=''}
   const top=sEl('div','st-top');
   const seg=sEl('div','seg st-tabs');
   [['now','Now'],['library','Library'],['boards','Boards']].forEach(([id,label])=>{
@@ -241,8 +243,14 @@ function stagePaint(body){
     cb.title=on?'Hide the chat':'Chat about this story';cb.setAttribute('aria-pressed',String(on));
     cb.onclick=()=>stageChatSet(!on,true);top.append(cb);
   }
-  body.append(top);
+  if(keep)body.querySelector('.st-top').replaceWith(top);else body.append(top);
   const w=WM.wins.get('stage');if(w&&typeof stageChatButton==='function')stageChatButton(w);
+  if(keep){
+    const at=keep.closest('.st-main'),had=at.querySelector('.st-chat'),on=talk&&stageChatWanted();
+    // another answer's chat is another panel, so the one that stood here goes
+    if(on){const p=stageChatPanel();if(p&&p!==had){if(had)had.remove();at.classList.add('with-chat');at.append(p)}}else if(had){had.remove();at.classList.remove('with-chat')}
+    return stageNow(at,keep);
+  }
   const main=sEl('div','st-main'+(STAGE.tab==='now'?' now':''));body.append(main);
   if(STAGE.tab==='library')stageLibrary(main);
   else if(STAGE.tab==='boards')stageBoards(main);
@@ -253,8 +261,9 @@ function stagePaint(body){
   }
 }
 
-function stageNow(main){
-  const th=sEl('div','stg');main.append(th);
+function stageNow(main,keep){
+  const th=keep||sEl('div','stg');if(keep)[...th.children].forEach(c=>{if(!c.classList.contains('sy-pics'))c.remove()});else main.append(th);
+  if(typeof storyScene==='function')th.classList.add('sy');
   const bg=sEl('div','stg-bg');th.append(bg);
   if(!STAGE.cur||!STAGE.scenes.length){
     const e=sEl('div','stg-empty');
@@ -296,20 +305,22 @@ function stageNow(main){
   }
   th.append(head);
   const box=sEl('div','stg-scene k-'+sc.kind);
-  box.append(sEl('div','stg-kicker',`${STAGE.at+1} of ${n} · ${sc.kind==='steps'&&sc.ordered===false?'List':STAGE_KIND[sc.kind]||sc.kind}`));
-  box.append(sEl('div','stg-title',sc.title||STAGE_KIND[sc.kind]));
-  const art=sEl('div','stg-art st-art');box.append(art);
+  const room=typeof storyScene==='function'&&storyRoom(sc);     // its words are under the picture then
+  if(!room){box.append(sEl('div','stg-kicker',`${STAGE.at+1} of ${n} · ${sc.kind==='steps'&&sc.ordered===false?'List':STAGE_KIND[sc.kind]||sc.kind}`));
+  box.append(sEl('div','stg-title',sc.title||STAGE_KIND[sc.kind]))}
+  const art=sEl('div','stg-art st-art'+(room?' flat':''));box.append(art);
   th.append(box);
   // the narrator's line is a subtitle over the bottom of the picture, as in a film
   const foot=sEl('div','stg-foot');
-  if(sc.caption){const cap=sEl('div','stg-cap');
+  if(sc.caption&&!room){const cap=sEl('div','stg-cap');
     // the narrator's line, word by word: CSS delays, no timers to leak
     sc.caption.split(/\s+/).forEach((w,i)=>{const sp=sEl('span','',w+' ');sp.style.animationDelay=(250+i*55)+'ms';cap.append(sp)});
     foot.append(cap)}
-  if(sc.illustrative)foot.append(sEl('div','st-src st-illus','Illustrative, not data'));
+  if(room);else if(sc.illustrative)foot.append(sEl('div','st-src st-illus','Illustrative, not data'));
   else if(sc.source)foot.append(stageSource(sc.source));
-  box.append(foot);
+  if(!room)box.append(foot);
   try{stageDraw(art,sc)}catch(e){art.append(sEl('p','mut','Could not draw this scene: '+(e.message||e)))}
+  if(room&&!storyScene(th,cur,box)){const w=sEl('div','sy-words');box.append(w);storyWords(w,cur)}
   // the controls: a glass bar along the bottom
   const bar=sEl('div','stg-bar');
   const prev=sEl('button','stg-b','‹');prev.title='Previous scene';prev.disabled=STAGE.at===0;prev.onclick=()=>stageGo(STAGE.at-1);
@@ -333,6 +344,7 @@ function stageNow(main){
   kids.forEach((a,i)=>{const k=sEl('button','stg-b stg-kid',kids.length>1?`Deeper story ${i+1} ›`:'The deeper story ›');
     k.onclick=()=>stageOpen(STAGE.cur.cid,a,0);bar.append(k)});
   const sp=sEl('span','stg-sp');bar.append(sp);
+  const mk=typeof storyBigBtn==='function'?storyBigBtn():null;if(mk)bar.append(mk);
   if(!STAGE.cur.xray){const keep=sEl('button','stg-b','★');keep.append(sEl('span','stg-long',' Keep'));
     keep.title='Keep this story as a board, and refresh it if you like';keep.setAttribute('aria-label','Keep');
     keep.onclick=()=>stageKeepMenu(keep);bar.append(keep)}
@@ -405,7 +417,7 @@ function stagePlay(){
       if(STAGE.at>=STAGE.scenes.length-1){STAGE.playing=false;STAGE.held=0;stagePaint();return}
       STAGE.at++;stagePaint();step()},900);
     // a video plays at its own pace: the story waits on it rather than cutting it off
-    const hold=sc.kind==='video'?20000:sc.kind==='film'?stageFilmSeconds(sc)*1000:sc.kind==='blueprint'?bpTourMs(sc):sc.kind==='model'||((sc.kind==='chart'||sc.kind==='map')&&stageD3ok()&&!stageD3flat())?stageModelMs():0;
+    const hold=typeof storyRoom==='function'&&storyRoom(sc)?storyWalk(STAGE.scenes[STAGE.at]):sc.kind==='video'?20000:sc.kind==='film'?stageFilmSeconds(sc)*1000:sc.kind==='blueprint'?bpTourMs(sc):sc.kind==='model'||((sc.kind==='chart'||sc.kind==='map')&&stageD3ok()&&!stageD3flat())?stageModelMs():0;
     if(typeof VOICE!=='undefined'&&VOICE.tts&&typeof speakAs==='function'&&line)speakAs(agentName(),line,()=>setTimeout(after,hold));
     else setTimeout(after,Math.max(4500,line.length*60)+hold);
   };
@@ -650,6 +662,7 @@ function stageFmt(n,unit){
   const a=Math.abs(n);
   const s=a>=1e9?(n/1e9).toFixed(1)+'B':a>=1e6?(n/1e6).toFixed(1)+'M':a>=1e4?(n/1e3).toFixed(0)+'k'
     :a>=100?Math.round(n).toLocaleString():a>=1?(+n.toFixed(2)).toString():(+n.toPrecision(2)).toString();
+  const cur=/^[$€£₹¥]$/.test(unit||'');if(cur)return (n<0?'-':'')+unit+s.replace(/^-/,'');
   // a word is a word apart ("8 billion"); a symbol sits on the number ("56.7°C", "12%")
   return s+(unit?(/^[A-Za-z]{2}/.test(unit)?' ':'')+unit:'');
 }
@@ -722,7 +735,7 @@ function stageChart(art,sc){
     g.append(sSvg('text',{x:L-10,y:Y(t)+4*K,'text-anchor':'end'},stageFmt(t,tu)))});
   // x labels: at most eight, evenly picked
   let xl=[];
-  if(isNum)xl=stageTicks(x0,x1,7).filter(t=>t>=x0&&t<=x1).map(t=>[t,stageFmt(t)]);
+  if(isNum)xl=stageTicks(x0,x1,7).filter(t=>t>=x0&&t<=x1).map((t,_,a)=>[t,a.every(v=>Number.isInteger(v)&&v>1500&&v<2200)?String(t):stageFmt(t)]);
   else if(dates){const pts=[...new Set(xs)];const k=Math.ceil(pts.length/8);xl=pts.filter((_,i)=>i%k===0).map(x=>[stageDate(x),stageDateLabel(x)])}
   else{const k=Math.ceil(cats.length/10);xl=cats.map((c,i)=>[i,c]).filter((_,i)=>i%k===0)}
   // each name gets its slot and is cut to it, so neighbours never run into each other
@@ -3368,7 +3381,7 @@ function mdlOfMap(sc,world){
 function stageD3ok(){return !(window.STAGE_REPORT&&!window.MDL_THREE)&&!window.STAGE_STILL&&!stageReduced()&&!mdlLite()&&mdlGLok()}
 function stageD3flat(){try{return localStorage.getItem('stage.flat')==='1'}catch(e){return false}}   // '1' flat, '0' asked for 3D, nothing: 3D where there is room
 function stageD3(art,sc,model,redraw,before){
-  if(!model||!stageD3ok())return false;
+  if(!model||!stageD3ok()||art.classList.contains('flat'))return false;     // on paper, under a picture of its own (24zo-story.js)
   const flip=flat=>{try{localStorage.setItem('stage.flat',flat?'1':'0')}catch(e){}art.textContent='';stageWide(art,false);redraw(art,sc)};
   // a phone's width holds a chart's names and values better flat: there it is built only when asked
   let asked=false;try{asked=localStorage.getItem('stage.flat')==='0'}catch(e){}

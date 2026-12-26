@@ -10790,6 +10790,87 @@ body.wr-on #pops,body.wr-on .approval.ap-float{z-index:1000500}body.wr-on .dlg-s
   .wr-shade{background:linear-gradient(180deg,rgba(12,8,5,.6) 0,rgba(12,8,5,0) 80px),linear-gradient(0deg,rgba(12,8,5,.96) 0,rgba(12,8,5,.92) 220px,rgba(12,8,5,0) 330px)}
 }
 @media (prefers-reduced-motion:reduce){.wr,.wr-frame,.wr-pic,.wr-say>div{transition:none;animation:none}}
+/* An ordinary answer on the Stage (24zo-story.js): the picture fills the room and its words lie at its foot. Until the
+   picture is there, the same thing stands on a plain card. The colours are the world's the picture is drawn in
+   (storyroom.look_of), not a theme's, because the picture is the ground here: `sy-w-<world>` sets them, `lt` is a light one. */
+.stg.sy{--sg:9 12 20;--si:255 255 255;--sd:200 209 228;--sa:#8fd3ff;--sb:#182238;--sy-card:#0f1626;--sy-ink:#f1f5ff;--sy-dim:#a9b4cc;--sy-line:rgba(160,180,230,.22);--sy-acc:#6fc9ff;
+  color:rgb(var(--si));background:rgb(var(--sg))}
+.stg.sy-w-city{--sg:26 34 48;--sb:#8592a8;--sa:#ffd08a}
+.stg.sy-w-orbit,.stg.sy-w-space{--sg:4 7 13;--sb:#0c1a33;--sa:#ffc070}
+.stg.sy-w-night{--sg:5 8 16;--sb:#101b36;--sa:#63dcff}
+.stg.sy-w-sea{--sg:8 26 36;--sb:#8fa3a8;--sa:#ffb08a}
+.stg.sy-w-paper{--sg:26 17 10;--si:255 247 234;--sd:226 209 184;--sb:#6a4b30;--sa:#f3c987;--sy-card:#f7f0df;--sy-ink:#1c130c;--sy-dim:#5d4a38;--sy-line:rgba(110,80,40,.28);--sy-acc:#8f2416}
+.stg.sy-w-studio{--sg:22 27 40;--sb:#3b4660;--sa:#ffc58a}
+.stg.sy.lt{--si:16 20 30;--sd:44 52 68;--sa:#14306f;--sy-card:#fff;--sy-ink:#10141e;--sy-dim:#4a5264;--sy-line:rgba(20,30,60,.14);--sy-acc:#2447d8}
+.stg.sy.lt.sy-t0{--sg:176 198 246;--sb:#c9d8fa}.stg.sy.lt.sy-t1{--sg:171 226 208;--sb:#c6eede;--sa:#0b5a44;--sy-acc:#0b7a5b}
+.stg.sy.lt.sy-t2{--sg:248 190 160;--sb:#fcd8c6;--sa:#8a2c12;--sy-acc:#c23a17}.stg.sy.lt.sy-t3{--sg:206 192 248;--sb:#e0d7fb;--sa:#4a1fb0;--sy-acc:#5b2bd0}
+.stg.sy .stg-bg{inset:0;animation:none;background:radial-gradient(90% 80% at 45% 18%,var(--sb),rgb(var(--sg)) 78%)}
+.stg.sy::after{background:none}
+.sy-pics{position:absolute;inset:0;z-index:0;opacity:0;transition:opacity .8s ease;pointer-events:none}
+.stg.sy.on .sy-pics{opacity:1;pointer-events:auto}
+.sy-frame,.sy-pic{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .9s ease}
+.sy-pic{object-fit:cover;object-position:50% 40%}.sy-frame.in,.sy-pic.in{opacity:1}
+.stg.sy>:not(.sy-pics):not(.stg-bg){z-index:1}
+.stg.sy.room::after{z-index:0;opacity:0;transition:opacity .8s ease;background:linear-gradient(180deg,rgb(var(--sg)/.72) 0,rgb(var(--sg)/.5) 56px,rgb(var(--sg)/0) 120px),linear-gradient(0deg,rgb(var(--sg)/.94) 0,rgb(var(--sg)/.8) min(160px,24%),rgb(var(--sg)/0) min(330px,44%))}
+.stg.sy.lt.room::after{background:linear-gradient(0deg,rgb(var(--sg)/.9) 0,rgb(var(--sg)/.7) min(160px,24%),rgb(var(--sg)/0) min(310px,42%))}
+.stg.sy.on::after{opacity:1}
+.stg.sy .stg-q{font:500 14px/1.3 inherit;font-family:inherit;letter-spacing:0;text-transform:none;color:rgb(var(--sd))}
+.stg.sy .stg-prog button::before{background:rgb(var(--si)/.22)}.stg.sy .stg-prog button.done::before{background:rgb(var(--si)/.8)}
+.stg.sy .stg-prog button.on::before{background:linear-gradient(90deg,var(--sa) 0 var(--p,100%),rgb(var(--si)/.22) 0)}
+.stg.sy .stg-kicker{font:500 14px/1.3 inherit;font-family:inherit;letter-spacing:0;text-transform:none;color:var(--sa)}
+.stg.sy .stg-title{font:640 clamp(23px,min(3.3cqw,6cqh),42px)/1.12 inherit;font-family:inherit;letter-spacing:-.02em;background:none;-webkit-background-clip:border-box;background-clip:border-box;color:rgb(var(--si));margin:2px 0 4px}
+.stg.sy-w-paper .stg-title,.stg.sy-w-city .stg-title{font-family:Fraunces,Georgia,serif;font-weight:560;letter-spacing:-.01em}
+.stg.sy .stg-cap{background:rgb(var(--sg)/.7);border-color:rgb(var(--si)/.16);font-family:inherit}
+/* the scene: its card above, its words below. Once the picture is there the card is gone and the room can be turned */
+.stg.sy.room .stg-scene{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;padding:8px 28px 0;animation:none;gap:14px}
+.stg.sy.room .stg-scene>.stg-art{grid-row:1;transition:opacity .5s ease}.stg.sy.room .stg-scene>.sy-words{grid-row:2}
+.stg.sy.on .stg-scene{pointer-events:none}.stg.sy.on .stg-scene>.stg-art{opacity:0;visibility:hidden}
+.stg.sy.on.back .stg-scene>.stg-art{opacity:1;visibility:visible;pointer-events:auto;background:color-mix(in srgb,var(--sy-card) 94%,transparent);justify-content:flex-start;align-self:end;height:auto;max-height:100%}
+.sy-words{max-width:980px;min-width:0;position:relative}
+.stg.sy.on .sy-words button,.stg.sy.on .sy-words a{pointer-events:auto}
+.sy-eye{font-size:14px;color:var(--sa)}
+.sy-wait{font-size:14px;color:rgb(var(--sd))}.stg.sy.on .sy-wait{display:none}
+.sy-line{margin:2px 0 0;font-size:clamp(15px,1.25cqw,17px);line-height:1.5;color:rgb(var(--sd));max-width:76ch}
+.stg .sy-src{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:4px;font-size:12px;color:rgb(var(--sd))}.stg .sy-src .st-src,.stg .sy-src a{font-size:12px;font-weight:400;color:rgb(var(--sd));text-transform:none;letter-spacing:0;margin:0;padding:0;border:0}
+.stg .sy-src .st-illus{color:var(--sa)}
+.sy-places{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:8px -10px 0;scroll-behavior:smooth}
+.sy-places button{flex:none;min-height:40px;padding:0 13px;border:0;border-radius:999px;background:none;color:rgb(var(--sd));font:500 14px/1.2 inherit;font-family:inherit;cursor:pointer;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sy-places button:hover{background:rgb(var(--si)/.10)}.sy-places button.on{background:rgb(var(--si)/.18);color:rgb(var(--si))}
+.sy-places button:focus-visible{outline:2px solid var(--sa);outline-offset:-2px}
+.stg.sy .stg-bar{background:none;border:0;backdrop-filter:none;margin:4px 20px 12px;padding:6px 0}
+.stg.sy .stg-b,.stg.sy .stg-ver button,.stg.sy .stg-crumb{min-height:40px;min-width:40px;border-radius:999px;border:1px solid rgb(var(--si)/.24);background:rgb(var(--sg)/.6);color:rgb(var(--si));font-weight:500;font-size:14px}
+.stg.sy .stg-b:hover:not(:disabled){background:color-mix(in srgb,rgb(var(--sg)) 82%,rgb(var(--si)))}.stg.sy .stg-b:focus-visible{outline:2px solid var(--sa);outline-offset:2px}
+.stg.sy .stg-play{background:rgb(var(--si));color:rgb(var(--sg));border-color:transparent}.stg.sy.lt .stg-play{color:#fff}
+.stg.sy .stg-play:hover:not(:disabled){background:rgb(var(--si)/.86)}
+.stg.sy .stg-deep{background:rgb(var(--sg)/.6)}
+.stg.sy .stg-wait{background:rgb(var(--sg)/.88);border-color:rgb(var(--si)/.2)}.stg.sy .stg-wait i{background:var(--sa);box-shadow:none}
+.stg.sy .st-keepbox{background:rgb(var(--sg));color:rgb(var(--si));border-color:rgb(var(--si)/.2);z-index:4!important}
+.stg.sy .stg-empty-h{color:rgb(var(--si))}.stg.sy .stg-empty p{color:rgb(var(--sd))}
+/* on its card: the drawing 24l makes, in the world's ink */
+.stg.sy.room .stg-art{--txt:var(--sy-ink);--dim:var(--sy-dim);--dim2:var(--sy-dim);--line:var(--sy-line);--bg:var(--sy-card);--bg2:var(--sy-card);--bg3:var(--sy-card);--acc:var(--sy-acc);
+  color:var(--sy-ink);background:var(--sy-card);border-radius:14px;box-shadow:0 18px 44px rgba(6,10,24,.28);padding:18px 22px;max-width:1080px;width:100%;box-sizing:border-box;margin:0 auto;overflow:auto;justify-content:safe center}
+.stg.sy.room .stg-art .st-axis text,.stg.sy.room .stg-art .st-pie-l,.stg.sy.room .stg-art .st-val,.stg.sy.room .stg-art .st-tagtext{fill:var(--sy-ink)}
+.stg.sy.room .stg-art .st-grid{stroke:var(--sy-line)}.stg.sy.room .stg-art .st-legend{color:var(--sy-dim)}
+.stg.sy.room .stg-art .st-sea{fill:color-mix(in srgb,var(--sy-card) 88%,#2f7fc0)}.stg.sy.room .stg-art .st-grat line{stroke:var(--sy-line)}
+.stg.sy.room .stg-art .st-country{fill:color-mix(in srgb,var(--sy-card) 80%,var(--sy-ink));stroke:var(--sy-line)}.stg.sy.room .stg-art .st-country.on{fill:color-mix(in srgb,var(--sy-acc) calc(var(--t,1)*78%),color-mix(in srgb,var(--sy-card) 80%,var(--sy-ink)));stroke:var(--sy-acc);filter:none}
+.stg.sy.room .stg-art .st-tag{fill:var(--sy-card);stroke:var(--sy-line)}.stg.sy.room .stg-art .st-pt,.stg.sy.room .stg-art .st-pulse{fill:var(--sy-acc)}
+.stg.sy.room .stg-art .st-arcs path{stroke:var(--sy-acc);filter:none}
+.stg.sy.room .stg-art .st-num,.stg.sy.room .stg-art .st-step,.stg.sy.room .stg-art .st-mapnotes li{background:color-mix(in srgb,var(--sy-card) 95%,var(--sy-ink));border-color:var(--sy-line);backdrop-filter:none;color:var(--sy-ink)}
+.stg.sy.room .stg-art .st-num-v{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:var(--sy-acc);filter:none;font-weight:600}
+.stg.sy.room .stg-art .st-num-l,.stg.sy.room .stg-art .st-step-x,.stg.sy.room .stg-art .st-tl-n,.stg.sy.room .stg-art .st-num-n{color:var(--sy-dim)}
+.stg.sy.room .stg-art .st-arrow,.stg.sy.room .stg-art .st-tl-w{color:var(--sy-acc);text-shadow:none}.stg.sy.room .stg-art .st-step-n{background:var(--sy-acc);color:var(--sy-card)}
+.stg.sy.room .stg-art .st-tl-dot{background:var(--sy-acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--sy-acc) 20%,transparent)}.stg.sy.room .stg-art .st-tl-e::before{background:color-mix(in srgb,var(--sy-acc) 35%,transparent)}
+.stg.sy.room .stg-art .st-tablewrap{border:0;background:none}.stg.sy.room .stg-art .st-table th{background:var(--sy-card);color:var(--sy-acc)}.stg.sy.room .stg-art .st-table td{border-top-color:var(--sy-line)}
+.stg.sy.room .stg-art .st-mapnotes b{color:var(--sy-ink)}
+.stg.sy.room .stg-art .stg-pic{border-radius:6px;box-shadow:none;background:none}.stg.sy.room .stg-art .stg-pic img{object-fit:contain;animation:none}
+@media (pointer:coarse){.sy-places button,.stg.sy .stg-b,.stg.sy .stg-ver button,.stg.sy .stg-crumb{min-height:44px;min-width:44px}}
+body.dev-mobile .stg.sy.room:not(.lt)::after{background:linear-gradient(180deg,rgb(var(--sg)/.72) 0,rgb(var(--sg)/.5) 84px,rgb(var(--sg)/0) 170px),linear-gradient(0deg,rgb(var(--sg)/.94) 0,rgb(var(--sg)/.8) min(230px,34%),rgb(var(--sg)/0) min(400px,54%))}
+body.dev-mobile .stg.sy.room .stg-scene{padding:8px 18px 0}body.dev-mobile .stg.sy.room .stg-art{padding:12px}
+body.dev-mobile .stg.sy .stg-bar{margin:4px 10px 8px}body.dev-mobile .stg.sy .stg-title{font-size:24px}
+body.dev-mobile .sy-line{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+@container (max-aspect-ratio:8/10){.stg.sy.room .stg-title{font-size:24px}}
+@container (max-height:520px){.sy-line{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.stg.sy .stg-bar{margin:2px 14px 6px}}
+@media (prefers-reduced-motion:reduce){.sy-pics,.sy-frame,.sy-pic,.stg.sy.room::after{transition:none}}
 /* ================= Chat, at the level of the rest: read the answer, not the interface =================
    Asked for after the Goals scene: "everything else is looking bland". Four moves:
    - the header says what the chat is about and nothing else; what's used now and then is behind one button
@@ -27938,6 +28019,7 @@ function handle(ev){
     /* A schedule saved into an app's data (update_app_data): every open frame of that
        app hears it as an `appdata` event and reloads what it shows. */
     case 'stage': if(typeof stageEvent==='function')stageEvent(ev); break;
+    case 'stage_room': if(typeof storyEvent==='function')storyEvent(ev); break;       // a picture of an ordinary answer was taken
     case 'big': if(typeof bigEvent==='function')bigEvent(ev); break;
     case 'stage_fill': if(typeof stageFill==='function')stageFill(ev); break;
     case 'stage_board': STAGE.lib=null; if(typeof stagePaintIfOpen==='function'){if(WM.wins.get('stage'))stageLoadLib()} break;
@@ -53398,7 +53480,9 @@ function stagePaint(body){
   body=body||stageBody();if(!body)return;
   // a BIG picture goes on through a repaint that changes nothing about it: a frame that is moved starts again
   if(typeof bigHolds==='function'){if(bigHolds(body))return;bigStop()}
-  body.textContent='';
+  // and so does the room an ordinary answer stands in (24zo-story.js): what lies over it is drawn again, never it
+  const keep=typeof storyKeep==='function'?storyKeep(body):null;
+  if(!keep){if(typeof storyDrop==='function')storyDrop();body.textContent=''}
   const top=sEl('div','st-top');
   const seg=sEl('div','seg st-tabs');
   [['now','Now'],['library','Library'],['boards','Boards']].forEach(([id,label])=>{
@@ -53429,8 +53513,14 @@ function stagePaint(body){
     cb.title=on?'Hide the chat':'Chat about this story';cb.setAttribute('aria-pressed',String(on));
     cb.onclick=()=>stageChatSet(!on,true);top.append(cb);
   }
-  body.append(top);
+  if(keep)body.querySelector('.st-top').replaceWith(top);else body.append(top);
   const w=WM.wins.get('stage');if(w&&typeof stageChatButton==='function')stageChatButton(w);
+  if(keep){
+    const at=keep.closest('.st-main'),had=at.querySelector('.st-chat'),on=talk&&stageChatWanted();
+    // another answer's chat is another panel, so the one that stood here goes
+    if(on){const p=stageChatPanel();if(p&&p!==had){if(had)had.remove();at.classList.add('with-chat');at.append(p)}}else if(had){had.remove();at.classList.remove('with-chat')}
+    return stageNow(at,keep);
+  }
   const main=sEl('div','st-main'+(STAGE.tab==='now'?' now':''));body.append(main);
   if(STAGE.tab==='library')stageLibrary(main);
   else if(STAGE.tab==='boards')stageBoards(main);
@@ -53441,8 +53531,9 @@ function stagePaint(body){
   }
 }
 
-function stageNow(main){
-  const th=sEl('div','stg');main.append(th);
+function stageNow(main,keep){
+  const th=keep||sEl('div','stg');if(keep)[...th.children].forEach(c=>{if(!c.classList.contains('sy-pics'))c.remove()});else main.append(th);
+  if(typeof storyScene==='function')th.classList.add('sy');
   const bg=sEl('div','stg-bg');th.append(bg);
   if(!STAGE.cur||!STAGE.scenes.length){
     const e=sEl('div','stg-empty');
@@ -53484,20 +53575,22 @@ function stageNow(main){
   }
   th.append(head);
   const box=sEl('div','stg-scene k-'+sc.kind);
-  box.append(sEl('div','stg-kicker',`${STAGE.at+1} of ${n} · ${sc.kind==='steps'&&sc.ordered===false?'List':STAGE_KIND[sc.kind]||sc.kind}`));
-  box.append(sEl('div','stg-title',sc.title||STAGE_KIND[sc.kind]));
-  const art=sEl('div','stg-art st-art');box.append(art);
+  const room=typeof storyScene==='function'&&storyRoom(sc);     // its words are under the picture then
+  if(!room){box.append(sEl('div','stg-kicker',`${STAGE.at+1} of ${n} · ${sc.kind==='steps'&&sc.ordered===false?'List':STAGE_KIND[sc.kind]||sc.kind}`));
+  box.append(sEl('div','stg-title',sc.title||STAGE_KIND[sc.kind]))}
+  const art=sEl('div','stg-art st-art'+(room?' flat':''));box.append(art);
   th.append(box);
   // the narrator's line is a subtitle over the bottom of the picture, as in a film
   const foot=sEl('div','stg-foot');
-  if(sc.caption){const cap=sEl('div','stg-cap');
+  if(sc.caption&&!room){const cap=sEl('div','stg-cap');
     // the narrator's line, word by word: CSS delays, no timers to leak
     sc.caption.split(/\s+/).forEach((w,i)=>{const sp=sEl('span','',w+' ');sp.style.animationDelay=(250+i*55)+'ms';cap.append(sp)});
     foot.append(cap)}
-  if(sc.illustrative)foot.append(sEl('div','st-src st-illus','Illustrative, not data'));
+  if(room);else if(sc.illustrative)foot.append(sEl('div','st-src st-illus','Illustrative, not data'));
   else if(sc.source)foot.append(stageSource(sc.source));
-  box.append(foot);
+  if(!room)box.append(foot);
   try{stageDraw(art,sc)}catch(e){art.append(sEl('p','mut','Could not draw this scene: '+(e.message||e)))}
+  if(room&&!storyScene(th,cur,box)){const w=sEl('div','sy-words');box.append(w);storyWords(w,cur)}
   // the controls: a glass bar along the bottom
   const bar=sEl('div','stg-bar');
   const prev=sEl('button','stg-b','‹');prev.title='Previous scene';prev.disabled=STAGE.at===0;prev.onclick=()=>stageGo(STAGE.at-1);
@@ -53521,6 +53614,7 @@ function stageNow(main){
   kids.forEach((a,i)=>{const k=sEl('button','stg-b stg-kid',kids.length>1?`Deeper story ${i+1} ›`:'The deeper story ›');
     k.onclick=()=>stageOpen(STAGE.cur.cid,a,0);bar.append(k)});
   const sp=sEl('span','stg-sp');bar.append(sp);
+  const mk=typeof storyBigBtn==='function'?storyBigBtn():null;if(mk)bar.append(mk);
   if(!STAGE.cur.xray){const keep=sEl('button','stg-b','★');keep.append(sEl('span','stg-long',' Keep'));
     keep.title='Keep this story as a board, and refresh it if you like';keep.setAttribute('aria-label','Keep');
     keep.onclick=()=>stageKeepMenu(keep);bar.append(keep)}
@@ -53593,7 +53687,7 @@ function stagePlay(){
       if(STAGE.at>=STAGE.scenes.length-1){STAGE.playing=false;STAGE.held=0;stagePaint();return}
       STAGE.at++;stagePaint();step()},900);
     // a video plays at its own pace: the story waits on it rather than cutting it off
-    const hold=sc.kind==='video'?20000:sc.kind==='film'?stageFilmSeconds(sc)*1000:sc.kind==='blueprint'?bpTourMs(sc):sc.kind==='model'||((sc.kind==='chart'||sc.kind==='map')&&stageD3ok()&&!stageD3flat())?stageModelMs():0;
+    const hold=typeof storyRoom==='function'&&storyRoom(sc)?storyWalk(STAGE.scenes[STAGE.at]):sc.kind==='video'?20000:sc.kind==='film'?stageFilmSeconds(sc)*1000:sc.kind==='blueprint'?bpTourMs(sc):sc.kind==='model'||((sc.kind==='chart'||sc.kind==='map')&&stageD3ok()&&!stageD3flat())?stageModelMs():0;
     if(typeof VOICE!=='undefined'&&VOICE.tts&&typeof speakAs==='function'&&line)speakAs(agentName(),line,()=>setTimeout(after,hold));
     else setTimeout(after,Math.max(4500,line.length*60)+hold);
   };
@@ -53838,6 +53932,7 @@ function stageFmt(n,unit){
   const a=Math.abs(n);
   const s=a>=1e9?(n/1e9).toFixed(1)+'B':a>=1e6?(n/1e6).toFixed(1)+'M':a>=1e4?(n/1e3).toFixed(0)+'k'
     :a>=100?Math.round(n).toLocaleString():a>=1?(+n.toFixed(2)).toString():(+n.toPrecision(2)).toString();
+  const cur=/^[$€£₹¥]$/.test(unit||'');if(cur)return (n<0?'-':'')+unit+s.replace(/^-/,'');
   // a word is a word apart ("8 billion"); a symbol sits on the number ("56.7°C", "12%")
   return s+(unit?(/^[A-Za-z]{2}/.test(unit)?' ':'')+unit:'');
 }
@@ -53910,7 +54005,7 @@ function stageChart(art,sc){
     g.append(sSvg('text',{x:L-10,y:Y(t)+4*K,'text-anchor':'end'},stageFmt(t,tu)))});
   // x labels: at most eight, evenly picked
   let xl=[];
-  if(isNum)xl=stageTicks(x0,x1,7).filter(t=>t>=x0&&t<=x1).map(t=>[t,stageFmt(t)]);
+  if(isNum)xl=stageTicks(x0,x1,7).filter(t=>t>=x0&&t<=x1).map((t,_,a)=>[t,a.every(v=>Number.isInteger(v)&&v>1500&&v<2200)?String(t):stageFmt(t)]);
   else if(dates){const pts=[...new Set(xs)];const k=Math.ceil(pts.length/8);xl=pts.filter((_,i)=>i%k===0).map(x=>[stageDate(x),stageDateLabel(x)])}
   else{const k=Math.ceil(cats.length/10);xl=cats.map((c,i)=>[i,c]).filter((_,i)=>i%k===0)}
   // each name gets its slot and is cut to it, so neighbours never run into each other
@@ -62652,7 +62747,7 @@ function mdlOfMap(sc,world){
 function stageD3ok(){return !(window.STAGE_REPORT&&!window.MDL_THREE)&&!window.STAGE_STILL&&!stageReduced()&&!mdlLite()&&mdlGLok()}
 function stageD3flat(){try{return localStorage.getItem('stage.flat')==='1'}catch(e){return false}}   // '1' flat, '0' asked for 3D, nothing: 3D where there is room
 function stageD3(art,sc,model,redraw,before){
-  if(!model||!stageD3ok())return false;
+  if(!model||!stageD3ok()||art.classList.contains('flat'))return false;     // on paper, under a picture of its own (24zo-story.js)
   const flip=flat=>{try{localStorage.setItem('stage.flat',flat?'1':'0')}catch(e){}art.textContent='';stageWide(art,false);redraw(art,sc)};
   // a phone's width holds a chart's names and values better flat: there it is built only when asked
   let asked=false;try{asked=localStorage.getItem('stage.flat')==='0'}catch(e){}
@@ -63460,6 +63555,98 @@ function workroomStarted(ev){
   const f=document.activeElement,typing=f&&(f.isContentEditable||/^(TEXTAREA|INPUT)$/.test(f.tagName))&&(f.value||f.textContent||'').trim();
   if(typing||document.querySelector('.dlg-scrim,.k-scrim')&&!ev.sure)return toast('\u201c'+ev.title+'\u201d has started.',{label:'Show me',go:()=>lookOpen(ev)});
   lookOpen({kind:'mission',id:ev.id});
+}
+/* ---------------- An ordinary answer on the Stage, made of real things ----------------
+   storyroom.py says what is in a scene and where to stand in it; the drawing is assets/stage/story.js in the Stage's
+   locked frame. Asked for as "the stage isn't showing the new look on basic chats like show me the best cafés in
+   Bangalore". Three ways, one scene: live where there is a graphics card, finished pictures where there isn't, and the
+   same thing on a plain card (24l's own drawing) from the first moment until one of them is there.
+   The picture's layer is kept through a repaint of the Stage and from scene to scene, so nothing starts again.
+   Text nodes only; the frame can only say it is ready and how fast it draws.
+   Faces: GUI, phone and SUI. TUI: `bento stage` prints the words. */
+var STORY={th:null,pics:null,id:'',shot:'all',by:{},frame:null,key:'',asked:'',slow:false,walk:0};
+var STORY_KINDS=['map','numbers','chart','steps','timeline','table','image'];
+var STORY_READ=['steps','timeline','table'];                    // on a phone these stay words to read, in front of their place
+function storyRoom(sc){return !!sc&&STORY_KINDS.includes(sc.kind)}
+function storyOf(cur){return cur&&cur.id&&storyRoom(cur.scene)?cur:null}
+function storyNight(){const h=new Date().getHours();return h>=20||h<6}
+/* three shapes of picture, so none is cut to fit: a window beside the chat is nearly square */
+function storyShape(){const t=STORY.th,k=t?t.clientWidth/Math.max(1,t.clientHeight):1.6;const sc=(STAGE.scenes[STAGE.at]||{}).scene||{};return k<.8?STORY_READ.includes(sc.kind)?'back':'tall':k<1.48?'mid':'wide'}
+function storyLive(){return !STORY.slow&&typeof gbLive==='function'&&gbLive()&&!['tall','back'].includes(storyShape())}
+/* the room to paint into again, when the Stage repaints while a picture stands in it */
+function storyKeep(body){return STAGE.tab==='now'&&STORY.th&&STORY.th.isConnected&&body.contains(STORY.th)&&storyOf(STAGE.scenes[STAGE.at])?STORY.th:null}
+/* the world it stands in decides the colours of everything round the picture. A studio by day is a light room. */
+function storyDress(d){const c=STORY.th&&STORY.th.classList;if(!c)return;[...c].filter(x=>/^sy-[wt]/.test(x)||x==='lt').forEach(x=>c.remove(x));if(!d||!d.look)return;c.add('sy-w-'+d.look,'sy-t'+d.tint);c.toggle('lt',d.look==='studio'&&!storyNight())}
+function storyDrop(){clearTimeout(STORY.walk);if(STORY.frame)STORY.frame.remove();Object.assign(STORY,{th:null,pics:null,id:'',shot:'all',frame:null,key:''})}
+/* one scene, called by stageNow. False when it isn't drawn this way. */
+function storyScene(th,cur,box){
+  if(!storyOf(cur))return false;
+  if(STORY.th!==th){storyDrop();STORY.th=th;STORY.pics=sEl('div','sy-pics');th.prepend(STORY.pics)}
+  if(STORY.id!==cur.id){STORY.id=cur.id;STORY.shot='all';th.classList.toggle('on',false)}
+  th.classList.add('room');th.classList.toggle('back',storyShape()==='back');
+  const words=sEl('div','sy-words');box.append(words);storyWords(words,cur);
+  if(cur.scene.kind==='timeline'&&th.classList.contains('back')){const art=box.querySelector('.stg-art');art.textContent='';stageSteps(art,{ordered:false,items:cur.scene.events.map(e=>({title:[e.when,e.label].filter(Boolean).join(' · '),text:e.note||''}))})}
+  storyDress(STORY.by[cur.id]);storyLoad(cur.id);return true;
+}
+function storyWords(el,cur){
+  const sc=cur.scene,d=STORY.by[cur.id],s=d&&d.shots.find(x=>x.shot===STORY.shot)||{shot:'all',title:sc.title,text:sc.caption};
+  el=el||STORY.th.querySelector('.sy-words');if(!el)return;el.textContent='';
+  const n=STAGE.scenes.length;if(n>1)el.append(sEl('div','sy-eye',(STAGE.at+1)+' of '+n));
+  if(d&&!d.cant)el.append(sEl('div','sy-wait','Drawing it…'));
+  el.append(sEl('div','stg-title',s.title||STAGE_KIND[sc.kind]));if(s.text)el.append(sEl('p','sy-line',s.text));
+  const f=sEl('div','sy-src');if(sc.illustrative)f.append(sEl('span','st-illus','Illustrative, not data'));else if(sc.source)f.append(stageSource(sc.source));
+  if(d&&d.credit)f.append(sEl('span','',d.credit));if(f.childElementCount)el.append(f);
+  if(d&&d.shots.length>2){const r=sEl('div','sy-places');r.setAttribute('role','tablist');
+    d.shots.forEach(x=>{const b=sEl('button',x.shot===STORY.shot?'on':'',x.name);b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',String(x.shot===STORY.shot));b.onclick=()=>{clearTimeout(STORY.walk);STORY.walk=0;storyGo(x.shot)};r.append(b)});el.append(r)}
+}
+function storyGo(shot){
+  const cur=STAGE.scenes[STAGE.at];if(!storyOf(cur)||!STORY.th)return;const r=STORY.th.querySelector('.sy-places'),x=r?r.scrollLeft:0;
+  STORY.shot=shot;storyWords(null,cur);const q=STORY.th.querySelector('.sy-places');if(q){q.scrollLeft=x;const on=q.querySelector('.on');if(on&&(on.offsetLeft<q.scrollLeft||on.offsetLeft+on.offsetWidth>q.scrollLeft+q.clientWidth))q.scrollLeft=on.offsetLeft-40}
+  storyPicture();storyPost();
+}
+async function storyLoad(id){
+  let d;try{d=await apiJSON('/api/stage/room/'+encodeURIComponent(id)+'?shape='+storyShape()+'&night='+storyNight())}catch(e){return}
+  if(STORY.id!==id||!STORY.th)return;const had=STORY.by[id];STORY.by[id]=d;storyDress(d);
+  // a list of the places says more than a dot on a country, while their streets are being drawn
+  const art=STORY.th.querySelector('.stg-art'),cur=STAGE.scenes[STAGE.at];if(d.look==='city'&&art&&!art._list&&!STORY.th.classList.contains('on')){art._list=true;art.textContent='';stageSteps(art,{ordered:false,items:cur.scene.points.map(p=>({title:p.label||'',text:p.note||''}))})}
+  if(!had||had.shots.length!==d.shots.length||had.credit!==d.credit||had.cant!==d.cant)storyWords(null,STAGE.scenes[STAGE.at]);storyPicture();
+}
+function storyPad(){                                             // the picture stands clear of what lies over it
+  const t=STORY.th,h=t.clientHeight,w=t.querySelector('.sy-words'),hd=t.querySelector('.stg-head'),r=t.getBoundingClientRect().top,k=t.getBoundingClientRect().height/Math.max(1,h)||1;
+  return [hd?Math.round((hd.getBoundingClientRect().bottom-r)/k)+8:50,0,w?Math.round(h-(w.getBoundingClientRect().top-r)/k)+6:200,0].map(x=>Math.max(0,Math.min(h*.55,x))).map(Math.round);
+}
+function storyPicture(){
+  const d=STORY.by[STORY.id],host=STORY.pics;if(!d||!host||!d.sig)return;const night=storyNight();
+  if(storyLive()){
+    const key=d.sig+night;if(STORY.key===key)return;STORY.key=key;
+    const old=STORY.frame,f=STORY.frame=document.createElement('iframe');f.className='sy-frame';f.setAttribute('sandbox','allow-scripts');f.referrerPolicy='no-referrer';f.title='The picture';f.tabIndex=-1;
+    f.src='/api/stage/room/'+encodeURIComponent(STORY.id)+'/page?night='+night+'&level='+bigLevel()+'&pad='+storyPad().join(',');host.append(f);f._old=old;f._t=setTimeout(()=>{if(!f._ok)storySlow()},30000);return}
+  if((d.taken||[]).includes(STORY.shot)){
+    const src='/api/stage/room/still/'+d.sig+'/'+storyShape()+'/'+(night?'night':'day')+'/'+STORY.shot;if(STORY.key===src)return;STORY.key=src;
+    const i=sEl('img','sy-pic');i.alt='';i.src=src;const th=STORY.th;i.onload=()=>{i.classList.add('in');if(STORY.th===th&&STORY.key===src)th.classList.add('on');[...host.children].forEach(x=>{if(x!==i)setTimeout(()=>x.remove(),900)})};host.append(i);return}
+  const ask=d.sig+storyShape()+night;
+  if(!d.cant&&STORY.asked!==ask){STORY.asked=ask;apiJSON('/api/stage/room/'+encodeURIComponent(STORY.id)+'/draw',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({shape:storyShape(),night})}).catch(()=>{})}
+}
+function storySlow(){STORY.slow=true;if(STORY.frame){STORY.frame.remove();STORY.frame=null}STORY.key='';if(STORY.th)STORY.th.classList.remove('on');storyLoad(STORY.id)}
+addEventListener('message',e=>{                                  // only from the frame it made, and only two things
+  const f=STORY.frame;if(!f||e.source!==f.contentWindow)return;const m=e.data||{};
+  if(m.ready){f._ok=true;clearTimeout(f._t);if((m.errors||[]).length)return storySlow();f.classList.add('in');if(STORY.th)STORY.th.classList.add('on');[...STORY.pics.children].forEach(x=>{if(x!==f)setTimeout(()=>x.remove(),900)});storyPost()}
+  if(typeof m.pace==='number'&&m.pace>120)storySlow();
+});
+function storyPost(){const f=STORY.frame;if(f&&f._ok)f.contentWindow.postMessage({shot:STORY.shot},'*')}
+/* a picture was taken: the server says so to every screen of this person */
+function storyEvent(ev){const d=STORY.by[STORY.id];if(STORY.th&&STORY.th.isConnected&&d&&(!ev.sig||ev.sig===d.sig))storyLoad(STORY.id)}
+/* while the story plays, a map is walked: each place in turn, then on. How long that takes, for stagePlay. */
+function storyWalk(cur){
+  clearTimeout(STORY.walk);const d=storyOf(cur)&&STORY.by[cur.id],L=d?d.shots.slice(1,8):[];if(!L.length||d.shots.length<3)return 0;
+  let i=0;const next=()=>{if(!STAGE.playing||STORY.id!==cur.id)return;storyGo(L[i].shot);if(++i<L.length)STORY.walk=setTimeout(next,4600)};STORY.walk=setTimeout(next,4200);return 4600*L.length;
+}
+/* the same question drawn by an AI, as a place of its own (big.py): asked for here, never started by itself */
+function storyBigBtn(){
+  const c=STAGE.cur;if(!c||!c.cid||c.xray||STAGE.scenes.some(s=>s.scene.kind==='big'))return null;
+  const b=sEl('button','stg-b','✦');b.append(sEl('span','stg-long',' Make it BIG'),sEl('span','stg-short',' BIG'));b.type='button';b.title='Bento draws a place made for this one question. It takes several minutes and more AI.';
+  b.onclick=async()=>{b.disabled=true;try{const d=await apiJSON('/api/stage/big',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({conversation:c.cid,answer_to:c.answer_to})});bigNews(d.big);toast('Bento is drawing it. It takes several minutes, and says when it’s ready.')}catch(e){b.disabled=false;toast('That didn’t work: '+(e.message||e))}};
+  return b;
 }
 function openFile(rel,ext){
   // open the real file in the HOST OS default app (browser for html/pdf, viewer for images, etc.)
