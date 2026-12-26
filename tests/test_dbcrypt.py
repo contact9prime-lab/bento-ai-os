@@ -120,6 +120,30 @@ def test_a_lost_key_is_never_minted_again(tmp_path):
     assert not (home / "away.key").exists(), "an existing encrypted file never makes a new key"
 
 
+def test_two_threads_on_a_new_home_make_one_key(tmp_path):
+    """Each made its own, and a database locked with the one that lost never opened again
+    (907 of 1,200 in a stress run, and one red build)."""
+    import threading
+    for n in range(25):
+        home, gate = tmp_path / f"h{n}", threading.Barrier(4)
+        home.mkdir()
+
+        def new(i):
+            gate.wait()
+            c = dbcrypt.connect(str(home / f"{i}.db"))
+            c.execute("CREATE TABLE t(a)")
+            c.commit()
+            c.close()
+        ts = [threading.Thread(target=new, args=(i,)) for i in range(4)]
+        [t.start() for t in ts]
+        [t.join() for t in ts]
+        dbcrypt._KEY.clear()                          # as after a restart: only what is on disk counts
+        for i in range(4):
+            c = dbcrypt.connect(str(home / f"{i}.db"))
+            assert c.execute("SELECT COUNT(*) FROM t").fetchone()[0] == 0
+            c.close()
+
+
 def test_each_home_has_its_own_key(tmp_path):
     a, b = tmp_path / "a", tmp_path / "b"
     (a / "users" / "u1").mkdir(parents=True)
