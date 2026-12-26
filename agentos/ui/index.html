@@ -59177,7 +59177,7 @@ async function ttOpen(){
   TT.on=true;TT.stops=d.stops||[];TT.i=0;TT.play=!OFFICE.static;TT.loud=false;TT.back=document.activeElement;
   const e=TT.el=tgE('section','tt',null,{role:'dialog','aria-label':'Tour of the town',tabindex:'-1'});
   e.onkeydown=ev=>{const k={Escape:ttClose,ArrowRight:()=>ttGo(1),ArrowLeft:()=>ttGo(-1)}[ev.key];if(k){ev.preventDefault();ev.stopPropagation();k()}};
-  document.body.append(e);document.body.classList.add('tt-on');ttPaint();e.focus();ttStand();
+  document.body.append(e);document.body.classList.add('tt-on');tourPaint();e.focus();ttStand();
 }
 function ttClose(){
   if(!TT.on)return;TT.on=false;TT.n++;clearTimeout(TT.timer);if(TT.loud)speechStop();TT.loud=false;
@@ -59190,11 +59190,11 @@ async function ttGo(d){
   clearTimeout(TT.timer);if(TT.loud)speechStop();TT.i=to;const n=++TT.n;ttStand();
   try{const now=await apiJSON('/api/office/tour');if(!TT.on||n!==TT.n)return;
     TT.stops=TT.stops.map(s=>(now.stops||[]).find(x=>x.room===s.room&&x.kind===s.kind)||s)}catch(e){}
-  if(TT.on&&n===TT.n){ttPaint();ttTime()}
+  if(TT.on&&n===TT.n){tourPaint();ttTime()}
 }
 function ttStand(){
   const s=TT.stops[TT.i];if(!s)return ttClose();
-  ttPaint();
+  tourPaint();
   OF3.focus=null;OF3.userMoved=true;OF3.follow=s.room||'';OF3.padSig=of3PadSig();OF3.fit=of3FitView();
   of3Go(s.room?of3RoomView(s.room,true):OF3.fit,1100);ttTime();
 }
@@ -59210,10 +59210,10 @@ function ttTime(){
   if(TT.loud){speechStop();speakAs('@agent',text,()=>{if(TT.on&&TT.loud&&n===TT.n&&TT.play)TT.timer=setTimeout(()=>ttGo(1),500)});return}
   if(TT.play)TT.timer=setTimeout(()=>ttGo(1),2600+text.split(/\s+/).length*300);
 }
-function ttPlay(){TT.play=!TT.play;if(!TT.play){clearTimeout(TT.timer);if(TT.loud)speechStop()}ttPaint();if(TT.play)ttTime()}
-function ttLoud(){TT.loud=!TT.loud;if(!TT.loud)speechStop();ttPaint();ttTime()}
+function ttPlay(){TT.play=!TT.play;if(!TT.play){clearTimeout(TT.timer);if(TT.loud)speechStop()}tourPaint();if(TT.play)ttTime()}
+function ttLoud(){TT.loud=!TT.loud;if(!TT.loud)speechStop();tourPaint();ttTime()}
 function ttInside(){const s=TT.stops[TT.i];ttClose();if(s&&s.room)of3Focus(s.room)}
-function ttPaint(){
+function tourPaint(){
   const e=TT.el,s=TT.stops[TT.i];if(!e||!s)return;
   const held=document.activeElement&&e.contains(document.activeElement)?document.activeElement.dataset.k:'',last=TT.i===TT.stops.length-1;
   const b=(k,label,fn,o)=>tgE('button','tw-b'+(k==='next'?' pri':''),label,Object.assign({type:'button','data-k':k,onclick:fn},o||{}));
