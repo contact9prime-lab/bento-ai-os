@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.125.0 — 2026-12-25
+
+**Goals that help, and questions that make sense**
+
+- **A goal's page is about one thing**: what it needs from you next. Bento does its part before it asks. For a name, it brings four and says which it would take. Once you choose, the text to paste and the link to open are ready.
+- **Say what you want, and Bento finds the ways.** "I want to grow my money" gets a few questions with a suggested answer each, then real ways with what each takes, could bring and risks. When the finish is out of reach, it says so.
+- **It judges who should do it**: your company can, it can with one more person, or it needs a company of its own. You can insist.
+- **The Goals scene tells you its thought**: why it's drawn that way, what one thing stands for, what changes next. Say how you'd rather see it. Questions are answered right there.
+- **An approval card says whose work it is.** It names the company, the mission, the goal and the step. If you have another company open, open that one from the card or answer and stay.
+- **Python is explained in plain words** on the card: what it's for, the files, sites and programs it names. The code is folded underneath.
+- A hand-over that failed says so in the chat, and your agent does the work itself. It used to read "done".
+- A mission's step that didn't work says why.
+- The ledger no longer says "ok" for code that was sent back and never ran.
+- `bento goals today` shows what's ready, and `bento goals pick` takes one of the choices.
+
 ## 0.124.0 — 2026-12-25
 
 **Changing company changes the desktop**

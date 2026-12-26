@@ -82,13 +82,14 @@ function kHead(o){
 }
 
 function kHeadPic(o){
-  const h=kEl('header','k-head k-hero'),w=kEl('div','k-head-w'),p=kEl('div','k-pic');
+  const h=kEl('header','k-head '+(o.strip?'k-strip':'k-hero')),w=kEl('div','k-head-w'),p=kEl('div','k-pic');
   if(o.back){const bk=kBtn(o.back.label,o.back.on,{kind:'quiet',icon:'arrowLeft',size:'sm'});bk.classList.add('k-back');w.append(bk)}
   if(o.eyebrow)w.append(kEl('div','k-eyebrow',o.eyebrow));
   w.append(kEl('h1','k-title'+(o.say?' say':''),o.title));
   if(o.sub)w.append(kEl('p','k-sub',o.sub));
-  if(o.facts&&o.facts.length)w.append(kKids(kEl('div','k-facts'),o.facts.map(f=>f instanceof Node?f:kChip(f))));
-  if(o.actions&&o.actions.length)w.append(kKids(kEl('div','k-acts'),o.actions));
+  const facts=(o.facts||[]).map(f=>f instanceof Node?f:kChip(f)),acts=o.actions||[];
+  if(o.strip?facts.length+acts.length:facts.length)w.append(kKids(kEl('div','k-facts'),o.strip?[...facts,...acts]:facts));
+  if(acts.length&&!o.strip)w.append(kKids(kEl('div','k-acts'),acts));
   p.append(o.pic);h.append(w,p);return h;
 }
 function kTabs(items,active,on){
@@ -126,6 +127,7 @@ function kCard(o,...kids){
   if(o.label)c.setAttribute('aria-label',o.label);
   if(o.pic){const p=kEl('div','k-pic');p.append(o.pic);c.append(p)}
   if(o.eyebrow)c.append(kEl('div','k-card-e',o.eyebrow));
+  if(o.big)c.classList.add('big');
   if(o.title||o.mark){
     const top=kEl('div','k-card-top');
     if(o.mark)top.append(o.mark instanceof Node?o.mark:kMark(o.mark.icon,o.mark.tint||o.tint,o.mark.size||'sm'));
@@ -229,7 +231,7 @@ function kSeg(items,value,on){
 function kChoices(items,value,on,min){
   return kGrid(min||220,...items.map(it=>{
     const c=kCard({on:()=>on(it.value),selected:it.value===value,tint:it.tint,mark:it.icon?{icon:it.icon,tint:it.tint}:null,
-      title:it.title,sub:it.sub,body:it.body,foot:it.foot,label:it.title});
+      title:it.title,sub:it.sub,body:it.body,foot:it.foot,label:it.title,eyebrow:it.eyebrow});
     c.setAttribute('aria-pressed',it.value===value?'true':'false');
     return c;
   }));
@@ -328,7 +330,22 @@ function kChat(w,cid,title,height,placeholder){
   if(typeof initCopilot==='function')initCopilot(w,p);
   const i=p.querySelector('.cp-in');if(i&&placeholder)i.placeholder=placeholder;
   box._tops=new Map();box.addEventListener('scroll',e=>{if(box.isConnected)box._tops.set(e.target,e.target.scrollTop)},true);
+  box.addEventListener('input',()=>{box._typed=Date.now()},true);
   return box;
+}
+/* A page with a chat beside it may be drawn again while the chat has the cursor, only not under a hand that is typing:
+   true says wait, and `redo` is called when the hand has rested. Before, a cursor resting in the chat held back all news. */
+function kChatBusy(box,redo){
+  const left=box&&box.contains(document.activeElement)?2500-(Date.now()-(box._typed||0)):0;
+  if(left<=0)return false;
+  if(!box._redo)box._redo=setTimeout(()=>{box._redo=0;redo()},left+40);
+  return true;
+}
+/* moving the panel takes its cursor away: call before the page is replaced, and what it returns after */
+function kChatCursor(box){
+  const a=box&&box.contains(document.activeElement)?document.activeElement:null;if(!a)return ()=>{};
+  let f=null,t=null;try{f=a.selectionStart;t=a.selectionEnd}catch(e){}
+  return ()=>{if(!a.isConnected)return;a.focus({preventScroll:true});if(f!=null)try{a.setSelectionRange(f,t)}catch(e){}};
 }
 /* The panel is moved into each repaint of its page, and a browser puts a moved element back at its top. Reported as
    "I am not able to scroll the chat to the bottom, it takes me to the top again". So its place is put back, before
@@ -397,6 +414,10 @@ function kFlow(parts){
     kKids(c,p.kids);
     li.append(c);f.append(li)});
   return f;
+}
+/* a finished text to take somewhere else: its name, Copy, and the words. Long ones start folded */
+function kCopy(title,text,open){
+  const c=kEl('div','k-copy');c.append(kFold(title,{open},kWords(text,true)),kBtn('Copy',()=>chatClip(text),{size:'sm'}));return c;
 }
 function kLines(lines){const d=kEl('div','k-lines');lines.filter(Boolean).forEach(l=>d.append(l instanceof Node?l:kEl('div','',l)));return d}
 
@@ -748,7 +769,7 @@ function kTrail(rows,o){
   const line=r=>{const li=kEl('li',r.state||'ok'),d=kEl('span','k-trail-d'),t=kEl('div','k-trail-t'),h=kEl('div','k-trail-h');
     if(r.state==='bad'||r.state==='wait')d.append(kIc(r.state==='bad'?'x':'k_alert',12));else if(!['going','todo'].includes(r.state))d.append(kIc('check',12));
     h.append(kEl('b','',r.what));if(r.who)h.append(kEl('span','',r.who));
-    if(r.detail)t.append(h,kEl('div','k-trail-s',r.detail));else t.append(h);
+    if(r.detail)t.append(h,r.detail instanceof Node?kKids(kEl('div','k-trail-s'),[r.detail]):kEl('div','k-trail-s',r.detail));else t.append(h);
     if(r.came)t.append(kEl('div','k-trail-c',r.came));
     li.append(d,t,r.since?kClock(r.since):kEl('span','k-clock',r.took||''));return li};
   const before=()=>{if(!older.length)return;const li=kEl('li','k-trail-more');li.append(kFold(kCount(older.length,'earlier step','earlier steps'),{},kKids(kEl('ol','k-trail'),older.map(line))));l.append(li)};

@@ -266,7 +266,7 @@ def test_an_approved_step_counts_as_done_and_an_unanswered_one_does_not(w):
     store.audit_finish(a, "ok")
     assert store.db.execute(q).fetchone()[0] == 1
     src = (ROOT / "agentos/agent.py").read_text()
-    assert '("[denied]", "[not done]", "[stopped]")' in src      # a card nobody answered used to be written down as ok
+    assert '("[denied]", "[not done]", "[not run]", "[stopped]")' in src      # a card nobody answered used to be written down as ok
 
 
 # ---- read and changed from a chat -------------------------------------------------------------------
@@ -346,6 +346,7 @@ def test_a_small_app_is_the_leads_and_a_product_is_not(w):
 
 def test_the_pages_show_each_other():
     goal, proj, back = ((JS / f).read_text() for f in ("27f-goals.js", "27e-projects.js", "27g-belongs.js"))
+    goal += (JS / "27h-goalguide.js").read_text()                           # the goal page's tabs
     assert "goalWhen(l.at)" in goal and "goalWhen(l.ts)" not in goal       # "Invalid Date" on every line of What changed
     assert "belongsRows(g.belongs" in goal and "for_goal:f.goalId" in proj and "The goal it works towards" in proj
     assert "innerHTML" not in back

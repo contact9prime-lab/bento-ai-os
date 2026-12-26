@@ -2,7 +2,7 @@
    you are inside a compartment. The ink is chosen from what is behind it, so these colours are the box's own and
    the same on every theme: paper, ink and lacquer. --gk is how large the box is drawn. */
 .gb{--paper:#f6f0e4;--ink:#211a13;--lac:#8f2416;--gk:1;--face:Fraunces,Georgia,serif;font:450 15px/1.5 Inter,var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased}
-#goalscene{position:absolute;inset:0;z-index:4;overflow:hidden;background:#b9ae9b;pointer-events:none}
+#goalscene{position:absolute;inset:0;z-index:4;overflow:clip;background:#b9ae9b;pointer-events:none}
 #goalscene.night{background:#2a1a10}
 #goalscene[hidden],body:not(.imm-goals) #goalscene{display:none}
 body.imm-goals #home,body.imm-goals #widgets,body.imm-goals #icons{display:none}
@@ -51,6 +51,11 @@ body.gb-inside .gb-img.now,.gb-ph .gb-img.now{-webkit-mask-image:none;mask-image
 .gb-rows{margin-top:28px}.gb-row{display:flex;gap:16px;padding:14px 0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent)}.gb-row i{font:440 17px/1.3 var(--face);width:104px;flex:none;opacity:.72}.gb-row b{display:block;font-weight:560}.gb-row span{display:block;font-size:14px;opacity:.74}.gb-row[role=button]{cursor:pointer}.gb-row[role=button]:hover b{text-decoration:underline}
 .gb-end{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:20px;padding-top:14px;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent)}.gb-end .gb-b{margin-left:-9px}
 .gb-as{display:flex;align-items:center;gap:8px;font-size:14px;margin-left:auto}.gb-as span{opacity:.7}.gb-as select{height:36px;padding:0 10px;border-radius:99px;border:1px solid #211a1333;background:#fffaf1;color:var(--ink);font:500 14px Inter,var(--sans)}
+.gb-eye{font-size:13.5px;font-weight:600;color:var(--lac);margin-bottom:5px}.night .gb-eye{color:#e79a7f}
+.gb-rows.opts{margin-top:12px}.gb-rows.opts .gb-row[role=button]{cursor:pointer}.gb-rows.opts .gb-row:hover b{text-decoration:underline;text-underline-offset:4px}
+.gb-yours{margin:14px 0 0;padding-left:20px}.gb-yours li{padding:4px 0}
+.gb-thought{margin-top:34px;padding:20px 22px 22px;border-radius:14px;background:color-mix(in srgb,currentColor 5%,transparent)}
+.gb-thought h3{font:440 20px/1.2 var(--face);margin:0}.gb-thought p{margin:7px 0 0;opacity:.84}.gb-thought p+h3{margin-top:20px}.gb-thought .gb-as{margin-left:9px}.gb-thought .gb-bar{margin-left:-9px}
 .gb-letter{margin-top:26px;padding:26px 28px 24px;background:#fffbf1;color:#211a13;box-shadow:0 14px 34px #0003,0 1px 4px #0002;transform:rotate(-.5deg)}.night .gb-letter{--ink:#211a13}.gb-letter .gb-n{white-space:normal;margin-bottom:4px;font-size:13.5px}.gb-letter .gb-draft{font:440 18px/1.45 var(--face);opacity:1;margin:14px 0 4px;padding-left:15px;border-left:2px solid var(--lac);white-space:pre-line}.night .gb-letter .gb-b:not(.quiet):not(.red){background:#211a13;color:#fff8ec}
 
 /* the ask bar stands under the box, and its answers open upwards from it */
@@ -65,7 +70,7 @@ body.gb-inside .gb-img.now,.gb-ph .gb-img.now{-webkit-mask-image:none;mask-image
 }
 
 /* one compartment, on the page of the thing it stands for */
-.gb-pic{position:absolute;inset:0;overflow:hidden;background:#cbbfa9}.gb-pic[hidden]{display:none}.gb-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;max-width:none}.gb-pic img.near{object-fit:fill}
+.gb-pic{position:absolute;inset:0;overflow:clip;background:#cbbfa9}.gb-pic[hidden]{display:none}.gb-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;max-width:none}.gb-pic img.near{object-fit:fill}
 .gb-pic{--lac:#8f2416}.gb-pic .gb-pc{inset:0;border:0}.gb-pic .gb-pm{top:0;bottom:0;left:8%;right:8%;align-content:center;justify-content:center}
 .gb-pic .t-letters .gb-pm i{width:calc(var(--d)*1.5);background:linear-gradient(to bottom right,#0000 49%,#0003 50%,#0000 52%) left/50% 62% no-repeat,linear-gradient(to bottom left,#0000 49%,#0003 50%,#0000 52%) right/50% 62% no-repeat,var(--on);box-shadow:0 6px 16px #0005}
 /* on a phone, at the top of Home */

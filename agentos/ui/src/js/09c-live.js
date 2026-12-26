@@ -8,7 +8,7 @@
 
    Four rules keep a repaint from getting in the way:
    - the window you're working in is left alone for a moment after you used it (LIVE_OWN_MS): it made
-     the change and repaints itself;
+     the change and repaints itself. It is painted once more after that moment, for what came from elsewhere;
    - a window you're typing in waits until you leave the field;
    - the scroll position of everything inside the window comes back after the repaint;
    - a window repainted more than LIVE_MAX times in LIVE_SPAN_MS stops listening for a while (liveGuard),
@@ -109,7 +109,12 @@ function liveOwed(w, ms, redo){
 function liveRepaint(w){
   const el = w.el, body = el && el.querySelector('.wbody');
   if(!body || !w.app || typeof w.app.render !== 'function' || !el.isConnected) return;
-  if(Date.now() - (LIVE.touched.get(el) || 0) < LIVE_OWN_MS) return;   // the window you're using
+  const own = LIVE_OWN_MS - (Date.now() - (LIVE.touched.get(el) || 0));   // the window you're using: it made the change, and
+  if(own > 0){                                                          // what somebody else made meanwhile is shown a moment later
+    LIVE.later = LIVE.later || new WeakMap();
+    if(!LIVE.later.get(w)) LIVE.later.set(w, setTimeout(() => { LIVE.later.delete(w); liveRepaint(w) }, own + 60));
+    return;
+  }
   const a = document.activeElement;
   if(a && el.contains(a) && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)){
     // typing here: repaint once you leave the field

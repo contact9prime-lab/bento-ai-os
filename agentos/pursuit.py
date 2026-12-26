@@ -1913,8 +1913,9 @@ def _did(s: dict, now: float, held: bool = False) -> dict:
         return {"id": s["id"], "title": s["title"], "sub": "Ready, and waiting for your yes.", "ago": ago_words(s["ended_at"] or s["started_at"], now)}
     if s["state"] == "skipped":
         return {"id": s["id"], "title": s["title"], "sub": "Stopped. " + (v.get("words") or ""), "ago": ago_words(s["ended_at"], now)}
+    why = plain(s["result"], 220) if s["state"] == "failed" else ""
     sub = v.get("words") or {"judging": ("Not finished. " if s["whole"] < 0 else "Done. ") + (f"It can be judged {when_words(s['judge_at'], now)}." if s["judge_at"] > now else "It is being judged."),
-                             "cut": "Cut off when Bento stopped. It wasn't done again.", "failed": "It didn't work."}.get(s["state"], "")
+                             "cut": "Cut off when Bento stopped. It wasn't done again.", "failed": f"It didn't work: {why}" if why else "It didn't work, and nothing came back that says why."}.get(s["state"], "")
     return {"id": s["id"], "title": s["title"], "sub": sub, "ago": ago_words(s["ended_at"] or s["started_at"], now)}
 
 

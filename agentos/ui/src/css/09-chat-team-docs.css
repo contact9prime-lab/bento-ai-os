@@ -229,6 +229,15 @@ body.act-approving #working,body.act-approving .mf-working{cursor:pointer}
 .approval .amore[hidden]{display:none}
 .approval .acut{color:var(--dim);font-size:var(--fs-sm)}
 .approval .areason{color:var(--dim);font-size:var(--fs-sm)}
+/* whose work it is and why now, before what it does */
+.approval .astory{margin:0 0 8px;padding:9px 11px;border-radius:10px;background:color-mix(in srgb,var(--acc) 9%,transparent);font-size:var(--fs-sm);line-height:1.45;color:var(--txt);overflow-wrap:anywhere}
+.approval .astory p{margin:5px 0 0}
+.approval .awho{display:flex;flex-wrap:wrap;gap:3px 14px;font-weight:600}
+.approval .awho i{font-style:normal;font-weight:400;color:var(--dim)}
+.approval .aother{color:var(--dim)}
+.approval .aother[hidden]{display:none}
+.approval .aother button{border:0;background:none;padding:4px 0;font:inherit;font-weight:600;color:var(--acc);cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-align:left}
+body.dev-touch .approval .aother button{min-height:44px}
 .approval .ameans{color:var(--txt);font-size:var(--fs-sm);line-height:1.45;margin:0 0 6px;overflow-wrap:anywhere}
 .approval .ameans.warn{border-left:3px solid var(--warn,#f0b429);padding-left:8px}
 .approval .ameans p{margin:0 0 4px}

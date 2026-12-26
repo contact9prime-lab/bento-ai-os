@@ -313,14 +313,20 @@ of them walked. The Town shows your agents at work. This shows what the work is 
   Bento needs to know and what comes next. Esc comes back out.
 - **Letters are what waits for you**, from your Brief and anything that needs your yes. You can
   answer them there.
-- **You choose what stands for a goal.** Inside it, *Shown as*: stepping stones, parcels, bowls,
-  pages, books, coins, plants, wooden blocks or letters. Bento picks from your words until you do.
+- **A question is answered right there**, with Bento's own answer marked. So is a step's choice.
+- **It says why it looks the way it does.** Inside a goal, *Why parcels* tells you the thought behind it,
+  what one of them stands for, and what changes when the next one counts. Then it asks if you would rather
+  see it another way: take one of its two ideas, or say it in your words (*a road with a lamp for each one*).
+- **You choose what stands for a goal**: stepping stones, parcels, bowls, pages, books, coins, plants,
+  wooden blocks or letters. Bento picks from your words until you do.
 - **One thing may stand for several.** 3,000 euros is thirty coins, and the compartment says each is 100.
 - **Up to six compartments.** The one with a step for today comes first, and the line underneath says
   how many more there are.
 - **With no goal yet**, the box asks what you want to reach.
 
 ![Inside the half marathon: 5 of 21.1 km, today's step and what comes next beside a close view of the stones in raked sand](screenshots/goals-scene-inside-desk.jpg)
+
+![Inside a goal in the evening: why it is drawn as parcels, what one stands for, and two other ways to see it](screenshots/goals-scene-thought-desk.jpg)
 
 ![The same box in the evening, lit by a lamp](screenshots/goals-scene-night-desk.jpg)
 

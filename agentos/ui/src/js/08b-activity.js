@@ -88,9 +88,15 @@ function actDetail(name, args) {
     const u = s('url', 'query', 'prompt');
     try { return u.startsWith('http') ? new URL(u).hostname : cut(u, 90) } catch (e) { return cut(u, 90) }
   }
+  // a step of a goal is said by its own words, never by the id it is kept under
+  if (name === 'goal_update') {
+    const x = ['done', 'answer', 'move', 'skip', 'add'].map(k => [k, [].concat(args[k] || [])[0]]).find(p => p[1]);
+    const w = x && (typeof x[1] === 'string' ? x[1] : x[1].step || x[1].title || x[1].note || '');
+    if (w && !/^#?[0-9a-f]{8,}$/.test(w)) return cut(String(w), 90);
+  }
   for (const k in args) {
     const v = args[k];
-    if (typeof v === 'string' && v.trim() && v.length <= 90) return v.split(/\s+/).join(' ');
+    if (typeof v === 'string' && v.trim() && !/^#?[0-9a-f]{12,}$/.test(v.trim()) && v.length <= 90) return v.split(/\s+/).join(' ');
   }
   return '';
 }

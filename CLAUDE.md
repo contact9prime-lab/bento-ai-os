@@ -627,6 +627,29 @@ excellent plan, kept it in five files, and on the first day every screen said no
 - **`#id` is how a step is shown, so `find_step` takes it that way.** The first live look changed nothing because of the `#`.
 - **No streaks, points or blame** in any words. A Zero's goals are on its hub (`goalsHere`).
 
+**A goal's page is one next thing, with Bento's part of it done first** (`agentos/goalguide.py`: `focus`, `preps`/`begin`/`keep`/`chose`, `fit`/`settle`,
+`clear_prompt`/`ways_prompt`, tables `goal_prep`, `goal_fit`; `_guide_*` and `POST /api/goals/{gid}/guide` in server.py, 27h-goalguide.js, `bento goals pick`;
+`docs/goals.md`, `tests/test_goalguide.py`, live `packaging/dev/goal-guide/run.py` and, with real Claude Code, `real.py --case channel|money`). Asked for as
+"what do I need to see next and how can AI help … it should be assistive in nature. Do you want me to pick the name". Eight rules:
+- **`focus` is plain code and the only answer** to "what next" (page, scene, `goals.line`, terminal). A new thing that can wait goes in it, never on a surface.
+- **Nothing is handed over bare**: a step for the person is prepared first (choices with a pick, texts to copy, links, a place to say how it went). `asked` is what the
+  server picks up; `making` left by a stop goes back to it (`unstick`).
+- **Every question has a recommendation**, and "You choose" takes it. A wish with no how is narrowed (`ask`, `ways`) before it's planned; the draft route has the three stages.
+- **Who does it is judged by the brain and settled by the person** (`can|add|new|you`). `settle` seats people with `HIRE_TOOLS` only.
+- **What came back is read field by field**, and a money way must say what can be lost. Rates and rules carry the country (`where`).
+- **The lead hears the same thing** (`goals.line`): help, don't assign; answer "what do you recommend" with a pick; small thinking isn't handed on.
+- **A page with a chat repaints through `kChatBusy`/`kChatCursor`**, and a window just used is repainted once afterwards (`LIVE.later`): news used to be dropped.
+- **The scene says its thought** (`goalbox.thought`/`see`), its words are the drawing's own table, and its box is `overflow:clip`: `hidden` can still be scrolled by a focus.
+
+**An approval says whose work it is and why now** (`agentos/askedfor.py`, set in `request_approval` as `askedfor.NOW` and read by `approvalcard.card` as `story`,
+`apStory` in 09-websocket.js, `approvalcard.told`; `docs/security.md`, `tests/test_approval_story.py`, live `packaging/dev/approval-story/run.py`). Reported as "suddenly
+it's asking me to run a code on a stock market option chain without the context". Five rules:
+- **Read from rows** (the run climbed to its mission, the pursuit's step, the goal, the chat's last question), never from a model; nothing known says nothing.
+- **Opening the company is offered, never needed**: the card survives the switch, and the offer hides itself where that company is open (`companyWindows`).
+- **`purpose` is required on `run_python`** and shown as the agent's words. Bento's own part is `does` and `touches`, read from the text and said to be a reading.
+- **Code is folded on the page and never cut silently**; a command that hides a script (`hidden`) is never folded.
+- **A hand-over with no answer is `[error]`** (`Toolbox.delegate`), or its step reads "done" and the lead only promises to try again. `[not run]` is `denied` in the ledger.
+
 **A goal's own department starts without a second yes, for the step the person saw** (`goal_steps.agreed`, `_add_step(agreed=)`,
 `department_task(agreed=)`, `origin["agreed"]` in `ControlPlane._approver`; `tests/test_goals.py`). Live, Growth was given a
 step at 08:00, its desk asked to hand it to its own people, and nobody was there. Covered: `delegate` to that desk's roster,

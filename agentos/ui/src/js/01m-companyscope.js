@@ -29,6 +29,8 @@ async function coOpenNamed(name){
 /* Another company came to the front (01l, under its lid). */
 function companyWindows(){
   COSEE={};
+  // a card that offered this company needn't offer it any more, and offers it again when you leave
+  document.querySelectorAll('.approval .aother').forEach(x=>x.hidden=coHere(x.dataset.co));
   const typing=v=>{const a=document.activeElement;return !!(a&&/^(TEXTAREA|INPUT)$/.test(a.tagName)&&a.value&&v&&v.contains(a))};
   const stay=app=>typing(((winsOf(app)||[])[0]||{}).el);
   try{

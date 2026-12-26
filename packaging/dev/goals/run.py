@@ -71,10 +71,10 @@ def check(ok, words):
 
 MEASURE = """([root,floor]) => {
   root=typeof root==='string'?document.querySelector(root):(WM.wins.get('goals')||winsOf('goals')[0]).el.querySelector('.wbody');
-  const vis=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'};
+  const vis=e=>{if(e.closest('details:not([open])')&&!e.closest('summary'))return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'};
   const ctl=[...root.querySelectorAll('button,select,input:not([type=checkbox]),textarea')].filter(vis).filter(e=>!e.closest('.task-chat'));
   const small=ctl.filter(e=>e.getBoundingClientRect().height<floor).map(e=>(e.textContent||e.placeholder||e.tagName).trim().slice(0,30)+' '+Math.round(e.getBoundingClientRect().height));
-  const wide=[...root.querySelectorAll('.k *')].filter(vis).filter(e=>e.getBoundingClientRect().right>innerWidth+1).map(e=>e.className+' '+Math.round(e.getBoundingClientRect().right)).slice(0,5);
+  const wide=[...root.querySelectorAll('.k *')].filter(vis).filter(e=>!e.closest('.k-tabs')).filter(e=>e.getBoundingClientRect().right>innerWidth+1).map(e=>e.className+' '+Math.round(e.getBoundingClientRect().right)).slice(0,5);
   const hit=[];for(let i=0;i<ctl.length;i++)for(let j=i+1;j<ctl.length;j++){if(ctl[i].contains(ctl[j])||ctl[j].contains(ctl[i]))continue;
     const a=ctl[i].getBoundingClientRect(),b=ctl[j].getBoundingClientRect();
     if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>2&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2)hit.push(ctl[i].textContent.slice(0,20)+' x '+ctl[j].textContent.slice(0,20))}
@@ -93,7 +93,8 @@ async def page(b, size):
           if size == "phone" else {"viewport": {"width": 1440, "height": 900}, "device_scale_factor": 2})
     p = await (await b.new_context(reduced_motion="reduce", **kw)).new_page()
     p.errs = []
-    p.on("pageerror", lambda e: p.errs.append(str(e)))
+    p.on("pageerror", lambda e: p.errs.append(str(e) + " " + (e.stack or "")[:900]))
+    p.on("response", lambda x: x.status >= 400 and "/api/wallpaper" not in x.url and p.errs.append(f"{x.status} {x.url}"))
     await p.goto(BASE + "/")
     await p.wait_for_function("()=>typeof openApp==='function'&&typeof GOALS==='object'", timeout=30000)
     await p.evaluate("()=>{try{obClose()}catch(e){};const w=document.getElementById('ob-wiz');if(w)w.remove()}")

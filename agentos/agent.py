@@ -1826,7 +1826,7 @@ class Agent:
             self.toolbox.store.audit_finish(
                 dec.audit_id,
                 # a card nobody answered, or a stop while it waited, ran nothing: it used to read "ok"
-                outcome=("held" if held else "denied" if output.startswith(("[denied]", "[not done]", "[stopped]")) else "ok" if ok else "error"),
+                outcome=("held" if held else "denied" if output.startswith(("[denied]", "[not done]", "[not run]", "[stopped]")) else "ok" if ok else "error"),
                 detail="" if ok else output[:400],
                 duration_ms=int((time.time() - _started) * 1000))
         self.toolbox.store.log("tool", name, {"args": shown_args(name, args), "ok": ok, "level": level,

@@ -237,34 +237,84 @@ function gbPanel(p,c,d){
   p.replaceChildren(body);p.scrollTop=sc;if(!d&&!p.contains(document.activeElement))back.focus({preventScroll:true});
 }
 function gbRow(when,title,sub,on){const e=gbEl('div','gb-row','',gbEl('i','',when),gbEl('div','','',gbEl('b','',title),sub?gbEl('span','',sub):null));if(on){e.tabIndex=0;e.setAttribute('role','button');e.onclick=on;e.onkeydown=ev=>{if(ev.key==='Enter')on()}}return e}
+/* one thing, large, with what answers it: a title, words and the taps. `eye` says what kind of thing it is */
+function gbNow(eye,title,...kids){return gbEl('div','gb-now','',eye?gbEl('div','gb-eye',eye):null,gbEl('h2','',title),...kids.filter(Boolean))}
+function gbP(t){return t?gbEl('p','',t):null}
+function gbSay(label,send,ph){                           // their own words, and Enter
+  const f=gbEl('form','gb-new'),i=gbEl('input');i.placeholder=ph;i.setAttribute('aria-label',label);
+  const b=gbEl('button','gb-b red','Tell it');b.type='submit';f.append(i,b);f.onsubmit=e=>{e.preventDefault();const v=i.value.trim();if(!v)return i.focus();i.blur();send(v)};return f;
+}
+/* a question, with what Bento would say. An empty answer leaves it to Bento */
+function gbQuestion(s,h,send){
+  const say=h&&h.advice||'',opts=((s.options||[]).length?s.options:(h&&h.options)||[]).slice(0,4);
+  return gbNow('Bento has a question for you',s.title,gbP(s.detail),opts.length?gbEl('div','gb-bar','',...opts.map(o=>gbBtn(o,()=>send(o),o===say?'red':''))):null,
+    say?gbP((opts.includes(say)?'Bento would say “'+say+'”':'Bento would say: '+say)+(h.because?'. '+h.because:'.')):h&&h.because?gbP(h.because):null,
+    gbSay(s.title,send,opts.length?'Or say it your way':'Your answer'),gbEl('div','gb-bar','',gbBtn('You choose',()=>send(''),'quiet line')));
+}
+/* what a mission waits for, answered here: the same words and the same answer as on its page */
+function gbWaits(a,open){
+  const say=async(yes,text)=>{try{await pursuitApi('/asks/'+encodeURIComponent(a.id),'POST',text?{yes:true,text}:{yes});toast(yes?'✓ Noted.':'Noted. It works around that.');goalsChanged();gbNews(150)}catch(e){toast(String(e.message||e),{kind:'err'})}};
+  if(a.kind==='question')return gbQuestion({title:a.title,detail:a.sub,options:a.choices||[]},null,t=>say(!!t,t));
+  if(a.kind==='turn'||a.kind==='brief')return gbNow('Your answer comes first',a.title,gbP(a.sub),gbEl('div','gb-bar','',gbBtn('See what would change',open,'red')));
+  const w=pursuitYesNo(a.kind);
+  return gbNow('Bento needs a yes from you',a.title,gbP(a.sub),a.body?gbEl('p','gb-draft',String(a.body).slice(0,900)):null,gbEl('div','gb-bar','',gbBtn(w[0],()=>say(true),'red'),gbBtn(w[1],()=>say(false),'quiet line'),gbBtn('Open it',open,'quiet')));
+}
+async function gbGuide(g,body,said){try{const r=await goalApi(goalUrl(g.id,'/guide'),'POST',body);toast('✓ '+(said||r.said||'Noted.'));goalsChanged();gbNews(150)}catch(e){toast(String(e.message||e),{kind:'err'})}}
+/* the one next thing of a goal, the same as at the top of its page */
+function gbNext(g,c){
+  const f=g.now||{},s=f.step,h=f.help,cap=t=>t?t.charAt(0).toUpperCase()+t.slice(1):'';
+  if(f.kind==='fit'){const x=f.fit;return gbNow('Who should do this?',x.say,gbP(x.why),gbEl('div','gb-bar','',gbBtn(x.verdict==='new'?'Make '+x.name:x.missing.length===1?'Add them':'Add these '+x.missing.length,()=>gbGuide(g,{fit:x.verdict}),'red'),
+    x.company_name?gbBtn('Use it as it is',()=>gbGuide(g,{fit:'keep'}),'quiet line'):null,gbBtn('Just me and Bento',()=>gbGuide(g,{fit:'alone'}),'quiet line')))}
+  if(f.kind==='mission')return gbWaits(f.ask,()=>pursuitOpen(f.ask.pid));
+  if(f.kind==='question')return gbQuestion(s,h,t=>goalAnswer(g,s,t||(!s.ask&&h&&h.advice?h.advice+' (Bento’s choice)':'')));
+  if(f.kind==='bento')return gbNow('Nothing for you now',s?'Bento is on it: '+s.title:'Bento is on it',gbP(s?cap(s.when):(g.working||{}).say));
+  if(f.kind!=='step'&&f.kind!=='checkpoint')return null;
+  const eye=(f.kind==='checkpoint'?'A checkpoint':'Your next step')+(s.when?', '+s.when:''),bar=gbStepBar({id:g.id,step:s});
+  if(!h||f.kind==='checkpoint')return gbNow(eye,s.title,gbP(s.detail),bar);
+  if(h.state==='making')return gbNow(eye,s.title,gbP('Bento is doing its part of this first.'),bar);
+  if(h.choose){const ch=h.choose;return gbNow(eye,ch.ask,gbP(s.title),gbEl('div','gb-rows opts','',...[ch.options[ch.pick],...ch.options.filter((o,i)=>i!==ch.pick)].map((o,i)=>gbRow(i?'Or':'Bento’s pick',o.title,o.why,()=>gbGuide(g,{step:s.id,choose:o.title},o.title+'. Bento gets the rest ready with it.')))),
+    gbEl('div','gb-bar','',gbBtn('You choose',()=>gbGuide(g,{step:s.id,choose:''},'Bento chose, and gets the rest ready.'),'red'),gbBtn('None of these',()=>goalOther(g,s,true),'quiet line')))}
+  const n=(h.ready||[]).length;
+  return gbNow(eye,s.title,gbP(h.say),n?gbEl('div','gb-bar','',gbBtn(n===1?'See the text it wrote':'See the '+n+' texts it wrote',()=>goalOpen(g.id),'red')):null,
+    (h.yours||[]).length?gbEl('ol','gb-yours','',...h.yours.map(y=>gbEl('li','',y.text))):null,bar);
+}
 function gbGoal(body,c,g){
-  const st=g.standing||{};
-  body.append(gbEl('p','gb-lead',[g.target,g.due_words?'By '+g.due_words+'.':'',st.words&&st.state!=='new'?st.words+'.':''].filter(Boolean).map(t=>/[.!?]$/.test(t)?t:t+'.').join(' ')));
-  if(c.step){const n=g.next||c.step;body.append(gbEl('div','gb-now','',gbEl('h2','',(c.step.kind==='checkpoint'?'':'Today: ')+c.step.title+'.'),n.detail?gbEl('p','',n.detail):null,gbStepBar(c)))}
-  const m=g.mission;
-  if(m)body.append(gbEl('div','gb-now','',gbEl('h2','',(m.waiting||[]).length?'Bento needs a yes from you.':'Bento is on it.'),gbEl('p','',(m.waiting||[]).length?m.waiting[0].title:m.say),gbEl('div','gb-bar','',gbBtn((m.waiting||[]).length?'See it':'See what it’s doing',()=>goalOpen(g.id),(m.waiting||[]).length?'red':'quiet line'))));
-  const q=(g.questions||[])[0];
-  if(q){
-    const send=v=>{v=String(v||'').trim();if(v)goalStep(g.id,q.id,{action:'answer',note:v})},f=gbEl('form','gb-new'),i=gbEl('input');i.placeholder=(q.options||[]).length?'Or say it your way':'Your answer';i.setAttribute('aria-label',q.title);
-    const b=gbEl('button','gb-b red','Tell it');b.type='submit';f.append(i,b);f.onsubmit=e=>{e.preventDefault();const v=i.value;i.blur();send(v)};
-    body.append(gbEl('div','gb-now','',gbEl('h2','',q.title),q.detail?gbEl('p','',q.detail):null,(q.options||[]).length?gbEl('div','gb-bar','',...q.options.slice(0,4).map(o=>gbBtn(o,()=>send(o),'quiet line'))):null,f))}
-  const next=(g.steps||[]).filter(s=>['todo','doing'].includes(s.state)&&s.kind!=='question'&&!(c.step&&s.id===c.step.id)).slice(0,5);
-  if(next.length)body.append(gbEl('div','gb-rows','',...next.map(s=>gbRow(s.when?s.when.charAt(0).toUpperCase()+s.when.slice(1):'Next',s.title,s.kind==='work'?(s.owner_words&&s.owner_words!=='Bento'?s.owner_words:'Bento')+' does this':s.detail))));
-  body.append(gbEl('div','gb-end','',gbBtn('Open the whole plan',()=>goalOpen(g.id),'quiet line'),gbThing(c)));
+  const st=g.standing||{},now=g.state==='active'?gbNext(g,c):null;
+  body.append(gbEl('p','gb-lead',[g.target,g.due_words?'By '+g.due_words+'.':'',st.words&&st.state!=='new'?st.words+'.':''].filter(Boolean).map(t=>/[.!?…]$/.test(t)?t:t+'.').join(' ')));
+  if(now)body.append(now);
+  const after=(g.now||{}).after||[];
+  if(after.length)body.append(gbEl('div','gb-rows','',...after.map(a=>gbRow(a.who==='bento'?'Then Bento':'Then you',a.title,[a.who==='bento'&&goalBy(a.by)!=='Bento'?goalBy(a.by):'',a.when].filter(Boolean).join(', ')))));
+  body.append(gbEl('div','gb-end','',gbBtn('Open the whole plan',()=>goalOpen(g.id),'quiet line')));
+  gbThought(body,c,g);
 }
 function gbMission(body,c,m){
-  body.append(gbEl('p','gb-lead',[m.target,c.said?m.due_words&&'By '+m.due_words:m.say,m.reach].filter(Boolean).map(t=>/[.!?]$/.test(t)?t:t+'.').join(' ')));
+  body.append(gbEl('p','gb-lead',[m.target,c.said?m.due_words&&'By '+m.due_words:m.say,m.reach].filter(Boolean).map(t=>/[.!?…]$/.test(t)?t:t+'.').join(' ')));
   const w=(m.waiting||[])[0];
-  if(w)body.append(gbEl('div','gb-now','',gbEl('h2','',w.title),w.body?gbEl('p','',String(w.body).slice(0,240)):null,gbEl('div','gb-bar','',gbBtn('See it and answer',()=>pursuitOpen(c.id),'red'))));
+  if(w)body.append(gbWaits(w,()=>pursuitOpen(c.id)));
   const rows=[m.doing&&gbRow('Now',m.doing.title,m.doing.sub),m.next&&gbRow('Next',m.next.title,m.next.sub||m.next.why),m.did&&gbRow('Last',m.did.title,m.did.sub||m.did.words)].filter(Boolean);
   if(rows.length)body.append(gbEl('div','gb-rows','',...rows));
-  body.append(gbEl('div','gb-end','',gbBtn('Open the mission',()=>pursuitOpen(c.id),'quiet line'),gbThing(c)));
+  body.append(gbEl('div','gb-end','',gbBtn('Open the mission',()=>pursuitOpen(c.id),'quiet line')));
+  gbThought(body,c,m);
+}
+/* the thought behind the picture: why this thing, what one of them is, what will change, and whether they'd have it another way */
+function gbThought(body,c,g){
+  const t=c.thought;if(!t)return;
+  const seen=async(thing,said)=>{try{const r=await fetch('/api/box/thing',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref:c.ref,thing})});if(!r.ok)throw new Error((await r.json()).error);toast('✓ '+said);gbNews(50)}catch(e){toast(String(e.message||e),{kind:'err'})}};
+  const other=async v=>{try{const r=await apiJSON('/api/box/see',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref:c.ref,words:v})});
+    if(r.thing){toast('✓ '+GB_THINGS[r.thing]+' it is.');return gbNews(50)}
+    if(await osConfirm('A picture made only for this?','Bento can draw “'+v+'” as a picture of its own. It takes some minutes and uses more of your AI than an answer does. It opens on the Stage, and this box stays as it is.',{confirmText:'Draw it'})){
+      const a=await apiJSON('/api/stage/big',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:('Show my goal “'+c.name+'” as '+v+'. '+(t.now||'')+' '+(c.said||'')).slice(0,390)})});
+      toast('✓ Bento is drawing it. The Stage says when it’s ready.',{label:'Watch it',go:()=>openApp('stage')});return a}
+  }catch(e){toast(String(e.message||e),{kind:'err'})}};
+  const f=gbSay('How you would rather see it',other,'A road with a lamp for each one…');f.querySelector('button').textContent='Show me';f.querySelector('button').className='gb-b';
+  body.append(gbEl('section','gb-thought','',gbEl('h3','','Why '+(GB_THINGS[t.thing]||'this').toLowerCase()),gbEl('p','',t.idea),gbEl('p','',[t.one,t.now].filter(Boolean).join(' ')),t.change?gbEl('p','',t.change):null,
+    gbEl('h3','','Would you rather see it another way?'),gbEl('div','gb-bar','',...t.others.map(k=>gbBtn('As '+GB_THINGS[k].toLowerCase(),()=>seen(k,GB_THINGS[k]+' it is.'),'line quiet')),gbThing(c)),f));
 }
 function gbThing(c){
   const s=gbEl('select');s.setAttribute('aria-label','What stands for it');
   for(const k in GB_THINGS){const o=gbEl('option','',GB_THINGS[k]);o.value=k;o.selected=k===c.thing;s.append(o)}
   s.onchange=async()=>{s.blur();try{const r=await fetch('/api/box/thing',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref:c.ref,thing:s.value})});if(!r.ok)throw new Error((await r.json()).error);gbNews(50)}catch(e){toast(String(e.message||e),{kind:'err'})}};
-  return gbEl('label','gb-as','',gbEl('span','','Shown as'),s);
+  return gbEl('label','gb-as','',s);
 }
 /* the letters: what waits for you, one at a time, with the taps the Brief has */
 function gbMail(body,c){
