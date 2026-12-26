@@ -172,10 +172,9 @@ def test_the_lead_reads_one_part_and_a_web_words_mark_goes_with_it(world):
 
 
 def test_what_it_asks_reaches_the_phone_with_its_answers():
-    s = (SRC / "server.py").read_text()
-    body = s[s.index("async def _pursuit_phones("):s.index("async def _pursuit_turn(")]
-    assert "_approval_phones(" in body and "told=1" in body and body.index("told=1") < body.index("send_brief(")      # marked first, so never twice
-    assert "PURSUIT_DAY" in body and 'a["kind"] != "action"' in body
+    s = (SRC / "server.py").read_text()                        # what is said, and when, is goalnews.py's (tests/test_goalnews.py)
+    look = s[s.index("async def _pursuit_look("):s.index("async def _pursuit_turn(")]
+    assert "await _news_phones(uid)" in look and "goalnews.due(" in look
 
 
 def test_a_question_carries_its_answers_to_the_brief(world):

@@ -384,6 +384,7 @@ async def startup():
         _handoff_seen(event, usersmod.current())
         _work_seen(event, usersmod.current() or "")
         _PUSH.seen(event, usersmod.current())     # a phone with nobody at the page (webpush.py)
+        _phone_seen(event, usersmod.current() or "")   # Telegram and WhatsApp (notices.py)
         dead = []
         for ws in clients:
             try:
@@ -407,6 +408,7 @@ async def startup():
         _handoff_seen(event, uid)
         _work_seen(event, uid)
         _PUSH.seen(event, uid)
+        _phone_seen(event, uid or "")
         dead = []
         for ws in clients:
             if client_uids.get(ws, "") != uid:
@@ -5752,19 +5754,95 @@ async def api_approval_channels():
     return {"channels": approval_channels()}
 
 
+def _approvals_on(ch: str, on: bool, by: str) -> None:
+    """One phone channel's approvals for the account in hand. One function for both places that switch it."""
+    ap = state["cfg"].setdefault("approvals", {})
+    off = [c for c in (ap.get("off") or []) if c in APPROVAL_CHANNELS and c != ch]
+    ap["off"] = off if on else off + [ch]
+    cfgmod.save_config(state["cfg"])
+    state["store"].log("policy", f"approvals on {ch} switched {'on' if on else 'off'} ({by})", {"channel": ch, "on": on})
+
+
 @app.put("/api/channels/approvals")
 async def api_approval_channels_set(body: dict):
     """Switch one phone channel's approvals on or off for this account."""
     ch, on = str(body.get("channel") or ""), bool(body.get("on"))
     if ch not in APPROVAL_CHANNELS:
         return JSONResponse({"ok": False, "message": "the channel is telegram or whatsapp"}, status_code=400)
-    ap = state["cfg"].setdefault("approvals", {})
-    off = [c for c in (ap.get("off") or []) if c in APPROVAL_CHANNELS and c != ch]
-    ap["off"] = off if on else off + [ch]
-    cfgmod.save_config(state["cfg"])
-    state["store"].log("policy", f"approvals on {ch} switched {'on' if on else 'off'} ({_desk_by()})",
-                       {"channel": ch, "on": on})
+    _approvals_on(ch, on, _desk_by())
     return {"ok": True, "channels": approval_channels()}
+
+
+def _tells(*refs: str) -> dict | None:
+    """For a goal's or a mission's page: which phones hear about it, and whether it is muted. None when no phone
+    is connected or all of it is muted, so the page never draws a button that changes nothing."""
+    from . import goalnews
+    c, to = goalnews.conf(state["cfg"]), []
+    with contextlib.suppress(Exception):
+        to = [ch["title"] for ch in approval_channels() if ch["connected"] and ch["id"] not in c["off"]]
+    return {"ref": refs[0], "to": to, "muted": any(m["ref"] in refs for m in c["muted"])} if c["on"] and to else None
+
+
+def _news_who(user: str):
+    """(the account whose notifications these are, is it somebody else's) or a refusal. An account is its own;
+    somebody else's is for whoever may manage it (users.can_manage)."""
+    me = usersmod.current() or ""
+    if not user or user == me or not usersmod.enabled():
+        return me, False
+    if not usersmod.get(user) or not usersmod.can_manage(me, user):
+        return JSONResponse({"ok": False, "message": "You can’t change that account’s notifications."}, status_code=403)
+    return user, True
+
+
+def _news_view(uid: str, theirs: bool) -> dict:
+    """The grid for one account: every kind on every phone channel, with approvals and security beside them."""
+    from . import goalnews
+    me = usersmod.current() or ""
+    people = [u for u in usersmod.list_users() if u["id"] == me or usersmod.can_manage(me, u["id"])] if usersmod.enabled() else []
+    with usersmod.as_user(uid):
+        chans = approval_channels()
+        v = goalnews.view(state["cfg"], chans, theirs=theirs)
+        v["approvals"] = {c["id"]: c["on"] for c in chans}
+    if theirs:
+        for c in v["channels"]:
+            c["why"] = "" if c["connected"] else f"They haven’t connected {c['title']} yet."
+    return {**v, "account": uid, "theirs": theirs, "accounts": [{"id": u["id"], "name": u.get("display") or u["name"], "me": u["id"] == me} for u in people] if len(people) > 1 else []}
+
+
+@app.get("/api/channels/news")
+async def api_phone_news(user: str = ""):
+    """What Bento tells an account on its phones, and what is muted there (goalnews.py)."""
+    got = _news_who(user)
+    return _news_view(*got) if isinstance(got, tuple) else got
+
+
+@app.put("/api/channels/news")
+async def api_phone_news_set(body: dict):
+    """One change by a person: on, a kind on a channel, a whole channel, one goal, or quiet until the morning."""
+    from . import goalnews
+    got = _news_who(str(body.get("user") or ""))
+    if not isinstance(got, tuple):
+        return got
+    uid, theirs = got
+    patch = {k: body[k] for k in ("on", "until", "channel", "kind", "ref", "title", "tell") if k in body}
+    by = _desk_by()
+    with usersmod.as_user(uid):
+        if patch.get("kind") == "approval":
+            ch = str(patch.get("channel") or "")
+            if ch not in APPROVAL_CHANNELS:
+                return JSONResponse({"ok": False, "message": "the channel is telegram or whatsapp"}, status_code=400)
+            _approvals_on(ch, bool(patch.get("tell")), by)
+            said = f"Approvals: {'also asked on' if patch.get('tell') else 'not sent to'} {goalnews.TITLES[ch]}."
+        else:
+            try:
+                said = goalnews.change(state["cfg"], patch)
+            except ValueError as e:
+                return JSONResponse({"ok": False, "message": str(e)}, status_code=400)
+            cfgmod.save_config(state["cfg"])
+        goalnews.record(state["store"], said + (f" Changed by {by}." if theirs else ""), "gui", uid)
+    if theirs:
+        await state["broadcast_user"]({"type": "changed", "topics": ["channels"]}, uid)
+    return {"ok": True, "said": said, **_news_view(uid, theirs)}
 
 
 @app.put("/api/channels/{channel_id}")
@@ -6889,6 +6967,8 @@ async def _brief_deliver(scheduled_at: float = 0, why: str = "asked") -> dict:
                 await tg.send_brief(f"{briefmod.greeting(scheduled_at or now, person)}. Your {when} Brief\n"
                                     + briefmod.digest(items, company_of=whose) + quiet,
                                     briefmod.telegram_rows(items, company_of=whose))
+                from . import goalnews
+                goalnews.told(store, "telegram", items)      # said here, so not a second time by itself
                 await tg.send_stage(cid, "", tg._t().get("owner_chat_id"))
                 sent = "telegram"
     if trid:
@@ -7469,6 +7549,8 @@ async def _stage_loop() -> None:
                     if due:
                         state["cfg"].setdefault("brief", {})["last_at"] = due   # claimed: once
                         asyncio.create_task(_brief_scheduled(due, uid, first=not sched["last_at"]))
+                    # what goals and missions have to say, on the phones
+                    asyncio.create_task(_news_phones(uid))
                     for bd in stagemod.due_boards(state["store"]):
                         stagemod.claim(state["store"], bd["id"])
                         asyncio.create_task(_stage_refresh(bd["id"], uid))
@@ -11905,7 +11987,7 @@ async def _announce_quarantine(principal: Principal, label: str, reason: str, qi
     await state["broadcast"]({"type": "apps"})
     await state["broadcast"]({"type": "fabric_defs"})
     with contextlib.suppress(Exception):
-        await state["toolbox"].notify(f"Quarantined “{label}”", reason[:180])
+        await state["toolbox"].notify(f"Quarantined “{label}”", reason[:180], _kind="trouble")
 
 
 @app.get("/api/quarantine")
@@ -12563,7 +12645,7 @@ async def _oversight_sweep(uid: str) -> None:
             store.log("policy", f"{h['name']} was held by Oversight: refused {h['n']} times in ten minutes",
                       {"principal": h["key"], "quarantine": h["qid"], "rule": "quarantined"})
             with contextlib.suppress(Exception):
-                await state["toolbox"].notify(f"Held “{h['name']}”", f"It was refused {h['n']} times in ten minutes.")
+                await state["toolbox"].notify(f"Held “{h['name']}”", f"It was refused {h['n']} times in ten minutes.", _kind="trouble")
         if held:
             for ev in ({"type": "quarantine"}, {"type": "apps"}, {"type": "fabric_defs"}):
                 await state["broadcast_user"](ev, uid)
@@ -12576,7 +12658,7 @@ async def _oversight_sweep(uid: str) -> None:
             with contextlib.suppress(Exception):
                 await state["toolbox"].notify(
                     "Oversight: " + (worst[0]["title"] if len(worst) == 1 else f"{len(worst)} things need you"),
-                    worst[0]["words"][:180])
+                    worst[0]["words"][:180], _kind="trouble")
         if rep:
             ch = rep.get("changes") or {}
             store.log("system", f"oversight report kept: {rep['line']}"
@@ -12924,7 +13006,7 @@ async def _self_sweep(uid: str) -> None:
             run = await _self_check("nightly")
             if run.get("bad"):
                 with contextlib.suppress(Exception):
-                    await state["toolbox"].notify("Bento checked itself", run["words"][:180])
+                    await state["toolbox"].notify("Bento checked itself", run["words"][:180], _kind="trouble")
         if chk["on"] and chk["review"] and chk["model"]:
             with contextlib.suppress(Exception):
                 await _self_review()
@@ -13314,7 +13396,7 @@ async def _flow_deliver(flow: dict, run: dict, origin: dict, text: str) -> list:
                                        {"flow": flow["name"], "sink": "whatsapp"})
             elif kind == "notify":
                 await state["toolbox"].notify(head, (briefmod.headline(briefmod.counts_of(items))
-                                                     if items else text[:200]))
+                                                     if items else text[:200]), _kind="")   # its phones hear the run itself (goalnews.py)
             elif kind == "report":
                 await state["toolbox"].save_report(
                     f"{flow['name']} — {time.strftime('%d %b %H:%M')}", text,
@@ -14629,7 +14711,13 @@ async def api_run_tool(body: dict, request: Request):
         args = {**args, "_app": principal.id}
     tok = tools.output_limit.set(tools.APP_MAX_OUTPUT)
     try:
-        out = await toolbox.execute(name, args)
+        from . import notices as noticesmod
+        ftok = noticesmod.FROM.set({"principal_kind": principal.kind, "principal_id": principal.id,
+                                    "name": (state["store"].get_app(principal.id) or {}).get("name", "") if principal.kind == "app" else ""})
+        try:
+            out = await toolbox.execute(name, args)
+        finally:
+            noticesmod.FROM.reset(ftok)
     finally:
         tools.output_limit.reset(tok)
     state["store"].log("tool", f"app→{name}",
@@ -24823,6 +24911,7 @@ async def api_mission_detail(name: str, request: Request):
     hook = next((t for t in state["store"].flow_triggers(name) if t["kind"] == "webhook"), None) if d["enabled"] else None
     if hook:                    # its web address, built from how this request arrived, as /api/flows does
         d["hook"] = flowsmod.hook_url(state["cfg"], name, hook, base=_base_url(request))
+    d["tells"] = _tells("mission:" + d["name"])
     return d
 
 
@@ -26765,6 +26854,7 @@ def _goal_full(g: dict) -> dict:
     if v.get("mission"):                             # with what its agents are doing this minute
         p = _pursuit().get(store, v["mission"]["id"])
         v["mission"] = {**_pursuit_view(p, full=True), "log": [], "goal": None}
+    v["tells"] = _tells("goal:" + g["id"])
     return v
 
 
@@ -27295,6 +27385,7 @@ async def _goals_tick(uid: str) -> None:
         if gm.file_due(store):
             await state["broadcast_user"]({"type": "brief", "action": "filed"}, uid)
             await state["broadcast_user"]({"type": "changed", "topics": ["goals", "brief"]}, uid)
+            await _news_phones(uid)
         from . import standby as _sb
         if _GOAL_BUSY.get(uid) or not _sb.may_act():
             return
@@ -27460,7 +27551,7 @@ async def _pursuits_tick(uid: str) -> None:
             _pursuit_task(_pursuit_do(uid, a["id"]))
         for p in due[:max(0, PURSUITS_AT_ONCE - len(e.live))]:
             _pursuit_task(_pursuit_look(uid, e, p["id"]))
-        await _pursuit_phones(uid)                                   # one asked at night, or before a restart
+        await _news_phones(uid)                                      # one asked at night, or before a restart
     except Exception as ex:                                          # noqa: BLE001
         with contextlib.suppress(Exception):
             store.log("error", f"missions: {type(ex).__name__}: {ex}"[:300])
@@ -27548,48 +27639,90 @@ async def _pursuit_look(uid: str, e, pid: str) -> None:
             new = [a for a in pm.asks(store, pid) if a["id"] not in had]
             if new:
                 await state["broadcast_user"]({"type": "brief", "action": "filed"}, uid)
-                await _pursuit_phones(uid)
+                await _news_phones(uid)
             if p and p["state"] != before and p["state"] in ("reached", "ended"):
                 briefmod.add(store, p["flow"], "", "done" if p["state"] == "reached" else "fyi", f"{p['title']}: {p['state']}", body=p["end_why"],
                              key="missionend:" + pid, source={"type": "mission", "ref": "", "mission": pid, "place": "mission:" + pid}, space_id=p["space_id"])
                 await state["broadcast_user"]({"type": "brief", "action": "filed"}, uid)
 
 
-#: A question that can wait isn't sent to a phone at night. What the work can't go on without is.
-PURSUIT_DAY = (8, 22)
+_NEWS_BUSY: set = set()
 
 
-async def _pursuit_phones(uid: str) -> int:
-    """What a mission asks reaches the person's phones when it asks, with the Brief's own buttons, once each.
-    An approval card already goes there by itself (request_approval)."""
-    pm, store, n = _pursuit(), state["store"], 0
-    phones = _approval_phones("")
-    if not phones:
+def _phone_seen(ev: dict, uid: str) -> None:
+    """Asked once in each broadcast: is this worth a message on the person's phones (notices.py)? Returns at once."""
+    from . import notices
+    if ev.get("type") not in notices.EVENTS:
+        return
+    with contextlib.suppress(Exception):
+        whose = [uid]
+        if usersmod.enabled() and not uid:
+            if ev["type"] not in notices.MACHINE:
+                return
+            whose = [u["id"] for u in usersmod.list_users() if usersmod.is_admin(u["id"])]
+        for u in whose:
+            asyncio.get_running_loop().create_task(_phone_file(dict(ev), u))
+
+
+async def _phone_file(ev: dict, uid: str) -> None:
+    from . import notices
+    with usersmod.as_user(uid):
+        try:
+            if any(c["connected"] and c["to"] for c in approval_channels()):
+                n = notices.from_event(ev, state["store"], webpushmod.PRESENCE.visible(uid))
+                if n and notices.file(state["store"], n):
+                    await _news_phones(uid)
+        except Exception as e:                                       # noqa: BLE001
+            with contextlib.suppress(Exception):
+                state["store"].log("error", f"a notice for the phone: {type(e).__name__}: {e}"[:300])
+
+
+async def _phone_note(title: str, message: str, kind: str = "note") -> list[str]:
+    """What an agent or an app sent with `notify`, on this account's phones too. The channels it goes to."""
+    from . import goalnews, netwatch, notices
+    uid, c = usersmod.current() or "", goalnews.conf(state["cfg"])
+    to = [ch["title"] for ch in approval_channels() if ch["connected"] and ch["to"] and c["on"] and goalnews.wants(c, kind, ch["id"])]
+    if to and notices.file(state["store"], notices.note(title, message, notices.FROM.get() or netwatch.ORIGIN.get(), kind)):
+        asyncio.create_task(_news_phones(uid))
+    return to
+
+
+from . import notices as _noticesmod  # noqa: E402
+
+_noticesmod.PHONES = _phone_note
+
+
+async def _news_phones(uid: str) -> int:
+    """What goals and missions have to say goes to this account's phones (goalnews.py decides what, when and
+    whether). Each message is claimed before it is sent, so a stop half-way never says it twice."""
+    from . import goalnews
+    if uid in _NEWS_BUSY:
         return 0
-    hour = time.localtime().tm_hour
-    for p in pm.listing(store, "active"):
-        for a in pm.asks(store, p["id"]):
-            if a["told"] or (a["kind"] != "action" and not PURSUIT_DAY[0] <= hour < PURSUIT_DAY[1]):
+    _NEWS_BUSY.add(uid)
+    n = 0
+    try:
+        for ch in approval_channels():
+            if not ch["connected"] or not ch["to"]:
                 continue
-            store.db.execute("UPDATE pursuit_asks SET told=1 WHERE id=?", (a["id"],))
-            store.db.commit()
-            if time.time() - a["at"] > 86400:
-                continue
-            v = pm.ask_view(p, a, time.time())
-            item = next((dict(x) for x in store.db.execute("SELECT id, options FROM brief_items WHERE key=? ORDER BY created_at DESC LIMIT 1", ("mission:" + a["id"],))), None)
-            opts = json.loads(item["options"] or "[]") if item else []
-            if any(len(f"br:{item['id']}:decide:{o}".encode()) > 64 for o in opts):          # Telegram cuts a button's answer there: words instead
-                opts = []
-            choices = [str(c) for c in (a["args"].get("choices") or [])][:4]
-            words = f"\U0001F3F3\uFE0F {p['title']}\n\n{v['title']}" + (f"\n{v['sub']}" if v.get("sub") else "") + (f"\nFor example: {'; '.join(choices)}" if choices and not opts else "")
-            for channel, key in phones:
-                with contextlib.suppress(Exception):
-                    if channel == "telegram":
-                        rows = [[{"text": o[:30], "callback_data": f"br:{item['id']}:decide:{o}"[:64]}] for o in opts] if item else []
-                        await state["telegram"].send_brief(words + "\n\n" + ("Tap an answer, or say it in your own words." if rows else "Answer here in your own words, or ask me anything about it."), rows, int(key))
+            waits = ch["id"] == "whatsapp" and any(not f.done() for f in getattr(state["whatsapp"], "_pending", {}).values())
+            for m in goalnews.due(state["cfg"], state["store"], ch["id"], ch["to"], numbers=ch["id"] != "whatsapp" or not waits):
+                try:
+                    if ch["id"] == "telegram":
+                        got = await state["telegram"].send_brief(m["text"], m["rows"], int(ch["to"]))
                     else:
-                        await state["whatsapp"].send(words + "\n\nAnswer here in your own words, or ask me anything about it.", key)
-            n += 1
+                        got = await state["whatsapp"].send(m["text"], ch["to"])
+                except Exception as e:                               # noqa: BLE001
+                    got = f"[error] {type(e).__name__}: {e}"
+                if str(got).startswith("[error]"):
+                    goalnews.failed(state["store"], ch["id"], m["batch"])
+                    state["store"].log("error", f"news for {ch['title']} not sent: {got}"[:300])
+                else:
+                    n += 1
+    except Exception as e:                                           # noqa: BLE001
+        with contextlib.suppress(Exception):
+            state["store"].log("error", f"news for the phone: {type(e).__name__}: {e}"[:300])
+    finally:
+        _NEWS_BUSY.discard(uid)
     return n
 
 
@@ -27712,7 +27845,8 @@ def _pursuit_live(p: dict) -> dict | None:
 
 
 def _pursuit_view(p: dict, full: bool = False) -> dict:
-    return _pursuit().view(state["store"], p, state["cfg"], full=full, live=_pursuit_live(p), cards=_pursuit_cards(p))
+    v = _pursuit().view(state["store"], p, state["cfg"], full=full, live=_pursuit_live(p), cards=_pursuit_cards(p))
+    return {**v, "tells": _tells("mission:" + p["flow"])} if full else v
 
 
 def _pursuit_cards(p: dict) -> list[dict]:
@@ -27790,7 +27924,9 @@ async def api_pursuit_create(body: dict):
 @app.get("/api/pursuits/{pid}")
 async def api_pursuit(pid: str):
     p = _pursuit_or_404(pid)
-    return _pursuit_view(p, full=True) if p else JSONResponse(_NO_PURSUIT, status_code=404)
+    if not p:
+        return JSONResponse(_NO_PURSUIT, status_code=404)
+    return _pursuit_view(p, full=True)
 
 
 @app.get("/api/pursuits/{pid}/mind")

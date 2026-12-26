@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.128.0 — 2026-12-26
+
+**What Bento has to say reaches you on your phone, and you choose what goes where**
+
+- **Everything your goals and missions have to say comes to Telegram and WhatsApp by itself**: a question, today's step, what Bento did, a goal or mission reached, a scheduled mission's result, and what failed. Before, only the questions of a mission that works by itself did. A scheduled mission told only the desktop.
+- **Answer from there.** A button on Telegram, a number on WhatsApp, or your own words. Your agent knows what it just told you.
+- **It doesn't nag.** Each thing once, never twice with your Brief, two hours of work in one message, and nothing that can wait at night.
+- **Mute it**: all of it, until the morning, one kind, one phone, or one goal or mission. `/mute` on the phone, a button under each message, the bell on its page, Settings, or `bento channels news`.
+- **The other notices come too**: a schedule's answer, a finished app or a long answer when you've left the page, what failed or was put on hold, a note from an agent or an app, a linked team's message, a machine that wants to join, an update. Before, most of these were a pop-up on the desktop and nothing else.
+- **One table for all of it.** Settings → Channels → What Bento tells you has a row for each kind and a switch for each phone. Security and device alarms are always sent.
+- **Every account has its own**, and whoever looks after an account can set it for them.
+
 ## 0.127.1 — 2026-12-26
 
 **A new machine can't lose a database in its first second**

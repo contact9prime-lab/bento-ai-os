@@ -51,6 +51,9 @@ COMMANDS = [
     ("/resume", "<number|name>", "go back to an earlier session"),
     ("/clear", "", "wipe this session's messages"),
     ("/updown", "[on|off]", "a message when I go offline or come back"),
+    ("/news", "", "what I tell you here by myself"),
+    ("/mute", "[today|name]", "stop my messages: all, until the morning, a kind, or one by name"),
+    ("/unmute", "[name]", "let them message you again"),
     ("/steps", "[on|off]", "show what I'm doing while I work: hand-overs, a department's steps"),
     ("/clips", "[on|off]", "a video with sound when a story builds something in 3D"),
     ("/companies", "", "your companies, with a button to open each"),
@@ -193,6 +196,24 @@ class Console:
         on = t.get("status_messages", True) is not False
         return ("▲ I'll message you when I go offline and when I'm back." if on
                 else "▲ I won't message you when I go offline or come back. /updown on turns it back on.")
+
+    async def _cmd_news(self, chat_id: int, arg: str) -> str:
+        return self._goal_news("/news")
+
+    async def _cmd_mute(self, chat_id: int, arg: str) -> str:
+        return self._goal_news("/mute " + arg)
+
+    async def _cmd_unmute(self, chat_id: int, arg: str) -> str:
+        return self._goal_news("/unmute " + arg)
+
+    def _goal_news(self, text: str) -> str:
+        """The owner's setting for what goals and missions say here (goalnews.py)."""
+        from . import config as cfgmod, goalnews
+        said, patch = goalnews.command(self.tg.cfg, self.tg.store, text)
+        if patch:
+            cfgmod.save_config(self.tg.cfg)
+            goalnews.record(self.tg.store, said, "Telegram")
+        return said
 
     async def _cmd_steps(self, chat_id: int, arg: str) -> str:
         """The owner's switch for the live steps of a turn (phonelive.py)."""

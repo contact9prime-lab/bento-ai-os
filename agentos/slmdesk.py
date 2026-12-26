@@ -285,12 +285,13 @@ class Desk:
                 raise RuntimeError("Training " + job["state"] + (": " + job["error"] if job["error"] else "."))
             m = slm.model(base, job["id"])
             await step("Checked", m["verdict"]["words"], model=m["id"], state="done")
+            await self._say("run", rid, status="done")
         except asyncio.CancelledError:
             slm.run_step(base, rid, "Stopped", "You stopped it. What was made so far is kept.", state="stopped")
             await self._say("run", rid)
         except Exception as e:
             slm.run_step(base, rid, "Stopped", str(e)[:500] or type(e).__name__, state="failed")
-            await self._say("run", rid)
+            await self._say("run", rid, status="failed")
 
     async def _from_hub(self, plan: dict, step, stopped, teacher: str = ""):
         """A public dataset for the plan, or None (the run then has examples written).

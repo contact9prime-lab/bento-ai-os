@@ -84,10 +84,10 @@ function msHead(d){
   return kStack(kHead({back:{label:'All missions',on:()=>{MSTUDIO.sel='';jobGo('list')}},tint:JOB_TINT,mark:{icon:JOB_ICON[d.recipe]||(j.kind==='desk'?'team':'zap')},say:true,
       pic:(j.people||[]).length?kRooms([{name:agentName(),note:'Hands out the work',tint:JOB_ROOM_TINTS[2],people:[{src:avatarSrc('@agent'),busy:j.running}]},
         ...(d.roster||[]).slice(0,5).map((m,i)=>({name:m.name,note:m.title||m.why||'',tint:JOB_ROOM_TINTS[(i*2+1)%6],people:[{src:avatarSrc(m.name),busy:j.running}]}))]):null,
-      title:j.title||d.title||d.name,sub:d.summary,
+      title:j.title||d.title||d.name,sub:d.summary+(d.tells&&!d.tells.muted?' It also tells you on '+d.tells.to.join(' and ')+'.':''),
       facts:[j.running?kChip('Running','acc',true):d.enabled?kChip('On','ok'):kChip('Off'),j.waiting?kChip('Waiting for you','warn'):null,((d.belongs||{}).project||{}).title===j.company?null:j.company||null,...belongsBack(d.belongs),d.name].filter(Boolean),
       actions:[run,sw,kBtn('Edit',()=>jobEdit(d.name),{title:'Change what it is told, its team and when it starts'}),
-        kBtn('X-ray',()=>stageXray({mission:d.name},'X-ray \u00b7 '+(j.title||d.title||d.name)),{title:'What runs where, drawn on the Stage'})].filter(Boolean)}),
+        kBtn('X-ray',()=>stageXray({mission:d.name},'X-ray \u00b7 '+(j.title||d.title||d.name)),{title:'What runs where, drawn on the Stage'}),phoneNewsBtn(d.tells,j.title||d.title||d.name,msRepaint)].filter(Boolean)}),
     j.waiting?kStack(kNote('It stopped to ask you something. Answer in the Brief and it carries on.','warn'),kBar({},kBtn('Open the Brief',()=>openApp('brief')))):null,
     dr&&(dr.notes||(dr.warnings||[]).length||(dr.agents_created||[]).length)?kCard({mark:{icon:'sparkles',tint:JOB_TINT},title:'Drafted for you',sub:'It holds nothing until you turn it on.'},
       kLines([dr.notes?'It assumed: '+dr.notes:'',...(dr.warnings||[]),(dr.agents_created||[]).length?'Agents made for it: '+dr.agents_created.join(', '):''])):null);

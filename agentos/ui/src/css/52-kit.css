@@ -652,6 +652,7 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 .k .k-now{--n:var(--txt);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px 18px;align-items:start;padding:18px 24px 0;border-radius:var(--k-r-hero);border:1px solid color-mix(in srgb,var(--n) 24%,var(--k-line));
   background:linear-gradient(180deg,color-mix(in srgb,var(--n) 9%,var(--k-surface)),var(--k-surface) 78%);min-width:0;overflow:clip}
 .k .k-now.busy{--n:var(--acc)}.k .k-now.you{--n:var(--warn)}.k .k-now.done{--n:var(--ok)}.k .k-now.rest{background:color-mix(in srgb,var(--txt) 3%,var(--k-surface));border-color:var(--k-line)}
+.k .k-now:not(:has(>.k-track)){padding-bottom:18px}      /* the round closes it; with none, the card does */
 .k .k-now>:is(.k-back,.k-now-b,.k-track){grid-column:1/-1}.k .k-now>.k-back{justify-self:start;margin:-4px 0 -6px -10px}
 .k .k-now-m{position:relative;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;color:color-mix(in srgb,var(--n) 82%,var(--txt));background:color-mix(in srgb,var(--n) 14%,var(--k-surface))}
 .k .k-now.you .k-now-m{background:color-mix(in srgb,var(--n) 88%,var(--txt));color:var(--bg2)}

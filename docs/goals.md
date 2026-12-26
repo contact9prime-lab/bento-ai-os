@@ -77,6 +77,32 @@ Telegram message your Brief sends) and in an empty chat.
 
 You can also just say it in Chat: *I ran 4 km today, felt good.*
 
+### On Telegram and WhatsApp
+
+Once a phone is connected, your goals and [missions](missions.md) message you there by themselves:
+a question, today's step, what Bento did, a goal or mission reached, and what failed or fell
+behind. There is nothing to switch on.
+
+![Three phone screens: today's run on Telegram answered in words, a finished mission's result and another's question with its buttons, and the same question on WhatsApp answered with a 1](screenshots/goal-news-phones.png)
+
+- **Answer there.** Tap a button on Telegram, reply with the number on WhatsApp, or say it in your
+  own words. Your agent knows what it just told you.
+- **Once each.** What the Brief already told you isn't sent again, and what one of them did in two
+  hours is one message.
+- **Not at night.** Between 22:00 and 8:00 only a mission that can't go on without your yes sends anything.
+
+**Too much? Mute it.** Say `/mute` for all of it, `/mute today` until the morning, or `/mute half
+marathon` for one. `/unmute` brings it back, and `/news` says how it is set. Each message on Telegram has
+a 🔕 button, and a goal's and a mission's own page has a bell that does the same.
+What waits for you stays in the [Brief](brief.md) either way.
+
+The rest of what Bento has to say comes the same way: a schedule's answer, a finished app, a note from an
+agent, a linked team's message, an update.
+[Settings → Channels → What Bento tells you](integrations.md#what-bento-tells-you-and-where) is where you
+choose what goes to which phone.
+
+![A goal's page on a phone with its bell pressed: Muted, and a line saying it won't message you any more](screenshots/goal-news-muted-phone.png)
+
 ![The desktop: today's step beside the town, under the prompt bar](screenshots/goals-home-desk.png)
 
 ## See how far you are
@@ -171,6 +197,8 @@ bento goals progress customers 4
 bento goals show marathon                the whole plan, and what is being built for it
 bento goals start class                  let Bento work on it by itself, from its plan
 bento goals tie class                    tie the mission already working on it
+bento channels news                      what Bento tells you on your phone, kind by kind
+bento channels news --mute today         or all, a goal's name, results… (--unmute the same)
 ```
 
 ## Good to know

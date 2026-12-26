@@ -2876,7 +2876,20 @@ class Toolbox(usersmod.Scoped):
         err = desktopmod.open_path(target)
         return f"[error] {err}" if err else f"opened: {target}"
 
-    async def notify(self, title: str, message: str = "") -> str:
+    async def notify(self, title: str, message: str = "", _kind: str = "note") -> str:
+        """Shown on the screen, and sent to the person's Telegram and WhatsApp unless they switched notes off there
+        (notices.py). `_kind` is the server's own; a model can't send it. '' keeps it on the screen."""
+        from . import notices
+        to = []
+        if _kind and notices.PHONES:
+            with contextlib.suppress(Exception):
+                to = await notices.PHONES(title, message, _kind)
+        got = await self._notify_here(title, message)
+        if not to:
+            return got
+        return (f"{got}, and sent to their {' and '.join(to)}" if not got.startswith("[error]") else f"sent to their {' and '.join(to)}")
+
+    async def _notify_here(self, title: str, message: str = "") -> str:
         from . import desktop as desktopmod
         if usersmod.current() and self._admin_only("x"):
             # the host's desktop may be somebody else's screen: this person's own pages hear it
