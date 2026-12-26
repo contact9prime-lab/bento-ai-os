@@ -142,6 +142,7 @@ vec3 asTaken(vec3 l){vec3 t=clamp(pow(max(l,0.),vec3(1./2.2)),0.,.985),x=t;for(i
   B.shadowless = o => { o.traverse(m => { m.castShadow = false }); return o };
 
   const bad = async f => { try { await f() } catch (e) { errors.push(String(e && e.message || e).slice(0, 400) + (e && e.stack ? ' @ ' + (String(e.stack).match(/<anonymous>:\d+:\d+|blob:[^)]*:\d+:\d+/) || [''])[0].replace(/blob:.*?:(\d+:\d+)$/, 'line $1') : '')) } };
+  if (data.box) await Promise.all(['600 40px Fraunces', '400 40px Fraunces', '400 40px Newsreader', '500 40px Newsreader', 'italic 400 40px Newsreader'].map(f => document.fonts.load(f).catch(() => 0)));   // words painted on things need the type first
   await bad(() => scene(B)); if (!shots.length) { errors.push('the scene has no shot: call B.shot(name, {pos, look, fov, frame})'); shots.push({ name: 'view', pos: new T.Vector3(0, 5, 12), look: new T.Vector3(), fov: 35, blur: 0, frame: [] }) }
   if (!world.environment) B.around(s => { s.background = lit.sky.clone().multiplyScalar(.5) }, { power: .5 });
 

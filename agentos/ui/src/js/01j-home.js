@@ -75,6 +75,7 @@ async function nextAway(r,how){
 async function nextGo(r){
   const j=await nextSay({key:r.key,do:'start'});if(!j)return;
   if(j.go&&j.go.startsWith('setup:'))return homeSetup(j.go.slice(6));
+  if(j.go==='brain-backup'){try{await apiJSON('/api/brain/fallbacks',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({fallbacks:[{executor:j.about.id,model:''}]})});toast('\u2713 Work carries on by itself now. Change it in Settings, Agents.')}catch(e){toast(String(e.message||e),{kind:'err'})}return}
   if(j.go==='project-chat')return projChat(j.about.id);
   if(j.go==='mission-new')return pursuitNew(j.about.say,{company:j.about.name});
   if(j.go==='goal-start')return goalOpen(j.about.id);

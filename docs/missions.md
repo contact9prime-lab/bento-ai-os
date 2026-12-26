@@ -82,6 +82,28 @@ too, and it is dropped after three days, because by then the world it was writte
 
 ![A mission's page: working, its plan in five stages with the first one lit, and what it found out](screenshots/mission-plan-desk.png)
 
+### Its room
+
+When a mission starts, its room opens on your whole screen. **Show me** on its page opens it again.
+
+![The room of a mission: its title on the wall, what it found out pinned beside it, the plan with a stage stamped done, drafts and a sealed letter on the table, and nineteen bowls of forty](screenshots/workroom-desk.png)
+
+Everything in it is real. What it found out is pinned to the wall with where it was read. Its questions are up first,
+and each fills in as it's answered. The plan has a stamp on every stage that's done. What it wrote lies on the table.
+The things you're counting stand in their rows, with a mark where the rest will go. A letter with a red seal is
+something it needs from you. When it gets there, the title is stamped.
+
+It changes while you watch. Press ▶ to be walked round it, or choose a part: *It needs you*, *Found out*, *The plan*,
+*Made*, *How far*. You can answer its question right there. Before the picture is ready, or on a computer that can't
+draw it, the same wall is there in plain paper.
+
+<img src="screenshots/workroom-phone.png" alt="The same room on a phone, with the parts to look at along the bottom" width="300">
+
+![It needs you: the question written on a card beside its sealed envelope, with an Answer it button](screenshots/workroom-letter.png)
+
+**Draw its own picture** has your AI make one just for this mission. That takes a few minutes and more of your AI.
+In a terminal, `bento mission room NAME` says what is in it.
+
 ### It does its homework first
 
 1. **It looks before it asks.** Up to eight questions of its own: who did this before and how, what it takes, what it

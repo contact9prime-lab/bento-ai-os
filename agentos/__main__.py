@@ -981,7 +981,7 @@ def channels_news(mute: str = "", unmute: str = "", account: str = "") -> None:
     for m in v["muted"]:
         print(f"    ✗ muted: {m['title'] or m['ref']}")
     if not account or not usersmod.enabled():
-        print("\n  bento channels news --mute all|today|questions|steps|results|problems|reminders|people|notes|updates|telegram|whatsapp|NAME"
+        print("\n  bento channels news --mute all|today|questions|steps|results|problems|reminders|people|notes|updates|pictures|telegram|whatsapp|NAME"
               "\n  Add “on whatsapp” or “on telegram” for one phone. --unmute takes the same.")
 
 
@@ -1090,7 +1090,7 @@ def channels_who(allow: str = "", block: str = "") -> None:
 
 
 def channels_cmd(channel: str | None, on: bool, off: bool, posture: str | None,
-                  sets: list | None = None):
+                  sets: list | None = None, pair: bool = False, unpair: bool = False):
     """Show or change the ways in.
 
     The TUI face of Settings → Channels. This is the face that matters most on a
@@ -1145,9 +1145,8 @@ def channels_cmd(channel: str | None, on: bool, off: bool, posture: str | None,
                   + (f" — it takes: {', '.join(sorted(known))}" if known else ""))
             return
         patch[key] = val
-    if channel == "whatsapp" and (getattr(args, "pair", False)
-                                  or getattr(args, "unpair", False)):
-        _whatsapp_pair_cli(cfg, unpair=getattr(args, "unpair", False))
+    if channel == "whatsapp" and (pair or unpair):
+        _whatsapp_pair_cli(cfg, unpair=unpair)
         return
     if not patch:
         c = next(x for x in chmod.state(cfg) if x["id"] == channel)
@@ -5739,6 +5738,10 @@ def _mission_cli(args):
             pm.seen(store, p["id"])
             return
         words, now = " ".join(rest[1:]).strip(), time.time()
+        if act == "room":                                           # the room it is worked in, told in words (workroom.py)
+            from . import workroom
+            print("  " + workroom.text(store, cfg, "mission", p["id"]).replace("\n", "\n  "))
+            return
         if act == "look":                                           # one part of its mind (pursuitmind.py)
             from . import pursuitmind as mind
             which = rest[1] if len(rest) > 1 else "now"
@@ -15645,7 +15648,7 @@ def main():
     p_mis.add_argument("action", nargs="?", default="list",
                        choices=["list", "show", "start", "say", "redirect", "back", "next", "skip", "knows", "right", "wrong", "reword", "forget",
                                 "confirms", "yes", "no", "answer", "allow", "disallow", "paper", "real", "stop-at", "pause", "resume", "wake", "rethink", "limits", "end", "delete",
-                                "look", "ask", "free", "ask-each"])
+                                "look", "ask", "free", "ask-each", "room"])
     p_mis.add_argument("rest", nargs="*", help="the mission, then what to say (say, redirect, next, knows), a number from `show` (back, right, wrong, "
                                                "reword, forget), or each, direction or never (confirms); for yes, no, answer and allow, the question's id. look NAME thinking, research, data, knows or ran; ask NAME a question")
     p_mis.add_argument("--now", action="store_true", help="next: do it now, not at its next look")
@@ -15871,7 +15874,7 @@ def main():
         elif args.channel == "who":
             channels_who(args.allow, args.block)
         else:
-            channels_cmd(args.channel, args.on, args.off, args.posture, args.set)
+            channels_cmd(args.channel, args.on, args.off, args.posture, args.set, args.pair, args.unpair)
     elif args.cmd == "delegate":
         delegate(" ".join(args.prompt), args.dir, args.tools, args.model, args.budget)
     elif args.cmd == "app":

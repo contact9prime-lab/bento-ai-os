@@ -268,6 +268,8 @@ def open_at(hours: dict, now: float) -> float:
 #: Bound by the server: look at this account's missions now, not at the next minute. A mission asked for in chat
 #: sat for up to a minute before it did anything.
 SOON: list = [None]
+#: Told of a mission the moment it is kept, so the person's screen can open its room (workroom.py).
+STARTED: list = [None]
 
 
 def soon() -> None:
@@ -619,6 +621,9 @@ def create(cfg: dict, store, d: dict, now: float | None = None) -> dict:
         goalwork.began(store, p, now)
     else:
         goalwork.give_goal(cfg, store, p, now)
+    if STARTED[0]:
+        with contextlib.suppress(Exception):             # a screen that can't open is no reason not to start
+            STARTED[0](p)
     return get(store, p["id"])
 
 
@@ -942,6 +947,17 @@ def thinker(p: dict) -> str:
     """Whose its thinking is, in Usage."""
     return f"system:mission-{p['flow']}"
 
+
+#: The server's reading of what happens in a mission this minute, for whoever shows one outside a page (slash.py).
+LIVE_OF: list = [None]
+
+
+def live_of(p: dict):
+    """What it is doing this second, where a server is running to say so. Never a reason for its page not to open."""
+    if LIVE_OF[0]:
+        with contextlib.suppress(Exception):
+            return LIVE_OF[0](p)
+    return None
 
 OUT_OF_AI = "It has used today's AI limit"
 

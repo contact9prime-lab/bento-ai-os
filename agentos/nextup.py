@@ -230,6 +230,13 @@ def _machine(cfg, store, made_any: bool, admin: bool, extra: dict) -> list[dict]
     if not extra.get("brain", True):
         out.append(row("machine:brain", 100, "Give Bento a brain", "It can't answer or make anything until it has one.",
                        m, go="setup:model", button="Choose one"))
+    if made_any and admin:
+        from . import fallback
+        o = fallback.offer(cfg)
+        if o:
+            out.append(row("machine:backup-brain", 38, f"Let {o['words']} carry on when {o['main']} can't",
+                           f"{o['main']} has a usage limit. When it's reached, your chats and missions would wait. {o['words']} is here too and could do the work until it's back.",
+                           {**m, "kind": "brain", "id": o["executor"]}, go="brain-backup", button="Yes, let it"))
     if made_any and not extra.get("phone"):
         out.append(row("machine:phone", 40, "Have this on your phone",
                        "Ask from anywhere, and say yes to a step without walking back to this screen.", m,

@@ -101,6 +101,23 @@ agent, a linked team's message, an update.
 [Settings → Channels → What Bento tells you](integrations.md#what-bento-tells-you-and-where) is where you
 choose what goes to which phone.
 
+### Goals, missions and projects from the phone
+
+![Five phone screens: a mission opened on Telegram with its plan and buttons, its news with a picture of its room, its question written on a letter, a project's page as a picture, and the same mission on WhatsApp with numbers to answer by](screenshots/slash-phones.png)
+
+- `/goals`, `/missions` and `/projects` list yours. Tap one on Telegram, or send its number on WhatsApp.
+- One opens with where it stands and what you can do: *I did it*, *Later*, *Pause*, *Wake it now*, answer its question.
+- **Say it in the same line.** `/missions 1 stop writing to people on Sundays` tells the mission. `/goals new learn to
+  bake bread` starts a goal with your agent.
+- **Show me** sends the picture: a mission's [room](missions.md#its-room), or a project's page as it stands now.
+- **Work on it here** makes this phone chat the project's own chat, so what you say next is about that page.
+- Switching a scheduled mission **on** is done at your desk, because that is where you see what it may use.
+- Only your own chat can do any of this. Somebody else you let in can't.
+
+**A mission's updates come with its room.** What came of a step, a new plan and a finish arrive as the picture with
+the words under it. A question comes with its letter and the answers as buttons. The same picture is never sent twice.
+Rather have words only? `/mute pictures`, or **With pictures** under Settings → Channels → What Bento tells you.
+
 ![A goal's page on a phone with its bell pressed: Muted, and a line saying it won't message you any more](screenshots/goal-news-muted-phone.png)
 
 ![The desktop: today's step beside the town, under the prompt bar](screenshots/goals-home-desk.png)

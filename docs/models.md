@@ -35,6 +35,11 @@ not installed) is skipped. Up to four.
 
 ![The same on a phone: each fallback a full-width row with move up and remove](screenshots/ai-fallbacks-phone.png)
 
+**Everything Bento does by itself moves over too**: missions, goals, a department's work and an app's AI. While one is
+out, the next one works, and it goes back when the first can answer again. You're told once, on the page and on your
+phone, with how long it said it would be. If you have a second one installed and no list yet, Bento offers it under
+What's next.
+
 From a terminal: `bento brain fallbacks claude-code,ollama/qwen3.5:9b` sets them, `bento brain
 fallbacks` lists them and `bento brain fallbacks clear` removes them.
 
@@ -43,6 +48,23 @@ would fix anything missing — and `bento brain <executor> [model]` sets it. `be
 the pair as one of its checks. In chat, an admin can just say *"answer with Claude Code on opus"*.
 
 ---
+
+## What Bento adds to Claude, Codex and Antigravity
+
+You keep the AI you like. Bento runs it, and adds what one chat with it doesn't have:
+
+| | The AI by itself | With Bento on top |
+| --- | --- | --- |
+| **Gets to a finish** | answers while you're there | a [mission](missions.md) goes on for days, keeps its plan and wakes when it matters |
+| **Remembers** | its own notes, in its own app | one memory every AI you use reads, and [projects](projects.md) with their own |
+| **Runs out** | you wait | the next AI carries on, and says so |
+| **Asks you** | in its own window | on your screen, Telegram, WhatsApp or the terminal, whichever you answer first |
+| **Works together** | one at a time | Claude leads, Codex gives a second opinion, a department shares the job |
+| **Says what it did** | in its own history | one ledger for all of them, and one place to stop them all |
+| **Shows you** | words | the [Stage](stage.md), a mission's [room](missions.md#its-room), your goals as things you can count |
+
+What the AI is good at stays its own: how well it thinks, writes and codes. A better model makes all of this better the
+day you pick it. Its own limits, price and terms still apply, and Bento can't lift them.
 
 ## Model providers
 

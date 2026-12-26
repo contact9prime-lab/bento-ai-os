@@ -25,7 +25,7 @@ from agentos.tools import TOOL_SCHEMAS, Toolbox  # noqa: E402
 
 UI = ROOT / "agentos" / "ui"
 SCENE = (UI / "src/js/01k-goalscene.js").read_text()
-BOX = (UI / "assets/stage/box.js").read_text()
+BOX = (UI / "assets/stage/things.js").read_text() + (UI / "assets/stage/box.js").read_text()
 
 
 def day(n):

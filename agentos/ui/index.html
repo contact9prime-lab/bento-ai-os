@@ -10413,6 +10413,9 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 .k .k-hold>.approval{margin:0;max-width:none;box-shadow:none;background:var(--k-surface)}
 .k .k-hold>.approval .btns{position:sticky;bottom:0;background:var(--k-surface);padding:10px 0;margin:4px 0 -10px}   /* its answers stay in reach while a long step is read */
 @container k (max-width:620px){.k .k-hold>.approval .btns{position:static}}   /* on a phone three rows of buttons hid the step they are about */
+/* an answer card inside a conversation (10n) */
+.k .k-say{margin:0;line-height:1.5;overflow-wrap:anywhere}.k .k-say.in{padding-left:18px;color:var(--k-mute)}.k .k-gap{height:8px}
+.k-inchat{max-width:min(680px,100%);margin:10px 0}
 /* ================= The kit, for the screens that came before it =================
    Projects, Missions, the graph, the Store and the Brief are built from the kit (52-kit.css). Settings,
    Chat, App Studio's editor and the Registry's cards still build their own markup out of the shared
@@ -10668,6 +10671,50 @@ body.gb-inside .gb-img.now,.gb-ph .gb-img.now{-webkit-mask-image:none;mask-image
 .gb-ph{position:relative;margin:4px 0 18px;border-radius:14px;overflow:hidden;background:#b9ae9b;transition:none}.gb-ph[hidden]{display:none}.gb-ph.night{background:#2a1a10}
 .gb-ph .gb-c.first .gb-p{font-size:20px}.gb-ph .gb-p{font-size:17px}.gb-ph .gb-c{padding:9px calc(5px + var(--r,0px)) 0 calc(9px + var(--l,0px))}.gb-ph .gb-n{font-size:11.5px}.gb-ph .gb-s{font-size:12px}.gb-ph .gb-c.slim .gb-p{font-size:15.5px}
 @media (prefers-reduced-motion:reduce){.gb-in{animation:none}.gb-img,.gb-frame{transition:none}}
+/* The room a mission is worked in, on the whole screen (24zn-workroom.js). Its words are light on the picture's own
+   dark foot whatever the theme, because the picture is the ground here and not a surface of Bento's. */
+.wr{position:fixed;inset:0;z-index:1000400;background:#17110c;color:#fff7ea;opacity:0;transition:opacity .5s ease;overflow:hidden;outline:none}
+.wr[hidden]{display:none}.wr.in{opacity:1}
+.wr-pics,.wr-shade{position:absolute;inset:0}
+/* the same wall in plain paper, until the picture is there and where nothing can draw one */
+.wr-plain{--w:#7a6a50;position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:3vw;align-items:start;padding:84px 5vw 0;box-sizing:border-box;font-family:Newsreader,Georgia,serif;color:#2b211a;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,230,180,.22) 34%,rgba(255,230,180,.22) 44%,transparent 47%,transparent 52%,rgba(255,230,180,.18) 55%,rgba(255,230,180,.18) 66%,transparent 70%),linear-gradient(180deg,var(--w) 0 68%,#efe4cf 68% 68.6%,#5b3c22 68.6%,#2a190d)}
+.wr-plain.t1{--w:#64776f}.wr-plain.t2{--w:#6b7153}.wr-plain.t3{--w:#8f644a}.wr-plain.t4{--w:#4f3625}.wr-plain.t5{--w:#46566a}
+.wr-sheet,.wr-card{background:#f8f1e1;box-shadow:0 10px 26px rgba(20,12,4,.34);position:relative}
+.wr-sheet{padding:7% 7% 6%;transform:rotate(-.6deg)}.wr-sheet b{display:block;font:560 clamp(24px,3.5vw,50px)/1.08 Fraunces,Georgia,serif}.wr-sheet i{display:block;margin-top:1.1em;font-size:clamp(14px,1.3vw,19px);color:#5d4a38}
+.wr-road{margin:14px 6% 0;padding:12px 18px 12px 40px;background:#f1e6cc;box-shadow:0 8px 20px rgba(20,12,4,.3);font-size:15px;line-height:1.75;color:#8a765e}.wr-road li.now{color:#2b211a;font-weight:600}.wr-road li.done{text-decoration:line-through;text-decoration-color:#8f2416}
+.wr-stamp{position:absolute;right:6%;bottom:9%;transform:rotate(-7deg);border:3px solid #8f2416;color:#8f2416;font:700 18px Fraunces,Georgia,serif;padding:4px 12px}
+.wr-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.wr-card{min-height:112px;padding:12px 13px;border-top:4px solid #8f2416}.wr-card:nth-child(even){transform:rotate(.9deg)}.wr-card:nth-child(3n){transform:rotate(-.8deg)}.wr-card.open{border-color:#b9a88a}
+.wr-card i{display:block;font-size:13px;color:#7a6650}.wr-card.open i{font-size:16px}.wr-card b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden;font-weight:500;font-size:15px;line-height:1.28;margin-top:4px}
+.wr-frame,.wr-pic{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .9s ease}
+.wr-pic{object-fit:cover;object-position:50% 0}.wr-frame.in,.wr-pic.in{opacity:1}
+.wr-shade{pointer-events:none;background:linear-gradient(180deg,rgba(12,8,5,.55) 0,rgba(12,8,5,0) 90px),linear-gradient(0deg,rgba(12,8,5,.94) 0,rgba(12,8,5,.86) 190px,rgba(12,8,5,0) 400px)}
+.wr-in{display:flex;align-items:center;gap:8px;min-width:0}
+.wr-top{position:absolute;left:0;right:0;top:0;padding:max(14px,env(safe-area-inset-top)) 20px 0}
+.wr-sp{flex:1}.wr-note{font-size:13px;opacity:.8;padding:0 8px}
+.wr-say{position:absolute;left:44px;right:44px;bottom:84px;max-width:900px}
+.wr-say>div{animation:wrIn .6s ease both}
+@keyframes wrIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.wr-eye{margin:0 0 6px;font-size:14px;letter-spacing:.01em;color:#f3c987}
+.wr-h{margin:0;font:560 clamp(26px,3vw,42px)/1.12 Fraunces,Georgia,serif;text-wrap:balance;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;color:inherit}
+.wr-line{margin:8px 0 0;font-size:16px;line-height:1.5;max-width:70ch;color:#efe2cd}
+.wr-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.wr-foot{position:absolute;left:0;right:0;bottom:0;padding:0 36px max(20px,env(safe-area-inset-bottom));overflow-x:auto;scrollbar-width:none}
+.wr .wr-b{flex:none;min-height:40px;padding:0 15px;border-radius:999px;border:1px solid rgba(255,240,215,.34);background:rgba(30,20,12,.55);color:#fff7ea;font:500 14px/1.2 inherit;font-family:inherit;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wr .wr-b:hover{background:rgba(70,48,28,.8)}.wr .wr-b:focus-visible{outline:2px solid #f3c987;outline-offset:2px}
+.wr .wr-b.first{background:#f6e6c8;color:#2a1a0e;border-color:transparent;font-weight:600}
+.wr .wr-b.quiet,.wr .wr-b.tab{border-color:transparent;background:rgba(20,13,8,.42)}
+.wr .wr-b.tab{background:none;color:#e6d6bd}.wr .wr-b.tab.on{background:rgba(255,240,215,.18);color:#fff}
+.wr .wr-b.icon{width:44px;padding:0;font-size:12px;letter-spacing:-1px}
+@media (pointer:coarse){.wr .wr-b{min-height:44px}}
+@media (max-aspect-ratio:8/10){
+  .wr-road{display:none}.wr-plain{grid-template-columns:minmax(0,1fr);padding:78px 20px 0;gap:16px;align-content:start}.wr-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.wr-card{min-height:88px}.wr-card b{font-size:14px;-webkit-line-clamp:4}
+  .wr-say{left:20px;right:20px;bottom:78px}.wr-h{font-size:25px}.wr-line{font-size:15px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+  .wr-top{padding-left:10px;padding-right:10px}.wr-foot{padding-left:12px;padding-right:12px}
+  .wr-top .wr-in{overflow-x:auto;scrollbar-width:none}
+  .wr-shade{background:linear-gradient(180deg,rgba(12,8,5,.6) 0,rgba(12,8,5,0) 80px),linear-gradient(0deg,rgba(12,8,5,.96) 0,rgba(12,8,5,.92) 220px,rgba(12,8,5,0) 330px)}
+}
+@media (prefers-reduced-motion:reduce){.wr,.wr-frame,.wr-pic,.wr-say>div{transition:none;animation:none}}
 /* ================= Chat, at the level of the rest: read the answer, not the interface =================
    Asked for after the Goals scene: "everything else is looking bland". Four moves:
    - the header says what the chat is about and nothing else; what's used now and then is behind one button
@@ -18769,6 +18816,7 @@ async function nextAway(r,how){
 async function nextGo(r){
   const j=await nextSay({key:r.key,do:'start'});if(!j)return;
   if(j.go&&j.go.startsWith('setup:'))return homeSetup(j.go.slice(6));
+  if(j.go==='brain-backup'){try{await apiJSON('/api/brain/fallbacks',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({fallbacks:[{executor:j.about.id,model:''}]})});toast('\u2713 Work carries on by itself now. Change it in Settings, Agents.')}catch(e){toast(String(e.message||e),{kind:'err'})}return}
   if(j.go==='project-chat')return projChat(j.about.id);
   if(j.go==='mission-new')return pursuitNew(j.about.say,{company:j.about.name});
   if(j.go==='goal-start')return goalOpen(j.about.id);
@@ -27578,6 +27626,7 @@ function handle(ev){
     case 'update_done': updateDone(ev); break;
     case 'work': if(typeof homeNews==='function')homeNews(ev.phase==='end'?1200:400);{const shown=(ev.app_id||(ev.made||[]).length)&&homeMade(ev);if(ev.phase==='end'&&!shown)workEnded(ev)}break;   // works.py: started, a plan, a first version, the end
     case 'next': if(typeof homeNews==='function')homeNews();break;
+    case 'workroom': if(typeof workroomEvent==='function')ev.started?workroomStarted(ev):workroomEvent(ev);break;   // a mission started, or a picture of its room is taken
     case 'box': if(typeof gbNews==='function')gbNews(60);break;   // the picture of your goals is ready, or what stands for one changed
     case 'suggestion': showSuggestion(ev); break;    // at most one proactive idea at a time
     case 'accounts':
@@ -29857,7 +29906,9 @@ var CHAT_SLASH=[
   {c:'mode',a:'ask, auto or dont',d:'How much this chat asks you'},
   {c:'story',a:'question',d:'Answer it as a story on the Stage'},
   {c:'huddle',d:'Ask a few agents together'},
-  {c:'mission',d:'Make a mission'},
+  {c:'goals',a:'number or name',d:'Your goals, and today\'s step'},
+  {c:'missions',a:'number or name',d:'What Bento works on by itself'},
+  {c:'projects',a:'number or name',d:'What you\'re making'},
   {c:'phone',d:'Carry this chat on in Telegram or WhatsApp'},
   {c:'export',d:'Download this chat as JSON'},
   {c:'help',d:'What you can type here'},
@@ -30085,7 +30136,7 @@ function chatSlashPaint(){
 function chatSlashPick(i){
   const s=CMORE.slash;if(!s)return;const c=s.hits[i];if(!c)return;
   chatPopClose();
-  if(c.a){input.value='/'+c.c+' ';input.dispatchEvent(new Event('input'));input.focus();return}
+  if(c.a&&!CHAT_SLASH_THINGS.includes(c.c)){input.value='/'+c.c+' ';input.dispatchEvent(new Event('input'));input.focus();return}
   chatSlashRun('/'+c.c);
 }
 /* Runs a whole command typed in the box, and says true; anything else is a message. */
@@ -30094,10 +30145,11 @@ function chatSlashRun(text){
   const m=/^\/([a-z]+)(?:\s+([\s\S]*))?$/i.exec(String(text||'').trim());
   if(!m)return false;
   const c=m[1].toLowerCase(),arg=(m[2]||'').trim();
-  if(!CHAT_SLASH.some(x=>x.c===c))return false;
+  if(!CHAT_SLASH.some(x=>x.c===c)&&!CHAT_SLASH_THINGS.includes(c))return false;
   const clear=()=>{input.value='';input.style.height='auto';input.dispatchEvent(new Event('input'))};
   clear();
-  if(c==='connect')chatConnect(arg);
+  if(CHAT_SLASH_THINGS.includes(c))chatSlashThing('/'+c+(arg?' '+arg:''));
+  else if(c==='connect')chatConnect(arg);
   else if(c==='files')chatPickFiles();
   else if(c==='retry')chatRetryLast();
   else if(c==='edit')chatEditLast();
@@ -30107,7 +30159,6 @@ function chatSlashRun(text){
     if(v===undefined)toast('Say /mode ask, /mode auto or /mode dont');else if(typeof chatModeSet==='function')chatModeSet(v)}
   else if(c==='story'){input.value='Show it as a story: '+arg;input.dispatchEvent(new Event('input'));if(arg)send();else input.focus()}
   else if(c==='huddle'){if(typeof chatNewHuddle==='function')chatNewHuddle()}
-  else if(c==='mission')openApp('missions');
   else if(c==='phone'){if(typeof phoneSend==='function')phoneSend()}
   else if(c==='export'){if(currentConv)chatTrace();else toast('Nothing to export yet')}
   else if(c==='help')chatSlashHelp();
@@ -30608,6 +30659,50 @@ function madeChange(name){
   setTimeout(()=>{if(typeof input==='undefined'||!input)return;
     if(!input.value.trim())input.value='In '+name+', change ';
     input.dispatchEvent(new Event('input'));input.focus();input.setSelectionRange(input.value.length,input.value.length)},60);
+}
+/* ---------------- /goals, /missions and /projects in Chat ----------------
+   The same answers a phone gets (slash.py), drawn here as a card in the chat: what you have, one of them, and the
+   buttons that act on it. Each button is another command, so nothing on the card goes stale. A door opens the app
+   it belongs to. The card isn't part of the conversation: no agent reads it and it isn't saved.
+   Text nodes only, kit parts only. Faces: GUI, phone and SUI. TUI: the same words in `bento chat`. */
+var CSLASH={n:0};
+var CHAT_SLASH_THINGS=['goals','goal','missions','mission','projects','project'];
+/* one line of the answer: **bold** is a heading or a name, the rest is said as it is */
+function cslLine(t){
+  const p=kEl('p','k-say'+(/^\s{2,}/.test(t)?' in':''));
+  t.trim().split(/(\*\*[^*]+\*\*)/).filter(Boolean).forEach(x=>p.append(/^\*\*/.test(x)?kEl('b','',x.slice(2,-2)):document.createTextNode(x)));
+  return p;
+}
+function cslDoor(o){
+  if(!o||!o.app)return null;
+  const go={goals:()=>o.id?goalOpen(o.id):openApp('goals'),projects:()=>{openApp('projects');if(o.id)projOpen(o.id)},
+    missions:()=>o.id?pursuitOpen(o.id):o.flow?msOpen({kind:'mission',name:o.flow}):openApp('jobs')}[o.app];
+  return go?kBtn('Open in '+{goals:'Goals',missions:'Missions',projects:'Projects'}[o.app],go,{kind:'quiet',icon:'external'}):null;
+}
+async function chatSlashThing(text,into){
+  const box=into||kEl('div','k-inchat');
+  if(!into&&feed){const hero=feed.querySelector('.chero');if(hero)hero.remove();box.append(kRoot(kCard({},kText('Looking\u2026'))));feed.appendChild(box);if(typeof scrollDown==='function')scrollDown(true)}
+  let r;
+  try{r=await apiJSON('/api/slash',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})})}
+  catch(e){box.replaceChildren(kRoot(kNote(String(e.message||e),'err')));return}
+  if(r.cid&&!r.say){box.remove();return openConv(r.cid)}
+  if(r.picture){box.remove();return typeof lookOpen==='function'?lookOpen(r.picture):(r.open&&cslDoor(r.open).click())}
+  if(r.say){box.remove();if(r.cid)await openConv(r.cid);input.value=r.say;return send()}
+  const again=b=>async()=>{
+    if(b.brief){try{await apiJSON('/api/brief/'+encodeURIComponent(b.brief[0])+'/act',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:b.brief[1],choice:b.brief[2]})});toast('\u2713 '+b.label);
+        return chatSlashThing(text,box)}catch(e){return toast(String(e.message||e),{kind:'err'})}}
+    chatSlashThing(b.cmd,box)};
+  // a list: each thing is a row you press, never its name twice
+  const bs=(r.buttons||[]).slice(),body=[],ls=r.text.split('\n');let row=null;
+  ls.forEach(l=>{
+    const m=/^(\d+)\. \*\*([^*]+)\*\*(.*)$/.exec(l),b=m&&bs.find(x=>x.cmd&&x.label.startsWith(m[1]+'. '));
+    if(b){bs.splice(bs.indexOf(b),1);row={title:m[2]+(m[3]||''),sub:'',on:again(b)};if(Array.isArray(body[body.length-1]))body[body.length-1].push(row);else body.push([row])}
+    else if(row&&/^\s{2,}\S/.test(l))row.sub+=(row.sub?' \u00b7 ':'')+l.trim();
+    else if(row&&!l.trim())return;
+    else{row=null;body.push(l.trim()?cslLine(l):kEl('div','k-gap'))}
+  });
+  box.replaceChildren(kRoot(kCard({},...body.map(x=>Array.isArray(x)?kList(x):x),kBar({},...bs.map((b,i)=>kBtn(b.label,again(b),{size:'sm',kind:b.brief&&!i?'primary':''})),cslDoor(r.open)))));
+  if(!into&&typeof scrollDown==='function')scrollDown();
 }
 /* ================= settings app ================= */
 /* ---- preference primitives: every row is label+description left, control right ---- */
@@ -35601,6 +35696,7 @@ async function chanNewsPaint(d){
     +line('security','Security and device alarms','Always sent, so nobody can be kept from hearing them.',ch.map(()=>'<td><span class="nwg-a">Always</span></td>').join(''));
   box.innerHTML=(d.accounts.length?pRow('Whose notifications',`<select id="nw-who">${d.accounts.map(a=>`<option value="${esc(a.id)}" ${a.id===d.account?'selected':''}>${esc(a.name)}${a.me?' (you)':''}</option>`).join('')}</select>`,{desc:'Each account has its own.',f:'account user notifications'}):'')
     +pRow(who?'Message '+who:'Message me on my phone',pSwitch('nw-on',on),{desc:on?'Nothing that can wait comes at night.':'Muted. Approvals, security and reminders still come.',more:on?'What waits for you is put together where it can be, and at most 12 messages an hour go to each phone. /mute on the phone does the same as here.':'',f:'mute notifications all'})
+    +(on?pRow('With pictures',pSwitch('nw-pics',d.pics),{desc:'A mission\u2019s message shows its room as it stands now.',more:'Making one takes this computer a few seconds. The same picture is never sent twice.',f:'pictures photos images notifications'}):'')
     +(d.until?pRow('Quiet until '+d.until_words,'<button class="endbtn" id="nw-until">End it now</button>',{desc:'What waits comes after that.',f:'quiet mute'}):'')
     +`<table class="nwg"><thead><tr><th></th>${ch.map(c=>`<th scope="col">${esc(c.title)}${c.connected?'':'<small>not connected</small>'}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`
     +ch.filter(c=>!c.connected&&c.why).map(c=>`<div class="ghint mut">${esc(c.why)}${any?'':' What you choose here is kept.'}</div>`).join('')
@@ -35609,6 +35705,7 @@ async function chanNewsPaint(d){
   const at=(id,ev,fn)=>{const el=document.getElementById(id);if(el)el[ev]=()=>fn(el)};
   at('nw-who','onchange',el=>{CHAN_NEWS.user=el.value;chanNewsPaint()});
   at('nw-on','onchange',el=>chanNewsSet({on:el.checked}));
+  at('nw-pics','onchange',el=>chanNewsSet({pics:el.checked}));
   at('nw-until','onclick',()=>chanNewsSet({until:''}));
   box.querySelectorAll('.nwg input').forEach(el=>el.onchange=()=>chanNewsSet({kind:el.dataset.k,channel:el.dataset.c,tell:el.checked}));
   d.muted.forEach((m,i)=>at('nw-m-'+i,'onclick',()=>chanNewsSet({ref:m.ref,title:m.title,tell:true})));
@@ -41263,7 +41360,7 @@ function pursuitPage(d){
   const on=d.state==='active',open=on||d.state==='paused',s=d.status,[tone,icon]=PURSUIT_NOW[s.state]||PURSUIT_NOW.asleep;
   const tab=PURSUIT.tab||'thinking',box=pursuitBox(d),counted=d.now_n!=null&&d.to_n!=null,over=!open;
   const acts=[on?kBtn('Pause',()=>pursuitDo('pause','','Paused. It does nothing until you say carry on.'),{icon:'k_pause'}):d.state==='paused'?kBtn('Carry on',()=>pursuitDo('resume','','\u2713 Working again.'),{kind:'primary'}):null,
-    s.state==='asleep'?kBtn('Wake it now',()=>pursuitDo('wake','','It\u2019s looking now.')):null,d.step&&d.step.id&&s.state!=='asleep'?pursuitStop(d.step.title):null,kBtn('See it BIG',()=>bigMission(d.id),{kind:'quiet'}),phoneNewsBtn(d.tells,d.title,pursuitPaint)].filter(Boolean);
+    s.state==='asleep'?kBtn('Wake it now',()=>pursuitDo('wake','','It\u2019s looking now.')):null,d.step&&d.step.id&&s.state!=='asleep'?pursuitStop(d.step.title):null,kBtn('Show me',()=>lookOpen({kind:'mission',id:d.id}),{icon:'sparkles'}),phoneNewsBtn(d.tells,d.title,pursuitPaint)].filter(Boolean);
   const hand=pursuitSteps(d),asks=pursuitAsks(d,box?s.ask:'');
   // read from the top: how it is, what it needs from you, the plan, what it found and made, what it does now. How it thinks is below
   const main=kStack(
@@ -62010,6 +62107,119 @@ async function bigMission(id){
     const r=await fetch('/api/stage/big',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mission:id})}),q=await r.json();if(!r.ok)throw new Error(q.error||r.status);bigNews(q.big);stageOpen(q.big.conversation_id,q.big.answer_to,0);
   }catch(e){toast('That didn\u2019t work: '+(e.message||e))}
 }
+/* ---------------- The room a mission is worked in, on the whole screen ----------------
+   workroom.py says what is in it and how it is told; the drawing is assets/stage/workroom.js in the Stage's locked
+   frame. It opens by itself when a mission starts, and from Show me anywhere. It goes from one place in the room to
+   the next while nobody touches it, and stays where somebody goes. Live where there is a graphics card, finished
+   pictures where there isn't, and the words are there from the first moment either way.
+   Text nodes only; the frame can only say it is ready and how fast it draws.
+   Faces: GUI, phone and SUI. TUI: `bento mission room` prints the same chapters. */
+var WR={on:false,ref:null,d:null,at:0,play:true,el:null,frame:null,sig:'',t:0,poll:0,slow:false};
+function wrEl(tag,cls,text,...kids){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null&&text!=='')e.textContent=text;e.append(...kids.filter(Boolean));return e}
+function wrBtn(text,on,cls){const b=wrEl('button','wr-b '+(cls||''),text);b.type='button';b.onclick=on;return b}
+function wrTall(){return innerWidth/innerHeight<.8}
+function wrShape(){return wrTall()?'tall':'wide'}
+function wrNight(){const h=new Date().getHours();return h>=20||h<6}
+function wrLive(){return !WR.slow&&typeof gbLive==='function'&&gbLive()&&!wrTall()}
+function wrUrl(more){return '/api/workroom/'+WR.ref.kind+'/'+encodeURIComponent(WR.ref.id)+(more||'')}
+/* what a button, a card or a phone's message calls: {kind:'mission'|'goal'|'project', id} */
+function lookOpen(ref){
+  if(ref.kind==='project'){openApp('projects');return projOpen(ref.id)}
+  WR.ref=ref;WR.d=null;WR.at=0;WR.play=!matchMedia('(prefers-reduced-motion: reduce)').matches;WR.sig='';wrShow();wrLoad();
+}
+function wrShow(){
+  if(!WR.el){
+    const el=WR.el=wrEl('div','wr');el.id='workroom';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.tabIndex=-1;
+    el.append(wrEl('div','wr-pics'),wrEl('div','wr-shade'),wrEl('div','wr-top'),wrEl('div','wr-say'),wrEl('div','wr-foot'));document.body.append(el);
+    el.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();wrClose()}else if(e.key==='ArrowRight')wrGo(WR.at+1,true);else if(e.key==='ArrowLeft')wrGo(WR.at-1,true);else if(e.key===' '&&e.target===el){e.preventDefault();wrPlay(!WR.play)}});
+    let x0=null;el.addEventListener('pointerdown',e=>{x0=e.target.closest('button')?null:e.clientX});el.addEventListener('pointerup',e=>{if(x0!=null&&Math.abs(e.clientX-x0)>60&&!WR.frame)wrGo(WR.at+(e.clientX<x0?1:-1),true);x0=null});
+    addEventListener('resize',()=>{if(WR.on){clearTimeout(WR.rt);WR.rt=setTimeout(()=>{wrDrop();wrPicture()},240)}});
+  }
+  WR.on=true;WR.back=document.activeElement;WR.el.hidden=false;document.body.classList.add('wr-on');WR.el.querySelector('.wr-say').replaceChildren(wrEl('p','wr-eye','Opening the room\u2026'));
+  requestAnimationFrame(()=>{WR.el.classList.add('in');WR.el.focus({preventScroll:true})});
+  clearInterval(WR.poll);WR.poll=setInterval(()=>{if(WR.on&&!document.hidden)wrLoad(true)},6000);
+}
+function wrClose(){
+  WR.on=false;clearInterval(WR.poll);clearTimeout(WR.t);wrDrop();document.body.classList.remove('wr-on');if(!WR.el)return;WR.el.classList.remove('in');WR.el.hidden=true;WR.el.querySelector('.wr-pics').replaceChildren();
+  if(WR.back&&WR.back.focus)try{WR.back.focus({preventScroll:true})}catch(e){}
+}
+async function wrLoad(quiet){
+  const ref=WR.ref;let d;
+  try{d=await apiJSON(wrUrl('?shape='+wrShape()+'&night='+wrNight()))}catch(e){if(!quiet){toast(String(e.message||e),{kind:'err'});wrClose()}return}
+  if(!WR.on||ref!==WR.ref)return;
+  const was=WR.d,shot=was&&was.chapters[WR.at]&&was.chapters[WR.at].shot;
+  WR.d=d;
+  if(was){const i=d.chapters.findIndex(c=>c.shot===shot);WR.at=Math.max(0,i);if(JSON.stringify(was.chapters)!==JSON.stringify(d.chapters)||JSON.stringify(was.own)!==JSON.stringify(d.own))wrWords()}
+  else{wrWords();wrTick()}
+  wrPicture();
+}
+/* the same wall in plain paper: there from the first moment, and all there is where nothing can draw it */
+function wrPlain(){
+  const d=WR.d,w=d.wall||{},host=WR.el.querySelector('.wr-pics'),old=host.querySelector('.wr-plain'),p=wrEl('div','wr-plain t'+(w.tint||0));
+  const left=wrEl('div','wr-left'),road=(d.road||[]).slice(0,5);
+  left.append(wrEl('div','wr-sheet','',wrEl('b','',d.title),w.now?wrEl('i','',w.now+(w.ends?', of '+w.ends:'')):null,w.over?wrEl('span','wr-stamp',w.over):null));
+  if(road.length){const l=wrEl('ol','wr-road');road.forEach(x=>l.append(wrEl('li',x.s||'',x.t)));left.append(l)}
+  p.append(left);
+  const c=wrEl('div','wr-cards');(w.cards||[]).slice(0,wrTall()?4:6).forEach(x=>c.append(wrEl('div','wr-card'+(x.a?'':' open'),'',x.q?wrEl('i','',x.q):null,x.a?wrEl('b','',x.a):null)));
+  p.append(c);old?old.replaceWith(p):host.prepend(p);
+}
+/* ---- the picture ---- */
+function wrDrop(){if(WR.frame){WR.frame.remove();WR.frame=null}WR.sig=''}
+function wrPicture(){
+  if(!WR.d||!WR.on)return;wrPlain();const host=WR.el.querySelector('.wr-pics'),c=WR.d.chapters[WR.at];
+  if(wrLive()){
+    const key=WR.d.sig+wrNight();if(WR.sig===key)return;
+    WR.sig=key;const old=WR.frame,f=WR.frame=document.createElement('iframe');f.className='wr-frame';f.setAttribute('sandbox','allow-scripts');f.referrerPolicy='no-referrer';f.title=WR.d.title;f.tabIndex=-1;
+    f.src=wrUrl('/page?night='+wrNight()+'&level='+bigLevel()+'&pad=30,0,190,0&v='+WR.d.sig);host.append(f);f._old=old;f._t=setTimeout(()=>{if(!f._ok){WR.slow=true;wrDrop();wrPicture()}},25000);return}
+  const url=s=>'/api/workroom/still/'+WR.d.sig+'/'+wrShape()+'/'+(wrNight()?'night':'day')+'/'+s;
+  if((WR.d.taken||[]).includes(c.shot)){
+    const src=url(c.shot);if(host.dataset.src===src)return;host.dataset.src=src;
+    const i=wrEl('img','wr-pic');i.alt='';i.src=src;i.onload=()=>{i.classList.add('in');[...host.children].forEach(x=>{if(x!==i&&!x.classList.contains('wr-plain'))setTimeout(()=>x.remove(),900)})};host.append(i);return}
+  if(!WR.d.cant&&WR.asked!==WR.d.sig+wrShape()){WR.asked=WR.d.sig+wrShape();apiJSON(wrUrl('/draw'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({shape:wrShape(),night:wrNight()})}).catch(()=>{})}
+}
+addEventListener('message',e=>{                                 // only from the frame it made, and only two things
+  const f=WR.frame;if(!f||e.source!==f.contentWindow)return;const m=e.data||{};
+  if(m.ready){f._ok=true;clearTimeout(f._t);if((m.errors||[]).length){WR.slow=true;wrDrop();return wrPicture()}f.classList.add('in');if(f._old)setTimeout(()=>f._old.remove(),900);wrPost()}
+  if(typeof m.pace==='number'&&m.pace>120){WR.slow=true;wrDrop();wrPicture()}
+});
+function wrPost(){const f=WR.frame,c=WR.d&&WR.d.chapters[WR.at];if(f&&f._ok&&c)f.contentWindow.postMessage({shot:c.shot},'*')}
+/* a picture is taken: the server says so to every screen of this person */
+function workroomEvent(ev){if(WR.on&&(!ev.sig||!WR.d||ev.sig===WR.d.sig))wrLoad(true)}
+/* ---- going through it ---- */
+function wrTick(){clearTimeout(WR.t);if(!WR.on||!WR.play||!WR.d||WR.d.chapters.length<2)return;WR.t=setTimeout(()=>{const n=WR.d.chapters.length;if(WR.at+1>=n){WR.play=false;wrGo(0)}else wrGo(WR.at+1)},WR.at?7000:6000)}
+function wrPlay(on){WR.play=on;if(on&&WR.at+1>=WR.d.chapters.length)WR.at=0;wrWords();wrPicture();wrPost();wrTick()}
+function wrGo(i,mine){
+  if(!WR.d)return;if(mine)WR.play=false;WR.at=Math.max(0,Math.min(WR.d.chapters.length-1,i));wrWords();wrPicture();wrPost();wrTick();
+}
+var WR_NAME={room:'The room',you:'It needs you',found:'Found out',plan:'The plan',made:'Made',count:'How far'};
+function wrWords(){
+  const d=WR.d,c=d.chapters[WR.at],el=WR.el,mission=d.kind==='mission',say=wrEl('div');
+  el.setAttribute('aria-label',d.title);el.dataset.shot=c.shot;
+  say.append(wrEl('p','wr-eye',c.eye),wrEl('h1','wr-h',c.say));if(c.line)say.append(wrEl('p','wr-line',c.line));
+  const acts=wrEl('div','wr-acts');
+  if(c.ask)acts.append(wrBtn('Answer it',()=>{wrClose();mission?pursuitOpen(d.id):goalOpen(d.id)},'first'));
+  (c.files||[]).slice(0,3).forEach(f=>acts.append(wrBtn(f.title,()=>pursuitRead(f))));
+  if(acts.children.length)say.append(acts);
+  el.querySelector('.wr-say').replaceChildren(say);
+  const own=d.own,busy=own&&['directing','gathering','drawing','finishing'].includes(own.state),top=wrEl('div','wr-in');
+  top.append(wrBtn('\u2190 Close',wrClose,'quiet'),wrEl('span','wr-sp'));
+  if(mission&&own&&own.state==='ready')top.append(wrBtn('Its own picture',()=>{wrClose();bigMission(d.id)},'quiet'));
+  else if(mission&&busy)top.append(wrEl('span','wr-note','Its own picture is being drawn'));
+  else if(mission&&!d.cant)top.append(wrBtn('Draw its own picture',()=>{wrClose();bigMission(d.id)},'quiet'));
+  top.append(wrBtn(mission?'Details':'Open the goal',()=>{wrClose();mission?pursuitOpen(d.id):goalOpen(d.id)},'quiet'));
+  el.querySelector('.wr-top').replaceChildren(top);
+  const foot=wrEl('div','wr-in');foot.setAttribute('role','tablist');
+  if(d.chapters.length>1)foot.append(wrBtn(WR.play?'\u275a\u275a':'\u25b6',()=>wrPlay(!WR.play),'icon'));foot.lastChild&&foot.lastChild.setAttribute('aria-label',WR.play?'Stop going through it':'Go through it');
+  d.chapters.forEach((x,i)=>{const b=wrBtn(WR_NAME[x.shot],()=>wrGo(i,true),'tab'+(i===WR.at?' on':''));b.setAttribute('role','tab');b.setAttribute('aria-selected',i===WR.at);b.dataset.shot=x.shot;foot.append(b)});
+  el.querySelector('.wr-foot').replaceChildren(foot);
+}
+/* a mission was kept: its room opens on the screen of whoever started it, unless they are in the middle of typing */
+function workroomStarted(ev){
+  if(!ev.id||document.hidden||!document.hasFocus()||document.body.classList.contains('kiosk'))return;
+  const f=document.activeElement,typing=f&&(f.isContentEditable||/^(TEXTAREA|INPUT)$/.test(f.tagName))&&(f.value||f.textContent||'').trim();
+  if(typing||document.querySelector('.dlg-scrim,.k-scrim')&&!ev.sure)return toast('\u201c'+ev.title+'\u201d has started.',{label:'Show me',go:()=>lookOpen(ev)});
+  lookOpen({kind:'mission',id:ev.id});
+}
 function openFile(rel,ext){
   // open the real file in the HOST OS default app (browser for html/pdf, viewer for images, etc.)
   openHost({path:rel});
@@ -68037,7 +68247,7 @@ function goalOne(page){
   const how=g.to_n!=null&&g.progress_words||'';        // what somebody wants to know first is how far they are
   main.append(kHead({strip:true,back:{label:'Goals',on:goalBack},eyebrow:how?g.title:'',title:how?how.charAt(0).toUpperCase()+how.slice(1)+(/[.!?]$/.test(how)?'':'.'):g.title,sub:how?'':g.target,tint:t,pic:gbPic('goal:'+g.id),
     facts:[kChip(st.words,st.tone),g.left,g.due_words,g.company_name].filter(Boolean),
-    actions:[kBtn('Edit',()=>goalEditSheet(g),{icon:'k_edit',kind:'quiet',size:'sm'}),phoneNewsBtn(g.tells,g.title,goalPaint),coSwitch(g.company_name||'')].filter(Boolean)}));
+    actions:[kBtn('Show me',()=>lookOpen({kind:'goal',id:g.id}),{icon:'sparkles',size:'sm'}),kBtn('Edit',()=>goalEditSheet(g),{icon:'k_edit',kind:'quiet',size:'sm'}),phoneNewsBtn(g.tells,g.title,goalPaint),coSwitch(g.company_name||'')].filter(Boolean)}));
   if(g.busy)main.append(kNote('Bento is working on this now: '+g.busy,'ok'));
   if(g.state==='paused')main.append(kNote('Paused. Nothing comes to you until it is active again.',''),kBar({},kBtn('Carry on',()=>goalPut(g,{state:'active'}),{kind:'primary'})));
   if(st.state==='date')main.append(kCard({title:'Did you get there?',sub:'The finish date has passed.'},kBar({},kBtn('Yes, reached',()=>goalPut(g,{state:'reached'}),{kind:'primary',icon:'check'}),
@@ -68948,6 +69158,7 @@ async function omniAsk(q,automation){
   const inp=$('#omni-in');inp.value='';
   OMNI.imgs=[];omniShots();
   omniPop(false);
+  if(/^\/(goals?|missions?|projects?)\b/i.test(q)){openApp('chat');return setTimeout(()=>chatSlashThing(q),300)}   // the card is Chat's
   await omniThread(q);
   const {card,feed,close}=omniCard(q);
   const stopBtn=card.querySelector('.oc-stopnow');

@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.130.0 — 2026-12-26
+
+**A mission you can walk into, and all of it from your phone**
+
+*Missions*
+
+- **A mission opens its room the moment it starts**, on your whole screen: its title on the wall, what it found out pinned up with where it was read, the plan with a stamp on each stage that's done, what it made on the table, the things you're counting in their rows, and a sealed letter when it needs you. It fills in while you watch, and you can answer it there.
+- **Show me** opens it again, on a mission or a goal. Before there's a picture, or where nothing can draw one, the same wall is there in plain paper.
+
+*Telegram and WhatsApp*
+
+- **`/goals`, `/missions` and `/projects`** list yours. Tap one, or send its number: where it stands, what's next, and buttons for what you can do. Say what you want in the same line, `/missions 1 stop writing on Sundays`.
+- **A mission's updates come with a picture of its room**, and a question comes with its letter and the answers as buttons. `/mute pictures` for words only.
+- **A project's page as a picture**, and **Work on it here** to carry its chat on from your phone.
+- The same three commands work in Chat, the prompt bar and `bento chat`.
+
+*On top of Claude, Codex and Antigravity*
+
+- **When one is out, everything carries on with the next**: missions, goals, a department's work and an app's AI, not only the chat. It goes back when the first can answer again, and tells you once.
+- With two installed and no order chosen, Bento offers to set one up.
+
+*Fixed*
+
+- `bento channels whatsapp` stopped with an error instead of showing its settings.
+
 ## 0.129.0 — 2026-12-26
 
 **Missions that drive, and GitHub in one press**

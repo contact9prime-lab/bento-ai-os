@@ -59,6 +59,7 @@ HELP = f"""{C['b']}Commands{C['r']}
   {C['acc']}/apps{C['r']}         list installed apps
   {C['acc']}/models{C['r']}       list models · {C['acc']}/model <id>{C['r']} to switch
   {C['acc']}/tasks{C['r']}        scheduled jobs
+  {C['acc']}/goals{C['r']} {C['acc']}/missions{C['r']} {C['acc']}/projects{C['r']}   what you have going; a number opens one
   {C['acc']}/clear{C['r']}        start a fresh conversation
   {C['acc']}/help{C['r']}         this help
   {C['acc']}/quit{C['r']}         exit
@@ -230,6 +231,7 @@ async def run_tui():
                             print("\n")
                             return
 
+                menu: list = []
                 while True:
                     try:
                         text = (await _ainput(f"{C['acc']}{C['b']}❯ {C['r']}")).strip()
@@ -241,6 +243,23 @@ async def run_tui():
                         break
                     if text == "/help":
                         print(HELP); continue
+                    from . import slash as _slash
+                    if _slash.parse(text) or (text.isdigit() and menu and int(text) <= len(menu)):
+                        # the same answers as on a phone: what you have, one of them, and what to do
+                        b = menu[int(text) - 1] if text.isdigit() else {"cmd": text}
+                        if b.get("brief"):
+                            await http.post(f"{base}/api/brief/{b['brief'][0]}/act", json={"action": b["brief"][1], "choice": b["brief"][2]})
+                            menu = []; print(f"{C['dim']}✓ {b['label']}{C['r']}\n"); continue
+                        r = (await http.post(base + "/api/slash", json={"text": b["cmd"]})).json()
+                        if r.get("error"):
+                            print(f"{C['dim']}{r['error']}{C['r']}\n"); continue
+                        if r.get("cid"):
+                            cid = r["cid"]
+                        if not r.get("say"):
+                            menu = [x for x in r.get("buttons") or [] if not x.get("cmd", "").endswith(" show")]
+                            print(_slash.as_text({**r, "text": (r["text"] or "Its picture is on the desktop.").replace("**", ""), "buttons": menu}) + "\n"); continue
+                        text = r["say"]
+                    menu = []
                     if text == "/clear":
                         cid = None; _banner(await get("/api/system"), model, name); continue
                     if text == "/sys":

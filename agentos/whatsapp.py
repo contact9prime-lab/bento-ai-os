@@ -209,6 +209,7 @@ class WhatsAppBridge(usersmod.Scoped):
         # A bot-wide flag answered "Still working…" to everybody and dropped the message.
         self._busy_chats: set = set()
         self._runs: dict = {}
+        self._menu: dict = {}                # the last /goals, /missions or /projects answer, for its numbers
         self._waiting: dict = {}
         self._pending: dict[str, asyncio.Future] = {}
         self._seen: dict[str, float] = {}   # message id -> when, for redelivery
@@ -742,6 +743,8 @@ class WhatsAppBridge(usersmod.Scoped):
                     goalnews.record(self.store, got[0], "WhatsApp")
                 await self.send(got[0], wa_id)
                 return
+            if await self._slash(wa_id, text, goalnews.last_asked(self.store, "whatsapp", wa_id)):
+                return
             pick = goalnews.by_number(self.store, "whatsapp", wa_id, text)
             if pick:
                 from . import phoneturn
@@ -808,6 +811,51 @@ class WhatsAppBridge(usersmod.Scoped):
             return
 
         await self._take(chat, wa_id, text, wall=True)
+
+    async def send_look(self, ref: dict, wa_id: str) -> str:
+        """The room a mission or a goal is worked in, as a picture with its words (workroom.py). '' when it was sent."""
+        from . import projpic, workroom
+        if ref["kind"] == "project":
+            pic, words = await projpic.for_phone(self.cfg, self.store, ref["id"])
+        else:
+            pic, words = await workroom.for_phone(self.cfg, self.store, ref["kind"], ref["id"]) or (None, "")
+        if not pic:
+            return words or "I can't draw it on this computer. It's in Bento on your desktop."
+        return "" if not (await self.send_photo(pic, words, wa_id)).startswith("[error]") else words
+
+    async def _slash(self, wa_id: str, text: str, asked_at: float) -> bool:
+        """/goals, /missions, /projects (slash.py), or a number that picks from the last such answer. A number
+        answers whichever numbered message came last, this one's or a question's."""
+        from . import phoneturn, slash
+        t, menu = text.strip().rstrip(".)"), self._menu.get(wa_id)
+        r = None
+        if slash.parse(text):
+            r = await slash.run(self, text, "whatsapp")
+        elif t.isdigit() and menu and menu[0] > asked_at and time.time() - menu[0] < 86400 and 1 <= int(t) <= len(menu[1]):
+            b = menu[1][int(t) - 1]
+            if b.get("brief"):
+                self._menu.pop(wa_id, None)
+                try:
+                    await self.send(await phoneturn.brief_answer(self, *b["brief"], wa_id), wa_id)
+                except ValueError as e:
+                    await self.send(f"✗ {e}", wa_id)
+                return True
+            r = await slash.run(self, b["cmd"], "whatsapp")
+        if not r:
+            return False
+        if r.get("cid"):
+            self.store.claim_conversation(r["cid"], f"whatsapp:{wa_id}", r.get("project") or None)
+            self.store.wa_set_conversation(wa_id, r["cid"])
+        if r.get("picture"):
+            said = await self.send_look(r["picture"], wa_id)
+            if said:
+                await self.send(said, wa_id)
+        elif r.get("say"):
+            await self._take(self.store.wa_get_chat(wa_id), wa_id, r["say"], wall=True)
+        else:
+            self._menu[wa_id] = (time.time(), r["buttons"])
+            await self.send(slash.as_text(r).replace("**", "*"), wa_id)        # one star is bold here
+        return True
 
     async def _take(self, chat: dict, wa_id: str, text: str, wall: bool = False) -> None:
         """A message for the agent: its turn now, or into the turn its chat is working on,

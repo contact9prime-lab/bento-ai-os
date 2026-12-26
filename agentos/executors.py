@@ -893,16 +893,23 @@ async def ask_brain(cfg: dict, system: str, prompt: str, timeout: float = 180,
     them on a machine whose brain is Claude Code — "Draft it" in the agent editor and
     "Draft a flow" answered "no model configured" there, which read as the editor being
     broken."""
+    from . import fallback as fb
+    asked, cfg0 = model, cfg
+    cfg = cfg if model else fb.cover(cfg)
     engine = "aria" if model else resolve_engine(cfg)
+
+    async def another(who: str, why: str):
+        if not asked and fb.failed(cfg0, engine, "" if engine != "aria" else who, [why]):
+            return await ask_brain(cfg0, system, prompt, timeout)
+        return "", who, why
     try:
         if engine != "aria":
-            from . import config as _cfgmod
             reply, _run = await asyncio.wait_for(
                 forward(engine, system + "\n\n" + prompt, cfg,
                         default_workspace(cfg), tools=()), timeout)
             reply = reply or ""
             if reply.startswith("[error]"):
-                return "", engine, f"{engine} could not answer: {reply[7:].strip()}"
+                return await another(engine, f"{engine} could not answer: {reply[7:].strip()}")
             return reply, engine, ("" if reply.strip() else _silent(engine))
         model = model or cfg.get("default_model") or ""
         if not model:
@@ -914,7 +921,7 @@ async def ask_brain(cfg: dict, system: str, prompt: str, timeout: float = 180,
     except asyncio.TimeoutError:
         return "", engine, f"{engine if engine != 'aria' else model} took longer than {int(timeout)}s"
     except Exception as e:
-        return "", engine, f"{engine if engine != 'aria' else (model or 'the model')} could not answer: {e}"
+        return await another(engine if engine != "aria" else model, f"{engine if engine != 'aria' else (model or 'the model')} could not answer: {e}")
 
 
 async def ask_once(cfg: dict, system: str, prompt: str, timeout: float = 120) -> tuple[str, str]:
@@ -977,9 +984,18 @@ async def ask_fenced(cfg: dict, toolbox, messages: list[dict], principal=None, s
     only way both Claude Code and Gemini CLI start with none of their own tools (a
     plain forward leaves Gemini its read tools), and the app's system prompt replaces
     the CLI's own. The spend lands in Usage under the principal."""
+    from . import fallback as fb
+    asked, cfg0 = model, cfg
+    cfg = cfg if model else fb.cover(cfg)
     engine, model, why = fenced_brain(cfg, model)
     if why:
         return "", "", why
+
+    async def another(text: str, who: str, why: str):
+        """The same question to the next brain, when this one couldn't answer at all and had said nothing yet."""
+        if why and not asked and not text.strip() and fb.failed(cfg0, engine, model, [why]):
+            return await ask_fenced(cfg0, toolbox, messages, principal, sink, "", surface, timeout)
+        return text, who, why
     if engine == "aria":
         from . import providers
         from . import usage as usagemod
@@ -999,7 +1015,7 @@ async def ask_fenced(cfg: dict, toolbox, messages: list[dict], principal=None, s
         except asyncio.TimeoutError:
             return "".join(parts), model, f"{model} took longer than {int(timeout)}s"
         except Exception as e:
-            return "".join(parts), model, f"{model} could not answer: {type(e).__name__}: {e}"
+            return await another("".join(parts), model, f"{model} could not answer: {type(e).__name__}: {e}")
         return "".join(parts), model, ""
     from . import mcpbridge
     from .agent import Agent
@@ -1049,7 +1065,7 @@ async def ask_fenced(cfg: dict, toolbox, messages: list[dict], principal=None, s
         except Exception:
             pass
     text = "".join(parts)
-    return text, who, ("" if text.strip() else (errors[0] if errors else _silent(engine)))
+    return await another(text, who, "" if text.strip() else (errors[0] if errors else _silent(engine)))
 
 
 def builtin_app_note(app_id: str, allow_source: bool) -> str:

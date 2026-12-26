@@ -1,0 +1,221 @@
+"""/goals, /missions and /projects in every chat, and the room a mission is worked in (slash.py, workroom.py)."""
+import asyncio
+import re
+import time
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from agentos import bigscene, goalnews, goals as gm, pursuit as pm, pursuitgrow as grow, slash, workroom
+from agentos.memory import Store
+
+UI = Path(slash.__file__).parent / "ui"
+
+
+@pytest.fixture
+def box(tmp_path):
+    store, cfg = Store(tmp_path / "agentos.db"), {"workspace": str(tmp_path / "w")}
+    (tmp_path / "w").mkdir()
+    gm.ensure(store)
+    pm.ensure(store)
+    store.save_subagent({"name": "ivy", "soul": "You fill classes.", "tools": ["recall"]})
+    ctx = SimpleNamespace(cfg=cfg, store=store, toolbox=SimpleNamespace(store=store, cfg=cfg, fabric=None), said=[])
+    return ctx
+
+
+def mission(ctx, **more):
+    d = {"title": "Fill the Tuesday class", "target": "40 students", "measure": "Names on the list", "unit": "students", "from_n": 19, "to_n": 40, "company": "none", "people": ["ivy"], **more}
+    return pm.create(ctx.cfg, ctx.store, d)
+
+
+def go(ctx, text, where="telegram"):
+    return asyncio.run(slash.run(ctx, text, where))
+
+
+def test_only_these_words_are_commands():
+    assert slash.parse("/goals@my_bot 2 did") == ("goals", "2 did") and slash.parse("/Project") == ("projects", "")
+    assert slash.parse("/goalsetting") is None and slash.parse("goals") is None and slash.parse("/new thing") is None
+
+
+def test_nothing_yet_says_how_to_start(box):
+    for c, word in (("/goals", "/goals new"), ("/missions", "/missions new")):
+        r = go(box, c)
+        assert word in r["text"] and not r["buttons"]
+    r = go(box, "/goals new run 10 km by June")
+    assert r["say"] == "Set this up as a goal of mine: run 10 km by June" and not r["text"]
+    assert "Write it after" in go(box, "/missions new")["text"]
+
+
+def test_a_goal_is_listed_opened_and_its_step_done(box):
+    day = gm.today(time.time())
+    gid = gm.create(box.cfg, box.store, "Run 10 km", due="2027-06-01", plan=[{"title": "Buy shoes", "due": day, "who": "me"}, {"title": "Run 2 km", "due": day, "who": "me"}])["goal"]["id"]
+    r = go(box, "/goals")
+    assert "1. **Run 10 km**" in r["text"] and r["buttons"][0]["cmd"] == f"/goals #{gid}"
+    for said in ("/goals 1", f"/goals #{gid}", "/goals run 10", "/goal Run 10 km"):
+        one = go(box, said)
+        assert "Buy shoes" in one["text"], said
+    done = go(box, r["buttons"][0]["cmd"] + " did")
+    assert "✓ Done: Buy shoes" in done["text"] and "Run 2 km" in done["text"]
+    assert "paused" in go(box, "/goals 1 pause")["text"]
+    assert go(box, "/goals 1 how do I warm up?")["say"].endswith("how do I warm up?")
+    assert "no goal like" in go(box, "/goals 9")["text"]
+
+
+def test_a_mission_is_paused_told_things_and_shown(box):
+    p = mission(box)
+    r = go(box, "/missions")
+    assert "Fill the Tuesday class" in r["text"]
+    ref = f"/missions #{p['id']}"
+    assert go(box, ref + " pause")["buttons"][0]["cmd"] == ref + " resume"
+    assert pm.get(box.store, p["id"])["state"] == "paused"
+    go(box, ref + " resume")
+    assert pm.get(box.store, p["id"])["state"] == "active"
+    assert "Told it" in go(box, ref + " No ads please")["text"]
+    assert any("No ads please" in str(m) for m in pm.view(box.store, pm.get(box.store, p["id"]), box.cfg, full=True)["log"])
+    assert go(box, ref + " show")["picture"] == {"kind": "mission", "id": p["id"]}
+
+
+def test_a_question_waiting_is_answered_from_the_answer(box):
+    p = mission(box)
+    pm.add_ask(box.store, p["id"], "question", "Which evening is quiet?", args='{"choices": ["Tuesday", "Thursday"]}')
+    r = go(box, "/missions 1")
+    assert "It asks you" in r["text"] and [b["label"] for b in r["buttons"]][:2] == ["Tuesday", "Thursday"]
+    assert all(b["brief"][1] == "decide" for b in r["buttons"])
+    assert "1. Tuesday" in slash.as_text(r) and slash.as_text(r).endswith("Reply with a number.")
+
+
+def test_turning_one_on_is_not_done_from_a_chat():
+    src = Path(slash.__file__).read_text()
+    assert "set_enabled(store, r[\"name\"], False)" in src and not re.search(r"set_enabled\([^)]*True", src)
+
+
+def test_the_room_holds_what_the_record_holds(box):
+    p = mission(box)
+    d = workroom.read(box.store, box.cfg, "mission", p["id"])
+    assert d["title"] == "Fill the Tuesday class" and d["now"] == "19 students" and d["ends"].startswith("40") and not d["cards"] and not d["road"]
+    assert [c["shot"] for c in workroom.chapters(d)] == ["room", "count"]
+    first = workroom.sig(d)
+    grow.keep(box.store, p["id"], {"road": grow.read_road([{"title": "Find out why people join", "done_when": "Five have said why"}, {"title": "Fill two evenings", "done_when": "Ten people each"}]),
+                                   "learned": grow.read_learned([{"text": "12 of 19 heard of it from a friend.", "from": "classes.csv"}])})
+    d = workroom.read(box.store, box.cfg, "mission", p["id"])
+    assert d["cards"][0] == {"q": "", "a": "12 of 19 heard of it from a friend.", "src": "classes.csv"} and d["road"][0]["s"] == "now"
+    assert workroom.sig(d) != first                      # what changed is drawn again
+    ch = {c["shot"]: c for c in workroom.chapters(d)}
+    assert ch["plan"]["say"] == "Find out why people join" and ch["plan"]["line"] == "Done when: Five have said why"
+    with pytest.raises(ValueError):
+        workroom.read(box.store, box.cfg, "mission", "nope")
+
+
+def test_the_words_of_a_page_it_made_are_read_and_nothing_else(tmp_path):
+    cfg = {"workspace": str(tmp_path)}
+    (tmp_path / "a.md").write_text("# Invitation\n\nCome and make **one** bowl.\n\n- Bring a friend\n")
+    (tmp_path / "secret.env").write_text("KEY=1")
+    (tmp_path / "link.md").symlink_to(tmp_path / "secret.env")
+    assert workroom._lines(cfg, "a.md") == ["Come and make one bowl.", "Bring a friend"]
+    assert workroom._lines(cfg, "secret.env") == [] and workroom._lines(cfg, "link.md") == []
+
+
+def test_a_question_is_put_on_its_card_short():
+    q = "Which channel is this about? Its name, topic and language are not given. Look on this computer for a link."
+    assert workroom._question(q) == "Which channel is this about?"
+
+
+def test_the_drawing_is_locked_in_like_any_other(box):
+    p = mission(box, title="Fill it </script><script>alert(1)</script>")
+    d = workroom.read(box.store, box.cfg, "mission", p["id"])
+    html = workroom.page(d)
+    assert "<script>alert(1)" not in html
+    for f in ("things.js", "workroom.js"):
+        code = (UI / "assets/stage" / f).read_text()
+        assert not re.search(r"\b(fetch|XMLHttpRequest|document|localStorage|import)\b\s*[(.]", re.sub(r"/\*.*?\*/|//[^\n]*", "", code, flags=re.S)), f
+    assert "box.js" and bigscene.CSP
+    js = (UI / "src/js/24zn-workroom.js").read_text()
+    assert "innerHTML" not in js and "allow-same-origin" not in js and "e.source!==f.contentWindow" in js
+
+
+def test_its_pictures_are_named_strictly_and_never_backed_up(box):
+    from agentos import backup
+    assert workroom.PICTURES in backup.SKIP_NAMES
+    assert workroom.picture(box.store, "../x", "wide", False) is None and workroom.picture(box.store, "a" * 20, "wide", False, "../../x") is None
+
+
+def test_a_missions_news_says_whose_room_to_show(box):
+    p = mission(box)
+    now = time.time()
+    pm.note(box.store, p["id"], "result", "Eleven people came to the first evening.", now)
+    pm.note(box.store, p["id"], "plan", "The plan: try-out evenings, then a list of regulars.", now)
+    pm.note(box.store, p["id"], "plan", "It studied: 4 of 4 questions answered.", now)
+    box.store.db.execute("INSERT INTO phone_news (ident, channel, at, how) VALUES ('since','telegram',?,'since')", (now - 60,)) if goalnews.ensure(box.store) is None else None
+    texts = [n["text"] for n in goalnews._log(box.store, now + 1)]
+    assert any(t.startswith("Its plan is ready. try-out evenings") or t.startswith("Its plan is ready.") for t in texts) and not any("It studied" in t for t in texts)
+    g = [n for n in goalnews._log(box.store, now + 1) if n["kind"] == "done"]
+    assert goalnews._look(box.store, g) == {"kind": "mission", "id": p["id"], "shot": "room"}
+    assert goalnews._look(box.store, [{"kind": "step", "refs": ["goal:x"]}]) is None
+
+
+def test_a_page_of_a_project_reads_only_its_own_folder(tmp_path):
+    from agentos import projpic
+    (tmp_path / "site").mkdir()
+    (tmp_path / "site/index.html").write_text("hi")
+    (tmp_path / "out.txt").write_text("no")
+    (tmp_path / "site/l.txt").symlink_to(tmp_path / "out.txt")
+    f = lambda u: projpic._file(tmp_path / "site", projpic.HOME + u)  # noqa: E731
+    assert f("") and not f("../out.txt") and not f("l.txt") and not f("%2e%2e/out.txt") and not f(".git/config")
+
+
+def test_telegram_draws_the_buttons_and_only_the_owner_presses_them(box, monkeypatch):
+    from agentos.telegram import TelegramBridge
+    p = mission(box)
+    sent = []
+    b = TelegramBridge(box.cfg, box.store, box.toolbox, None)
+    monkeypatch.setattr(TelegramBridge, "_t", lambda self: {"owner_chat_id": 7, "bot_token": "x"})
+
+    async def api(self, method, **kw):
+        sent.append((method, kw))
+        return {}
+    monkeypatch.setattr(TelegramBridge, "_api", api)
+    asyncio.run(b.slash(7, "/missions"))
+    kb = sent[-1][1]["reply_markup"]["inline_keyboard"]
+    assert kb[0][0]["callback_data"] == f"sl:/missions #{p['id']}" and all(len(x["callback_data"].encode()) <= 64 for r in kb for x in r)
+
+
+def test_every_door_knows_the_commands():
+    from agentos import clitui, telegram_admin
+    assert {"/goals", "/missions", "/projects"} <= {c[0] for c in telegram_admin.COMMANDS}
+    assert "/projects" in clitui.HELP
+    more = (UI / "src/js/10i-chatmore.js").read_text()
+    assert all(f"{{c:'{c}'" in more for c in ("goals", "missions", "projects"))
+    assert "self._slash(" in Path(slash.__file__).with_name("whatsapp.py").read_text()
+
+
+def test_pictures_on_the_phone_are_the_persons_to_switch_off(tmp_path):
+    from agentos import goalnews as gn
+    from agentos.memory import Store
+    cfg, store = {}, Store(tmp_path / "a.db")
+    assert gn.conf(cfg)["pics"] is True, "on until somebody says otherwise"
+    said, patch = gn.command(cfg, store, "/mute pictures")
+    assert patch == {"pics": False} and "Words only" in said and gn.conf(cfg)["pics"] is False
+    assert gn.conf(cfg)["on"], "the messages themselves still come"
+    assert "Words only" in gn.words(cfg)
+    gn.command(cfg, store, "/unmute pictures")
+    assert gn.view(cfg)["pics"] is True
+
+
+def test_a_numbered_list_is_said_once_where_there_are_no_buttons():
+    from agentos import slash
+    r = {"text": "**Your missions**\n\n1. **Fill the class**\n   On track\n\n2. **Sort the photos**\n   Paused",
+         "buttons": [{"label": "1. Fill the class", "cmd": "/missions #a"}, {"label": "2. Sort the photos", "cmd": "/missions #b"}]}
+    assert slash.as_text(r).count("Fill the class") == 1 and slash.as_text(r).endswith("Reply with a number.")
+    r = {"text": "**Fill the class**\nOn track", "buttons": [{"label": "Show me", "cmd": "x"}, {"label": "Pause", "cmd": "y"}]}
+    assert "1. Show me\n2. Pause\n\nReply with a number." in slash.as_text(r)
+
+
+def test_a_screen_that_breaks_never_stops_a_mission_from_starting(box, monkeypatch):
+    from agentos import workroom
+    def broken(_p):
+        raise KeyError("store")
+    monkeypatch.setattr(pm, "STARTED", [broken])
+    monkeypatch.setattr(pm, "LIVE_OF", [broken])
+    p = mission(box)
+    assert p["id"] and workroom.read(box.store, box.cfg, "mission", p["id"])["title"] == p["title"]

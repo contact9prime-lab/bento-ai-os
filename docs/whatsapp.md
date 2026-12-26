@@ -213,6 +213,9 @@ numbers to answer by. [What goes where](integrations.md#what-bento-tells-you-and
 The [24-hour window](#the-24-hour-window) counts for these as well: on the Cloud API they arrive only
 if you wrote in the last day. `/mute` stops them.
 
+`/goals`, `/missions` and `/projects` list yours with numbers, and a mission's update comes
+[with its picture](goals.md#goals-missions-and-projects-from-the-phone).
+
 ## Watching it work
 
 While a turn works, the steps come as short messages every few seconds: a hand-over to a
