@@ -60,7 +60,7 @@ or dark, plain or immersive.
 | Stepper | `kStepper` | Where a wizard is: numbered steps, the one you're on lit, done ones can be gone back to. On a phone only the current step keeps its name. |
 | Section | `kSec` | A titled group with one line under the title and its own actions on the right. |
 | Card | `kCard` | A thing or a group of fields. With `on` it's pressable and lifts on hover; `selected` rings it; `tint` washes it. |
-| Grid, split, stack, bar | `kGrid`, `kSplit`, `kStack`, `kBar` | Layout. A grid fills columns at a minimum width; a split is two columns that become one under 860px. |
+| Grid, split, stack, bar | `kGrid`, `kSplit`, `kStack`, `kBar` | Layout. `kBar({stay:true})` keeps the page's one button in reach on a long page. A grid fills columns at a minimum width; a split is two columns that become one under 860px. |
 | List and row | `kList`, `kRow` | Rows inside one card divided by hairlines, each with a lead (a face, a mark), a title, a line and quiet facts on the right. |
 | Button | `kBtn` | `primary` (one per view), secondary (the default), `quiet` (a link-like action), `danger`. `size: 'sm'` for inside a row. |
 | Field | `kField`, `kInput`, `kSelect`, `kCheck` | A label above, the control, a hint below. |

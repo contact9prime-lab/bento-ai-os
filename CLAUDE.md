@@ -7271,6 +7271,26 @@ an LLM it's very difficult". Five rules:
   `error` line in Ollama's stream stops the pull before that, so a failed download never becomes the brain.
 - `AGENTOS_KEYCHECK_BASE` points every check at one host with the real paths, for tests and screenshots.
 
+**Sit at a fresh Bento before believing it's easy** (`packaging/dev/new-people/seat.py`, `tests/test_new_people.py`; `docs/getting-started.md`). Asked for
+as "run it independently, see the experience at all angles and fix it along for the users coming in". Five people (one of them only ever on a phone) found what
+every test had passed through. The seat presses only what can be read on the screen, so a hidden button is a finding. Twelve rules:
+- **An ordinary sentence is an answer in setup** (`OUTCOMES["ask"]`, `obAskFirst`). A goal is planned by the Goals app (`goalPlanNow`), never by a second drawing in
+  setup: that one showed Bento's question as an empty plan.
+- **A browser that never chose a scene and keeps a goal shows Goals on desktop 1 and the Town on 2** (`immersiveSceneOf`, `goalDesk`).
+- **The recovery code is a door on the sign-in page** (`POST /api/users/forgot`, open path): same rate limits as sign-in, one sentence for a wrong name and a wrong
+  code, the seal rewrapped, a new code, every session ended, a ledger row. It never says whether a name exists.
+- **Agents are told the time** (`executors.now_line`, first in both leads' prompt and a specialist's). "Tomorrow at 8" was a guess.
+- **A day is worked out by code** (`scheduler.day_of`, `day=` on schedule_task, schedule_change and `/api/tasks`), and the card says it back (`when_words`).
+- **Nobody is alarmed on day one**: `selfcheck.due` waits for `nextup.settled`, the sandbox's row too, and kind `selfcheck` never reaches the Timeline. A non-admin
+  never hears the computer's own problems.
+- **A computer's own control is not drawn for a Member** (`ADMIN_APPS`, `.pm-mach`, `PA()`): the route still refuses.
+- **A step refused is not a failure** (`toolNotRun`): the words after `[denied]` are the agent's, never the person's.
+- **A sentence typed in the prompt bar puts the ask first** (`omniTalks`), with three places under it.
+- **`.deck-tile>span:not(.aicon)`**: a label's rule on every span took the icon's own flex away, and each drawing sat in the corner of its tile.
+- **The menu bar's rail is sticky per width and windows are moved off it** (`MBFIT.need`, `menubarRailRoom`). A new window's height is measured from the dock
+  (`winArea`), and a long page's one button stays in reach (`kBar({stay:true})`).
+- **A build's stages are bills of their own** (`stage()` in `_run_build`): each is recorded in Usage and the page shows the sum.
+
 **Every setup starts with the first account, and an older machine is asked on update** (`onboarding` Step
 `account`, first in `STEPS` and both `PLANS`, `optional=False`; `needs_account`/`exempt`, `state()`'s `needs_account`
 and the block on every other step, `/api/setup`'s `first_run`/`needs_account` and the POST's 409, the wizard's rail with

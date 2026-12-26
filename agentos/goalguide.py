@@ -469,7 +469,7 @@ def fit_words(f: dict) -> str:
     who = n[0] if len(n) == 1 else ", ".join(n[:-1]) + " and " + n[-1] if n else ""
     return {"can": f"{f['company_name']} can do this.", "you": "This one is yours, with Bento beside you.",
             "add": f"{f['company_name']} can do most of this. It needs {who}.",
-            "new": f"None of your companies does this. It could be one of its own: {f['name']}."}[f["verdict"]]
+            "new": f"You and Bento can do this together. It could also have a company of its own: {f['name']}."}[f["verdict"]]
 
 
 def fit(store, gid: str) -> dict | None:

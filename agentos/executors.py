@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import datetime
 import json
 import os
 import re
@@ -2267,6 +2268,13 @@ DOOR_TOOLS = (TEAM_TOOLS + PARTS_DOOR_TOOLS + WORKSPACE_DOOR_TOOLS + CAPABILITY_
 MIND_CHARS = 6000
 
 
+def now_line() -> str:
+    """The day and the hour, for every agent. None of them was ever told: "remind me tomorrow at 8" had the lead ask
+    to run Python to find out what time it is, and work out 1650 minutes."""
+    t = datetime.datetime.now().astimezone()
+    return f"NOW: {t:%A} {t.day} {t:%B %Y}, {t:%H:%M} on this computer ({t:%Z}, UTC{t:%z})."
+
+
 def finish_line(schedule: str = "mcp__bento__schedule_task") -> str:
     """The rule against stopping short, for the built-in lead and a forwarded one alike.
 
@@ -2278,7 +2286,7 @@ def finish_line(schedule: str = "mcp__bento__schedule_task") -> str:
     show = (f" Making something with three or more parts (a website, an app, a campaign, a report): call {plan} "
             "with its parts before you start and again as each is done, because the person watches it being "
             "made there.") if plan else ""
-    return ("FINISH THE JOB. Do the whole of what was asked in this turn, every part of it, "
+    return (now_line() + "\n" if schedule.startswith(("mcp__", "a line")) else "") + ("FINISH THE JOB. Do the whole of what was asked in this turn, every part of it, "
             "before you reply, and read the request once more before you answer to check "
             "nothing is missing. Do not end on an offer to do the next step (\"next I can…\", "
             "\"tell me and I'll…\") when you can do it now: do it, then say what you did and "
@@ -3368,6 +3376,8 @@ def tool_detail(name: str, args: dict) -> str:
     if name in ("Bash", "run_command"):
         cmd = s("description") or s("command", "CommandLine")
         return cmd[:90] + ("…" if len(cmd) > 90 else "")
+    if name.endswith(("schedule_task", "schedule_change")):           # never the schedule's id
+        return " ".join(x for x in (s("action"), s("remind") or s("schedule_type"), s("at_time")) if x)[:90]
     if name in ("mission_db_query", "mission_db_run"):
         named = list(dict.fromkeys(re.findall(r"(?i)\b(?:from|into|update|join)\s+[\"`]?(\w+)", str(args.get("sql") or args.get("query") or ""))))
         return ", ".join(x.replace("_", " ") for x in named[:3])
@@ -3396,7 +3406,7 @@ def tool_detail(name: str, args: dict) -> str:
     # An unknown tool still has SOMETHING identifying in its arguments; showing
     # the first short string beats showing nothing.
     for v in args.values():
-        if isinstance(v, str) and 0 < len(v.strip()) <= 90:
+        if isinstance(v, str) and 0 < len(v.strip()) <= 90 and not re.fullmatch(r"#?[0-9a-f]{12,}", v.strip()):   # never an id
             return " ".join(v.split())
     return ""
 

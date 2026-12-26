@@ -203,7 +203,7 @@ async function sysPower(el){
       </div>
       <p class="mut" style="margin-top:8px">Idle timers for the Bento session live in config
       (<code>desktop.idle_lock_secs</code>, <code>desktop.idle_screen_off_secs</code>) —
-      re-run <code>agentos install-session</code> after changing them.</p></div>`;
+      re-run <code>bento install-session</code> after changing them.</p></div>`;
 }
 async function sysSession(el){
   const modes=PLATFORM.modes||['auto','de','hosted','kiosk'];
@@ -217,10 +217,10 @@ async function sysSession(el){
     <div class="provbox"><div class="ptitle">Bento as your desktop</div>
       <p class="mut" style="margin-top:6px">Install Bento as a login session — it appears next to Ubuntu at the login
       screen and changes nothing else. Run in the Terminal:</p>
-      <p style="margin-top:6px"><code>agentos install-session</code> — selectable Wayland session (needs sway)</p>
-      <p style="margin-top:4px"><code>agentos install-session --autologin</code> — boot straight into Bento</p>
+      <p style="margin-top:6px"><code>bento install-session</code> — selectable Wayland session (needs sway)</p>
+      <p style="margin-top:4px"><code>bento install-session --autologin</code> — boot straight into Bento</p>
       <p class="mut" style="margin-top:6px">Escape hatch, always: <b>Ctrl+Alt+F3</b> for a raw terminal, then
-      <code>agentos install-session --remove --autologin</code>. Switching back is just logging out and picking Ubuntu.</p></div>`;
+      <code>bento install-session --remove --autologin</code>. Switching back is just logging out and picking Ubuntu.</p></div>`;
 }
 async function pinMode(mode){
   const cfg=await (await fetch('/api/config')).json();
@@ -262,7 +262,7 @@ async function sysComponents(el){
       ${mine.map(card).join('')}`;
   }).join('');
   el.innerHTML+=`<p class="mut" style="margin-top:4px">These aren't bundled with Bento — some carry other licences
-    (shown above), so each one installs only when you say yes to it. From a terminal: <code>agentos installer</code>.</p>`;
+    (shown above), so each one installs only when you say yes to it. From a terminal: <code>bento installer</code>.</p>`;
 }
 
 

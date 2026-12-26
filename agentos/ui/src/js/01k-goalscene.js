@@ -263,8 +263,10 @@ async function gbGuide(g,body,said){try{const r=await goalApi(goalUrl(g.id,'/gui
 /* the one next thing of a goal, the same as at the top of its page */
 function gbNext(g,c){
   const f=g.now||{},s=f.step,h=f.help,cap=t=>t?t.charAt(0).toUpperCase()+t.slice(1):'';
-  if(f.kind==='fit'){const x=f.fit;return gbNow('Who should do this?',x.say,gbP(x.why),gbEl('div','gb-bar','',gbBtn(x.verdict==='new'?'Make '+x.name:x.missing.length===1?'Add them':'Add these '+x.missing.length,()=>gbGuide(g,{fit:x.verdict}),'red'),
-    x.company_name?gbBtn('Use it as it is',()=>gbGuide(g,{fit:'keep'}),'quiet line'):null,gbBtn('Just me and Bento',()=>gbGuide(g,{fit:'alone'}),'quiet line')))}
+  if(f.kind==='fit'){const x=f.fit,fresh=x.verdict==='new',me=c=>gbBtn('Just me and Bento',()=>gbGuide(g,{fit:'alone'}),c);
+    const add=gbBtn(fresh?'Make '+x.name:x.missing.length===1?'Add them':'Add these '+x.missing.length,()=>gbGuide(g,{fit:x.verdict}),fresh?'quiet line':'red');
+    // nobody new has to be made for a goal: with no company that fits, the two of you is the first answer
+    return gbNow('Who should do this?',x.say,gbP(x.why),gbEl('div','gb-bar','',...(fresh?[me('red'),add]:[add,x.company_name?gbBtn('Use it as it is',()=>gbGuide(g,{fit:'keep'}),'quiet line'):null,me('quiet line')])))}
   if(f.kind==='mission')return gbWaits(f.ask,()=>pursuitOpen(f.ask.pid));
   if(f.kind==='question')return gbQuestion(s,h,t=>goalAnswer(g,s,t||(!s.ask&&h&&h.advice?h.advice+' (Bento’s choice)':'')));
   if(f.kind==='bento')return gbNow('Nothing for you now',s?'Bento is on it: '+s.title:'Bento is on it',gbP(s?cap(s.when):(g.working||{}).say));
@@ -348,7 +350,9 @@ function gbPhonePaint(){
   const el=GB.ph,d=GB.phd;if(!el||!d||!el.isConnected)return;
   const W=el.clientWidth,p=d.picture||{},s=Object.values(p.spots||{}),at={};if(!W)return;let H=Math.round(W*1.36),fit=null;
   if(p.ready&&s.length){const [iw,ih]=p.size,a=Math.min(...s.map(q=>q.x))*iw,b=Math.max(...s.map(q=>q.x+q.w))*iw,c=Math.min(...s.map(q=>q.y))*ih,e=Math.max(...s.map(q=>q.y+q.h))*ih;H=Math.round((e-c)*W/(b-a)*1.0+34);fit=gbFit(p,W,H,[14,8,18,8])}
-  el.style.height=H+'px';el.style.setProperty('--gk','.86');
+  // one goal alone would fill the phone's first screen with its picture, and an empty one was 490 px of beige
+  const only=d.cells.length===1?d.cells[0].kind:'';
+  el.style.height=(only==='new'?Math.min(H,176):only?Math.min(H,Math.max(280,Math.round(innerHeight*.46))):H)+'px';el.style.setProperty('--gk','.86');
   const src='/api/box/still/'+d.sig+'/tall/'+(GB.night?'night':'day');let im=el.querySelector('img');
   if(fit){if(!im||im.dataset.src!==src){im=gbEl('img','gb-img now');im.alt='';im.dataset.src=src;im.src=src}Object.assign(im.style,{width:fit.w+'px',height:fit.h+'px',left:fit.x+'px',top:fit.y+'px'})}else im=null;
   const plain=gbEl('div','gb-plain');plain.hidden=!!fit;

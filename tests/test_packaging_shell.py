@@ -114,7 +114,8 @@ def test_the_installer_asks_agentos_what_is_missing_rather_than_its_own_shell():
     extended PATH because a GUI-launched process does not inherit nvm. Asking this
     script's PATH reports a gap for a Node the product can see perfectly well."""
     src = INSTALL_SH.read_text()
-    assert "wa_baileys" in src, "the WhatsApp gap must come from the product's own probe"
+    # and a newcomer isn't told about a missing part of WhatsApp: its own card says so when they turn it on
+    assert "wa_gap" not in src
     # Comments stripped, like the bash-3.2 check above and for the same reason: the
     # note explaining the trap has to be free to name the broken form.
     code = "\n".join(ln for ln in src.splitlines() if not ln.lstrip().startswith("#"))

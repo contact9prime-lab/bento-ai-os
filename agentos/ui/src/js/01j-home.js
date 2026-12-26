@@ -59,7 +59,7 @@ function nextCard(r,o){
   const go=kBtn(r.button||'Start',()=>nextGo(r),{kind:o.quiet?'':'primary'});go.dataset.next='start';
   const later=kBtn('Not now',()=>nextAway(r,'later'),{kind:'quiet'});later.dataset.next='later';
   const never=kBtn('Never',()=>nextAway(r,'never'),{kind:'quiet',title:'Don’t suggest this one again'});never.dataset.next='never';
-  c.append(kBar({},go,later,never));
+  c.append(r.key==='machine:brain'?kBar({},go):kBar({},go,later,never));   // the one thing nobody can do without
   return c;
 }
 async function nextSay(body){
@@ -82,7 +82,7 @@ async function nextGo(r){
   homeSay(j.cid,j.ask);
 }
 /* a setup step on its own, with the rest of setup out of the way */
-function homeSetup(id){OB.open=id;OB.all=true;openApp('setup');setTimeout(()=>{if(obStep(id)){OB.open=id;obRender()}},700)}
+function homeSetup(id){if(id==='model')return obBrainAsk();OB.open=id;OB.all=true;openApp('setup');setTimeout(()=>{if(obStep(id)){OB.open=id;obRender()}},700)}
 /* the plan, sent as the person's own words in the chat the thing was made in */
 async function homeSay(cid,text){
   openApp('chat');
@@ -103,12 +103,20 @@ function homeWork(w){
   const c=kCard({on:()=>workOpen(w.id),tint:'var(--acc)',mark:{icon:w.kind==='build'?'grid':'sparkles',tint:'var(--acc)'},title:w.title,
     sub:w.now||'Getting started',side:kChip(homeFor(Date.now()/1000-w.started),'acc'),label:'See how '+w.title+' is going'});
   c.dataset.work=w.id;
-  if(w.total)c.append(kMeter(w.done/w.total,w.done+' of '+w.total+' parts done'));
+  if(w.total&&w.done>=w.total)c.append(kText('Every part is made. Giving it a last check.'));      // 100% stood there for four more minutes
+  else if(w.total)c.append(kMeter(w.done/w.total,w.done+' of '+w.total+' parts done'));
   else if((w.stages||[]).length&&w.stage>=0)c.append(kText(w.stages.map((s,i)=>i===w.stage?s+' now':i<w.stage?s+' done':s).join(' · ')));
   return c;
 }
+/* It answered and made nothing: that is an answer to read, never "Ready" with a green tick. "Ready: can you fix
+   that for me?" stood on Home after a no, and "Ready: fill the Saturday class" at five of ten. */
+function homeAnswer(w){return w.kind!=='build'&&!w.app_id&&!w.total&&!(w.made||[]).length}
 function homeDone(w){
-  const bad=w.ok===false;
+  const bad=w.ok===false,answer=!bad&&homeAnswer(w);
+  if(answer){
+    const c=kCard({mark:{icon:'message',tint:'var(--acc)'},title:w.title,sub:'Answered '+homeAgo(w.ended)});
+    const b=kBtn('Read it',()=>{workSeen(w);openApp('chat');setTimeout(()=>openConv(w.cid||w.id),300)},{});b.dataset.home='open';
+    c.append(kBar({},b,kBtn('Put away',()=>workSeen(w),{kind:'quiet'})));return c}
   const c=kCard({mark:{icon:bad?'k_alert':'check',tint:bad?'var(--warn)':'var(--ok)'},title:(bad?'Stopped: ':'Ready: ')+w.title,
     sub:bad?(w.why||'It didn’t finish.'):'Finished '+homeAgo(w.ended)});
   const open=kBtn(bad?'See what happened':w.app_id?'Open it':'See it',()=>{workSeen(w);if(!bad&&w.app_id)openApp('ua_'+w.app_id);else workOpen(w.id)},{kind:bad?'':'primary'});

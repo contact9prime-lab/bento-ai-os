@@ -31,7 +31,8 @@ function toolArgsRemember(id,args){
 /* Which tools make something, and where that something lives. A tool NOT in
    here is deliberately not a handoff: `read_file` produced no artefact, and a
    button offering to "open" one would be an invention. */
-function handoffFor(name,args){
+function placeBuzz(){placeSettings('channels','Notifications')()}
+function handoffFor(name,args,res){
   args=args||{};
   const nm=String(args.name||'').trim();
   switch(name){
@@ -57,7 +58,9 @@ function handoffFor(name,args){
           note:'a new specialist; it asks you the first time it is given work'};
     case 'schedule_task':
       return {app:'tasks',label:'Open in Missions',
-              what:String(args.prompt||'the task').slice(0,60),
+              what:String(args.remind||args.prompt||'the task').slice(0,60),
+              // the server's own answer says whether anything of theirs can buzz (reminders.reach)
+              also:/Nothing of theirs can buzz yet/.test(res||'')?{label:'Make my phone buzz',go:placeBuzz}:null,
               note:args.app?'for '+String(args.app).slice(0,40)+', it runs on its own from now on'
                 :'it runs on its own from now on'};
     default:
@@ -97,6 +100,7 @@ async function handoffOpen(h){
     if(typeof fabTab!=='undefined')fabTab='flows';
     openApp('fabric');refreshApp('fabric');return;
   }
+  if(h.app==='tasks'){JOBS.tab='run';JOBS.view='list';JOBS.pick='';JOBS.want=null}      // the list it stands in, whatever was open there before
   if(h.place&&typeof placeSettings==='function'){placeSettings(h.place)();return}
   openApp(h.app);refreshApp(h.app);
 }
@@ -111,6 +115,7 @@ function handoffChip(h){
   const b=el.querySelector('.ho-go');
   b.textContent=h.label;
   b.onclick=()=>handoffOpen(h);
+  if(h.also){const a=document.createElement('button');a.className='ho-go';a.textContent=h.also.label;a.onclick=()=>h.also.go();el.insertBefore(a,b)}
   return el;
 }
 /* The same door for an app an agent CLI wrote (the `app_saved` event): there was no
@@ -130,7 +135,7 @@ function handoffApp(ev,cid,sink,inChat){
    it read as two flows. */
 function handoffEmit(ev,cid,sink,inChat){
   if(!ev.ok)return;
-  const h=handoffFor(ev.name,TOOL_ARGS[ev.call_id]);
+  const h=handoffFor(ev.name,TOOL_ARGS[ev.call_id],String(ev.output||''));
   delete TOOL_ARGS[ev.call_id];
   if(!h)return;
   const key=h.app+':'+h.what;

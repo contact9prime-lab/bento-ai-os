@@ -1,4 +1,4 @@
-"""`agentos doctor --session` — why the desktop did or did not come up, on THIS machine.
+"""`bento doctor --session` — why the desktop did or did not come up, on THIS machine.
 
 Written because the answer was previously "look in a log and tell me what you
 see", which is the wrong way round: the machine knows, and a person trying to log
@@ -231,7 +231,7 @@ def _webkit_probe(code: str, port: int) -> str:
 
 def report(ok, warn, bad, todo) -> None:
     """Run every probe and explain the result. Printers are passed in so this
-    matches the rest of `agentos doctor`."""
+    matches the rest of `bento doctor`."""
     from . import shellhost
 
     print("\n  session renderer — what can actually draw on this machine\n")

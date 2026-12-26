@@ -218,7 +218,7 @@ def install_argv(packages: str | list[str], refresh: bool = False) -> list[str]:
 
 
 def describe() -> str:
-    """One line for the installer header and `agentos doctor`."""
+    """One line for the installer header and `bento doctor`."""
     d = detect()
     if d["os"] != "linux":
         return f"{d['pretty']} — the login session is Linux-only"

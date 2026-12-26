@@ -134,10 +134,12 @@ def plain_checks(cfg: dict, store, live: dict | None = None, uid: str = "", home
                              "app:mission")]
 
     def systems():
-        from . import oversight
+        from . import oversight, users
         rows = []
         for r in oversight.systems(cfg, store, live, uid):
             st = r.get("state")
+            if r.get("id") == "jail" and users.enabled() and not users.is_admin(uid):
+                continue        # an admin's to mend (oversight.findings)
             if st == "bad" or (st == "warn" and r.get("group") in ("Services", "Data")):
                 rows.append(_res("sys:" + str(r["id"]), r["name"], "bad" if st == "bad" else "warn",
                                  r.get("line") or "", r.get("door") or ""))
@@ -253,6 +255,9 @@ def due(cfg: dict, store, now: float | None = None) -> bool:
     if not s["on"]:
         return False
     now = now if now is not None else time.time()
+    from . import nextup
+    if not _notes.note_get(store, "check.day", "") and not nextup.settled(store, now):
+        return False        # it spent money and raised an alarm within minutes of somebody's first sign-in
     lt = time.localtime(now)
     h, m = (int(x) for x in s["at"].split(":"))
     if (lt.tm_hour, lt.tm_min) < (h, m):
@@ -266,7 +271,12 @@ def file_to_brief(store, results: list[dict]) -> dict:
     from . import brief
     bad = {r["id"]: r for r in results if r["state"] == "bad"}
     filed, cleared = [], []
+    from . import nextup
     for cid, r in bad.items():
+        # A sandbox this computer never had isn't somebody's first letter: each command asks them anyway, and
+        # the installer, Settings and Oversight all say it. After a couple of days it is filed like the rest.
+        if cid == "sys:jail" and not nextup.settled(store):
+            continue
         got = brief.add(store, MISSION, "", "needs_you", f"Not working: {r['name']}",
                         body=r["line"], key="selfcheck-" + cid,
                         source={"place": r.get("place") or "", "check": cid})

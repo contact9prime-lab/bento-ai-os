@@ -83,7 +83,7 @@ function renderChat(body){
   CHAT_ATT=imageAttach({input,zone:$('#composer'),strip:$('#attach'),
     onChange:syncSend});
   if(typeof chatMoreInit==='function')chatMoreInit(body);
-  $('#newchat').onclick=newChat;
+  $('#newchat').onclick=()=>{body.querySelector('.chatwrap').classList.remove('drawer');newChat()};
   // the drawer (immersive) closes once a conversation is picked — it is a menu, not a pane
   body.querySelector('#convs').addEventListener('click',e=>{if(e.target.closest('.conv'))body.querySelector('.chatwrap').classList.remove('drawer')});
   $('#clearses').onclick=clearSession;
@@ -150,6 +150,7 @@ function syncSend(){
   const has=!!input.value.trim()||!!(CHAT_ATT&&CHAT_ATT.imgs.length);
   const stop=running&&!has;
   sendBtn.classList.toggle('stop',stop);
+  sendBtn.dataset.ic=stop?'stop':'send';
   sendBtn.textContent=stop?'◼':'➤';
   sendBtn.title=stop?'Stop the agent':(running?'Send it. It joins this run or waits its turn. '+(/Mac|iP/.test(navigator.platform||'')?'⌘':'Ctrl')+'+Enter sends it into the run now, to whoever is working':'Send');
   sendBtn.disabled=!(has||stop);
@@ -560,7 +561,7 @@ function chatHero(){
   return kHead({pic:gbPic('goal:'+g.id),say:true,eyebrow:chatHello()+' '+g.title+(g.left?', '+g.left:'')+'.',title:g.next.title.replace(/[.?!]*$/,m=>m||'.'),
     actions:[...goalStepCard(g,true).querySelectorAll('button')]});
 }
-function chatHello(){const h=new Date().getHours();return h<5?'Good night.':h<12?'Good morning.':h<17?'Good afternoon.':h<22?'Good evening.':'Good night.'}
+function chatHello(){return dayHello(new Date().getHours())+'.'}
 function showWelcome(){
   if(!feed)return;
   const w=document.createElement('div');w.id='welcome';
@@ -570,7 +571,7 @@ function showWelcome(){
   // The empty chat is where somebody types their first message. If nothing can
   // answer it, say so HERE, before they do — not as a red exception afterwards.
   if(typeof curExecutor==='function'&&BRAINS.executors&&!curExecutor())
-    w.insertBefore(errBox({message:'Nothing can answer yet. Choose an AI for '+agentName()+' to think with.',action:'brain'}),w.querySelector('.chips'));
+    w.insertBefore(errBox({message:agentName()+' needs an AI to think with before it can answer. There are free ones.',action:'brain'}),w.querySelector('.chips'));
   feed.appendChild(w);
 }
 async function loadModels(){
@@ -642,7 +643,7 @@ function paintBrainChips(){
     if(cur.model&&!mods.some(m=>m.id===cur.model))
       md.insertAdjacentHTML('beforeend',
         `<option value="${esc(cur.model)}" selected>${esc(cur.model)} (not currently offered)</option>`);
-    md.disabled=!mods.length;
+    md.disabled=!mods.length;md.hidden=!mods.length&&!cur.model;   // no AI yet: the button that gives it one is enough
     md.title=(sel&&sel.kind==='agent')
       ?'Which model to ask '+(sel.name||'it')+' for. It brings its own account.'
       :(cur.model||'no model set');
@@ -704,7 +705,7 @@ function paintForwardChip(){
     chip.hidden=false;chip.classList.add('nobrain');chip.classList.remove('engine');
     chip.innerHTML='◌ No brain yet<span class="fwdmdl">give it one →</span>';
     chip.title='Nothing can answer yet. Click to choose a model on this machine, a cloud key, or another agent.';
-    chip.onclick=()=>{if(typeof obShow==='function')obShow({step:'model'});else openApp('setup')};
+    chip.onclick=()=>obBrainAsk();
     return;
   }
   chip.classList.remove('nobrain');chip.onclick=()=>openModelSettings();

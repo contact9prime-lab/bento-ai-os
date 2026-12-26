@@ -403,8 +403,9 @@ def _from_gaps(cfg, res) -> list:
     return out
 
 
-def _safety(not_working, admin: bool) -> list:
-    if not admin:
+def _safety(not_working, admin: bool, store=None) -> list:
+    from . import nextup
+    if not admin or (store is not None and not nextup.settled(store)):      # not in somebody's first two days
         return []
     row = next((r for r in not_working or [] if r.get("id") == "offsite"), None)
     if not row:
@@ -428,7 +429,7 @@ def find(cfg: dict, store, caps: list | None = None, not_working: list | None = 
         msgs = []
     for fn in (lambda: _unused(cfg, store, caps), lambda: _missions_off(store, now),
                lambda: _repeats(store, msgs, now), lambda: _offers(msgs, now),
-               lambda: _from_gaps(cfg, res), lambda: _safety(not_working, admin)):
+               lambda: _from_gaps(cfg, res), lambda: _safety(not_working, admin, store)):
         try:
             out.extend(c for c in fn() if c)
         except Exception:                                            # noqa: BLE001

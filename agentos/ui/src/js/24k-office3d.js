@@ -960,7 +960,7 @@ function of3Controls(){
 if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('wheel',e=>{
   if(!of3HQ()||!OF3.view||document.body.classList.contains('has-win'))return;
   if(typeof deckScrollOn==='function'&&deckScrollOn())return;    // the person chose wheel = faces
-  const t=e.target;if(!t||!t.closest||t.closest('#omnibar,#omnicards,#taskbar,#menubar,.win,.ats,.approval,#toasts,#deck,.of3-roster,.ctx'))return;
+  const t=e.target;if(!t||!t.closest||t.closest('#home,#omnibar,#omnicards,#taskbar,#menubar,.win,.ats,.approval,#toasts,#deck,.of3-roster,.ctx'))return;
   if(!t.closest('#desktop,#wall'))return;
   e.preventDefault();of3Wheel(e);
 },{passive:false});
@@ -1420,7 +1420,7 @@ function of3Roster(){
     ${ms.length?ms.map(m=>{const p=O.people[m];return `<button class="of3-row${p&&p.busy?' busy':''}" data-k="${esc(m)}">
       ${typeof avatarImg==='function'?avatarImg(m,'of3-rface'):''}<span><b>${r.lead===m?'★ ':''}${esc(officeName(m))}</b>
       <small>${esc([(r.titles||{})[m],state(p),O.brains[m]].filter(Boolean).join(' · '))}</small></span></button>`}).join('')
-      :`<div class="mut of3-about">${r.kind==='meeting'?'Nobody is meeting right now. Huddles and missions with two or more people gather here.':'Nobody sits here.'}</div>`}`;
+      :`<div class="mut of3-about">${r.kind==='meeting'?'Nobody is meeting right now. Huddles and missions with two or more people gather here.':r.kind==='lounge'?'Somewhere to rest. The people here are part of the scenery, not your agents.':'Nobody works in this room yet.'}</div>`}`;
   el.querySelector('.of3-back').onclick=()=>of3Focus(null);
   el.querySelectorAll('.of3-row').forEach(b=>b.onclick=()=>{const p=O.people[b.dataset.k];if(!p)return;
     // Office HQ has no chat of its own: the Office window opens, ready to ask them

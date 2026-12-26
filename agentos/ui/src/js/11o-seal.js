@@ -53,11 +53,11 @@ function sealShowCode(code,why){
     const mk=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
     const scr=mk('div','dlg-scrim');const dlg=mk('div','dlg seal-dlg');dlg.setAttribute('role','dialog');
     dlg.setAttribute('aria-modal','true');
-    const ok=mk('button','dlg-ok','Continue');ok.disabled=true;
-    const tick=document.createElement('input');tick.type='checkbox';tick.onchange=()=>{ok.disabled=!tick.checked};
+    const ok=mk('button','dlg-ok','Continue');
+    const tick=document.createElement('input');tick.type='checkbox';tick.onchange=()=>{lab.classList.toggle('ask',false)};
     const lab=mk('label','seal-tick');lab.append(tick,mk('span','',"I've saved it somewhere safe. Bento won't show it again."));
     const copy=mk('button','dlg-cancel','Copy');
-    copy.onclick=async()=>{try{await navigator.clipboard.writeText(code);copy.textContent='Copied'}catch(e){copy.textContent='Select it and copy'}};
+    copy.onclick=async()=>{copy.textContent=await copyWords(code)?'✓ Copied':'Select it and copy'};
     const save=mk('button','dlg-cancel','Download');
     save.onclick=()=>{const a=document.createElement('a');a.download='bento-recovery-code.txt';
       a.href=URL.createObjectURL(new Blob(['Bento recovery code\n\n'+code+'\n\nKeep this somewhere safe, away from this computer.\n'],{type:'text/plain'}));
@@ -66,7 +66,10 @@ function sealShowCode(code,why){
     dlg.append(mk('div','dlg-icn','🔑'),mk('div','dlg-t','Save your recovery code'),mk('div','dlg-m',why||''),
       (()=>{const c=mk('div','seal-code');code.split('-').forEach((g,i,a)=>c.append(mk('span','',g+(i<a.length-1?'-':''))));return c})(),row,lab,(()=>{const b=mk('div','dlg-b');b.append(ok);return b})());
     scr.append(dlg);document.body.append(scr);
-    ok.onclick=()=>{scr.remove();res(true)};
+    ok.onclick=()=>{
+      // the button says why, rather than doing nothing: the tick is the one thing it needs
+      if(!tick.checked){lab.classList.add('ask');tick.focus();return}
+      scr.remove();res(true)};
     tick.focus();
   });
 }

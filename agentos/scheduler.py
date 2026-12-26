@@ -71,6 +71,46 @@ def _next_weekly(at_time: str, weekday: int, after: float) -> float:
     return ts
 
 
+def day_of(day: str, at_time: str = "", now: float | None = None) -> float:
+    """When "tomorrow", "sunday", "2026-12-27" or no day at all, at HH:MM, is. With no day it is the next time the
+    clock says that. A reminder for tomorrow at 8 used to be 1650 minutes from now, worked out by the model."""
+    now = time.time() if now is None else now
+    today = datetime.datetime.fromtimestamp(now)
+    try:
+        h, m = (int(x) for x in (at_time or "09:00").split(":")[:2])
+        at = datetime.time(h, m)
+    except ValueError as e:
+        raise ValueError("the time is HH:MM, 24 hours") from e
+    d = " ".join(str(day or "").lower().split())
+    if not d:
+        ts = datetime.datetime.combine(today.date(), at)
+        return (ts if ts.timestamp() > now else ts + datetime.timedelta(days=1)).timestamp()
+    if d in ("today", "tomorrow"):
+        on = today.date() + datetime.timedelta(days=d == "tomorrow")
+    elif d in WEEKDAYS:
+        ahead = (WEEKDAYS.index(d) - today.weekday()) % 7
+        on = today.date() + datetime.timedelta(days=ahead)
+        if not ahead and datetime.datetime.combine(on, at).timestamp() <= now:
+            on += datetime.timedelta(days=7)
+    else:
+        try:
+            on = datetime.date.fromisoformat(d)
+        except ValueError as e:
+            raise ValueError("the day is today, tomorrow, a weekday or a date like 2026-12-27") from e
+    ts = datetime.datetime.combine(on, at).timestamp()
+    if ts <= now:
+        raise ValueError(f"{on.isoformat()} at {at:%H:%M} has already gone; it is {today:%Y-%m-%d %H:%M} now")
+    return ts
+
+
+def when_words(ts: float, now: float | None = None) -> str:
+    """"tomorrow, Sunday 27 December, at 08:00"."""
+    t, n = datetime.datetime.fromtimestamp(ts), datetime.datetime.fromtimestamp(time.time() if now is None else now)
+    ahead = (t.date() - n.date()).days
+    return (("today" if ahead == 0 else f"{'tomorrow, ' if ahead == 1 else ''}{t:%A} {t.day} {t:%B}{'' if t.year == n.year else f' {t.year}'},")
+            + f" at {t:%H:%M}")
+
+
 class Scheduler(usersmod.Scoped):
     def __init__(self, cfg: dict, store, toolbox, broadcast):
         """broadcast(event) -> awaitable: pushes events to all connected UI clients."""
@@ -98,13 +138,13 @@ class Scheduler(usersmod.Scoped):
 
     def create_task(self, prompt: str, schedule_type: str, interval_minutes: int = 0,
                     at_time: str = "", delay_minutes: int = 0, weekday: int = -1,
-                    app_id: str = "", space_id: str = "") -> str:
+                    app_id: str = "", space_id: str = "", remind: str = "", day: str = "") -> str:
         now = time.time()
-        add = self.store.add_task
-        if space_id:
+
+        def add(*a, **k):
             # a Zero's schedule lives in its section (tools.schedule_task decides when)
-            def add(*a, **k):
-                return self.store.add_task(*a, space_id=space_id, **k)
+            return self.store.add_task(*a, **({"space_id": space_id} if space_id else {}),
+                                       **({"remind": remind} if remind else {}), **k)
         for_app = " for this app" if app_id else ""
         if schedule_type == "weekly":
             at_time = at_time or "09:00"
@@ -136,9 +176,67 @@ class Scheduler(usersmod.Scoped):
                 prompt, "daily", None, at_time, _next_daily(at_time, now), app_id=app_id)
             return (f"{'already scheduled' if old else 'scheduled'} task {tid}{for_app}: "
                     f"daily at {at_time}")
+        if day or at_time:
+            try:
+                ts = day_of(day, at_time, now)
+            except ValueError as e:
+                return f"[error] {e}"
+            old = self._same(prompt, "once", app_id, next_run=ts)
+            tid = old["id"] if old else add(prompt, "once", None, at_time or "09:00", ts, app_id=app_id)
+            return f"{'already scheduled' if old else 'scheduled'} task {tid}{for_app}: once, {when_words(ts, now)}"
         delay = max(0, int(delay_minutes)) * 60
         tid = add(prompt, "once", None, None, now + delay, app_id=app_id)
         return f"scheduled task {tid}{for_app}: once, in {delay // 60} min"
+
+    def change_task(self, tid: str, prompt: str = "", schedule_type: str = "", at_time: str = "",
+                    interval_minutes: int = 0, weekday: int = -1, remind: str = "", day: str = "") -> str:
+        """The same schedule at another time, or saying something else. Moving one by fifteen minutes was a
+        new schedule and a removal: two questions, one of them about deleting a code."""
+        t = next((x for x in self.store.list_tasks() if x["id"] == tid), None)
+        if not t:
+            return "[error] that schedule isn't here any more"
+        if t.get("flow") or t.get("trigger"):
+            return "[error] a mission's own clock is changed in the mission"
+        now, f = time.time(), {}
+        kind = schedule_type or t["schedule_type"]
+        if kind not in ("daily", "weekdays", "weekly", "interval", "once"):
+            return "[error] it can run once, daily, weekdays, weekly or on an interval"
+        at = at_time or t.get("at_time") or "09:00"
+        try:
+            time.strptime(at, "%H:%M")
+        except ValueError:
+            return "[error] the time is HH:MM, 24 hours"
+        if kind == "interval":
+            secs = max(1, int(interval_minutes or 0)) * 60 if interval_minutes else int(t.get("interval_seconds") or 3600)
+            f = {"interval_seconds": secs, "at_time": None, "next_run": now + secs}
+            when = f"every {secs // 60} min"
+        elif kind == "once":
+            if at_time or day:
+                was = datetime.datetime.fromtimestamp(t.get("next_run") or now)
+                try:
+                    ts = day_of(day or (was.date().isoformat() if t["schedule_type"] == "once" and was.timestamp() > now else ""),
+                                at_time or f"{was:%H:%M}", now)
+                except ValueError as e:
+                    return f"[error] {e}"
+            else:
+                ts = t.get("next_run") or now
+            f = {"at_time": f"{datetime.datetime.fromtimestamp(ts):%H:%M}", "interval_seconds": None, "next_run": ts, "enabled": 1}
+            when = "once, " + when_words(ts, now)
+        elif kind == "weekly":
+            wd = int(weekday) % 7 if int(weekday if weekday is not None else -1) >= 0 else max(0, int(t.get("weekday") or 0))
+            f = {"at_time": at, "weekday": wd, "next_run": _next_weekly(at, wd, now), "interval_seconds": None}
+            when = f"every {WEEKDAYS[wd].capitalize()} at {at}"
+        else:
+            f = {"at_time": at, "interval_seconds": None,
+                 "next_run": (_next_weekdays if kind == "weekdays" else _next_daily)(at, now)}
+            when = f"every weekday at {at}" if kind == "weekdays" else f"every day at {at}"
+        f["schedule_type"] = kind
+        if prompt.strip():
+            f["prompt"] = prompt.strip()
+        if remind.strip():
+            f["remind"] = remind.strip()
+        self.store.update_task(tid, **f)
+        return f"changed: it runs {when}"
 
     # ---- triggers (event-driven tasks) --------------------------------------
 
@@ -438,6 +536,14 @@ class Scheduler(usersmod.Scoped):
                 await self.broadcast({"type": "task_finished", "task_id": task["id"],
                                       "conversation_id": cid, "result": result_text[:500]})
                 return
+        if task.get("remind"):
+            from . import reminders
+            words = reminders.clean(task["remind"])
+            how = await reminders.deliver(self.toolbox, self.cfg, words)
+            self._reschedule(task, words)
+            self.store.task_run_finish(trid, "ok", f"{words} ({how})")
+            await self.broadcast({"type": "reminder", "task_id": task["id"], "words": words})
+            return
         prompt = (f"[Scheduled background JOB — no user is present, do not ask questions. Work until the "
                   f"deliverable exists. If it produces findings, call `save_report` to save an HTML report "
                   f"(and set to_telegram=true to deliver it), or use `telegram_send`/`notify` to alert the "
@@ -456,7 +562,7 @@ class Scheduler(usersmod.Scoped):
         self._reschedule(task, result_text)
         self.store.task_run_finish(trid, "failed" if result_text.startswith("[error]") else "ok",
                                    result_text, conversation_id=cid)
-        await self.broadcast({"type": "task_finished", "task_id": task["id"],
+        await self.broadcast({"type": "task_finished", "task_id": task["id"], "every": task.get("schedule_type") or "",
                               "conversation_id": cid, "result": result_text[:500]})
 
     def _sweep(self):

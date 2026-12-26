@@ -71,6 +71,7 @@ label.tick input{width:20px;height:20px;margin-top:2px;flex:none}
          autocomplete="current-password" autofocus enterkeyhint="go">
   <button id="go" type="submit">Sign in</button>
   <div class="err" id="err"></div>
+  <button id="forgot" class="link" type="button" hidden>Forgot your password?</button>
   <!-- Only on a locked screen: the way out of somebody else's lock. -->
   <button id="other" class="link" type="button" hidden>Sign in as someone else</button>
   <div class="lent" id="lent"></div>
@@ -127,6 +128,7 @@ fetch('/api/users/who').then(r=>r.json()).then(d=>{
   }
   if(!d.any)return;
   mode='accounts';who.hidden=false;who.focus();
+  document.getElementById('forgot').hidden=false;
   pw.placeholder='Password';
   sub.textContent=LINK?LINK_WORDS:'Sign in to your desktop.';
 }).catch(()=>{});
@@ -211,6 +213,36 @@ function sealStep(d,password){
     code,open,msg,fresh);
   code.focus();
 }
+
+// Forgotten: the code they were told to keep, and a new password. No code: who can help, and how.
+function forgotStep(){
+  const name=el('input',{type:'text',placeholder:'Username',autocomplete:'username',spellcheck:false,value:who.value});
+  const code=el('input',{type:'text',placeholder:'Recovery code',autocomplete:'off',spellcheck:false});
+  const p1=el('input',{type:'password',placeholder:'New password',autocomplete:'new-password'});
+  const p2=el('input',{type:'password',placeholder:'The new password again',autocomplete:'new-password'});
+  const msg=el('div',{className:'err'});
+  const send=async()=>{
+    msg.textContent='';
+    if(!name.value.trim()||!code.value.trim())return msg.textContent='Type your username and your recovery code.';
+    if(p1.value!==p2.value)return msg.textContent='The two passwords are different.';
+    open.disabled=true;
+    try{const r=await fetch('/api/users/forgot',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({name:name.value,code:code.value,password:p1.value})});const x=await r.json().catch(()=>({}));
+      if(r.ok)return showCode(x.recovery_code,'Your new password is set and your other devices are signed out. Here is your new recovery code. The old one no longer works.');
+      msg.textContent=x.error||'that did not work'}catch(e){msg.textContent='could not reach Bento'}
+    open.disabled=false};
+  const open=el('button',{type:'button',textContent:'Set the new password',on:{click:send}});
+  const back=el('button',{type:'button',className:'link',textContent:'Back to signing in',on:{click:()=>{seal.hidden=true;f.hidden=false;pw.focus()}}});
+  for(const i of [name,code,p1,p2])i.addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+  sealShow(
+    el('h1',{textContent:'Get back in'}),
+    el('p',{className:'sub',textContent:'Use the recovery code you saved when your account was made.'}),
+    name,code,p1,p2,open,msg,
+    el('p',{className:'tip',textContent:"No code? An admin of this computer can set you a new password in Users. Your saved passwords and website sign-ins then have to be set up again."}),
+    back);
+  (name.value?code:name).focus();
+}
+document.getElementById('forgot').onclick=forgotStep;
 
 // A locked screen keeps lending its half of the key to a mission (the owner's choice), so it
 // asks every few seconds what is waiting on it: it has no socket while locked.

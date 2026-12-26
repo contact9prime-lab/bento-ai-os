@@ -932,6 +932,7 @@ function islTick(now){
   islAirTick(now,dt);
   // the hour: the real one moves on, a quarter of an hour at a time
   if(Math.floor(islHour()*4)!==ISL.hourShown)islLight();
+  if(!islHourSet()&&Math.floor(Date.now()/60000)!==ISL.minute){ISL.minute=Math.floor(Date.now()/60000);islControlsPaint()}   // its clock is a clock
   islWindows();
   islShells(now,dt);
   islPapers();
@@ -991,7 +992,7 @@ function islControls(){
 function islControlsPaint(){
   const t=OF3.ui&&OF3.ui.querySelector('.isl-time');if(!t)return;
   const h=islHour(),hh=Math.floor(h),mm=Math.round((h-hh)*60)%60;
-  t.querySelector('[data-isl="open"]').textContent=(h>=6.5&&h<19?'☀ ':'☾ ')+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+(islHourSet()?'':' · now');
+  t.querySelector('[data-isl="open"]').textContent=(h>=6.5&&h<19?'☀ ':'☾ ')+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+(islHourSet()?' · not the real time':'');
   const r=t.querySelector('input');if(r&&document.activeElement!==r)r.value=h;
   t.querySelector('.isl-live').hidden=!islHourSet();
   const x=t.querySelector('select');if(x){let w='auto';try{w=localStorage.getItem('island.weather')||'auto'}catch(e){}x.value=ISL_WX[w]?w:'auto'}

@@ -24,6 +24,7 @@ import base64
 import binascii
 import json
 import re
+import time
 
 BODY_CAP = 20_000          # past this the card is not the place to read it
 GOAL_MAX = 200
@@ -174,6 +175,27 @@ def _fmt(v) -> str:
         return str(v)
 
 
+def _schedule_body(args: dict) -> str:
+    """When, then what, as a person says it. It was `delay_minutes: 1650` and nobody could say if that was right."""
+    kind, at = str(args.get("schedule_type") or "once"), str(args.get("at_time") or "")
+    from .scheduler import WEEKDAYS, day_of, when_words
+    if kind == "once":
+        try:
+            ts = day_of(str(args.get("day") or ""), at) if args.get("day") or at else time.time() + 60 * int(args.get("delay_minutes") or 0)
+            when = "Once, " + when_words(ts)
+        except (ValueError, TypeError) as e:
+            when = f"Once, but {e}"
+    elif kind == "interval":
+        when = f"Every {args.get('interval_minutes') or 1} minutes"
+    elif kind == "weekly":
+        wd = args.get("weekday")
+        when = f"Every {WEEKDAYS[int(wd) % 7 if isinstance(wd, int) and wd >= 0 else 0].capitalize()} at {at or '09:00'}"
+    else:
+        when = f"Every {'weekday' if kind == 'weekdays' else 'day'} at {at or '09:00'}"
+    remind = str(args.get("remind") or "").strip()
+    return f"{when}\n" + (f"A reminder: {remind}" if remind else f"Your agent does this:\n{args.get('prompt') or ''}")
+
+
 def _goal_body(args: dict) -> str:
     """A goal as its page will show it: the finish, then what each of you does and when."""
     from . import goals
@@ -203,6 +225,8 @@ def body(name: str, args: dict) -> str:
     args = args if isinstance(args, dict) else {}
     if name in ("run_command", "Bash") and isinstance(args.get("command"), str):
         return args["command"]
+    if name == "terminal_send" and isinstance(args.get("text"), str):
+        return args["text"]
     if name == "run_python" and isinstance(args.get("code"), str):
         return args["code"] + (f"\n\nIt runs in {args['folder']}." if args.get("folder") else "")
     if name == "net_connect":
@@ -246,7 +270,9 @@ def body(name: str, args: dict) -> str:
             return tidyup.plan_words(tidyup.plan(at, args.get("into") or {}))
         except (ValueError, OSError):
             return f"In {at}\n" + "\n".join(f"{k}: {', '.join(map(str, v if isinstance(v, list) else [v]))}" for k, v in (args.get("into") or {}).items())
-    if name in ("project_create", "agent_edit", "enable_flow", "work_on_goal"):
+    if name == "schedule_task":
+        return _schedule_body(args)
+    if name in ("project_create", "agent_edit", "enable_flow", "work_on_goal", "schedule_change"):
         return str(args.get("_plan") or "")          # worked out by the loop (parts.card)
     if name == "open_company":
         return (f"Open {args.get('company') or 'that company'}. This desk and this chat move to "
@@ -606,10 +632,10 @@ def meaning(name: str, args: dict, who: str, hidden: list[dict], script: dict | 
     """Two or three plain sentences: who wants what, and what it would do to you."""
     args = args if isinstance(args, dict) else {}
     lines = []
-    if name in ("run_command", "Bash"):
-        cmd = str(args.get("command") or "")
-        lines.append(f"{who} wants to run a command on this computer. It runs as you, so it can "
-                     f"do what you can do with your files.")
+    if name in ("run_command", "Bash", "terminal_send"):
+        cmd = str(args.get("command") or args.get("text") or "")
+        lines.append(f"{who} wants to {'type this in a terminal' if name == 'terminal_send' else 'run a command'} on this computer. "
+                     "It runs as you, so it can do what you can do with your files.")
         if script:
             what = f"It runs {script['path']}, a {script['lines']}-line {script['lang']} file in its folder"
             about = script["about"].rstrip(". ")

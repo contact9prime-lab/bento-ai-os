@@ -236,11 +236,11 @@ desktop opens fullscreen automatically, hiding the host taskbar.
 Nothing in the menu bar wraps or slides under its neighbour. When the screen is too narrow
 for all of it, the bar carries on down the right edge of the screen: the mic, network, sound
 and battery and notifications move into a thin rail there, and the top bar keeps the menus,
-your space, your name and the brain. Windows stop at the rail rather than going under it. If
+your space, your name and the brain. Once a screen has needed the rail it stays, and windows make room for it. If
 that still isn't enough, the date goes, then your chip and the brain chip move to the rail too.
 
 Only past that does it hide things, least useful first: the words "Bento Box AI", the ADMIN
-tag and the model name, then the space name gets shorter, then your name (your initial stays),
+tag (shown only when somebody else has an account here) and the model name, then the space name gets shorter, then your name (your initial stays),
 then the app's name. Last of all, File, Edit, View, Window and Help fold into one ☰ menu with
 the same items. Everything hidden is still a tooltip or a click away.
 
@@ -692,6 +692,12 @@ there (240ms by default, adjustable), and it must leave the zone before it can
 fire again. A quarter-disc fills during the dwell — that's both the affordance
 and the escape hatch. Hot corners stand down mid-drag, while an automation is
 running, and on phones, which have no pointer to rest.
+
+The tools for whoever looks after the computer or builds Bento (Logs, Terminal, Task Manager, Train, Devices and
+the rest) are one folded line on it, **Under the hood**. Press it to open them. Searching finds them either way.
+A desktop you have already arranged keeps its own groups.
+
+![The app wall: six short groups of apps on white cards and Under the hood folded to one line](screenshots/app-wall.png)
 
 **Scrolling the desktop is off by default.** It used to open All apps on a scroll up
 and Widgets on a scroll down, and on a trackpad the lightest touch was enough to flip

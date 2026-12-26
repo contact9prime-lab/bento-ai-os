@@ -20,7 +20,8 @@ async function renderAccounts(){
   let d={};try{d=await (await fetch('/api/accounts')).json()}catch(e){}
   ACCTS.list=d.accounts||[];ACCTS.signin=d.signin||[];ACCTS.vault=d.vault||null;ACCTS.admin=d.admin!==false;ACCTS.pending=d.pending||[];
   if(!ACCTS.list.length){box.innerHTML='<p class="mut">could not read the accounts</p>';return}
-  box.innerHTML=acctSigninCard()+ACCTS.list.map(acctCard).join('')+acctClientsCard()+acctVaultLine();
+  const ready=ACCTS.signin.some(s=>s.available||(s.signed_in&&s.signed_in.email));   // what works today goes first
+  box.innerHTML=(ready?acctSigninCard():'')+ACCTS.list.map(acctCard).join('')+(ready?'':acctSigninCard())+acctClientsCard()+acctVaultLine();
   ACCTS.list.forEach(a=>{const sel=document.getElementById('ac-'+a.id+'-preset');if(sel)sel.onchange=()=>acctPreset(a.id)});
 }
 
@@ -37,7 +38,7 @@ function acctSigninCard(){
         <button class="endbtn" onclick="acctSignout('${jsq(s.id)}')">Sign out</button>`
       :(s.available?`<button class="endbtn acct-signin" onclick="acctSignin('${jsq(s.id)}')">Sign in with ${esc(s.label)}</button>`
         :`<button class="endbtn" disabled title="${esc(s.why)}">Sign in with ${esc(s.label)}</button>`);
-    const why=(!on&&!s.available)?`<span class="acct-why">Register an app for this machine first. <a href="#" onclick="acctShowClients();return false">App registration ↓</a></span>`:'';
+    const why=(!on&&!s.available)?`<span class="acct-why">Needs a one-time setup on Google’s or Microsoft’s site. The app password above works today. <a href="#" onclick="acctShowClients();return false">Show me the setup ↓</a></span>`:'';
     const wait=pend?`<div class="ghint">waiting for you to finish signing in (${pend.waiting_for}s). <a href="${esc(pend.url)}" target="_blank" rel="noopener">open the page again</a></div>`:'';
     return `<div class="prow acct-door" data-f="sign in ${esc(s.label)}"><div class="pl"><b>${esc(s.label)}</b><small class="mut">${status||why}</small>${status?why:''}${wait}</div><div class="pc acct-btns">${btns}</div></div>`;
   }).join('');
@@ -87,7 +88,7 @@ function acctCard(a){
     .replace('<select','<select onchange="acctDoor(\''+jsq(a.id)+'\')"');
   const mcpRow=way==='mcp'?pRow('MCP server',pSelect('ac-'+a.id+'-mcp_server',[['','choose a connected server']].concat((a.mcp_servers||[]).map(n=>[n,n])),a.mcp_server||''),
       {desc:(a.mcp_servers||[]).length?'Missions will use this server\'s tools for this account.':'No MCP server is connected yet. Add one in the MCP app first.',f:a.id+' mcp server'}):'';
-  const fields=signedWay||way==='mcp'?'':`<details class="acct-adv chsteps"><summary>Another provider: an app password${a.id==='calendar'?' or an ICS address':''}</summary>`+a.fields.map(f=>{
+  const fields=signedWay||way==='mcp'?'':`<details class="acct-adv chsteps"${ACCTS.signin.some(s=>s.available)?'':' open'}><summary>${ACCTS.signin.some(s=>s.available)?'Another provider: an':'An'} app password${a.id==='calendar'?' or an ICS address':''}</summary>`+a.fields.map(f=>{
     const id='ac-'+a.id+'-'+f.key;
     let ctl;
     if(f.kind==='select')ctl=pSelect(id,[['','choose']].concat(f.options),a.values[f.key]||'');

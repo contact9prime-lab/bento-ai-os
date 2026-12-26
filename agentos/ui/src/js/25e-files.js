@@ -49,9 +49,9 @@ async function renderFiles(body,w){
 async function fileFind(w,hits,rest){
   const q=(w.q||'').trim();hits.hidden=!q;rest.hidden=!!q;if(!q)return hits.replaceChildren();
   if(!hits.childNodes.length)hits.append(kText('Looking\u2026'));
-  let r=[];try{r=(await apiJSON('/api/search?q='+encodeURIComponent(q))).results||[]}catch(e){}
+  let r=[];try{r=(await apiJSON('/api/files/find?q='+encodeURIComponent(q))).files||[]}catch(e){}
   if((w.q||'').trim()!==q)return;
-  hits.replaceChildren(r.length?kList(r.map(x=>({lead:kMark('k_book','','sm'),title:x.path.split('/').pop(),sub:x.snippet,on:()=>openHost({path:x.path})}))):kEmpty({icon:'search',title:'Nothing like that',body:'Try another word. New files take a moment to be readable here.'}));
+  hits.replaceChildren(r.length?kList(r.map(x=>({lead:kMark('k_book','','sm'),title:x.name,sub:x.snippet||'Changed '+homeAgo(x.mtime),on:()=>fileOpen(x.path,x.ext)}))):kEmpty({icon:'search',title:'Nothing like that',body:'Try another word. New files take a moment to be readable here.'}));
 }
 
 /* ---- Gallery ---- */

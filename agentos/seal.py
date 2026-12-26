@@ -212,7 +212,9 @@ def open_with_password(uid: str, password: str) -> bytes:
 def open_with_code(uid: str, code: str) -> bytes:
     w = _read(uid).get("rc") or {}
     try:
-        return _unwrap(_stretch(_norm_code(code), _u(w["salt"])), w, _aad(uid, "rc"))
+        # stretched whether or not there is one, so the clock doesn't say which accounts exist
+        kek = _stretch(_norm_code(code), _u(w["salt"]) if w.get("salt") else b"no such account.")
+        return _unwrap(kek, w, _aad(uid, "rc"))
     except Exception:
         raise Sealed("that recovery code does not match") from None
 

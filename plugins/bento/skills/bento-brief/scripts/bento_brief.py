@@ -431,7 +431,7 @@ def greeting(now: float, name: str = "") -> str:
     Asked for as "the brief should be personalized, it should start with good morning or
     evening or afternoon with the name"."""
     h = dt.datetime.fromtimestamp(now).hour
-    hello = "Good morning" if 5 <= h < 12 else "Good afternoon" if h < 17 else "Good evening"
+    hello = "Hello" if h < 5 else "Good morning" if h < 12 else "Good afternoon" if h < 17 else "Good evening"
     first = " ".join(str(name or "").split()).split(" ")[0][:24] if str(name or "").strip() else ""
     return hello + (f", {first[0].upper() + first[1:]}" if first else "")
 

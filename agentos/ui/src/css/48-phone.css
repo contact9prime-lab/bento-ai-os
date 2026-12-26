@@ -159,6 +159,10 @@ body.phone #omni-fold{display:none}
 
 /* ---- an open app: the whole screen, with a way back ---- */
 body.phone .win{padding-top:var(--safe-t)}
+/* the line about work has a strip of its own under an app: over the app it covered "Keep this goal", the
+   one button that kept a plan somebody had just answered three questions for */
+body.phone:has(#aibubble.on) .win>.wmain{margin-bottom:76px}
+body.phone:has(#aibubble.on) .ph-pane{padding-bottom:calc(var(--chrome-b) + 100px)}
 body.phone .win .ttl{height:50px;padding:0 6px 0 2px}
 /* the look's traffic light (a red radial, a rim, a shadow) is more specific than one class */
 body.phone .win .ttl .tbtns .cls,body.phone.immersive .win .ttl .tbtns .cls{width:44px;height:44px;border:0;background:none;

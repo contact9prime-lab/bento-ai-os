@@ -460,7 +460,7 @@ def test_an_older_answer_is_checked_and_starting_over_asks_again(store):
 
 def test_every_plan_names_real_steps_and_the_terminal_can_walk_them():
     from agentos import setup_tui
-    for steps in (ob.CORE, ob.SCREEN_STEPS, [k for k in ob.OUTCOMES if k != "look"]):
+    for steps in (ob.CORE, ob.SCREEN_STEPS, [k for k in ob.OUTCOMES if ob.OUTCOMES[k]]):
         assert set(steps) <= set(ob.BY_ID)
     assert set(ob.BY_ID) <= set(setup_tui.HANDLERS)
 
@@ -587,3 +587,21 @@ def test_a_goal_ticks_its_step_and_deleting_it_unticks(store):
     assert by_id(ob.state(cfg, store))["goal"]["status"] == "done"
     goals.remove(store, g["id"])
     assert by_id(ob.state(cfg, store))["goal"]["status"] == "todo"
+
+
+def test_an_ordinary_sentence_is_an_answer(tmp_path):
+    """Setup said "say it in a sentence" and turned "three easy dinners for this week" away: none of the cards
+    fits the commonest thing anybody asks. It is asked, in chat, and nothing is set up."""
+    cfg = {}
+    assert ob.set_outcome(cfg, "", "Three easy dinners for this week with a shopping list") == {
+        "kind": "ask", "text": "Three easy dinners for this week with a shopping list"}
+    assert ob.OUTCOMES["ask"] == ""
+    from agentos.memory import Store
+    for kind in ob.OUTCOMES:                 # every answer is one the arc can say back: the first live press was a 500
+        c = {}
+        ob.set_outcome(c, kind, "hello there")
+        assert next(x for x in ob.state(c, Store(tmp_path / "a.db"), show_all=True)["steps"] if x["id"] == "outcome")["status"] == "done"
+    with pytest.raises(ValueError):
+        ob.set_outcome({}, "", "")
+    js = (Path(__file__).parent.parent / "agentos/ui/src/js/14b-onboarding.js").read_text()
+    assert "obAskFirst(st.text.trim())" in js and "value:'ask'" in js

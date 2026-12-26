@@ -206,7 +206,8 @@ async function renderPersonalize(body){
           border:2px solid ${id===picked?'var(--acc)':'var(--line)'}">
         <img src="${builtinWallURL(id)}" alt="${esc(id)} wallpaper" style="width:100%;height:100%;object-fit:cover;display:block" loading="lazy">
         <span style="position:absolute;left:0;right:0;bottom:0;padding:3px 7px;text-align:left;font-size:var(--fs-2xs);
-          background:linear-gradient(transparent,rgba(0,0,0,.6));color:#fff">${esc(id)}</span>
+          background:linear-gradient(transparent,rgba(0,0,0,.6));color:#fff">${esc(id.replace(/^immersive-?/,'')
+            .replace(/^$/,'day').replace(/^./,c=>c.toUpperCase()))}</span>
       </button>`).join('')}
     </div>
     <div class="row" style="margin-top:8px">
@@ -242,10 +243,17 @@ async function pzGen(){
   }catch(e){toast('generation failed. Are you offline?')}
   const b2=$('#pz-gen');if(b2){b2.disabled=false;b2.textContent='Generate wallpaper'}
 }
-async function pzBuiltin(id){await setBuiltinWallpaper(id);refreshApp('personalize')}
+async function pzBuiltin(id){await setBuiltinWallpaper(id);refreshApp('personalize');pzSeen()}
+/* Most scenes stand over the wallpaper. Picking one and seeing nothing change read as broken. */
+function pzSeen(){
+  const sc=typeof immersiveSceneNow==='function'&&IMMERSIVE.on?immersiveSceneNow():'';
+  const name=IMMERSIVE_NAMES[sc]||sc;
+  if(['','aurora','plain','apps','movement','crew'].includes(sc))return toast('✓ Wallpaper changed');
+  toast('✓ Kept. The '+name+' scene covers it on this desktop.',{ms:12000,label:'Show the wallpaper',go:()=>{setImmersiveScene('plain');if(minimiseAllState().up.length)minimiseAll()}});
+}
 async function pzSet(id){
   localStorage.removeItem('wallpaper.builtin');   // a generated wallpaper replaces the pinned built-in
-  await fetch('/api/wallpapers/'+id+'/set',{method:'POST'});toast('applied');
+  await fetch('/api/wallpapers/'+id+'/set',{method:'POST'});pzSeen();
 }
 async function wpSystem(){const r=await fetch('/api/wallpaper/system',{method:'POST'});const d=await r.json();toast(d.ok?'using your system wallpaper':(d.error||'failed'))}
 async function pzDel(id){await fetch('/api/wallpapers/'+id,{method:'DELETE'});refreshApp('personalize')}

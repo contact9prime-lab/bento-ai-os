@@ -391,7 +391,7 @@ VNC 服务器从不离开 `127.0.0.1`。
 单独的目录，所以哪怕漏写了一个 `WHERE` 子句，也不会泄露别人的记忆。管理员还负责管理这台机器，同样的用户名
 和密码在手机上也能用。[Users →](../users.md)
 
-![Users 应用：两个账号，一个是管理员，另一个是 Executor 角色](../screenshots/users-two-accounts.png)
+![Users 应用：两个账号，一个是管理员，另一个是 Member 角色](../screenshots/users-two-accounts.png)
 
 ### 备份与云端备用机
 

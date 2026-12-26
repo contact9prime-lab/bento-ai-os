@@ -4,7 +4,7 @@ It connects to the running AgentOS server (starting one if needed) and gives you
 agent — streaming replies, tool activity, approvals — plus quick views of the system, apps,
 and models, all in a styled text interface.
 
-    agentos tui
+    bento tui
 """
 
 import asyncio
@@ -77,7 +77,7 @@ async def run_tui():
     if not sys.stdin.isatty():
         print("The Bento TUI needs an interactive terminal (a real shell or an SSH session).\n"
               "It looks like input isn't a TTY here. Try running it directly in your terminal:\n"
-              "  agentos tui", file=sys.stderr)
+              "  bento tui", file=sys.stderr)
         return
 
     cfg = cfgmod.load_config()

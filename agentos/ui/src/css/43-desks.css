@@ -79,7 +79,7 @@ body.imm-apps .hm-goal,body.imm-apps .hm-greet,body.imm-apps .hm-chips,body.imm-
 #apphub .ah-g{width:auto;background:color-mix(in srgb,var(--bg2) 82%,transparent)}
 #apphub .deck-tiles{grid-template-rows:none;grid-auto-flow:row;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px 4px}
 #apphub .deck-tile{width:auto;min-width:0;padding:10px 4px 8px;gap:7px}
-#apphub .deck-tile span{max-width:100%;font-size:var(--fs-xs)}
+#apphub .deck-tile>span:not(.aicon){max-width:100%;font-size:var(--fs-xs)}
 body.dev-mobile #apphub{top:calc(var(--mbh) + var(--safe-t,0px) + var(--tap) + 14px)}
 
 /* the Devices scene: which company a machine is for, and which company a board is for */

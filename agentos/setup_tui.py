@@ -71,7 +71,7 @@ def _draw(st: dict, agent_name: str) -> None:
     print(f"\n▲ Set up {agent_name} — {st['done']} of {st['total']} done\n")
     for i, s in enumerate(st["steps"], 1):
         mark = TICK.get(s["status"], "○")
-        detail = s["detail"] or ("needs " + ", ".join(s["blocked"]) if s["blocked"] else "")
+        detail = s["detail"] or s.get("waits", "")
         line = f"  {mark} {i:>2}  {s['title']:<32}"
         print(line + (f"  {detail}" if detail else ""))
     nxt = st["next"]
@@ -177,7 +177,7 @@ def _step_model(cfg, store) -> None:
     except Exception:
         local = []
     plan = bs.local_plan()
-    print("  Bento needs an AI to think with. Four ways:")
+    print("  Four ways:")
     print("    1. Free, in the cloud: sign in to Gemini, Groq or OpenRouter and paste the key. No card.")
     print("    2. A paid AI service: the smartest answers. You add a little credit and paste a key.")
     print("    3. Free, on this computer: " + (f"already here: {', '.join(local[:2])}." if local
@@ -370,14 +370,16 @@ def _step_outcome(cfg, store) -> None:
                            "Make something       a project, with a team and a repository",
                            "Have a small tool    an app on your desktop",
                            "Run a company        departments of agents, drafted from your sentence",
+                           "Just ask             Bento answers it in chat",
                            "Just look around     nothing yet"), 1):
         print(f"    {i}. {w}")
-    pick = _ask("Which", str(kinds.index(guess) + 1 if guess else len(kinds)))
+    pick = _ask("Which", str(kinds.index(guess or ("ask" if len(text) > 1 else "look")) + 1))
     if not (pick.isdigit() and 1 <= int(pick) <= len(kinds)):
         return
     o = ob.set_outcome(cfg, kinds[int(pick) - 1], text)
     _save(cfg)
-    print("  ✓ " + ("Nothing to set up for that. Say what you want in chat any time." if o["kind"] == "look"
+    print("  ✓ " + (f"Nothing to set up for that. Ask it: bento ask \"{o['text']}\"" if o["kind"] == "ask" and o["text"] else
+                    "Nothing to set up for that. Say what you want in chat any time." if o["kind"] == "look"
                     else f"Next: {ob.BY_ID[ob.OUTCOMES[o['kind']]].title}"))
 
 
@@ -844,23 +846,25 @@ def _step_account(cfg, store) -> None:
     if people:
         print("\n  " + ", ".join(f"{u['name']} ({u['role']})" for u in people))
     else:
-        print("\n  Your account comes first:")
-        print("    · everything on this machine becomes yours")
-        print("    · Bento asks who you are from now on, here and from a phone")
-        print("    · this first account looks after the machine, so it's an admin")
-    print(_wrap("You'll sign in with the same username and password from your phone too."))
-    name = _ask("Username" if not people else "Username (blank to add nobody)")
-    if not name:
-        if not people:
+        # A name, as the browser asks for: "Username: Dana" was refused for its capital letter.
+        display = _ask("Your name")
+        if not display:
             print("  Setup starts with your account. `bento setup` asks again.")
-        return
+            return
+        name = _ask("You'll sign in as", usersmod.name_from(display)).strip().lower()
+    if people:
+        print(_wrap("They sign in with this username and password, here and from a phone."))
+        name = _ask("Username (blank to add nobody)")
+        if not name:
+            return
     problem = usersmod.name_problem(name)
     if problem:
         print(f"  {problem}")
         return
-    display = _ask("Display name", name)
+    if people:
+        display = _ask("Display name", name)
     try:
-        pw = getpass.getpass("  Password: ")
+        pw = getpass.getpass("  Password (at least 8 characters, it doesn't show as you type): ")
     except (EOFError, KeyboardInterrupt):
         print()
         return
@@ -873,7 +877,7 @@ def _step_account(cfg, store) -> None:
     except ValueError as e:
         print(f"  {e}")
         return
-    print(f"  ✓ {u['name']} ({u['role']}) — home {usersmod.home_for(u['id'])}")
+    print(f"  ✓ {u.get('display') or u['name']}, you're in." if not people else f"  ✓ {u['name']} ({u['role']})")
     if not people:
         # The rest of this session is theirs. Two reasons, and the second is a bug
         # if it is left out: it is what somebody means by "this machine is mine
@@ -882,9 +886,6 @@ def _step_account(cfg, store) -> None:
         # MACHINE file that `adopt` just stripped, handing it to the next person
         # who signs up. `run()` re-resolves the pair each time round the loop.
         usersmod.set_current(u["id"])
-        print(_wrap(f"Everything above is yours now. From here: "
-                    f"`bento --user {u['name']} ...` for the data verbs, and this "
-                    f"desktop asks who you are — with this same password."))
 
 
 HANDLERS = {
@@ -926,7 +927,33 @@ def news(cfg, store) -> int:
     return len(steps)
 
 
-def run(cfg=None, store=None) -> None:
+def _guided(machine) -> bool:
+    """The questions one after another, which is what setting up a new machine is: the menu that was
+    here asked for a step number before it had asked anything else. True when there is nothing left
+    to choose from, so the menu isn't shown. Stopping (Enter on your name, Ctrl-C) leaves the menu."""
+    from . import users as usersmod
+    seen: set = set()
+    while True:
+        cfg, store = usersmod.resolve(*machine)
+        st = ob.state(cfg, store)
+        todo = [s for s in st["steps"] if s["status"] == "todo" and not s["blocked"] and s["id"] not in seen]
+        if not todo:
+            return not ob.needs_account(cfg)
+        step = todo[0]
+        seen.add(step["id"])
+        at = next(i for i, s in enumerate(st["steps"], 1) if s["id"] == step["id"])
+        print(f"\n{'─' * 60}\n  {at} of {st['total']}   {step['title']}\n")
+        print(_wrap(step["blurb"]))
+        try:
+            HANDLERS[step["id"]](cfg, store)
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return False
+        if ob.needs_account(cfg) and step["id"] == "account":
+            return False
+
+
+def run(cfg=None, store=None, guide: bool = False) -> None:
     if cfg is None:
         cfg = cfgmod.load_config()
         cfgmod.ensure_dirs(cfg)
@@ -944,7 +971,11 @@ def run(cfg=None, store=None) -> None:
     from . import users as usersmod
     machine = (cfg, store)
     show_all = False
-    while True:
+    if guide and not cfg.get("setup_complete"):
+        guide = _guided(machine)
+    else:
+        guide = False
+    while not guide:
         # Re-resolved every pass, not bound once: the account step can change WHO
         # this session is half way through the arc, and the steps after it must
         # then be configuring that person rather than the machine.
@@ -975,7 +1006,7 @@ def run(cfg=None, store=None) -> None:
                 print(f"  {e}")
             continue
         if step["blocked"]:
-            print(f"  {step['title']} needs {', '.join(step['blocked'])} first")
+            print(f"  {step['title']} comes {step.get('waits') or 'later'}")
             continue
         if step["status"] == "skipped":
             ob.unskip(cfg, step["id"])
@@ -993,9 +1024,15 @@ def run(cfg=None, store=None) -> None:
         print("\n  Setup isn't finished: it starts with your account. "
               "`bento setup` picks it up again.")
         return
+    cfg, store = usersmod.resolve(*machine)
+    thinks = any(s["id"] == "model" and s["status"] == "done" for s in ob.state(cfg, store, show_all=True)["steps"])
     cfgmod.mark_setup_complete(cfg)
-    st = ob.state(cfg, store)
-    print(f"\n✓ {st['done']} of {st['total']} done. `bento setup` picks this up again "
-          f"any time — nothing here is one-shot.")
-    print("  `bento` for the desktop · `bento tui` for the terminal UI · "
-          "`bento ask \"...\"` for one question.\n")
+    if not thinks:
+        print("\n! Your account is ready. Bento has no brain yet, so it can't answer.")
+        print("  Add one when you're ready:   bento setup\n")
+        return
+    print("\n✓ Bento is set up.")
+    print("  Talk to it here:       bento tui")
+    print("  Or in a browser:       bento")
+    print("  One question:          bento ask \"what can you do?\"")
+    print("  Change any of this:    bento setup\n")

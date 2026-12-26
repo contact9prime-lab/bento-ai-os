@@ -452,7 +452,7 @@ Verzeichnis pro Person, deshalb kann eine vergessene `WHERE`-Klausel niemandes G
 Admins verwalten zusätzlich den Rechner, und derselbe Benutzername samt Passwort funktioniert auch vom
 Handy aus. [Benutzer →](../users.md)
 
-![Die Users-App: zwei Konten, ein Admin und eines mit der Rolle Executor](../screenshots/users-two-accounts.png)
+![Die Users-App: zwei Konten, ein Admin und eines mit der Rolle Member](../screenshots/users-two-accounts.png)
 
 ### Backups und ein Ersatzrechner in der Cloud
 

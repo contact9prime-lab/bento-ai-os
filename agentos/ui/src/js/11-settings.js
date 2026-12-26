@@ -66,16 +66,20 @@ function pTipShow(btn){
   let y=r.bottom+8;if(y+th>innerHeight-8)y=Math.max(8,r.top-th-8);
   t.style.left=x+'px';t.style.top=y+'px';
 }
-function pTipHide(){const t=document.getElementById('pinfo-tip');if(t)t.hidden=true;PTIP.btn=null}
+/* A switch that can't be moved here says why when it is pressed. Its reason was a hover title, so on a
+   touch screen, or to anybody who simply clicked, it did nothing at all. */
+document.addEventListener('click',e=>{const l=e.target.closest&&e.target.closest('label.psw'),i=l&&l.querySelector('input:disabled');
+  if(i&&i.title)toast(i.title,{kind:'info'})});
+function pTipHide(){const t=document.getElementById('pinfo-tip');if(t)t.hidden=true;PTIP.btn=null;PTIP.held=false}
 var PTIP={btn:null,bound:false};
 function pTipBind(){
   if(PTIP.bound)return;PTIP.bound=true;
   document.addEventListener('pointerover',e=>{const b=e.target.closest&&e.target.closest('.pinfo');if(b&&e.pointerType!=='touch')pTipShow(b)});
-  document.addEventListener('pointerout',e=>{const b=e.target.closest&&e.target.closest('.pinfo');if(b&&e.pointerType!=='touch'&&document.activeElement!==b)pTipHide()});
+  document.addEventListener('pointerout',e=>{const b=e.target.closest&&e.target.closest('.pinfo');if(b&&e.pointerType!=='touch'&&!PTIP.held&&document.activeElement!==b)pTipHide()});
   document.addEventListener('focusin',e=>{if(e.target.classList&&e.target.classList.contains('pinfo'))pTipShow(e.target)});
   document.addEventListener('focusout',e=>{if(e.target.classList&&e.target.classList.contains('pinfo'))pTipHide()});
   document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.pinfo');
-    if(b){e.preventDefault();e.stopPropagation();if(PTIP.btn===b&&!document.getElementById('pinfo-tip').hidden)pTipHide();else pTipShow(b);return}
+    if(b){e.preventDefault();e.stopPropagation();if(PTIP.btn===b&&PTIP.held)pTipHide();else{pTipShow(b);PTIP.held=true}return}      // a press keeps it open; the next closes it
     if(PTIP.btn)pTipHide()},true);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&PTIP.btn)pTipHide()});
   addEventListener('scroll',()=>{if(PTIP.btn)pTipHide()},true);
@@ -161,7 +165,7 @@ async function renderSettings(body){
   const q=body.querySelector('#set-q');
   let t;q.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{
     const v=q.value.trim();
-    if(v){setTab(body,true);const pm=body.querySelector('#prefs-main');listFilter(pm,v);setSearchGroups(pm,v)}
+    if(v){setTab(body,true);const pm=body.querySelector('#prefs-main');pm.dataset.q=v;listFilter(pm,v);setSearchGroups(pm,v);setSearchTidy(pm,v);pm.scrollTop=0}
     else setTab(body);
   },140)};
   // every pane is painted in pieces (a provider list arrives later than the page),
@@ -176,6 +180,8 @@ async function renderSettings(body){
   });
   if(typeof MutationObserver!=='undefined'){let q=0;
     new MutationObserver(()=>{if(q)return;q=1;queueMicrotask(()=>{q=0;pTidy(pm);
+      // a card that arrives late is searched too, or it lands on top of the answer
+      if(pm.classList.contains('searching')&&pm.dataset.q){listFilter(pm,pm.dataset.q);setSearchGroups(pm,pm.dataset.q);setSearchTidy(pm,pm.dataset.q)}
       if(typeof setSubsApply==='function')setSubsApply(pm);
       if(typeof setKeepHold==='function')setKeepHold(pm)})}).observe(pm,{childList:true,subtree:true})}
   if(typeof setKeepWatch==='function')setKeepWatch(pm);
@@ -195,6 +201,39 @@ function setSearchGroups(pm,v){
     else if(rows.some(r=>r.style.display!=='none'))g.style.display='';
   });
 }
+/* What a search shows: the places it means first, as doors (the same index the prompt bar reads, so "dark" finds
+   the theme), then only the cards with a match in them. Searching "theme" used to open on AI providers, with the
+   answer five screens down and nothing said when there wasn't one. */
+function setSearchTidy(pm,v){
+  const q=String(v||'').trim();
+  const shown=el=>el.style.display!=='none'&&(el.matches('[data-f]')||[...el.querySelectorAll('[data-f]')].some(x=>x.style.display!=='none'&&!x.closest('[data-f][style*="none"]')));
+  let any=false,head=[];
+  [...pm.children].forEach(el=>{
+    if(el.id==='set-found')return;
+    if(/^H[1-3]$/.test(el.tagName)||el.matches('p,.lead')){
+      if(el.tagName==='H2')head=[];
+      head.push(el);el.hidden=true;return}
+    const on=shown(el);el.hidden=!on;
+    if(on){any=true;head.forEach(h=>h.hidden=false);head=[]}
+  });
+  let box=pm.querySelector('#set-found');
+  if(box&&box.dataset.q===q&&!!box.dataset.any===any)return;
+  if(!box){box=document.createElement('div');box.id='set-found';pm.prepend(box)}
+  box.dataset.q=q;box.dataset.any=any?'1':'';
+  const seen=new Set(),hits=(typeof placesFind==='function'?placesFind(q,12):[]).filter(p=>{const k=p.label+p.hint;return !seen.has(k)&&seen.add(k)})
+    .sort((a,b)=>(b.app==='settings')-(a.app==='settings')).slice(0,6);
+  const kids=[];
+  if(hits.length){
+    const g=document.createElement('div');g.className='pgroup';
+    hits.forEach(p=>{const b=document.createElement('button');b.type='button';b.className='set-hit';
+      const t=document.createElement('b'),s=document.createElement('small');t.textContent=p.label;s.textContent=p.hint||'';b.append(t,s);
+      b.onclick=()=>p.go();g.append(b)});
+    kids.push(g);
+  }else if(!any){
+    const n=document.createElement('p');n.className='mut set-none';n.textContent=`Nothing in Settings matches “${q}”. Try another word, or ask ${agentName()} for it in Chat.`;kids.push(n);
+  }
+  box.replaceChildren(...kids);
+}
 function setTab(body,all){
   const main=(body||document).querySelector('#prefs-main');if(!main)return;
   // the same tab drawn again keeps its place; another tab starts at its top (11l-setsubs.js)
@@ -210,7 +249,7 @@ function setTab(body,all){
        Lead agent for the lead's brain and its backups, Agents → Models for the rest):
        asked for as "the AI providers section should show the providers that are
        activated and settings for each; Answering should move to Agents → Lead agent". */
-    P.push(`<h2>AI providers</h2><p class="lead">The brains this machine can think with, and each one’s settings. Your agents choose from them in <a href="#" onclick="settingsGo('agent');return false">Agents</a>. ${pInfo('Cloud providers with a key, models running on this machine, other AI agents installed here like Claude Code, Antigravity CLI or Codex, and the services that make pictures and speech.')}</p>`);
+    P.push(`<h2>AI providers</h2><p class="lead">The AI services and apps Bento can think with. Which agent uses which is in <a href="#" onclick="settingsGo('agent');return false">Agents</a>. ${pInfo('Cloud providers with a key, models running on this machine, other AI agents installed here like Claude Code, Antigravity CLI or Codex, and the services that make pictures and speech.')}</p>`);
     P.push(`<div class="pgroup" data-f="in use active providers switched on enabled which brains"><h3>In use</h3><div class="ghint">Everything switched on here, and who uses it.</div><div id="s-active" class="act-list"><p class="mut">…</p></div></div>`);
     setTimeout(paintActiveProviders,0);
     P.push(`<h3 class="pgh">Model providers</h3>`);
@@ -295,20 +334,24 @@ function setTab(body,all){
        11e-hands.js draws the editor. TUI: `bento hands`, `bento agents hands`. SUI:
        this page — nothing native, nothing touching the compositor. */
     P.push(`<h2>Executors</h2><p class="lead">An executor is what an agent can reach. Pick one for each agent in <a href="#" onclick="settingsGo('agent');return false">Agents</a>. ${pInfo('It covers tools, folders (read-only or read-write), web addresses and MCP servers. An agent still needs permission to act, and every step is logged.')}</p>`);
-    P.push(`<div id="hands-list" data-f="executors hands profile tools folders web mcp reach default read-only"><p class="mut">loading…</p></div>`);
-    setTimeout(renderHands,0);
-    P.push(pGroup('The machine\u2019s own limit',[
+    const own=()=>P.push(pGroup('The machine\u2019s own limit',[
       pRow('Folder jail',pSwitch('s-sb-on',cfg.sandbox&&cfg.sandbox.enabled),
         {desc:'Runs commands and the Terminal inside a sandbox.',
          more:'Everything outside the folder is read-only and other people\u2019s home files are hidden. A shell can reach whatever this jail allows, even past an executor\u2019s folders.',f:'sandbox jail bubblewrap shell'}),
       ...((typeof PLATFORM!=='undefined'&&PLATFORM&&PLATFORM.jail&&PLATFORM.jail.words)
-        ?[pRow('Not working here','',{desc:'The sandbox cannot start on this machine, so each command asks you first.',
+        ?[pRow('Not working here yet',`<button class="endbtn" onclick="installComponent('sandbox')">Mend it</button>`,{desc:'Commands aren\u2019t boxed in, so each one asks you first. One small program mends it.',
            more:PLATFORM.jail.words,f:'sandbox jail bubblewrap missing not working'})]:[]),
       pRow('Folder',pText('s-sb-root',(cfg.sandbox&&cfg.sandbox.root)||cfg.workspace),{f:'sandbox root folder'}),
       pRow('Shared folders','<button class="endbtn" onclick="openApp(\'users\')">Open Users</button>',
         {desc:'Extra folders the agent and the Terminal can use, shared with chosen accounts.',
          more:'Each one is read-only or read-write. Manage them in Users, or with bento folders in a terminal.',f:'sandbox safe shared folders ro rw users data access'}),
     ],{f:'sandbox security jail'}));
+    // when it isn't working it comes first: a finding that says so sends people here to mend it
+    const mend=typeof PLATFORM!=='undefined'&&PLATFORM&&PLATFORM.jail&&PLATFORM.jail.words;
+    if(mend)own();
+    P.push(`<div id="hands-list" data-f="executors hands profile tools folders web mcp reach default read-only"><p class="mut">loading…</p></div>`);
+    setTimeout(renderHands,0);
+    if(!mend)own();
   }
   if(want('channels')){
     P.push(`<h2>Channels</h2><p class="lead">Every way you can reach this agent, and who can use each one. ${pInfo('They all share the same agent, memory and tools. What changes is who can speak through each one and how much it’s trusted.')}</p>`);
@@ -713,6 +756,7 @@ function setTab(body,all){
         {desc:'What this machine is using and keeping right now.',f:'profile current'}),
     ],{f:'footprint profile lite pi'}));
     setTimeout(paintProfile,0);
+    const PA=x=>{if(placeAdmin())P.push(x)};          // the computer's own controls: an admin's
     P.push(pGroup('Setup',[
       pRow('Open Setup','<button class="endbtn" onclick="openApp(\'setup\')">Open the app</button>',
         {desc:'The setup steps in a normal window you can open any time.',
@@ -723,7 +767,7 @@ function setTab(body,all){
          more:'Anything you skipped is offered again. This doesn’t reset anything. Use Factory reset below for that.',
          f:'setup onboarding wizard first run walkthrough tour again restart start over run through'}),
     ],{f:'setup onboarding'}));
-    P.push(pGroup('Backup',[
+    PA(pGroup('Backup',[
       '<div id="bk-offsite" class="bk-offsite" hidden></div>',
       '<div id="bk-last" class="bk-last"></div>',
       pRow('Back up this machine','<div id="bk-make"><span class="mut">…</span></div>',
@@ -736,14 +780,14 @@ function setTab(body,all){
          f:'restore backup import move from another machine migrate new computer recover'}),
     ],{f:'backup restore export import move migrate'}));
     setTimeout(paintBackup,0);
-    P.push(pGroup('Put Bento in the cloud',[
+    PA(pGroup('Put Bento in the cloud',[
       pRow('A cloud Bento in a few minutes','<div id="cd-box"><span class="mut">…</span></div>',
         {stack:true,desc:'Sign in to Railway and Bento sets it up there, free. It keeps working while your computer is off.',
          more:'Railway gives it a disk, so nothing is lost on a restart. Render, Fly.io and your own server are under Other ways. In a terminal: bento cloud railway.',
          f:'cloud deploy railway render fly host hosting server vps online internet always on one click sso sign in quick put move free'}),
     ],{f:'cloud deploy hosting'}));
     setTimeout(paintCloudDeploy,0);
-    P.push(pGroup('Cloud standby',[
+    PA(pGroup('Cloud standby',[
       pRow('A cloud machine that takes over','<div id="sb-box"><span class="mut">…</span></div>',
         {stack:true,desc:'It runs your agent only while this machine is away, then hands the work back.',
          more:'This machine sends a sealed copy when something changes and a heartbeat every half minute. After a few quiet minutes the cloud takes over. In a terminal: bento standby.',
@@ -752,22 +796,22 @@ function setTab(body,all){
     setTimeout(paintStandby,0);
     /* Encrypted at rest: the databases (dbcrypt.py) and the disk (diskcrypt.py), read, never
        assumed. Terminal: bento vault at-rest, and bento doctor. */
-    P.push(pGroup('Encrypted at rest',[
+    PA(pGroup('Encrypted at rest',[
       '<div id="ar-box" class="ar-box"><span class="mut">…</span></div>',
     ],{f:'encrypted encryption at rest database disk luks filevault bitlocker sqlcipher key stolen'}));
     setTimeout(paintAtRest,0);
     /* Bento's own browser (ownbrowser.py): which browser it drives, and one of its own on a yes.
        Terminal: bento browser. */
-    P.push(pGroup('Bento’s browser',[
+    PA(pGroup('Bento’s browser',[
       '<div class="ownb-box"><span class="mut">…</span></div>',
     ],{f:'browser chromium chrome web window recordings download own install update pictures screenshots'}));
     setTimeout(()=>ownbLoad().then(ownbPaintAll),0);
-    P.push(pGroup('Machine',[
+    PA(pGroup('Machine',[
       pRow('System Settings','<button class="endbtn" onclick="openApp(\'syssettings\')">Open</button>',
         {desc:'Network, Bluetooth, displays, sound, power, session and optional components.',f:'system settings network displays'}),
       pRow('Snapshots','<button class="endbtn" onclick="openApp(\'snapshots\')">Open</button>',{desc:'Quick restore points on this machine. To move machines, use Backup.',f:'snapshots restore'}),
     ],{f:'system machine'}));
-    P.push(pGroup('Danger zone',[
+    PA(pGroup('Danger zone',[
       pRow('Factory reset','<button class="endbtn" style="border-color:var(--err);color:var(--err)" onclick="factoryReset()">Reset…</button>',
         {danger:true,desc:'Erases everything and runs first-time setup again.',
          more:'Memory, knowledge, conversations, apps, agents, settings and accounts are all deleted. Only an admin can do it, on the machine itself or with bento reset. Take a Snapshot first.',f:'factory reset wipe danger environment start over clean onboarding again everything'}),

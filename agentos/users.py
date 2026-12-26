@@ -502,6 +502,13 @@ def password_problem(password: str) -> str:
 # Adding and removing people
 # ---------------------------------------------------------------------------
 
+def name_from(display: str) -> str:
+    """The username somebody's name makes, as the first screen in the browser works it out (obAcctSlug)."""
+    import unicodedata
+    s = "".join(c for c in unicodedata.normalize("NFKD", str(display or "")) if not unicodedata.combining(c)).lower()
+    return re.sub(r"[^a-z0-9]+", ".", s).strip(".").split(".")[0][:30]
+
+
 def name_problem(name: str) -> str:
     n = (name or "").strip().lower()
     if not _NAME_RE.match(n):

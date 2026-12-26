@@ -74,10 +74,11 @@ KINDS = {                        # the closed set: (what the switch says, on unl
     "approval": ("Steps that need your yes", True),
     "brief": ("Things in your Brief that need you", True),
     "goal": ("Today's step for a goal", True),
+    "reminder": ("Reminders you asked for", True),
     "done": ("Long work that finished", True),
     "security": ("Security", True),
 }
-TTL = {"approval": 900, "brief": 12 * 3600, "goal": 12 * 3600, "done": 4 * 3600, "security": 24 * 3600}
+TTL = {"approval": 900, "brief": 12 * 3600, "goal": 12 * 3600, "reminder": 3600, "done": 4 * 3600, "security": 24 * 3600}
 URGENT = ("approval", "security")
 _ID = re.compile(r"[0-9a-f]{16}")
 _lock = threading.RLock()
@@ -633,7 +634,7 @@ async def test(home, did: str = "") -> dict:
 
 # ------------------------------------------------------------------------------- the one seam
 
-EVENTS = frozenset({"approval_request", "approval_resolved", "brief", "flow_done", "task_finished", "build_done",
+EVENTS = frozenset({"approval_request", "approval_resolved", "brief", "flow_done", "task_finished", "build_done", "reminder",
                     "build_error", "project_done", "turn_end", "security_alert", "security_hold"})
 BRIEF_NEWS = ("filed", "changed", "asked", None)
 
@@ -687,10 +688,21 @@ class Hub:
         elif t == "brief" and ev.get("action") != "answered":
             if ev.get("action") in BRIEF_NEWS and (not ev.get("kind") or ev["kind"] in ("needs_you", "decide")):
                 self.look_soon(uid)
+        elif t == "reminder":
+            from . import reminders
+            await self.push(uid, note("reminder", "Reminder", reminders.clean(ev.get("words")), "chat:",
+                                      f"remind-{ev.get('task_id') or ''}"))
         else:
             run = self.run(uid, ev["run_id"]) if t == "task_finished" and ev.get("run_id") else None
-            if t == "task_finished" and (not run or is_night()):
-                return            # a prompt on a schedule says its own piece; a night's work waits in Bento
+            if t == "task_finished" and is_night():
+                return            # a night's work waits in Bento
+            if t == "task_finished" and not run:
+                # something they put on the clock has run. One that runs every few minutes only speaks
+                # for itself (telegram_send, notify), or a phone would buzz all day.
+                if ev.get("every") in ("daily", "weekdays", "weekly", "once") and ev.get("conversation_id") and ev.get("result"):
+                    await self.push(uid, note("done", "Something you scheduled has run", "What it found is in Chat.",
+                                              f"chat:{ev['conversation_id']}", f"done:{ev.get('task_id') or ''}"))
+                return
             n = done_note(ev, run)
             if n:
                 await self.push(uid, n)

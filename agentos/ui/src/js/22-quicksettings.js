@@ -28,7 +28,7 @@ async function installComponent(id){
   toast('installing '+comp.title+'…');
   const r=await fetch('/api/components',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});
   const d=await r.json();
-  if(d.ok){toast('✓ '+(d.message||'installed'));loadPlatform().then(()=>{refreshApp('control');refreshApp('syssettings')})}
+  if(d.ok){toast('✓ '+(d.message||'installed'));loadPlatform().then(()=>{refreshApp('control');refreshApp('syssettings');if(id==='sandbox')refreshApp('settings')})}
   else if(d.needs_terminal){
     try{await navigator.clipboard.writeText(d.command)}catch(e){}
     await osAlert(d.message,d.command+'  (copied to the clipboard — paste it into the Terminal app)');

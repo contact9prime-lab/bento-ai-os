@@ -175,7 +175,7 @@ body:not(.deck-open) #deck-scroll{display:none}
   align-items:center;gap:5px;transition:background var(--d-fast) var(--ease-out),transform var(--d-fast) var(--ease-out)}
 .deck-tile:hover{background:rgba(255,255,255,.08);transform:translateY(-2px)}
 :root[data-theme=light] .deck-tile:hover{background:rgba(0,0,0,.06)}
-.deck-tile span{font-size:var(--fs-2xs);line-height:1.2;text-align:center;max-width:80px;
+.deck-tile>span:not(.aicon){font-size:var(--fs-2xs);line-height:1.2;text-align:center;max-width:80px;
   overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .deck-new{flex:none;align-self:flex-end;width:96px;height:96px;border-radius:var(--r-lg);color:var(--dim2);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:var(--fs-xl);
@@ -224,14 +224,15 @@ body.deck-full #deck-head{flex:none;display:flex;align-items:center;gap:12px;
 body.deck-full #deck-toggle{align-self:center;margin:0;width:26px;height:26px}
 body.deck-full #deck-scroll{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));
   gap:14px;align-content:start;align-items:start;justify-content:stretch;flex:1;min-height:0;max-height:none;
-  width:min(1680px,94vw);margin:0 auto;padding:2px 4px calc(var(--tbh) + 18px)}
+  width:min(1680px,94vw);margin:0 auto;padding:2px 24px calc(var(--tbh) + 18px)}
+@media(max-width:1180px){#deck-head .dh-hint{display:none}}
 /* align-items:start above is doing real work: without it every card in a row is
    stretched to the tallest one and a four-app group reads as a broken panel. */
 body.deck-full .deck-group{padding:12px 14px 14px}
 body.deck-full .deck-tiles{grid-template-rows:none;grid-auto-flow:row;
   grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px 4px}
 body.deck-full .deck-tile{width:auto;min-width:0;padding:10px 4px 8px;gap:7px}
-body.deck-full .deck-tile span{max-width:100%;font-size:var(--fs-xs)}
+body.deck-full .deck-tile>span:not(.aicon){max-width:100%;font-size:var(--fs-xs)}
 body.deck-full .deck-tile:hover{transform:translateY(-3px)}
 /* the machine's own applications are eighty-odd on this laptop: as one column
    they are a mile-long stripe next to six short cards, so on the wall they get
@@ -540,3 +541,7 @@ body.deck-dragging .deck-tile,body.deck-dragging .deck-gname{cursor:grabbing}
    pill sat on the attach button (seen in the first screenshot), so it goes under the menu bar */
 body.dev-mobile #voicestop{bottom:auto;top:calc(46px + env(safe-area-inset-top,0px));left:50%;
   transform:translateX(-50%)}
+
+/* the wall keeps the builder's tools folded until they are asked for, or searched for */
+body.deck-full #deck:not(.filtering) .deck-group.hood .deck-tiles{display:none}
+.deck-group.hood .deck-fold{opacity:1;width:auto;min-width:44px;min-height:32px;padding:0 8px}

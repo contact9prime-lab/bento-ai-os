@@ -53,7 +53,7 @@ function tgEnter(mode){
   const G=TG.G=tgStart(town.game,pieces);G.seed=TG.seed;G.nodes=TG.W.nodes;if(!town.game&&TG.was)G.age=1;TG.build.items=G.items;
   if(mode==='play'&&!tgHall(G)){const at=tgHallSpot(G);tgItem(G,{t:'hall',x:at.x,z:at.z,r:Math.PI/4,a:1})}
   if(mode==='play')tgPeople(G,town.game&&town.game.folk||{idle:4},town.game&&town.game.guards||0);
-  tgRebuild(true);
+  TGU.had=G.items.length;tgRebuild(true);
   tgCamera(700);tgHudPaint(true);
   if(mode==='play')tgSay(G.fresh?'A camp by the '+(ISL.set==='forest'?'trees':'water')+'. Tap a tree to send somebody.':'Welcome back. It is day '+G.day+'.');
   else tgSay('Tap a piece to move it, or pick something below to place.');
@@ -65,6 +65,8 @@ function tgHallSpot(G){const o={x:TG.o[0],z:TG.o[1]};
 /* Leave: keep it (or not) and draw the place at rest from what was left. */
 async function tgLeave(keep){
   if(!TG.on)return;
+  // a look at the game that built nothing leaves nothing: one press of Play had put a second island on the desktop for good
+  if(TG.mode==='play'&&TG.G&&TG.G.fresh&&!JSON.parse(TG.before).game&&TG.G.items.length<=TGU.had&&TG.G.t<120)keep=false;
   const town=keep===false?JSON.parse(TG.before):tgPack(),changed=JSON.stringify(town)!==TG.before,wrote=TG.started;
   removeEventListener('keydown',tgKey,true);removeEventListener('keyup',tgKeyUp,true);removeEventListener('beforeunload',tgLast);
   document.body.classList.remove('tg-on');OFFICE.static=TGU.static;
