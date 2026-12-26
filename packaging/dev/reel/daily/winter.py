@@ -6,7 +6,7 @@ mission is worked in, its sealed letter, and the yes it waits for.
 
 The castle, the halls, the room and the card are Bento's own, drawn by a real server and a real mission record on a
 throwaway home. Added for the film: the letters that fly at the end, the gold dust, the camera and the words. Narration
-first: voice.py OUT/voice winter --model FOLDER --voice bf_emma --lang en-gb --speed 1."""
+first: voice.py OUT/voice winter --supertonic FOLDER --sid 8 --takes 8"""
 import argparse
 import base64
 import json

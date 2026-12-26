@@ -3,6 +3,7 @@
 ## 0.133.1 — 2026-12-26
 
 - The filming script for a daily video, `packaging/dev/reel/daily/winter.py`: the Town as Emberwick, a mission's room and its sealed letter. Nothing changes in the product.
+- The videos' narrator can be Supertonic as well as Kokoro (`voice.py --supertonic`), with several takes of each line.
 
 ## 0.133.0 — 2026-12-26
 
