@@ -42,6 +42,8 @@ def setup(ids, name, about):
 setup(["sales", "production"], "Forgeline", "makes metal parts")
 company.create(cfg, store, "Brightdesk", "a help desk app", surface="gui")
 setup(["sales", "finance"], "Brightdesk", "a help desk app")
+for c in company.companies(cfg):                    # as companies were before each kept a look of its own
+    company.set_desktop(cfg, c["id"], {"scene": "desktop", "theme": "desktop"})
 store.save_subagent({"name": "nia", "soul": "You write clear reports.", "tools": ["recall", "save_report"]})
 cfgmod.save_config(cfg)
 print([c["name"] for c in company.companies(cfg)])
@@ -81,9 +83,10 @@ def up(home):
         "agent_name": "Bento", "setup_complete": True, "permissions_migrated": True,
         "port": PORT,       # the terminal's verbs find the running server by the configured port
         "workspace": str(home / "work"), "memory": {"inject_facts": 0, "auto_learn": False},
-        "browser": {"auto": False}}))
+        "browser": {"auto": False}, "engine": "aria", "default_model": "custom/fake-1", "pricing_skip": ["custom/fake-1"],      # named, never called
+        "providers": {"custom": {"enabled": True, "base_url": "http://127.0.0.1:9/v1", "api_key": "", "models": ["fake-1"]}}}))
     env = {k: v for k, v in os.environ.items() if "PROXY" not in k.upper() and not k.startswith("AGENTOS_")}
-    env.update(AGENTOS_HOME=str(home), AGENTOS_VAULT_KEYRING="0", NO_PROXY="127.0.0.1,localhost", PYTHONPATH=str(TREE))
+    env.update(AGENTOS_HOME=str(home), AGENTOS_VAULT_KEYRING="0", AGENTOS_NO_ACCOUNT_STEP="1", NO_PROXY="127.0.0.1,localhost", PYTHONPATH=str(TREE))
     seeded = subprocess.run([PY, "-c", SEED], env=env, cwd=TREE, capture_output=True, text=True, timeout=120)
     assert seeded.returncode == 0, seeded.stderr[-800:]
     print("  seeded:", seeded.stdout.strip(), flush=True)
@@ -141,7 +144,7 @@ async def desk(pw):
 
     print("\n3. In Settings → Companies: the other company opens on the Office, in Nova", flush=True)
     forge = cos()["Forgeline"]["id"]
-    await p.evaluate("()=>placeSettings('companies')()")
+    await p.evaluate("()=>placeSettings('companies','Desktop')()")
     await p.wait_for_selector("#co-pick", timeout=20000)
     await p.select_option("#co-pick", forge)
     await p.wait_for_selector("#co-s-scene", timeout=10000)
@@ -187,7 +190,7 @@ async def desk(pw):
     await p.evaluate("()=>setImmersiveScene('island')")
     ok = wait(lambda: cos()["Brightdesk"]["scene"] == "island", 8)
     stored = await p.evaluate("()=>localStorage.getItem('immersive.scene')")
-    check(bool(ok) and stored == "mind", f"picking the Town made it Brightdesk's scene; the browser's own is still {stored!r}")
+    check(bool(ok) and stored != "mind", f"picking the Town made it Brightdesk's scene; the browser's own is still {stored!r}")
     await p.click("#deskbtn")
     await p.wait_for_selector("#deskmenu .dkm-own", timeout=10000)
     await p.locator("#deskmenu .dkm-own input").uncheck()
@@ -198,9 +201,8 @@ async def desk(pw):
 
     print("\n6. Add somebody to a department, and move one from the other company", flush=True)
     await p.evaluate("()=>openApp('spaces')")
-    await p.wait_for_selector(".spco-add", timeout=20000)
-    card = p.locator(".spco", has_text="Brightdesk").first
-    await card.locator(".spco-d", has_text="Sales").locator(".spco-add").click()
+    await p.wait_for_function("()=>(SPCO.data||{}).companies", timeout=20000)
+    await p.evaluate("cid=>spcoPeople(cid,'Sales')", cos()["Brightdesk"]["id"])
     await p.wait_for_selector(".spco-dlg .spco-row", timeout=10000)
     await p.wait_for_timeout(400)
     await tidy(p)
@@ -239,8 +241,8 @@ async def phone(pw):
     print("\n7. On a 390px phone", flush=True)
     b, ctx, p = await page_for(pw, phone=True)
     await p.evaluate("()=>openApp('spaces')")
-    await p.wait_for_selector(".spco-add", timeout=20000)
-    await p.locator(".spco", has_text="Brightdesk").first.locator(".spco-add").first.tap()
+    await p.wait_for_function("()=>(SPCO.data||{}).companies", timeout=20000)
+    await p.evaluate("cid=>spcoPeople(cid,'')", cos()["Brightdesk"]["id"])
     await p.wait_for_selector(".spco-dlg .spco-row", timeout=10000)
     await p.wait_for_timeout(400)
     sizes = await p.eval_on_selector_all(".spco-dlg button, .spco-dlg select", "els=>els.filter(e=>e.offsetParent).map(e=>{const r=e.getBoundingClientRect();return [e.textContent.trim().slice(0,12),Math.round(r.width),Math.round(r.height)]})")

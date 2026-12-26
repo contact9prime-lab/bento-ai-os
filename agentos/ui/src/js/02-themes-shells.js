@@ -70,7 +70,7 @@ body.immersive .toast{background:linear-gradient(90deg,color-mix(in srgb,var(--k
 .dicon .aicon{box-shadow:0 10px 26px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.28)}
 .widget{border:1px solid rgba(255,255,255,.12)}`},
   field:{label:'Field (warm light)',mode:'light',
-    v:{bg:'#f6f2e9',bg2:'#fffdf7',bg3:'#f1ece0',bg4:'#e9e2d2',line:'#e4dcc9',txt:'#2b2620',dim:'#6f6656',dim2:'#8a8172',acc:'#b0693a',acc2:'#c98a4a',warn:'#b98900',err:'#c0492c',ok:'#5a8a3c',glass:'rgba(255,253,247,.92)'},
+    v:{bg:'#f6f2e9',bg2:'#fffdf7',bg3:'#f1ece0',bg4:'#e9e2d2',line:'#e4dcc9',txt:'#2b2620',dim:'#6f6656',dim2:'#8a8172',acc:'#9d5a2e','on-acc':'#ffffff',acc2:'#c98a4a',warn:'#b98900',err:'#c0492c',ok:'#5a8a3c',glass:'rgba(255,253,247,.92)'},
     css:`#desktop{background:linear-gradient(180deg,#f6f2e9,#f1ece0)}
 #taskbar{background:#fffdf7;border-top:1px solid #e4dcc9}
 .win{background:#fffdf7!important;border:1px solid #e4dcc9}
@@ -99,7 +99,7 @@ body.immersive .toast{background:linear-gradient(90deg,color-mix(in srgb,var(--k
         :root[data-theme=light] #desktop and friends — a bare #desktop loses. */
   bento:{label:'Bento (grid)',mode:'dark',wall_img:'bento',font:{url:'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap',family:'Plus Jakarta Sans'},
     v:{bg:'#221f2b',bg2:'#332e42',bg3:'#3f3852',bg4:'#4c4363',line:'#4f4767',txt:'#f6f3fd',dim:'#c9bfe6',dim2:'#a79ccb',
-       acc:'#6d4aeb',acc2:'#a78bfa',warn:'#fbbf24',err:'#fb7185',ok:'#4ade80',glass:'rgba(51,46,66,.96)',
+       acc:'#6d4aeb','on-acc':'#ffffff',acc2:'#a78bfa',warn:'#fbbf24',err:'#fb7185',ok:'#4ade80',glass:'rgba(51,46,66,.96)',
        wall:'#1c1926',
        'glass-tint':'#332e42','glass-blur':'none','glass-edge':'none',
        'r-sm':'10px','r-md':'16px','r-lg':'22px','r-xl':'28px',
@@ -185,7 +185,7 @@ input,textarea,select{background:rgba(255,255,255,.14);border-color:rgba(255,255
 .dockb .aicon,.tbwin .aicon,.dicon .aicon,#startbtn .mark{box-shadow:0 16px 34px rgba(0,0,0,.62),inset 0 .5px 0 rgba(255,255,255,.3)}`},
   clay:{label:'Claymorphism',mode:'light',wall_img:'clay',font:{url:'https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap',family:'Nunito'},
     v:{bg:'#e6dfff',bg2:'#ffffff',bg3:'#f4f1ff',bg4:'#e6e0ff',line:'#ddd5ff',txt:'#2a2352',dim:'#5e5595',dim2:'#8a80bd',
-       acc:'#6c4ef0',acc2:'#f7889f',warn:'#e0952b',err:'#ef5f72',ok:'#3fbd87',glass:'rgba(255,255,255,.92)',
+       acc:'#6c4ef0','on-acc':'#ffffff',acc2:'#f7889f',warn:'#e0952b',err:'#ef5f72',ok:'#3fbd87',glass:'rgba(255,255,255,.92)',
        wall:'radial-gradient(900px 760px at 16% 6%,#b9a4ff,transparent 62%),radial-gradient(880px 720px at 88% 90%,#ffc2d8,transparent 60%),linear-gradient(158deg,#d9ccff,#c9b9ff 52%,#e7dcff)',
        'glass-tint':'rgba(255,255,255,.9)','glass-blur':'blur(10px)','glass-edge':'inset 0 2px 4px rgba(255,255,255,.9)',
        hairline:'rgba(108,78,240,.12)','hairline-strong':'rgba(108,78,240,.2)',
@@ -285,7 +285,7 @@ let CURRENT_THEME=(()=>{try{
   return t}catch(e){return null}})()||DEFAULT_THEME;
 function applyThemeObj(t){
   // crossfade the whole desktop through the theme change instead of hard-cutting
-  if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&document.body.dataset.themed){
+  if(document.startViewTransition&&!(typeof companyBoxBusy==='function'&&companyBoxBusy())&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&document.body.dataset.themed){
     const apply=()=>_applyThemeObj(t);
     try{document.startViewTransition(apply);return}catch(e){}
   }
@@ -434,7 +434,7 @@ function applyTheme(name,boot,keep){
   applyThemeObj(t);CURRENT_THEME=name;
   // `keep`: shown for the open company (companyThemeApply), so the browser's own choice is
   // left as it is. A pick made while the company has a theme of its own is the company's.
-  const co=!boot&&!keep&&typeof companyOwns==='function'&&companyOwns('theme');
+  const co=!boot&&!keep&&typeof companyOwns==='function'&&(companyOwns('theme')||companyKeeps());
   if(co){COLOOK={...COLOOK,theme:name};try{localStorage.setItem('company.look',JSON.stringify(COLOOK))}catch(e){}
     companyDesktopPut({theme:name})}
   else if(!keep){try{localStorage.setItem(themeKey(),name);if(!boot)localStorage.setItem('theme.chosen','1')}catch(e){}

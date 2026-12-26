@@ -17161,7 +17161,8 @@ async def api_activate_space(body: dict):
             co = None
     spacemod.set_active(state["cfg"], surface, sid)
     cfgmod.save_config(state["cfg"])
-    await state["broadcast"]({"type": "spaces_update", "surface": surface, "space_id": sid})
+    await state["broadcast"]({"type": "spaces_update", "surface": surface, "space_id": sid,
+                              "name": "" if co else spacemod.label(state["store"], sid) if sid else ""})
     if co and not co["active"]:
         await _company_changed()
     return {"ok": True, "surface": surface, "space_id": sid,
@@ -20364,8 +20365,12 @@ async def api_company_audit(body: dict):
 
 # ---- the objective and the work it calls for (company.py) ----
 
-async def _company_changed(spaces: bool = False) -> None:
+async def _company_changed(spaces: bool = False, by: str = "") -> None:
+    from . import company as companymod
     uid = usersmod.current() or ""
+    came = companymod.take_opened(state["cfg"], by)             # another company is open: the desktop changes with it
+    if came:
+        await state["broadcast_user"](came, uid)
     for t in ("office", "agents", "avatars"):
         await state["broadcast_user"]({"type": t}, uid)
     await state["broadcast"]({"type": "fabric_defs"})
@@ -20747,8 +20752,8 @@ async def api_companies_desktop(body: dict):
     as it hears. A person's door: no agent tool sets it."""
     from . import company as companymod, teamlink
     cfg, b = state["cfg"], body or {}
-    fields = {k: teamlink.plain(b.get(k), 64, newlines=False) for k in ("scene", "theme", "world") if k in b}
-    if not fields:
+    fields = {k: teamlink.plain(b.get(k), 64, newlines=False) for k in ("scene", "theme", "world", "desk") if k in b}
+    if not set(fields) - {"desk"}:
         return JSONResponse({"error": "say what to change: scene, theme or world"}, status_code=400)
     if fields.get("world") and not worldmod.world(state["store"], fields["world"].lower()):
         return JSONResponse({"error": "you have no world by that id"}, status_code=404)
@@ -20759,7 +20764,7 @@ async def api_companies_desktop(body: dict):
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
     cfgmod.save_config(cfg)
-    said = ", ".join(f"{k}: {companymod.SCENE_NAMES.get(got[k], got[k]) or 'the desktop’s own'}" for k in fields)
+    said = ", ".join(f"{k}: {companymod.SCENE_NAMES.get(got[k], got[k]) or 'the desktop’s own'}" for k in ("scene", "theme", "world") if k in fields and k in got)
     companymod.record(state["store"], f"{got.get('name') or 'company'} desktop ({said})", action="company.desktop")
     await _company_changed()
     return {"ok": True, "company": got, "companies": companymod.companies(cfg)}

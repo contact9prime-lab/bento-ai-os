@@ -1074,7 +1074,7 @@ function of3DrawNow(){
   of3BrainLight(now);
   of3BoardPaint();
   if(OF3.island)islTick(now);
-  OF3.r.render(OF3.scene,OF3.cam);
+  OF3.r.render(OF3.scene,OF3.cam);OF3.at=performance.now();
   of3Overlay(now);
   OF3.dirty=false;
 }

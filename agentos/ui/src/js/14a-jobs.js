@@ -271,11 +271,14 @@ async function renderJobs(body,w){
 function jobGo(view){JOBS.view=view;JOBS.answers=null;JOBS.pick='';JOBS.want=null;if(view!=='new')JOBS.aiDraft=null;refreshApp('jobs')}
 
 /* Your missions, then your agent on a schedule: one list, one word (docs/design/blocks.md) */
+function jobRows(){return coScope('jobs',JOBS.installed,j=>j.company||'',j=>j.waiting&&!pursuitOf(j.name),()=>refreshApp('jobs'))}
+function pursuitRows(){return coScope('jobs',(PURSUIT.d||{}).pursuits||[],p=>p.company||'',p=>(p.waiting||[]).length,()=>refreshApp('jobs'))}
 function jobListView(body){
   jobPaint(body,jobListHead(),
     jobReady(),
+    pursuitRows().bar||jobRows().bar,
     pursuitList(),
-    jobGroups(JOBS.installed.filter(j=>!pursuitOf(j.name))),
+    jobGroups(jobRows().rows.filter(j=>!pursuitOf(j.name))),
     jobSchedules(JOBS.tasks||[]));
 }
 /* The page opens with how things stand and who is on them: a room for each mission, whoever works on it inside,
@@ -283,7 +286,7 @@ function jobListView(body){
 function jobShortName(j){const t=j.title||j.name;return j.kind==='desk'?t.split(':')[0]:t}
 var JOB_ROOM_TINTS=['#c2410c','#0f766e','#6d5bd0','#1d4ed8','#be185d','#4d7c0f'];
 function jobListHead(){
-  const s=JOBS.summary||{},goals=((PURSUIT.d||{}).pursuits||[]).filter(p=>!['ended','reached'].includes(p.state)),all=JOBS.installed;
+  const s=JOBS.summary||{},goals=pursuitRows().rows.filter(p=>!['ended','reached'].includes(p.state)),all=jobRows().rows;
   const wait=all.filter(j=>j.waiting&&!pursuitOf(j.name)).length+goals.filter(p=>(p.waiting||[]).length).length,run=all.filter(j=>j.running),on=all.filter(j=>j.enabled||goals.some(p=>p.flow===j.name&&p.state==='active'));
   const next=on.filter(j=>j.next_run).sort((a,b)=>a.next_run-b.next_run)[0],n=k=>kNumWord(k),many=k=>k===1?' mission':' missions';
   const lead=goals.find(p=>p.state==='active')||goals[0],one=wait+run.length?null:lead;
@@ -302,7 +305,7 @@ function jobListHead(){
 }
 /* Grouped by the company each belongs to (company.of_flow), the open one first. */
 function jobGroups(rows){
-  if(!rows.length&&((PURSUIT.d||{}).pursuits||[]).length)return null;
+  if(!rows.length&&pursuitRows().rows.length)return null;
   if(!rows.length)return kEmpty({icon:'zap',title:'No missions yet',body:'Describe one in a sentence, or start from one that\u2019s ready.',action:kBtn('Add your first',()=>jobGo('new'))});
   const named=[...new Set(rows.map(j=>j.company||''))];
   const grid=list=>kGrid(300,...list.map(jobCard));

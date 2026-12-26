@@ -70,11 +70,14 @@ function deviceHub(){
    flash of the browser's. A company that never chose changes nothing here.
    `var`, and read in a try where a later file's `let` is involved: the bundle-order trap. */
 var COLOOK=(()=>{try{const v=JSON.parse(localStorage.getItem('company.look')||'null');return v&&typeof v==='object'?v:{}}catch(e){return {}}})();
-function companyScene(){const s=COLOOK&&COLOOK.scene;return s&&IMMERSIVE_SCENES.indexOf(s)>=0?s:''}
+function companyScene(){const s=COLOOK&&(COLOOK.scene||(COLOOK.scenes||{})[deskNow()]);return s&&IMMERSIVE_SCENES.indexOf(s)>=0?s:''}
+/* With two or more companies, what is picked while one is open is that company's, so coming back to it brings
+   it back. With one, a pick is the desktop's and the account's, as it always was. */
+function companyKeeps(){return !!(COLOOK&&COLOOK.id&&COLOOK.many)}
 /* Which World the open company opens, when its scene is the World and it named one (a world
    the person built, or a scene from the registry). '' means this browser's own choice. */
 function companyWorld(){return companyScene()==='world'&&COLOOK&&COLOOK.world?String(COLOOK.world):''}
-function companyOwns(what){return !!(COLOOK&&COLOOK[what]&&(what!=='scene'||companyScene()))}
+function companyOwns(what){return what==='scene'?!!companyScene():!!(COLOOK&&COLOOK[what])}
 /* Show the theme this desktop should be in: the open company's when it has one and this
    browser knows it, else the browser's own. Never written down as the person's choice. */
 function companyThemeApply(){
@@ -85,10 +88,11 @@ function companyThemeApply(){
   if(name&&name!==cur&&typeof applyTheme==='function')applyTheme(name,true,true);
 }
 /* What the server says the open company's desktop is. Redraws only what changed. */
-function companyLookSet(co){
-  const next=co?{id:co.id||'',name:co.name||'',scene:co.scene||'',theme:co.theme||'',world:co.world||''}:{};
+function companyLookSet(co,many){
+  const next=co?{id:co.id||'',name:co.name||'',scene:co.scene||'',theme:co.theme||'',world:co.world||'',scenes:co.scenes||{},
+    many:many===undefined?!!(COLOOK&&COLOOK.many):!!many}:{};
   const was=immersiveSceneNow(),themeWas=(COLOOK&&COLOOK.theme)||'',worldWas=companyWorld();
-  COLOOK=next;
+  const moved=!!(COLOOK&&COLOOK.id)&&COLOOK.id!==next.id;COLOOK=next;
   try{localStorage.setItem('company.look',JSON.stringify(next))}catch(e){}
   if(IMMERSIVE.on&&immersiveSceneNow()!==was){applyImmersive();
     if(typeof buildPager==='function')buildPager();if(typeof loadWallpaper==='function')loadWallpaper()}
@@ -97,13 +101,16 @@ function companyLookSet(co){
   try{if(IMMERSIVE.on&&immersiveSceneNow()==='world'&&was==='world'&&companyWorld()&&companyWorld()!==worldWas
       &&typeof WORLD!=='undefined'&&WORLD.on&&WORLD.id!==companyWorld())worldGo(companyWorld())}catch(e){}
   if(typeof deskBtnPaint==='function')try{deskBtnPaint()}catch(e){}
+  if(moved&&typeof companyWindows==='function')try{companyWindows()}catch(e){}
 }
 var COLOOK_T=0;
 function companyLookLoad(){
   clearTimeout(COLOOK_T);
   COLOOK_T=setTimeout(async()=>{
     try{const r=await fetch('/api/companies',{quiet:true});if(!r.ok)return;
-      const j=await r.json();companyLookSet((j.companies||[]).find(c=>c.active)||null)}catch(e){}
+      const j=await r.json(),all=j.companies||[],co=all.find(c=>c.active)||null;
+      if(typeof companyBoxBusy==='function'&&companyBoxBusy())return;        // the box is opening on it (01l)
+      companyLookSet(co,all.length>1)}catch(e){}
   },250);
 }
 /* The person picked a scene or a theme while the open company has one of its own: that pick
@@ -242,10 +249,12 @@ var IMMERSIVE_SCENES=['aurora','movement','crew','office','hq','world','mind','i
    desktop showed until then, so choosing on desktop 2 never moves desktop 1. */
 function setImmersiveScene(scene){
   scene=IMMERSIVE_SCENES.indexOf(scene)<0?'aurora':scene;
-  if(companyScene()){
-    // the scene showing is the open company's, so the pick is the company's too
-    COLOOK={...COLOOK,scene};try{localStorage.setItem('company.look',JSON.stringify(COLOOK))}catch(e){}
-    companyDesktopPut({scene});
+  if(companyScene()||companyKeeps()){
+    // the pick is the open company's: for every desktop when it has one scene for all of them, else for this desktop
+    const all=!!COLOOK.scene,n=deskNow();
+    COLOOK=all?{...COLOOK,scene}:{...COLOOK,scenes:{...(COLOOK.scenes||{}),[n]:scene}};
+    try{localStorage.setItem('company.look',JSON.stringify(COLOOK))}catch(e){}
+    companyDesktopPut(all?{scene}:{scene,desk:String(n)});
     applyImmersive();
     if(typeof buildPager==='function')buildPager();
     if(typeof loadWallpaper==='function')loadWallpaper();

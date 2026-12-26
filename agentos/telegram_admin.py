@@ -266,6 +266,10 @@ class Console:
             return f"▲ {e}"
         cfgmod.save_config(self.tg.cfg)
         companymod.record(self.tg.store, f"opened company from Telegram: {row['name']}")
+        came = companymod.take_opened(self.tg.cfg, "telegram")
+        if came:
+            with contextlib.suppress(Exception):
+                await self.tg.broadcast(came)
         for t in ("office", "agents", "avatars", "fabric_defs", "spaces_update"):
             with contextlib.suppress(Exception):
                 await self.tg.broadcast({"type": t})     # the desktop repaints, as for its own picker

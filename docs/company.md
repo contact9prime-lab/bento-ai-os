@@ -199,15 +199,31 @@ From a terminal: `bento company edit NAME --principles "one; two; three"` (`""` 
 
 ### A scene and a theme of its own
 
-A company can open on a scene of its own, and in a theme of its own: one on the Mind, another on
-the Office. Open the company and it shows on every desktop and every screen of yours. A company
-that has neither shows whatever the desktop shows, as before.
+Each company keeps its desktop: the scene on each of your desktops, and the theme. Change company and the desktop
+changes with it, back to how you left it there.
 
-- **On the desktop:** open the company, press the scene button beside the desktop numbers, pick a
-  scene and tick **Keep this scene for** the company. Untick it to hand the scene back.
-- **In Settings → Companies → Its desktop:** a Scene and a Theme for any company, open or not.
-- While a company has a scene or a theme of its own, picking another one changes the company's.
-  Your browser's own choice is left as it was.
+**What you see.** The desktop you're on shrinks into one compartment of a bento box in the other company's colours,
+beside the people who run it. It turns into that company's desktop there and grows back until it fills the screen.
+It takes about three seconds. Click, or press Esc, to skip to the end.
+
+![The box over the desktop: Clay Room's Office scene in the big compartment with its name over it, the two people who run it, two departments and six people, and a bar that says Opening Clay Room](screenshots/company-box-desk.png)
+
+![The chat changed it: the Town in the big compartment under the name Paper & Co, and a bar that says Loading Paper & Co](screenshots/company-box-chat-desk.png)
+
+- **When the chat changes it**, the box says **Loading Clay Room…**. It says "from Telegram" or "from WhatsApp" when
+  a phone did. Bento still asks you first, on a card.
+- **The first time** you open a company, it gets a scene and a theme that none of your others has. The one you were in
+  keeps yours. **Keep the one I had** in the pop-up goes back to your own look.
+- **What you change stays with the company that's open**: a scene picked on desktop 2 is that company's desktop 2.
+- **One scene for all its desktops:** press the scene button beside the desktop numbers and tick **Keep this scene
+  for** the company, or choose one in Settings → Companies → Its desktop. **Whatever the desktop shows** hands it back.
+- **Missions, Goals and Projects show the open company's**, and what belongs to no company. **All companies** shows the
+  rest. A page about another company goes back to its list, and a company with something waiting for you is named there.
+  ![Missions on Clay Room: only its Production and Sales, with a switch for All companies](screenshots/company-missions-follow-desk.png)
+- **With one company** nothing changes: what you pick is yours, as before.
+- Your windows stay open, and a wallpaper you made or chose stays on every company's desktop.
+- With reduced motion on, nothing travels: the box fades in and out. On a phone it shows the name and the people.
+- The picture of a desktop you left is kept in that browser only. It shows the scene, never your windows.
 - **Which World.** A company on the World scene can name the world it opens: one you built, or a
   scene you got from the [registry](registry.md#scenes). Settings → Companies → Its desktop shows a
   World row once the scene is World, and **Keep this scene** keeps the world showing at that moment.

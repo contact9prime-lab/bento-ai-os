@@ -2704,7 +2704,7 @@ class ControlPlane(usersmod.Scoped):
                                  conversation_id=conversation_id)
         moved = getattr(self.toolbox, "_company_moved", None)
         if moved:
-            await moved()
+            await moved(surface or "chat")
         return {"company": row, "opened": True, "declined": False}
 
     async def huddle(self, names: list, topic: str, rounds: int = 2,
