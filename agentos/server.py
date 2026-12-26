@@ -12420,6 +12420,8 @@ async def _netwatch_ask(c: dict) -> bool:
                 "by": c["who"], "connection": c["id"]}
         if c.get("place"):
             args["what"] = c["place"]
+        if not c.get("name") and c.get("where") == "the internet" and c.get("kind") == "code":
+            args["mentions"] = list(c.get("mentions") or [])
         # how it ended (a person's answer, or nobody's) is kept on the connection: a program ended
         # because nobody was there is told differently from one a person refused
         from .policy import _ASKED

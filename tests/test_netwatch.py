@@ -696,3 +696,30 @@ def test_the_routes(tmp_path):
         snap = c.get("/api/oversight").json()
         assert "connections" in snap
         assert any(s["id"] == "netwatch" for s in snap["systems"])
+
+
+def test_code_is_named_by_the_site_it_writes_or_told_to_be_nameless(monkeypatch, tmp_path):
+    (tmp_path / "risk.py").write_text("import yfinance as yf\nu = 'https://API.Prices.example.com/v1'\n")
+    hosts = netwatch.hosts_in("cd " + str(tmp_path) + " && python3 risk.py")
+    assert hosts[0] == "api.prices.example.com" and "query1.finance.yahoo.com" in hosts
+    assert netwatch.hosts_in("python3 'unclosed") == [] and netwatch.hosts_in("python3 missing.py") == []
+    assert len(netwatch.hosts_in(" ".join(f"https://h{i}.example.com" for i in range(40)))) == netwatch.MAX_HOSTS
+    _named(monkeypatch, {"api.prices.example.com": NPM})
+    st = Store()
+    netwatch.bind(store=lambda uid: st)
+
+    def seen(ip):
+        o = netwatch.origin("code", "python3 risk.py", uid="", hosts=hosts)
+        netwatch.tag_env({}, o)
+        _found(monkeypatch, o, ip)
+        return netwatch.tick(cfg_mode="ask")[0]["connections"][0]
+    c = seen("104.16.1.35")
+    assert c["name"] == "api.prices.example.com" and c["mentions"] == []
+    # the code's word alone names nothing: the rule stays on the address and the card says whose word it is
+    c = seen("203.0.113.9")
+    assert c["name"] == "" and c["mentions"][0] == "api.prices.example.com"
+    assert netwatch.offer_for(c)["resource"] == "conn:203.0.113.9:443"
+    args = {"address": c["ip"], "ip": c["ip"], "port": 443, "where": c["where"], "by": c["who"], "mentions": c["mentions"]}
+    said = str(approvalcard.card("net_connect", args, ""))
+    assert "no site name Bento can confirm" in said and "couldn't match" in said
+    assert "names no site either" in str(approvalcard.card("net_connect", {**args, "mentions": []}, ""))

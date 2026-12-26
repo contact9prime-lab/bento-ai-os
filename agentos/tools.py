@@ -1974,7 +1974,8 @@ class Toolbox(usersmod.Scoped):
         proc = await asyncio.create_subprocess_exec(
             *argv, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
         from . import netwatch
-        netwatch.start("code", getattr(proc, "pid", 0), _code_name(argv[-1] if argv else ""))
+        netwatch.start("code", getattr(proc, "pid", 0), _code_name(argv[-1] if argv else ""),
+                       hosts=netwatch.hosts_in(argv[-1] if argv else ""))
         try:
             out, _ = await asyncio.wait_for(proc.communicate(), timeout=120)
         except asyncio.TimeoutError:
@@ -2062,7 +2063,8 @@ class Toolbox(usersmod.Scoped):
             )
         # what this command connects to is watched, and asked about (netwatch.py)
         from . import netwatch
-        netwatch.start("code", getattr(proc, "pid", 0), _code_name(command))
+        netwatch.start("code", getattr(proc, "pid", 0), _code_name(command),
+                       hosts=netwatch.hosts_in(command, cwd or os.path.expanduser(self.cfg.get("workspace") or "")))
         try:
             out, _ = await asyncio.wait_for(proc.communicate(), timeout=120)
         except asyncio.TimeoutError:

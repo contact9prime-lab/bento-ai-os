@@ -10,6 +10,10 @@
 - **Play and edit any of them**: an opened town is yours to build on.
 - In a terminal: `bento office towns` and `bento office island look`.
 
+*Fixed*
+
+- **A paused connection says which site it is** when your agent's code names it, instead of only a number. When Bento can't match the address, the card says so and lists the sites the code names.
+
 ## 0.130.0 — 2026-12-26
 
 **A mission you can walk into, and all of it from your phone**

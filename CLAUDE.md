@@ -4312,6 +4312,9 @@ started the other three times too, and a server ended after it connected went on
 - **An address is named by what the program is expected to reach**, when a forward lookup confirms it: its package
   runner's registry (`npx` → registry.npmjs.org), an address in its own settings, a name in a rule already written for
   it. A CDN's address has no reverse name. A name allows nothing; it is what the card and the rule say.
+- **Code is named the same way** (`netwatch.hosts_in`, `LIBRARIES`): the sites its text and scripts write, confirmed forward.
+  Unconfirmed ones ride as `mentions`: said on the card as the code's claim, never a name, never in a rule. Reported with
+  a card that showed a bare IPv6 address: "I don't see the domain".
 - **The rule names what the card says** (`offer_for`: the name when there is one). It was written for the one address
   while the words said the name, so the next start at another address of the same name asked again.
 - **With nobody at a screen an MCP program waits** (`AWAY_S`, 12 h), stopped, and the card is there when somebody
