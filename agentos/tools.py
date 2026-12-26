@@ -9254,17 +9254,16 @@ DESKTOP_TOOL_SCHEMAS = [
                       "enum": ["plants", "coffee", "whiteboard", "bookshelf", "arcade", "posters"]}},
             "pet": {"type": "string", "enum": ["none", "cat", "dog", "robot"]},
             "look": {"type": "string", "enum": ["3d", "flat", "island"],
-                     "description": "3d: rooms around the Brain; flat: the comic floor plan; island: a town"},
+                     "description": "3d: rooms; flat: a comic floor plan; island: a town"},
             "island": {"type": "object",
                        "description": "For look island, the town. setting: where it stands (canals: like Venice). houses: "
-                                      "district name → 0 to 12. A field left out keeps what it was.",
+                                      "district → 0 to 12. A field left out stays.",
                        "properties": {"setting": {"type": "string", "enum": ["island", "islands", "canals", "castle", "forest"]},
                                       "houses": {"type": "object", "additionalProperties": {"type": "integer"}},
                                       "train": {"type": "boolean"},
                                       "trees": {"type": "string", "enum": ["few", "some", "lots"]},
                                       "look": {"type": "object", "description":
-                                               "house, mark (landmark), tree: call with nothing for the choices. #rrggbb for ground, "
-                                               "path, wall, roof, water, leaves. {} resets"}}}}},
+                                               "house, mark, tree; #rrggbb ground, path, wall, roof, water, leaves. {} resets"}}}}},
     },
     {
         "name": "list_themes",
