@@ -31,7 +31,7 @@ def say(film, line, at):
     return at[shot] + off
 
 
-def words(out, film, at):
+def words(out, film, at, look):
     """Each state of each line as a picture: [(from, to, file, first)]. A word lights up when it is said."""
     from playwright.sync_api import sync_playwright
     d = out / "words"
@@ -41,7 +41,8 @@ def words(out, film, at):
     with sync_playwright() as p:
         b = p.chromium.launch()
         g = b.new_page(viewport={"width": 1080, "height": 1920})
-        g.set_content(f"<style>{STYLE}</style><div id=c></div>")
+        css = STYLE + look.get("style", "")
+        g.set_content(f"<style>{css}</style><div id=c>x</div>")
         g.evaluate("()=>document.fonts.ready")
         for li, name in enumerate(order):
             shot, off, said, shown, how = LINES[film][name]
@@ -58,7 +59,7 @@ def words(out, film, at):
             size = [len(w) + 1.5 + (5 if w[-1] in ".?" else 2 if w[-1] in ",:" else 0) for _, w, _ in toks]
             size[-1] -= 5 if toks[-1][1][-1] in ".?" else 0
             begin = [t0 + dur * sum(size[:i]) / sum(size) for i in range(len(toks))]
-            top = {"end": 300, "ask": 640}.get(shot, 150)
+            top = look.get("tops", {"end": 300, "ask": 640}).get(shot, 150)
             for i in range(len(toks)):
                 html, last = "", 0
                 for j, (r, w, k) in enumerate(toks):
@@ -75,7 +76,7 @@ def words(out, film, at):
                 states.append((a, begin[i + 1] if i + 1 < len(toks) and how not in ("whole", "one-line") else t1, f, i == 0 or how == "one"))
                 if how in ("whole", "one-line"):
                     break
-        g.set_content(f"<style>{STYLE}</style><div id=e><img src='data:image/svg+xml;base64,{mark}'><b><i>bentoboxos.com</i></b></div>")
+        g.set_content(f"<style>{css}</style><div id=e><img src='data:image/svg+xml;base64,{mark}'><b><i>bentoboxos.com</i></b></div>")
         g.wait_for_timeout(200)
         g.screenshot(path=str(d / "end.png"), omit_background=True)
         b.close()
@@ -90,14 +91,14 @@ def zoomed(im, k):
     return im.resize(SIZE, Image.BILINEAR, box=(dx, dy, w - dx, h - dy))
 
 
-def picture(out, film, shots, stills):
+def picture(out, film, shots, stills, look):
     """Yields the finished frames."""
     at, t = {}, 0.0
     for n, s in shots:
         at[n], t = t, t + s
     ev = [(at[s] + x, e) for s, x, e in json.loads((out / "events.json").read_text()) if s != "who"]
     hits = [(x, {"reveal": .13, "yes": .12, "land": .07}[e]) for x, e in ev if e in ("reveal", "yes", "land")]
-    states = words(out, film, at)
+    states = words(out, film, at, look)
     said = [(x, .035) for x, _, _, first in states if first and x > .1]
     pics, end = {}, Image.open(out / "words/end.png")
     yy, xx = np.mgrid[0:240, 0:135]
@@ -115,7 +116,7 @@ def picture(out, film, shots, stills):
             f = d / f"{i:05d}.jpg"
         im = Image.open(f).convert("RGB")
         im = im if im.size == SIZE else im.resize(SIZE)
-        if name in ("ask", "built"):                                # a plain page gets some light behind it
+        if name in ("ask", "built") and not look:                                # a plain page gets some light behind it
             return ImageChops.screen(im, lamp)
         small = im.resize((270, 480), Image.BOX).point(lambda x: max(0, x - 150) * 2)
         im = ImageChops.screen(im, small.filter(ImageFilter.GaussianBlur(11)).point(lambda x: int(x * .42)).resize(SIZE, Image.BILINEAR))
@@ -128,13 +129,15 @@ def picture(out, film, shots, stills):
         i = round((now - at[n]) * FPS)
         im = frame(n, i)
         z = 1 + sum(a * np.exp(-(now - x) * 6) for x, a in hits + said if 0 <= now - x < 1.2)
-        if i < 7 and n != names[0]:                                # shots meet in a push, not a cut
+        if "dress" in look:
+            im = look["dress"](im, n, i, now)
+        if i < 7 and n != names[0] and n not in look.get("joins", ()):                                # shots meet in a push, not a cut
             q = (1 - i / 7) ** 2
             z += .5 * q
             im = zoomed(im, z)
             for s in (.03, .06, .1):                                # streaks towards the middle
                 im = Image.blend(im, zoomed(im, 1 + s * 3 * q), .4)
-            im = Image.blend(im, Image.new("RGB", SIZE, "#ffe9c4"), .55 * q)
+            im = Image.blend(im, Image.new("RGB", SIZE, look.get("push", "#ffe9c4")), .55 * q)
         else:
             im = zoomed(im, z)
         if n == "end":
@@ -240,7 +243,7 @@ def noise(s, lo, dec, seed=1, hi=0):
     return x / (np.abs(x).max() + 1e-9) * np.exp(-T(s) * dec)
 
 
-def effects(out, film, shots, at, secs):
+def effects(out, film, shots, at, secs, look):
     fx, ev = Track(secs), [(at[s] + x, e) for s, x, e in json.loads((out / "events.json").read_text()) if s != "who"]
     sine = lambda a, b, s, d: np.sin(2 * np.pi * np.cumsum(np.linspace(a, b, int(s * RATE))) / RATE) * np.exp(-T(s) * d)
     crash = lambda i: noise(.6, 2600, 8, i) * .8 + sine(120, 45, .6, 9)
@@ -265,15 +268,15 @@ def effects(out, film, shots, at, secs):
         if e in ("reveal", "yes"):                                    # the air goes in before it lands
             x = T(.7)
             fx.put(t - .7, noise(.7, 5000, 0, i, 600) * (x / .7) ** 3, .35)
-    for n, _ in shots[1:]:                                             # each shot arrives on a whoosh
+    for n in [n for n, _ in shots[1:] if n not in look.get("joins", ())]:                                             # each shot arrives on a whoosh
         x = T(.45)
         fx.put(at[n] - .25, noise(.45, 3500, 0, 9, 300) * np.sin(np.pi * x / .45) ** 2, .32)
     fx.put(0, sine(70, 30, 1.5, 2.4), .9), fx.put(0, noise(2, 700, 2, 3), .7)
     return fx
 
 
-def sound(out, film, shots, at, secs, level, keys, tap):
-    music, fx = tune(secs, level), effects(out, film, shots, at, secs)
+def sound(out, film, shots, at, secs, level, keys, tap, look):
+    music, fx = look.get("tune", tune)(secs, level), effects(out, film, shots, at, secs, look)
     rnd = np.random.default_rng(3)
     for t in keys:
         fx.put(t, noise(.03, 7000, 160, int(t * 1000), 900), .16, rnd.uniform(-.3, .3))
@@ -302,25 +305,26 @@ def sound(out, film, shots, at, secs, level, keys, tap):
         w.writeframes((mix * 31000).astype("<i2").tobytes())
 
 
-def cut(out, film, shots, name, stills=(), level=None, keys=(), tap=0):
+def cut(out, film, shots, name, stills=(), level=None, keys=(), tap=0, look=None):
+    look = look or {}                                             # a film's own words, tune and dressing; without it, the house style
     at, secs = {}, 0.0
     for n, s in shots:
         at[n], secs = secs, secs + s
     if stills:
-        ims = [im.resize((432, 768)) for im in picture(out, film, shots, stills)]
+        ims = [im.resize((432, 768)) for im in picture(out, film, shots, stills, look)]
         per = min(8, len(ims))
         sheet = Image.new("RGB", (432 * per, 768 * -(-len(ims) // per)))
         for i, im in enumerate(ims):
             sheet.paste(im, (432 * (i % per), 768 * (i // per)))
         sheet.save(out / "sheet.jpg", quality=88)
         return out / "sheet.jpg"
-    sound(out, film, shots, at, secs, level or (lambda t: 2), keys, tap)
+    sound(out, film, shots, at, secs, level or (lambda t: 2), keys, tap, look)
     mp4 = out / f"{name}.mp4"
     p = subprocess.Popen(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "1080x1920", "-r", str(FPS), "-i", "-",
                           "-i", str(out / "sound.wav"), "-filter_complex", "[0:v]scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[v];[1:a]loudnorm=I=-14:TP=-1.2:LRA=9,aresample=48000[a]",
                           "-map", "[v]", "-map", "[a]", "-t", f"{secs:.3f}", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-profile:v", "high",
                           "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(mp4)], stdin=subprocess.PIPE)
-    for im in picture(out, film, shots, ()):
+    for im in picture(out, film, shots, (), look):
         p.stdin.write(im.tobytes())
     p.stdin.close()
     assert p.wait() == 0
