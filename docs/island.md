@@ -62,7 +62,7 @@ drawn with fewer trees and plainer stone.
 
 ![The citadel at dusk, with every department in its own hall](screenshots/town-citadel.png)
 
-![The same town on a phone](screenshots/town-citadel-phone.png)
+![Emberwick on a 390px phone, the castle over the halls and the Play, Edit, Towns and Tour buttons](screenshots/town-citadel-phone.png)
 
 You can also say it in words. In the Office's Design, type "build a Venice like city" or "put us in a
 castle" into Describe it, or ask your agent the same thing in chat. Either way it picks one of these

@@ -584,4 +584,4 @@ A town, or only its look, can be published and installed like anything else. In 
 **Find more in the registry**. Installing one puts it on your Towns list; the town you are in stays as it is until
 you open it. A look keeps everything you built. Neither carries a department, a person or any work.
 
-![Towns in the registry](screenshots/towns-registry.png)
+![The registry filtered to towns, opened from the Towns list, each to look at and add to your list](screenshots/towns-registry.png)
