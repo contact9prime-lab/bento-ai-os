@@ -1,4 +1,4 @@
-"""First-run setup: one shared apply step, driven by the UI wizard, `agentos setup`,
+"""First-run setup: one shared apply step, driven by the UI wizard, `bento setup`,
 or the TUI's first-launch prompt. Also powers factory reset (Settings → Start fresh)."""
 
 import asyncio
@@ -127,7 +127,7 @@ def factory_reset(cfg: dict, store) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Terminal wizard (agentos setup / first launch of the TUI)
+# Terminal wizard (bento setup / first launch of the TUI)
 # ---------------------------------------------------------------------------
 
 def _ask(prompt: str, default: str = "") -> str:
@@ -245,5 +245,5 @@ def run_cli_wizard() -> None:
         print(f"    · autostart: {report['autostart']}")
     if report["boot"]:
         print(f"    · boot: {report['boot']}")
-    print("\n  Run `agentos` for the desktop UI, `agentos tui` for this terminal UI,")
+    print("\n  Run `bento` for the desktop, `bento tui` for this terminal UI,")
     print("  or `agentos ask \"...\"` for one-shot tasks. Docs: 📖 Docs app / tab 8 in the TUI.\n")

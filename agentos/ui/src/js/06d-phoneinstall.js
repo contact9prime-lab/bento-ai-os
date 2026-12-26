@@ -39,7 +39,7 @@ function phoneInstallCard(always){
     body='It opens full screen from its own icon, like any app.';
     btn='<button type="button" class="pact" data-i="install">Install</button>';
   }else if(phoneIOS()){
-    body=PHINST.how?'Tap the Share button in Safari, then <b>Add to Home Screen</b>.':'It opens full screen from its own icon, like any app.';
+    body=PHINST.how?'Tap the Share button in Safari, then <b>Add to Home Screen</b>, and open Bento from its icon.':'It opens full screen from its own icon, and it can send you notifications.';
     btn=PHINST.how?'':'<button type="button" class="pact" data-i="how">Show me how</button>';
   }else{
     body=PHINST.how?'Open the browser\'s menu (⋮), then <b>Add to Home screen</b> or <b>Install app</b>.':'It opens full screen from its own icon, like any app.';

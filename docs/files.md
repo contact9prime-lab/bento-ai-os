@@ -103,8 +103,8 @@ bento make show documents/pitch.pptx               # what a file was made from, 
 ## The Files app and the Gallery
 
 **Files** opens on what was made or changed lately. Each card shows what's inside: the picture, the first page of a
-document Bento made, or the first lines of a text. Your folders are under it, and the search finds a file by what it's
-about.
+document Bento made, or the first lines of a text. Your folders are under it, and the search finds a file by its name or by
+what's in it, a Word document Bento made included.
 
 ![Files: the latest files, each showing what is inside it, with the folders below](screenshots/files-lately.png)
 

@@ -59,14 +59,14 @@
        windows sit above the desktop, so only the compositor can cover them — and
        it is why the item above is offered only outside SUI. -->
   <button id="pm-lock" hidden onclick="lockDesktop()"
-          title="Lock this desktop — your password brings it back">Lock desktop</button>
-  <button onclick="powerDo('lock','Lock the screen?')">Lock screen</button>
-  <button onclick="powerDo('agentos-restart','Restart Bento Box AI? Running turns will stop.')">Restart Bento Box AI</button>
-  <hr>
-  <button onclick="powerDo('suspend','Suspend the machine?')">Suspend</button>
-  <button class="danger" onclick="powerDo('logout','Log out of this session? Unsaved work in other apps will be lost.')">Log out…</button>
-  <button class="danger" onclick="powerDo('restart','Restart the machine?')">Restart…</button>
-  <button class="danger" onclick="powerDo('poweroff','Power off the machine?')">Power off…</button>
+          title="Lock this desktop — your password brings it back">Lock Bento</button>
+  <button class="pm-mach" onclick="powerDo('lock','Lock the screen?')">Lock this computer</button>
+  <button class="pm-mach" onclick="powerDo('agentos-restart','Restart Bento Box AI? Running turns will stop.')">Restart Bento Box AI</button>
+  <hr class="pm-mach">
+  <button class="pm-mach" onclick="powerDo('suspend','Put this computer to sleep?')">Sleep</button>
+  <button class="danger pm-mach" onclick="powerDo('logout','Log out of this session? Unsaved work in other apps will be lost.')">Log out of this computer…</button>
+  <button class="danger pm-mach" onclick="powerDo('restart','Restart the machine?')">Restart this computer…</button>
+  <button class="danger pm-mach" onclick="powerDo('poweroff','Power off the machine?')">Shut this computer down…</button>
 </div>
 <div id="notifpanel">
   <div class="np-head"><span>Notifications</span>

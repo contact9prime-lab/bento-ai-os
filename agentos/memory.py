@@ -1057,6 +1057,7 @@ class Store:
         for col, ddl in (('"trigger"', "TEXT DEFAULT ''"),
                          ("trigger_config", "TEXT DEFAULT '{}'"),
                          ("cooldown_secs", "INTEGER DEFAULT 300"),
+                         ("remind", "TEXT DEFAULT ''"),       # the words of a reminder (reminders.py); no AI runs
                          ("last_fired", "REAL")):
             if col.strip('"') not in tcols:
                 self.db.execute(f"ALTER TABLE tasks ADD COLUMN {col} {ddl}")
@@ -3143,7 +3144,7 @@ class Store:
         # was away?" is actually asking about.
         row = self.db.execute(
             "SELECT kind, ref, space_id FROM fabric_runs WHERE id=?", (rid,)).fetchone()
-        if row:
+        if row and row["kind"] != "selfcheck":        # Bento testing itself is nobody's work
             self.timeline_add("run", f"{row['ref']} ({row['kind']}) — {status}",
                               space_id=row["space_id"] or "", ref_table="fabric_runs",
                               ref_id=rid, meta={"status": status, "steps": steps})
@@ -3663,15 +3664,15 @@ class Store:
     def add_task(self, prompt: str, schedule_type: str, interval_seconds: int | None,
                  at_time: str | None, next_run: float | None, trigger: str = "",
                  trigger_config: str = "{}", cooldown_secs: int = 300,
-                 flow: str = "", space_id: str = "", weekday: int = -1, app_id: str = "") -> str:
+                 flow: str = "", space_id: str = "", weekday: int = -1, app_id: str = "", remind: str = "") -> str:
         tid = uuid.uuid4().hex[:12]
         self.db.execute(
             'INSERT INTO tasks (id, prompt, schedule_type, interval_seconds, at_time, next_run, '
-            'created_at, "trigger", trigger_config, cooldown_secs, flow, space_id, weekday, app_id) '
-            'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+            'created_at, "trigger", trigger_config, cooldown_secs, flow, space_id, weekday, app_id, remind) '
+            'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
             (tid, prompt, schedule_type, interval_seconds, at_time, next_run, time.time(),
              trigger, trigger_config or "{}", int(cooldown_secs), flow or "", space_id or "",
-             int(weekday if weekday is not None else -1), app_id or ""),
+             int(weekday if weekday is not None else -1), app_id or "", remind or ""),
         )
         self.db.commit()
         return tid

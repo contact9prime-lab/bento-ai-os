@@ -37,7 +37,7 @@
    and a 1366 screen showed a P and a dot beside 330px of empty bar). */
 var MBRAIL_STAGES=[['tray-voice','tray-net','tray-ctl','tray-bell'],['mb-user','fwdchip']];
 var MBRAIL_IDS=MBRAIL_STAGES[0].concat(MBRAIL_STAGES[1]);
-var MBFIT={n:0,max:11,raf:0,rail:0,obs:null};
+var MBFIT={n:0,max:11,raf:0,rail:0,obs:null,w:0,need:false};
 function menubarRailAllowed(){
   const b=document.body.classList;
   if(b.contains('dev-mobile')||b.contains('kiosk'))return false;
@@ -59,6 +59,14 @@ function menubarRail(stage){
   rail.hidden=!on;
   document.body.classList.toggle('mb-rail',on);
   MBFIT.rail=stage;
+  if(on)requestAnimationFrame(menubarRailRoom);
+}
+/* Windows that reach past the rail are moved off it, and made narrower only when moving isn't enough. */
+function menubarRailRoom(){
+  const d=document.getElementById('desktop');if(!d||typeof WM==='undefined'||!document.body.classList.contains('mb-rail'))return;
+  const room=d.clientWidth;
+  WM.wins.forEach(x=>{const e=x.el;if(!e||x.max||x.snap||x.fs)return;const l=e.offsetLeft,w=e.offsetWidth;if(l+w<=room||!w)return;
+    const nl=Math.max(8,room-w-8);e.style.left=nl+'px';if(nl+w>room)e.style.width=(room-nl-8)+'px'});
 }
 function menubarFit(){
   MBFIT.raf=0;
@@ -74,7 +82,10 @@ function menubarFit(){
   menubarRail(0);
   // the icons to the edge, then the date, then the two chips, then the steps above
   const rail=menubarRailAllowed();
-  if(rail&&over())menubarRail(1);
+  // once one app needed it, it stays for every app at this width: coming and going with the app in
+  // front, it lay over windows that had been drawn to the edge (reported: 46px of App Studio gone)
+  if(MBFIT.w!==innerWidth){MBFIT.w=innerWidth;MBFIT.need=false}
+  if(rail&&(over()||MBFIT.need)){MBFIT.need=true;menubarRail(1)}
   if(over()){n=1;set(1)}
   if(rail&&over())menubarRail(2);
   while(n<MBFIT.max&&over()){n++;set(n)}

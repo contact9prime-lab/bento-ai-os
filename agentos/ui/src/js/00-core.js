@@ -370,6 +370,9 @@ if(window.fetch&&!window.__adminFetch){
   };
 }
 var TOAST_IC={ok:'M5 12.5l4.5 4.5L19 7.5',err:'M7 7l10 10M17 7L7 17',warn:'M12 6.5v7M12 17v.5',info:'M12 10.5v7M12 6.5v.5'};
+/* one greeting for the whole page: at twenty past four in the morning Home said good night and the Brief good
+   evening. "Good night" is what you say when you leave. */
+function dayHello(h){return h<5?'Hello':h<12?'Good morning':h<17?'Good afternoon':'Good evening'}
 function toastKind(t,act){
   if(act&&act.kind&&TOAST_IC[act.kind])return act.kind;
   const s=String(t==null?'':t).trim().toLowerCase();

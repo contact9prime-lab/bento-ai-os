@@ -114,7 +114,6 @@ body.has-win .tg.full,body.deck-full .tg.full{display:none}
 /* the two buttons that start it, over the clock */
 .tg-gos{display:flex;gap:6px}
 .tg-go{display:inline-flex;align-items:center}
-.tg-go[data-tg=play]{background:var(--acc,#6d5efc);color:var(--on-acc,#fff);border-color:transparent}
 /* somebody off duty, strolling by their house */
 .of3-tag.off{background:rgba(255,255,255,.82);color:#454a63;font-weight:600;display:flex;gap:5px}
 .of3-tag.off i{font-style:normal;font-weight:500;color:#7a8098}

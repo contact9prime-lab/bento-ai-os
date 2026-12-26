@@ -9,11 +9,12 @@ const DECK_DEFAULTS=[
   ['Every day',['brief','stage','office','browser','gallery','store','apps','teamchat','docs']],
   ['Make it yours',['themes','personalize','telegram','shortcuts']],
   ['What it knows',['profile','spaces','timeline']],
-  ['System',['settings','taskmgr','terminal','hostscreen','remotedesk','control','syssettings','setup','users','permissions','oversight','snapshots','logs','tokens']],
-  ['Library',['mission','train','about']],
+  ['System',['settings','users','permissions','oversight','setup','about']],
+  // for whoever looks after the computer or builds Bento. Somebody new met 49 apps, and a dozen of them were these
+  ['Under the hood',['taskmgr','terminal','logs','tokens','snapshots','devices','control','syssettings','hostscreen','remotedesk','train','mission']],
 ];
 // folded until used: what these hold is empty on a machine nobody has talked to
-const DECK_FOLDED_AT_FIRST=['Make it yours','What it knows','System','Library'];
+const DECK_FOLDED_AT_FIRST=['Make it yours','What it knows','System','Under the hood'];
 let DECK=null;
 /* ---- the full app wall ----
    Scrolling up over the tiles (or over bare wallpaper) grows the deck into the
@@ -198,7 +199,7 @@ function buildDeck(fresh){
     if(g&&!h.classList.contains('deck-unfold'))deckDragWire(g,'group',h);
   });
   box.querySelectorAll('.deck-unfold,.deck-fold').forEach(b=>{
-    b.onclick=e=>{e.stopPropagation();deckFold(b.dataset.g,b.classList.contains('deck-fold'))};
+    b.onclick=e=>{e.stopPropagation();deckFold(b.dataset.g,b.classList.contains('deck-fold')&&!b.closest('.hood'))};
   });
   // on the wall, the space around the tiles is a way out, like any overview
   box.onclick=e=>{if(DECKFULL&&(e.target===box||e.target.id==='deck-scroll'))deckFull(false)};
@@ -225,7 +226,7 @@ function deckHeadHTML(){
     ${DECKTAB==='apps'?`<input id="deck-q" type="search" autocomplete="off" spellcheck="false"
       placeholder="Search apps and system apps…" value="${esc(DECKQ)}"
       aria-label="Search apps">`:''}
-    <span class="dh-hint">${DECKTAB==='apps'?'scroll down or press Esc to go back'
+    <span class="dh-hint">${DECKTAB==='apps'?'Esc closes it'
                                             :'scroll up for your apps · Esc to go back'}</span>
     <button id="deck-toggle" data-ic="x" title="Back to the desktop (Esc)">✕</button></div>`;
 }
@@ -415,10 +416,11 @@ function deckGroupHTML(g){
     <div class="deck-peek">${shown.slice(0,5).map(id=>appIcon(id,18)).join('')}</div>
   </div>`;
   const hid=g.apps.filter(id=>APPS[id]&&deckIsHidden(id)).length;
-  return `<div class="deck-group" data-g="${esc(g.id)}">
+  const hood=DECKFULL&&g.collapsed&&g.name==='Under the hood';      // the wall shows everything else open; searching opens this too
+  return `<div class="deck-group${hood?' hood':''}" data-g="${esc(g.id)}">
     <div class="deck-gname" data-g="${esc(g.id)}" title="Drag to move this group">${esc(g.name)}${
       hid&&!DECKFULL?`<span class="deck-hidn" title="${hid} app${hid>1?'s':''} hidden from the desktop — right-click to show ${hid>1?'them':'it'}">${hid} hidden</span>`:''}${
-      g.collapsed!==undefined?`<button class="deck-fold" data-g="${esc(g.id)}" title="Fold ${esc(g.name)} to one line">▾</button>`:''}</div>
+      g.collapsed!==undefined?`<button class="deck-fold" data-g="${esc(g.id)}" title="${hood?'Show the '+shown.length+' apps in ':'Fold '}${esc(g.name)}${hood?'':' to one line'}">${hood?shown.length+' ▸':'▾'}</button>`:''}</div>
     <div class="deck-tiles">${shown.map(id=>`
       <button class="deck-tile${deckIsHidden(id)?' hidden-app':''}" data-app="${esc(id)}"
         title="${esc(APPS[id].desc||APPS[id].title)}${deckIsHidden(id)?' · hidden from the desktop':''}">

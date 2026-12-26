@@ -77,8 +77,8 @@ function actDetail(name, args) {
       : args.schedule_type === 'daily' ? 'daily at ' + (args.at_time || '09:00')
       : args.schedule_type === 'weekdays' ? 'every weekday at ' + (args.at_time || '09:00')
       : args.schedule_type === 'weekly' ? 'weekly at ' + (args.at_time || '09:00')
-      : args.schedule_type === 'once' ? 'once, in ' + (args.delay_minutes || 0) + ' min' : s('schedule_type');
-    return cut(every + ': ' + s('prompt'), 120);
+      : args.schedule_type === 'once' ? (args.day || args.at_time ? 'once, ' + [args.day, args.at_time].filter(Boolean).join(' at ') : 'in ' + (args.delay_minutes || 0) + ' min') : s('schedule_type');
+    return cut(every + ': ' + s('remind', 'prompt'), 120);
   }
   if (name === 'Glob' || name === 'Grep' || name === 'search_files') {
     const pat = s('pattern', 'query'), where = s('path', 'glob');

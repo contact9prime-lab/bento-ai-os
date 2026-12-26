@@ -338,32 +338,41 @@ function jobSchedules(tasks){
   const tone={ok:'ok',failed:'err',waiting:'warn',partial:'warn'};
   const rows=tasks.filter(t=>!t.flow).map(t=>{
     const when=(t.words||'')+(t.enabled?(t.next_run?', next '+jobHistWhen(t.next_run):''):', paused');
-    const r=kRow({lead:kMark('clock',t.enabled?JOB_TINT:'#64748b','sm'),title:t.title||jobShort(t.prompt),
+    const r=kRow({lead:kMark(t.remind?'bell':'clock',t.enabled?JOB_TINT:'#64748b','sm'),title:t.title||jobShort(t.prompt),
       sub:when+(t.app_name?'. For '+t.app_name:t.app_gone?'. For an app that was deleted':''),
       meta:[t.last_status?kChip(st[t.last_status]||t.last_status,tone[t.last_status]):null,
-        kBtn('Runs',()=>jobHistoryFor({task_id:t.id}),{size:'sm'}),
+        t.trigger?null:kBtn('Change',()=>jobScheduleSheet(t),{size:'sm'}),kBtn('Runs',()=>jobHistoryFor({task_id:t.id}),{size:'sm'}),
         t.app_name?kBtn('Open app',()=>taskOpenApp(t.app_id),{size:'sm'}):null,
         kBtn(t.enabled?'Pause':'Resume',()=>toggleTask(t.id,!t.enabled),{size:'sm'}),
         kBtn('Delete',async()=>{if(await osConfirm('Delete this schedule?',jobShort(t.prompt),{danger:true,confirmText:'Delete'}))delTask(t.id)},{size:'sm',kind:'quiet'})].filter(Boolean)});
     r.title=t.prompt;return r});
   return kSec({title:'Your agent, on a schedule',sub:'It runs with nobody watching: reading goes ahead, and anything that changes something waits for you in the Brief.',
-    actions:[kBtn('Add one',jobScheduleSheet,{icon:'plus',size:'sm'})]},
+    actions:[kBtn('Add one',()=>jobScheduleSheet(),{icon:'plus',size:'sm'})]},
     rows.length?kList(rows):kCard({sunk:true},kText('Nothing yet. Ask in chat, like \u201cevery morning at 8, summarise my unread mail\u201d, or add one here.')));
 }
 function jobShort(t){t=String(t||'').replace(/\s+/g,' ').trim();const s=t.split(/(?<=[.!?])\s/)[0];return s.length>90?s.slice(0,88).replace(/\s\S*$/,'')+'\u2026':s}
-function jobScheduleSheet(){
-  const f={prompt:'',type:'daily',at:'08:00',mins:'60'},when=kStack();
-  const draw=()=>when.replaceChildren(f.type==='interval'?kField('Minutes between runs',kInput({type:'number',value:f.mins,on:v=>{f.mins=v}}))
-    :f.type==='once'?kField('Minutes from now',kInput({type:'number',value:f.mins,on:v=>{f.mins=v}})):kField('At',kInput({type:'time',value:f.at,on:v=>{f.at=v}})));
+function jobDay(ms){const d=new Date(ms);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)}
+/* a new one, or `t` at another time */
+function jobScheduleSheet(t){
+  const f={remind:t?!!t.remind:false,prompt:t?t.remind||t.prompt:'',type:t?t.schedule_type:'daily',at:(t&&t.at_time)||'08:00',
+    mins:String(t&&t.interval_seconds?Math.round(t.interval_seconds/60):60),day:String(t&&t.weekday>=0?t.weekday:0),on:jobDay(t&&t.schedule_type==='once'?t.next_run*1000:Date.now()+864e5)},when=kStack(),what=kStack(),kind=kStack();
+  const draw=()=>{when.replaceChildren(...(f.type==='interval'?[kField('Minutes between runs',kInput({type:'number',value:f.mins,on:v=>{f.mins=v}}))]
+    :f.type==='once'?[kField('On',kInput({type:'date',value:f.on,on:v=>{f.on=v}})),kField('At',kInput({type:'time',value:f.at,on:v=>{f.at=v}}))]
+    :[...(f.type==='weekly'?[kField('On',kSelect(['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map((x,i)=>({value:String(i),label:x})),f.day,v=>{f.day=v}))]:[]),
+      kField('At',kInput({type:'time',value:f.at,on:v=>{f.at=v}}))]));
+    if(!t)kind.replaceChildren(kSeg([{value:'job',label:'A job'},{value:'remind',label:'A reminder'}],f.remind?'remind':'job',v=>{f.remind=v==='remind';draw()}));
+    what.replaceChildren(kField(f.remind?'Remind me to':'What to do',kInput({rows:f.remind?1:3,value:f.prompt,max:f.remind?160:4000,
+      placeholder:f.remind?'Log my miles':'Check the backups and tell me if one is missing',on:v=>{f.prompt=v}}),f.remind?'It goes to your phone as it is. No AI runs.':''))};
   draw();
-  const sh=kSheet({title:'Your agent, on a schedule',sub:'Say what it should do each time.',actions:[kBtn('Cancel',()=>sh.close(),{kind:'quiet'}),kBtn('Add it',async()=>{
-    if(!f.prompt.trim())return toast('Say what it should do',{kind:'warn'});
-    const b={prompt:f.prompt.trim(),schedule_type:f.type};
-    if(f.type==='interval')b.interval_minutes=+f.mins||60;else if(f.type==='once')b.delay_minutes=+f.mins||0;else b.at_time=f.at||'09:00';
-    try{await apiJSON('/api/tasks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});sh.close();refreshApp('jobs')}
+  const sh=kSheet({title:t?'Change this':'Your agent, on a schedule',sub:t?'':'A reminder for you, or a job for your agent.',actions:[kBtn('Cancel',()=>sh.close(),{kind:'quiet'}),kBtn(t?'Save':'Add it',async()=>{
+    if(!f.prompt.trim())return toast(f.remind?'Say what to remind you of':'Say what it should do',{kind:'warn'});
+    const b={prompt:f.prompt.trim(),schedule_type:f.type};if(f.remind)b.remind=b.prompt;
+    if(f.type==='interval')b.interval_minutes=+f.mins||60;else if(f.type==='once'){b.day=f.on;b.at_time=f.at||'09:00'}else b.at_time=f.at||'09:00';
+    if(f.type==='weekly')b.weekday=+f.day;
+    try{await apiJSON('/api/tasks'+(t?'/'+encodeURIComponent(t.id):''),{method:t?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});sh.close();refreshApp('jobs')}
     catch(e){toast(e.message,{kind:'err'})}},{kind:'primary'})]},
-    kField('What to do',kInput({rows:3,placeholder:'Check the backups and tell me if one is missing',on:v=>{f.prompt=v}})),
-    kField('How often',kSelect([{value:'daily',label:'Every day'},{value:'weekdays',label:'Every weekday'},{value:'interval',label:'Every so many minutes'},{value:'once',label:'Once'}],f.type,v=>{f.type=v;draw()})),when);
+    t?null:kind,what,
+    kField('How often',kSelect([{value:'daily',label:'Every day'},{value:'weekdays',label:'Every weekday'},{value:'weekly',label:'Every week'},{value:'interval',label:'Every so many minutes'},{value:'once',label:'Once'}],f.type,v=>{f.type=v;draw()})),when);
 }
 
 /* New mission: describe your own first (the brain drafts it, switched off, with what it may use),

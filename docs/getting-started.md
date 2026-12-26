@@ -17,7 +17,8 @@ three questions, one on each screen.
    an admin, and it can't be skipped.
 2. **Its brain.** What Bento thinks with. If Claude Code or another AI app is already on this computer
    it's picked for you, and one press uses it. [More about the choices](#2-pick-a-model).
-3. **What you came for.** Say it in a sentence. Bento lights the card it sounds like and starts on it:
+3. **What you came for.** Say it in a sentence and press Enter. Bento lights the card it sounds like and
+   starts on it. Any sentence will do: "what should I cook tonight?" is simply answered.
 
 | You want to | You get |
 |---|---|
@@ -25,6 +26,7 @@ three questions, one on each screen.
 | Make something | a [project](projects.md): a team, a repository and a chat that asks what it needs |
 | Have a small tool | an [app](building-apps.md): it's being built when you reach the desktop, and opens by itself |
 | Run a company | [departments of agents](company.md), drafted from your sentence for you to look over |
+| Just ask | an answer in Chat, right away |
 | Just look around | the desktop, with nothing to set up |
 
 ![Setup's first screen: You, Its brain and What you came for across the top, then Make your account with a name, a password and Continue](screenshots/setup-account-desk.png)
@@ -37,6 +39,11 @@ A small tool is made in one go, in Chat, and asks for what it needs as it opens.
 two and a half minutes after Bento was opened for the first time.
 
 ![The first app, open and ready to use: a spending tracker with a form for the first expense](screenshots/success-first-app-desk.png)
+
+With a goal kept, the goal is the first thing on your desktop, as a box you can look into. The Town is on the
+second desktop. Pick any scene from the menu bar and it stays yours.
+
+![The desktop right after setup: a box with forty empty places for forty candles, today's step written in it and I did it beside it](screenshots/new-goal-desktop.png)
 
 Everything setup used to ask (your phone, a mission on a schedule, your crew's office, a copy kept
 somewhere else) is offered on **Home** once it would help, one thing at a time. A machine with a small
@@ -115,7 +122,7 @@ offer of a backup free key.
 
 ![Free, on this computer: with 15.7 GB of memory Bento picks qwen3.5:9b and says it downloads about 6.6 GB once](screenshots/onboarding-brain-local.png)
 
-<img src="screenshots/onboarding-brain-ways-phone.png" alt="The brain step on a 390px phone: Free in the cloud recommended, then the paid way and this computer, stacked" width="30%"> <img src="screenshots/onboarding-brain-free-works-phone.png" alt="A free key that works, on a phone: the allowance, the offer of a backup, Continue and Add a backup free key" width="30%"> <img src="screenshots/onboarding-brain-refused-phone.png" alt="A key that wasn't accepted, on a phone: the sentence says to copy it again and how it starts" width="30%">
+<img src="screenshots/onboarding-brain-ways-phone.png" alt="The brain step on a 390px phone: the recommended way first, an AI app already on this computer, then the other three and the button" width="30%"> <img src="screenshots/onboarding-brain-free-works-phone.png" alt="A free key that works, on a phone: the allowance, the offer of a backup, Continue and Add a backup free key" width="30%"> <img src="screenshots/onboarding-brain-refused-phone.png" alt="A key that wasn't accepted, on a phone: the sentence says to copy it again and how it starts" width="30%">
 
 ![The "Build a specialist" step, showing the researcher-plus card — what it does and the six tools it will hold — with "Create this agent" beneath it](screenshots/onboarding-2-agent.png)
 

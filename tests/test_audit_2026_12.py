@@ -622,10 +622,10 @@ def test_a_non_admins_mail_host_cannot_be_this_machine(home):
 
 def test_an_open_door_is_a_whole_path():
     from agentos import server as servermod
-    assert servermod._open_path("/api/users/who") and servermod._open_path("/api/users/login")
+    assert servermod._open_path("/api/users/who") and servermod._open_path("/api/users/login") and servermod._open_path("/api/users/forgot")
     assert servermod._open_path("/api/hooks/abc") and servermod._open_path("/assets/x.js")
     assert servermod._open_path("/.well-known/oauth-protected-resource/api/agent/mcp")
-    for path in ("/api/users/whoever", "/api/users/login-as-admin", "/loginx", "/api/agent/mcp-admin",
+    for path in ("/api/users/whoever", "/api/users/login-as-admin", "/api/users/forgotten", "/loginx", "/api/agent/mcp-admin",
                  "/api/session/unlock2", "/api/users/who/else"):
         assert not servermod._open_path(path), path
     src = (ROOT / "agentos/server.py").read_text()

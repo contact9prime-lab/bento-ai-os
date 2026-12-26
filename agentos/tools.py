@@ -2280,8 +2280,8 @@ class Toolbox(usersmod.Scoped):
     async def mission_tell(self, mission: str, say: str = "", action: str = "") -> str:
         return await _parts.mission_tell(self, mission, say, action)
 
-    async def schedule_change(self, schedule: str, action: str) -> str:
-        return await _parts.schedule_change(self, schedule, action)
+    async def schedule_change(self, schedule: str, action: str, **when) -> str:
+        return await _parts.schedule_change(self, schedule, action, **when)
 
     async def agent_list(self, agent: str = "") -> str:
         return await _parts.agent_list(self, agent)
@@ -5620,7 +5620,7 @@ class Toolbox(usersmod.Scoped):
     async def schedule_task(self, prompt: str, schedule_type: str,
                             interval_minutes: int = 0, at_time: str = "",
                             delay_minutes: int = 0, weekday: int = -1,
-                            app: str = "", _app: str = "", space_id: str = "") -> str:
+                            app: str = "", _app: str = "", space_id: str = "", remind: str = "", day: str = "") -> str:
         if self.scheduler is None:
             return "[error] scheduler not running"
         app_id, err = self._schedule_app(app, _app)
@@ -5643,9 +5643,13 @@ class Toolbox(usersmod.Scoped):
             if sum(1 for t in self.store.list_tasks() if t.get("space_id") == zero_space) >= ZERO_MAX_SCHEDULES:
                 return (f"[error] this Zero already has {ZERO_MAX_SCHEDULES} schedules. "
                         f"Remove one in Missions on the hub first")
-        return self.scheduler.create_task(prompt, schedule_type, interval_minutes, at_time,
-                                          delay_minutes, weekday=weekday, app_id=app_id,
-                                          space_id=home)
+        from . import reminders
+        remind = "" if zero_space or app_id else reminders.clean(remind)
+        got = self.scheduler.create_task(prompt or remind, schedule_type, interval_minutes, at_time,
+                                         delay_minutes, weekday=weekday, app_id=app_id,
+                                         space_id=home, **({"remind": remind} if remind else {}), **({"day": day} if day else {}))
+        # said now, because "will my phone actually buzz?" is asked after they have relied on it
+        return got if app_id or zero_space or got.startswith("[error]") else got + ". " + reminders.reach_words(self.cfg)
 
     async def create_trigger(self, kind: str, match_or_path: str = "", prompt: str = "",
                              cooldown_secs: int = 300, minutes: float = 30,
@@ -5861,7 +5865,8 @@ class Toolbox(usersmod.Scoped):
             return "risky", f"Changes the agent {args.get('agent', '?')}: what it is told, or what it may use."
         if name == "schedule_change":
             # stopping is always free; starting one again, or losing it, is asked
-            return ("safe", "") if args.get("action") == "pause" else (
+            # another time for one that is there is what making it was, and that isn't asked
+            return ("safe", "") if args.get("action") in ("pause", "change") else (
                 "risky", "Removes a schedule." if args.get("action") == "remove" else "Starts a schedule again.")
         if name in ("project_push", "project_pr"):
             return "risky", (f"Works on the project {args.get('project', '?')}'s repository (a branch or a pull "
@@ -5921,8 +5926,10 @@ class Toolbox(usersmod.Scoped):
                              f"{ABILITIES.get(str(args.get('ability') or ''), ('', 'run code'))[1]}.")
         if name == "open_app":
             return "risky", "Launches an application or URL on your desktop."
+        if name == "schedule_task" and args.get("schedule_type") == "once":
+            return "risky", "Puts one thing on your schedule."
         if name in ("schedule_task", "create_trigger"):
-            return "risky", "Creates a recurring background task."
+            return "risky", "From then on it runs by itself, until you stop it."
         if name == "update_soul":
             return "risky", "Rewrites the agent's soul (its persistent identity and behavior)."
         if name == "configure_agentos":
@@ -6976,6 +6983,13 @@ class Toolbox(usersmod.Scoped):
         if custom:
             lines.append("custom: " + ", ".join(custom))
         return "\n".join(lines)
+
+    def cannot_run(self, name: str) -> str:
+        """Why this can't run on this computer whatever anybody answers, or ''. Asked before a card is put up."""
+        if name in ("run_command", "run_python", "run_script", "run_tests") and usersmod.enabled() and not sandbox_mechanism():
+            return ("No code can run here yet: this computer has accounts, and the sandbox that keeps each one's programs apart "
+                    "isn't installed. An admin can add it in Settings, Executors. Do this another way if you can; if not, say so in one line.")
+        return ""
 
     async def run_python(self, code: str, timeout: int = 120, where: str = "auto", folder: str = "", purpose: str = "",
                          _argv: str = "", _alone: bool = False) -> str:
@@ -8277,25 +8291,25 @@ TOOL_SCHEMAS = [
     },
     {
         "name": "create_theme",
-        "description": "Design and apply a complete OS theme, or REFINE one: an EXISTING theme name updates it in place (vars "
-                       "merge key by key, css/font/shell are kept unless passed), so send only what changes and reuse the "
-                       "SAME name while the user iterates ('make it warmer', 'bigger radius'). `vars` is "
+        "description": "Design and apply a complete theme, or refine one: an existing name updates it in place (vars "
+                       "merge key by key, the rest is kept unless passed), so send only what changes and reuse the "
+                       "same name while the user iterates. `vars` is "
                        "a JSON object of CSS variables (bg, bg2, bg3, bg4, line, txt, dim, dim2, acc, acc2, warn, "
                        "err, ok, glass; acc-grad (the accent as a fill, any CSS gradient), on-acc (text on that fill), "
-                       "r-sm/r-md/r-lg/r-xl (corner radii), el-2..el-5 (shadows), glass-tint/glass-blur, "
+                       "r-sm/r-md/r-lg/r-xl (corners), el-2..el-5 (shadows), glass-tint/glass-blur, "
                        "fs-base (text size)). `css` restyles chrome: windows (.win, .ttl), the top menu "
                        "bar (#menubar), the dock (#taskbar), app icons (.aicon), widgets (.widget), the desktop "
-                       "(#desktop). Optional web font (font_family + font_url, a Google Fonts URL: other hosts "
-                       "don't load). For a page that replaces the desktop, see create_theme_shell.",
+                       "(#desktop). Optional web font (font_family + font_url, Google Fonts only). "
+                       "For a page that replaces the desktop, see create_theme_shell.",
         "parameters": {
             "type": "object",
             "properties": {
-                "name": {"type": "string", "description": "theme name"},
-                "mode": {"type": "string", "enum": ["dark", "light"], "description": "overall brightness the palette is designed for"},
-                "vars": {"type": "string", "description": "JSON object of CSS variables"},
-                "css": {"type": "string", "description": "extra CSS; omit to keep the current css"},
-                "font_url": {"type": "string", "description": "a Google Fonts CSS link"},
-                "font_family": {"type": "string", "description": "the CSS font-family name that font provides, e.g. 'Inter'"},
+                "name": {"type": "string", "description": "its name"},
+                "mode": {"type": "string", "enum": ["dark", "light"]},
+                "vars": {"type": "string"},
+                "css": {"type": "string"},
+                "font_url": {"type": "string", "description": "its link"},
+                "font_family": {"type": "string", "description": "that font's name, e.g. 'Inter'"},
             },
             "required": ["name", "vars"],
         },
@@ -8978,22 +8992,23 @@ TOOL_SCHEMAS = [
     {
         "name": "schedule_task",
         "description": "Schedule a prompt to run automatically in the background. "
-                       "schedule_type: 'once' (with delay_minutes), 'interval' (with interval_minutes), "
-                       "'daily' (with at_time 'HH:MM' 24h), 'weekdays' (at_time, Monday to Friday) or "
-                       "'weekly' (at_time plus weekday, 0=Monday … 6=Sunday). One call per ask: "
-                       "'every weekday' is one 'weekdays' schedule, never five weekly ones.",
+                       "schedule_type: 'once' (at_time and day, or delay_minutes for 'in 20 minutes'), 'interval' (interval_minutes), "
+                       "'daily' (at_time), 'weekdays' (at_time, Monday to Friday) or "
+                       "'weekly' (at_time and weekday, 0=Monday). One call per ask, "
+                       "never five weekly ones for 'every weekday'.",
         "parameters": {
             "type": "object",
             "properties": {
                 "prompt": {"type": "string", "description": "What to do when it fires."},
                 "schedule_type": {"type": "string", "enum": ["once", "interval", "daily", "weekdays", "weekly"]},
-                "weekday": {"type": "integer", "description": "For 'weekly'."},
-                "interval_minutes": {"type": "integer", "description": "For 'interval'."},
+                "weekday": {"type": "integer"},
+                "interval_minutes": {"type": "integer"},
                 "at_time": {"type": "string", "description": "'HH:MM', 24h."},
-                "delay_minutes": {"type": "integer", "description": "For 'once'."},
-                "app": {"type": "string", "description": "The app this schedule keeps fresh or "
-                        "watches, by name; the run "
-                        "can update that app's data."},
+                "day": {"type": "string", "description": "'today', 'tomorrow', 'sunday' or '2026-12-27'."},
+                "delay_minutes": {"type": "integer"},
+                "remind": {"type": "string", "description": "Only when the whole job is to remind them: the words they "
+                           "should see, like 'Log your miles'. No AI runs."},
+                "app": {"type": "string", "description": "The app it keeps fresh, by name; the run can update that app's data."},
             },
             "required": ["prompt", "schedule_type"],
         },
@@ -9117,13 +9132,11 @@ DESKTOP_TOOL_SCHEMAS = [
     },
     {
         "name": "open_place",
-        "description": "Open a place inside Bento on the person's screen: a setting (remote access, the "
-                       "folder jail, a Telegram bot, backups, the theme…) or a tab of an app (Missions → "
-                       "Schedule, Oversight → Exposure). Use it when the person asks to open, show or go to a "
-                       "setting, or asks where one is. It opens the pane and changes nothing; the answer says "
-                       "what opened, or the closest places when nothing matched. Needs a screen of theirs open.",
+        "description": "Open a setting or a tab of an app on the person's screen (remote access, the folder jail, Oversight \u2192 "
+                       "Exposure). Only when they ask to open, show or find one, never otherwise: it covers what they are "
+                       "reading. It changes nothing; the answer says what opened.",
         "parameters": {"type": "object", "properties": {
-            "words": {"type": "string", "description": "What to open, in the person's own words: 'remote access', 'jail', 'wake word'."}},
+            "words": {"type": "string", "description": "In the person's own words: 'remote access', 'wake word'."}},
             "required": ["words"]},
     },
     {

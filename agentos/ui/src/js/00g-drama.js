@@ -408,5 +408,5 @@ async function dramaSceneRecord(pb){
 function dramaOffer(ev){
   if(!ev||!ev.episode||ev.episode===DRAMA.seen)return;
   DRAMA.seen=ev.episode;
-  toast('Your crew just had a moment: trouble, a fix, and it shipped.',{label:'Make a clip',go:()=>openApp('drama'),ms:9000,kind:'info'});
+  toast('Something went wrong and your agents put it right. Keep it as a 15 second clip?',{label:'Make a clip',go:()=>openApp('drama'),ms:9000,kind:'info'});
 }

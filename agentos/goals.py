@@ -1341,7 +1341,7 @@ def hello(store, gid: str) -> None:
     said += ["I'd like to know: " + q["title"] for q in v["questions"][:3]]
     ready = [s for s in v["steps"] if s["kind"] in ("step", "checkpoint") and s["state"] == "todo"][:1]
     if ready:
-        said.append(f"I'm getting “{ready[0]['title']}” ready for you now, so you only have to choose or press send.")
+        said.append(f"I'm getting “{ready[0]['title']}” ready for you now, so there is less left for you to do.")
     said.append("Tell me here when you've done something, or when something changes, and I'll change the plan.")
     store.add_message(cid, "assistant", "\n\n".join(said))
 

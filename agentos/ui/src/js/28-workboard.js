@@ -50,7 +50,7 @@ function workDraw(page,d,w){
   if((d.stages||[]).length&&d.live)page.append(kStepper(d.stages,Math.max(0,d.stage)));
   if(!d.live&&d.next)page.append(kSec({title:'Next'},nextCard(d.next)));
   const pic=workLook(d,w),side=[];
-  if(parts.length)side.push(kSec({title:'The plan',sub:d.done+' of '+d.total+' parts done'},kMeter(d.done/Math.max(1,d.total),''),kPlan(parts)));
+  if(parts.length)side.push(kSec({title:'The plan',sub:d.live&&d.done>=d.total?'Every part is made. Giving it a last check.':d.done+' of '+d.total+' parts done'},kMeter(d.done/Math.max(1,d.total),''),kPlan(parts)));
   else if(d.live)side.push(kNote(workWho()+' hasn’t split this into parts. What it’s doing now is below.'));
   const lines=(d.lines||[]).slice(-6);
   if(lines.length&&d.live)side.push(kSec({title:'What’s happening'},kCard({sunk:true},kLines(lines))));

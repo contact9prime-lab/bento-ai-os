@@ -455,7 +455,7 @@ séparé par personne, donc une clause `WHERE` oubliée ne peut pas faire fuiter
 quelqu'un. Les administrateurs gèrent aussi la machine, et le même nom d'utilisateur et le même
 mot de passe fonctionnent depuis un téléphone. [Utilisateurs →](../users.md)
 
-![L'app Users : deux comptes, un administrateur et un avec le rôle Executor](../screenshots/users-two-accounts.png)
+![L'app Users : deux comptes, un administrateur et un avec le rôle Member](../screenshots/users-two-accounts.png)
 
 ### Sauvegardes et une machine de secours dans le cloud
 

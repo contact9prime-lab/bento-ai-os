@@ -148,7 +148,19 @@ function kGrid(min,...kids){const g=kEl('div','k-grid');if(min)g.style.setProper
 function kSplit(side,...kids){const g=kEl('div','k-split');if(side)g.style.setProperty('--side',side);return kKids(g,kids)}
 function kStack(...kids){return kKids(kEl('div','k-stack'),kids)}
 /* fill: a field and its button on one line at every width, the field taking what is left */
-function kBar(o,...kids){o=o||{};return kKids(kEl('div','k-bar'+(o.end?' end':'')+(o.fill?' fill':'')),kids)}
+/* stay: what the page is for, in reach however long it is. It has a ground of its own only while it is over
+   something: on a page that fits, a white slab behind one button read as a mistake. */
+function kBar(o,...kids){o=o||{};const b=kKids(kEl('div','k-bar'+(o.end?' end':'')+(o.fill?' fill':'')+(o.stay?' stay':'')),kids);if(o.stay)requestAnimationFrame(()=>barStays(b));return b}
+function barStays(b){
+  let s=b.parentElement;while(s&&!/auto|scroll/.test(getComputedStyle(s).overflowY))s=s.parentElement;
+  if(!s)return;
+  const ro=new ResizeObserver(()=>on()),on=()=>{
+    if(!b.isConnected){s.removeEventListener('scroll',on);return ro.disconnect()}
+    const pad=parseFloat(getComputedStyle(s).paddingBottom)||0;
+    b.classList.toggle('over',s.scrollHeight-s.scrollTop-s.clientHeight>6&&b.getBoundingClientRect().bottom>s.getBoundingClientRect().bottom-pad-3);
+  };
+  s.addEventListener('scroll',on,{passive:true});ro.observe(s);if(b.parentElement!==s)ro.observe(b.parentElement);on();
+}
 
 function kRow(o){
   const r=kEl(o.on?'button':'div','k-row');
@@ -742,7 +754,13 @@ function kAsk(o,acts){
 }
 /* how long something has been going, counted on the page: "2 min 10 s" */
 function kLasts(s){s=Math.max(0,Math.floor(s));return s<60?s+' s':s<3600?Math.floor(s/60)+' min '+(s%60?s%60+' s':''):s<86400?Math.floor(s/3600)+' h '+Math.floor(s%3600/60)+' min':kCount(Math.floor(s/86400),'day','days')}
-function kClock(at,before){const c=kEl('span','k-clock');c.dataset.since=at;c.dataset.before=before||'';kTick(c);return c}
+function kClock(at,before){const c=kEl('span','k-clock');c.dataset.since=at;c.dataset.before=before||'';kTick(c);tickClocks();return c}
+/* one slow tick for every clock on the page, only while there is one: "At it for 0 s" stood still for 18 s */
+var K_TICK=0;
+function tickClocks(){
+  if(K_TICK)return;
+  K_TICK=setTimeout(()=>{K_TICK=0;const l=document.querySelectorAll('.k-clock[data-since]');if(!l.length)return;if(!document.hidden)l.forEach(kTick);tickClocks()},1000);
+}
 function kTick(root){(root.matches&&root.matches('[data-since]')?[root]:root.querySelectorAll('[data-since]')).forEach(c=>{c.textContent=c.dataset.before+kLasts(Date.now()/1000-c.dataset.since)})}
 /* What something that works by itself is doing now, said first and large. The tone and the icon say it before the words do:
    `busy` turns, `you` needs the person, `rest` is quiet, `done` is over. `box` is what they answer, inside it. `track` is the

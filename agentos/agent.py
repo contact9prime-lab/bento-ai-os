@@ -162,6 +162,8 @@ def is_untrusted(name: str, args: dict | None = None) -> bool:
     """Is this tool's output somebody else's words? A shell command counts when it
     fetches from outside (curl, wget, a URL, git clone): its output is a web page as
     much as fetch_url's is, and until 0.6.18 it carried no mark at all."""
+    if name == "device_get" and not (args or {}).get("machine"):
+        return False            # only the names the person gave their own machines, or that there are none
     if name in UNTRUSTED_TOOLS or name.startswith(("mcp_", "ocp_")):
         return True
     if name in ("git_clone", "git_pull"):
@@ -1211,6 +1213,8 @@ class Agent:
                 mem_text += _selfmodel.lead_line(self.cfg, store, _uid, _users.home_for(_uid))
             except Exception:
                 pass
+        from .executors import now_line
+        mem_text += "\n\n" + now_line()
         if self.principal is MAIN and self.conversation_id:
             # The Stage (stage.py): with Answer BIG on, the lead shows what it can; off, it
             # shows when asked. A turn with no chat has nowhere to show anything.
@@ -1500,7 +1504,7 @@ class Agent:
         if name == "create_subagent":
             # the chat a temporary agent was built in, where its "Keep it?" is asked
             args = {**{k: v for k, v in args.items() if k != "_conv"}, "_conv": self.conversation_id or ""}
-        if name in ("project_create", "agent_edit", "enable_flow", "work_on_goal"):
+        if name in ("project_create", "agent_edit", "enable_flow", "work_on_goal", "schedule_change"):
             # what the person is shown before they say yes, worked out here from the same reading
             # the tool acts on, and never the model's words for it
             from . import parts as _parts
@@ -1673,6 +1677,13 @@ class Agent:
             from . import users as _um
             if _scripts.again(_um.current() or "", name, args):
                 dec.effect, dec.reason = "deny", _scripts.SAVE_FIRST
+
+        if dec.effect == "ask":
+            # A yes to something that can't run is a yes wasted: somebody allowed four lines of Python and
+            # was then told this computer has no sandbox to run them in.
+            cannot = getattr(self.toolbox, "cannot_run", lambda n: "")(name)
+            if cannot:
+                dec.effect, dec.reason = "deny", "[not run] " + cannot
 
         approved = None
         _started = time.time()

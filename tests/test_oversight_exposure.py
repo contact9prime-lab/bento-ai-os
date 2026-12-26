@@ -12,6 +12,7 @@ import os
 import shutil
 import socket
 import subprocess
+import time
 
 import pytest
 
@@ -232,6 +233,11 @@ def test_the_login_route_records_where_it_came_from_and_flags_a_new_place(home):
         c.cookies.clear()
         h = {"user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0) Safari/604.1"}
         assert c.post("/api/users/login", json={"name": "ada", "password": PW}, headers=h).status_code == 200
+        # the note is written just after the answer, so a busy machine gets a moment to write it
+        for _ in range(100):
+            if any(e["kind"] == "login.new_place" for e in secevents.recent(50)):
+                break
+            time.sleep(0.05)
     u = usersmod.by_name("ada")
     devices = {r["device"] for r in signins.places(u["id"])}
     assert devices == {"Chrome on Linux", "Safari on iPhone"}

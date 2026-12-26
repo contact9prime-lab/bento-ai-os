@@ -441,7 +441,7 @@ agentes, escritório, canais, e-mail e cofre. É um diretório separado por pess
 `WHERE` esquecida não tem como vazar a memória de ninguém. Quem é admin também administra a máquina,
 e o mesmo usuário e senha funcionam no celular. [Usuários →](../users.md)
 
-![O app Users: duas contas, uma admin e outra com o papel Executor](../screenshots/users-two-accounts.png)
+![O app Users: duas contas, uma admin e outra com o papel Member](../screenshots/users-two-accounts.png)
 
 ### Backups e uma máquina reserva na nuvem
 

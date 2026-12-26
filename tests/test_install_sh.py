@@ -480,7 +480,7 @@ def test_the_port_is_decided_before_the_launcher_is_installed():
     Asked afterwards, the answer needs a restart nobody knows to perform, and the
     machine that was just told "reachable from your network" is not."""
     offer_at = _lineno(r'if ask_deliberate "make this machine reachable')
-    launcher_at = _lineno(r'^\s*uv run bento install \|\| warn')
+    launcher_at = _lineno(r'^\s*if LAUNCH="\$\(uv run bento install 2>&1\)"')
     assert offer_at and launcher_at
     assert offer_at < launcher_at, (
         f"the launcher is installed on line {launcher_at}, before the machine is "
@@ -713,3 +713,19 @@ def test_a_failed_clone_always_says_why(tmp_path):
         .startswith("fatal: unable to access")
     assert why("Cloning into 'x'...\nsomething else went wrong\n\n") == "something else went wrong"
     assert SRC.count("why=$(clone_why)") == 3
+
+
+def test_a_new_person_is_not_read_the_catalogue():
+    """614 lines went past somebody who pasted the one line: thirty-two extras with their licences and shell scripts
+    (nobody was even asked, because the script is piped in) and a health check of thirty warnings. Now one extra is
+    asked about by name, the sandbox, and only what is broken is read out."""
+    printed = "\n".join(ln for ln in SRC.split("\n") if not ln.lstrip().startswith("#"))
+    assert printed.count("uv run bento installer") == 2 and "installer --only sandbox" in printed and "installer --yes" in printed
+    assert "grep -A1 '^ *✗'" in printed and "uv run bento doctor || true" not in printed
+    assert "ask_yes" in printed and "bubblewrap" in printed
+
+
+def test_a_refused_download_of_uv_says_so():
+    """`curl … | sh` with a refused download is an empty script that works, and the next line blamed the PATH."""
+    assert "install.sh | sh\nfi" not in SRC.split("getting uv, which brings Python", 1)[1][:900]
+    assert "uv couldn't be downloaded from astral.sh" in SRC

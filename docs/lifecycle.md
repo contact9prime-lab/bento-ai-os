@@ -2,7 +2,7 @@
 
 Bento is not a chat box: it is an operating system for the things you and your agent make
 together. Everything you make moves through six lifecycle pillars, and every pillar lives
-*inside* the OS. **Mission Control** (◎ on the desktop) shows all six on one screen, live,
+*inside* the OS. **Tests & builds** (◎, under **Under the hood** on the app wall) shows all six on one screen, live,
 with deep links into each surface.
 
 | Pillar | What it means | Where it lives |
@@ -57,7 +57,7 @@ edit the soul, the system prompt, the tool set or the default model.
   Exit status is 0 only if everything passed, so it drops into CI unread.
 - **Deliberately not part of the restart gate.** Evals need a live model — minutes on a local
   one, money on a cloud one. Blocking every self-modification on that would stop the agent
-  improving itself, so this is a thing you run, and Mission Control shows when it last ran.
+  improving itself, so this is a thing you run, and Tests & builds shows when it last ran.
 - **Built apps are validated before install:** the App Studio pipeline structurally validates
   every generated app (truncation, unclosed tags, script leaks) and runs a repair pass;
   anything it can't fix ships as an explicit warning, never a silent success.
@@ -69,7 +69,7 @@ edit the soul, the system prompt, the tool set or the default model.
 The mature pillar: **Missions** runs headless agent jobs on intervals; the **Team** app
 shows every subagent and flow run with heartbeats, faults, and token telemetry; **Logs**
 records every tool call and policy decision; Telegram delivers results and approvals anywhere.
-Mission Control surfaces the 24-hour pulse (turns, errors, running work).
+Tests & builds surfaces the 24-hour pulse (turns, errors, running work).
 
 ## Build
 

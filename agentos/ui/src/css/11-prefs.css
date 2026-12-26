@@ -195,6 +195,14 @@ body.dev-touch .pinfo{width:var(--tap);height:var(--tap);margin:0;font-size:12px
 .prefs-main > h3.pgh + p.mut{margin:0 0 10px}
 /* a folded card: a switched-off provider is its first row until it is switched on */
 .prefs-main:not(.searching) .pgroup.pfold:not(.open) > .prow.pmore{display:none}
+.prefs-main.searching>[hidden]{display:none!important}
+.prefs-main .set-hit{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:52px;padding:9px 16px;border:0;border-radius:0;
+  background:none;color:var(--txt);text-align:left;cursor:pointer;font:inherit}
+.prefs-main .set-hit+.set-hit{border-top:1px solid var(--hairline)}
+.prefs-main .set-hit:hover{background:var(--bg3)}
+.prefs-main .set-hit b{font-weight:600}
+.prefs-main .set-hit small{color:var(--dim);font-size:var(--fs-sm)}
+.prefs-main .set-none{padding:18px 4px}
 .pgroup > .prow.phead-row{border-top:none}
 .prow.phead-row .pl > b{font-size:var(--fs-md)}
 /* text a painter put straight into a card lines up with the rows */

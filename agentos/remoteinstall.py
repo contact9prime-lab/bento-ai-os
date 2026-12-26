@@ -488,14 +488,14 @@ def problems(c: dict) -> list[str]:
 # checks that every `say` in install.sh lands in one of these.
 STAGES = (
     ("network", "Checking its network", ("checking the network",)),
-    ("get", "Getting Bento", ("installing uv", "cloning Bento", "updating Bento", "reset ",
+    ("get", "Getting Bento", ("getting uv", "installing uv", "cloning Bento", "updating Bento", "reset ",
                             "a macOS window asks")),
     ("deps", "Installing what it needs", ("installing the build tools", "installing dependencies")),
     ("setup", "Setting it up", ("this machine", "checking what this machine needs", "run 'bento installer'",
                                 "installed the 'bento' command", "added ", "turning on remote access",
                                 "setting the port", "setting the footprint", "joining your tailnet",
                                 "carrying your community", "getting Bento a browser",
-                                "installing launcher", "skipping the launcher")),
+                                "one thing worth adding", "adding Bento to your apps", "installing launcher", "skipping the launcher")),
     ("screen", "Getting its screen ready", ("opening Bento on this machine's screen",)),
     ("check", "Checking it starts", ("starting it once",)),
     ("start", "Starting Bento", ("starting the service", "not started", "environment check")),

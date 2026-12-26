@@ -19,7 +19,7 @@ THREE RULES THAT KEEP IT HONEST
    was about, and then setup lies to the next person who opens it.
 
 2. **Re-running is the same code.** There is no "first run" path and "settings"
-   path. `agentos setup` on day 300 walks the same steps, finds most of them
+   path. `bento setup` on day 300 walks the same steps, finds most of them
    already satisfied, and shows them ticked. That is what makes it safe to send
    somebody back here when something is misconfigured.
 
@@ -249,7 +249,7 @@ SCREEN_STEPS = ("crew", "screen", "voice")
 
 
 #: What the person came to do -> the step that does it ('' is a look around).
-OUTCOMES = {"goal": "goal", "project": "project", "app": "app", "company": "company", "look": ""}
+OUTCOMES = {"goal": "goal", "project": "project", "app": "app", "company": "company", "ask": "", "look": ""}
 
 #: Words that say which, read in this order. Plain code, and only a suggestion: the card it
 #: lights can be changed with a tap, and nothing is made from it.
@@ -311,7 +311,8 @@ def outcome_of(cfg: dict) -> dict:
 def set_outcome(cfg: dict, kind: str, text: str = "") -> dict:
     """The answer to "What do you want to get done?". With no kind it is read from the words."""
     text = " ".join(str(text or "").split())[:600]
-    kind = str(kind or "").strip().lower() or guess_outcome(text)
+    # an ordinary request ("three easy dinners for this week") is none of the others, and it is the commonest one
+    kind = str(kind or "").strip().lower() or guess_outcome(text) or ("ask" if len(text) > 1 else "")
     if kind not in OUTCOMES:
         raise ValueError("pick what it is: a goal, a project, an app, a company or a look around")
     ob = cfg.setdefault("onboarding", {})
@@ -382,6 +383,15 @@ def exempt(cfg: dict) -> str:
     except Exception:
         pass
     return ""
+
+
+NEED_WORDS = {"account": "your account", "model": "a brain", "agent": "a specialist"}
+
+
+def waits_words(blocked: list) -> str:
+    """"after a brain": what a step waits for, in the words somebody setting this up has read."""
+    said = [NEED_WORDS.get(b) or f"“{BY_ID[b].title}”" for b in blocked if b in BY_ID]
+    return "after " + " and ".join(said[:2]) if said else ""
 
 
 def needs_account(cfg: dict) -> bool:
@@ -505,7 +515,7 @@ def state(cfg: dict, store=None, show_all: bool = False) -> dict:
             return ("done", d) if ok else ("todo", "")
         if sid == "outcome":
             o = outcome_of(cfg)
-            words = {"goal": "a goal", "project": "a project", "app": "an app", "company": "a company", "look": "a look around"}
+            words = {"goal": "a goal", "project": "a project", "app": "an app", "company": "a company", "ask": "asked it", "look": "a look around"}
             return ("done", words[o["kind"]] + (f": {o['text'][:60]}" if o["text"] else "")) if o else ("todo", "")
         if sid == "goal":
             try:
@@ -643,11 +653,14 @@ def state(cfg: dict, store=None, show_all: bool = False) -> dict:
     for d in out:
         d["needs"] = [n for n in d["needs"] if n in keep or show_all]
         d["blocked"] = [n for n in d["needs"] if n not in done_ids]
+    # Said by name wherever it is shown: "needs model" is a word from in here.
     # The account comes before anything else: until it exists every other step waits on it.
     if "account" in keep and "account" not in done_ids and needs_account(cfg):
         for d in out:
             if d["id"] != "account" and "account" not in d["blocked"]:
                 d["blocked"] = ["account"] + d["blocked"]
+    for d in out:
+        d["waits"] = waits_words(d["blocked"])
 
     # the count is this setup's steps, so "4 of 8" means what it says
     mine = [d for d in out if not d["extra"]]

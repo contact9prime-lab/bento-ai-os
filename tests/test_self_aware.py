@@ -270,6 +270,7 @@ def test_what_is_broken_goes_to_the_brief_and_leaves_when_it_passes(store):
 def test_it_is_due_once_a_day_after_its_time(store):
     cfg = cfg0()
     day = time.mktime(time.strptime("2026-12-16 02:00", "%Y-%m-%d %H:%M"))
+    store.db.execute("INSERT INTO conversations (id, title, created_at, updated_at) VALUES (?,?,?,?)", ("c0", "x", day - 9 * 86400, day))
     assert not selfcheck.due(cfg, store, day), "before 03:30"
     assert selfcheck.due(cfg, store, day + 2 * 3600)
     selfcheck.record(store, [], "nightly", now=day + 2 * 3600)
@@ -318,6 +319,8 @@ def test_observers_notice_what_you_keep_asking_and_what_was_left_open(store):
 
 def test_a_connected_account_nobody_uses_and_a_backup_for_admins_only(store):
     caps = [{"id": "mail", "state": "ready"}, {"id": "calendar", "state": "off"}]
+    assert not suggest._safety([{"id": "offsite"}], True, store), "not in somebody's first two days"
+    store.db.execute("UPDATE conversations SET created_at=?", (0,)) if store.create_conversation("an old chat") else None
     nw = [{"id": "offsite", "state": "warn", "line": "Nothing is kept elsewhere.", "place": "settings:system:Backup"}]
     keys = {c["key"] for c in suggest.find(cfg0(), store, caps, nw, {"gaps": []}, True, NOW)}
     assert "unused:mail" in keys and "unused:calendar" not in keys and "offsite" in keys

@@ -132,6 +132,6 @@ def test_groq_without_a_key_is_said_in_a_sentence():
 
 def test_the_page_offers_the_free_way_first_when_nothing_else_is_here():
     js = (ROOT / "agentos/ui/src/js/14e-ob-brain.js").read_text()
-    assert "card('free'" in js and ":'free';" in js
+    assert "[['free','sparkles'" in js and ":'free';" in js
     assert "free:OB_BRAIN.way==='free',backup:OB_BRAIN.backup" in js
     assert "obb-backup" in js and "obb-continue" in js

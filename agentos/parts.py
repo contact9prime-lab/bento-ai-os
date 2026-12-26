@@ -129,6 +129,14 @@ def card(cfg: dict, store, name: str, args: dict) -> str:
         return project_card(cfg, store, args)
     if name == "enable_flow":
         return mission_card(store, args)
+    if name == "schedule_change":
+        t = find_schedule(store, args.get("schedule"))
+        if not t:
+            return "It isn't here any more."
+        from . import runlog
+        what = " ".join(str(t.get("remind") or t.get("prompt") or t.get("flow") or "").split())
+        do = {"remove": "It stops, and it is taken off the list.", "resume": "It starts again.", "pause": "It stops until you start it again."}
+        return f"{what[:200]}\n({runlog.schedule_words(t)})\n{do.get(str(args.get('action')), 'It changes.')}"
     if name == "work_on_goal":
         from . import pursuit
         return pursuit.summary(pursuit.offer(cfg, store, _pursuit_draft(args, cfg, store), time.time()))
@@ -444,11 +452,12 @@ def find_schedule(store, ref: str) -> dict | None:
     hit = next((t for t in rows if t["id"] == ref), None)
     if hit or not ref:
         return hit
-    near = [t for t in rows if ref.lower() in str(t.get("prompt") or t.get("flow") or "").lower()]
+    near = [t for t in rows if ref.lower() in f"{t.get('remind') or ''} {t.get('prompt') or t.get('flow') or ''}".lower()]
     return near[0] if len(near) == 1 else None
 
 
-async def schedule_change(tb, schedule: str, action: str) -> str:
+async def schedule_change(tb, schedule: str, action: str, at_time: str = "", schedule_type: str = "", interval_minutes: int = 0,
+                          weekday: int = -1, prompt: str = "", remind: str = "", day: str = "") -> str:
     t = find_schedule(tb.store, schedule)
     if not t:
         return "[error] which one? schedule_list shows each with its id"
@@ -462,8 +471,16 @@ async def schedule_change(tb, schedule: str, action: str) -> str:
     elif action in ("pause", "resume"):
         tb.store.update_task(t["id"], enabled=1 if action == "resume" else 0)
         out = f"[{'on again' if action == 'resume' else 'paused'}] {said}"
+    elif action == "change":
+        if tb.scheduler is None:
+            return "[error] scheduler not running"
+        from . import reminders
+        got = tb.scheduler.change_task(t["id"], prompt, schedule_type, at_time, interval_minutes, weekday, reminders.clean(remind), day)
+        if got.startswith("[error]"):
+            return got
+        out = f"[{got}] {said}. " + ("" if t.get("app_id") else reminders.reach_words(tb.cfg))
     else:
-        return "[error] action is pause, resume or remove"
+        return "[error] action is change, pause, resume or remove"
     if tb.broadcast:
         with contextlib.suppress(Exception):
             await tb.broadcast({"type": "tasks"})
@@ -637,9 +654,14 @@ SCHEMAS = [
                       action=_s("", enum=["redirect", "next", "knows", "skip", "yes", "no", "pause", "resume", "wake"]))},
     {"name": "schedule_list", "description": "The schedules set up here, each with its id, when it runs and what it does.",
      "parameters": _p()},
-    {"name": "schedule_change", "description": "Pause a schedule, start it again, or remove it.",
+    {"name": "schedule_change", "description": "Change, pause, resume or remove a schedule or a reminder. "
+                                                       "To move one, change it: never make a second and remove the first.",
      "parameters": _p(schedule=_s("its id, or words only that one has", True),
-                      action=_s("pause, resume or remove", True, enum=["pause", "resume", "remove"]))},
+                      action={"type": "string", "enum": ["change", "pause", "resume", "remove"], "need": True},
+                      at_time={"type": "string"}, schedule_type={"type": "string"},
+                      day=_s("for once: 'tomorrow', '2026-12-27'"),
+                      interval_minutes={"type": "integer"}, weekday={"type": "integer"},
+                      prompt={"type": "string"}, remind=_s("a reminder's words"))},
     {"name": "agent_list",
      "description": "Their specialists and what each is for, or one in full: what it is told, its tools, skills, brain and missions.",
      "parameters": _p(agent=_s("its name; left out, all of them"))},

@@ -96,7 +96,13 @@ function winLoadGeom(id){
 function winArea(){
   const desk=$('#desktop'), cs=getComputedStyle(document.documentElement);
   const px=v=>parseInt(cs.getPropertyValue(v),10)||0;
-  const top=px('--mbh'), bottom=px('--tbh');
+  let top=px('--mbh'), bottom=px('--tbh');
+  // #desktop starts under the menu bar already, and in this look the ask bar stands aside while a window is open:
+  // counting both left a fifth of the screen empty under every new window, with the page's own button cut off
+  const tb=$('#taskbar');
+  if(desk.getBoundingClientRect().top>=top)top=0;
+  if(tb&&document.body.classList.contains('immersive')&&!document.body.classList.contains('dev-mobile')){
+    const t=tb.getBoundingClientRect().top;if(t>innerHeight*.6)bottom=Math.max(8,innerHeight-Math.min(t,innerHeight)-6)}
   return {x:WIN_MARGIN, y:WIN_MARGIN,
           w:Math.max(320,desk.clientWidth-WIN_MARGIN*2),
           h:Math.max(240,desk.clientHeight-top-bottom-WIN_MARGIN),

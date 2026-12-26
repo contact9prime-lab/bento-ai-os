@@ -27,14 +27,14 @@ from __future__ import annotations
 import asyncio
 
 
-def no_brain() -> dict:
+def no_brain(asked: str = "") -> dict:
     """Nothing is set to answer. Said BEFORE the turn runs, so nothing is billed
     or logged as a failure — the machine is not broken, it is not set up."""
     return {
-        "message": "Nothing can answer yet — this machine has no brain. "
-                   "Give it one: a model on this machine, a cloud key, or another agent.",
+        "message": "I can't answer yet: I need an AI to think with. There are free ones, and it takes about two minutes.",
         "kind": "no_brain",
         "action": "brain",
+        "asked": asked,      # nothing was saved, so the page keeps it and asks it once there is a brain
     }
 
 

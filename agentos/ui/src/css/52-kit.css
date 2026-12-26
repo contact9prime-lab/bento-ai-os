@@ -103,6 +103,8 @@ body.dev-touch .k :is(.k-btn,.k-tab,.k-check,.k-link,.k-stp,.k-in-link),body.dev
 /* ---- tabs: words with a line under the one you're on ---- */
 .k .k-tabs{display:flex;gap:4px;border-bottom:1px solid var(--k-line);overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory}
 .k .k-tabs::-webkit-scrollbar{display:none}
+/* a row of tabs wider than a phone fades at its end, so it reads as more to see and not as a word cut in half */
+@container (max-width:560px){.k .k-tabs{mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);padding-right:30px}}
 .k .k-tab{position:relative;flex:none;min-height:calc(var(--k-ctl) + 6px);padding:0 14px;font:inherit;font-size:var(--fs-md);font-weight:600;color:var(--k-mute);
   background:none;border:0;border-radius:8px 8px 0 0;cursor:pointer;white-space:nowrap;scroll-snap-align:start;display:inline-flex;align-items:center;gap:6px}
 .k .k-tab:hover{color:var(--k-ink);background:var(--k-tone)}
@@ -158,6 +160,8 @@ body.dev-touch .k :is(.k-btn,.k-tab,.k-check,.k-link,.k-stp,.k-in-link),body.dev
 .k .k-stack{display:flex;flex-direction:column;gap:12px;min-width:0}
 .k .k-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.k .k-bar>.k-check{align-items:center}.k .k-bar>.k-check input{margin:0}
 .k .k-bar.end{justify-content:flex-end}
+.k .k-bar.stay{position:sticky;bottom:0;z-index:3;margin:0 -4px;padding:12px 4px;border-top:1px solid transparent}
+.k .k-bar.stay.over{background:linear-gradient(var(--k-surface,var(--bg2)) 0 0),var(--bg2);border-top-color:var(--k-line)}
 
 /* ---- list: rows inside a card, divided by hairlines ---- */
 .k .k-list{display:flex;flex-direction:column}

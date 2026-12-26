@@ -191,7 +191,7 @@ def test_kinds_are_a_closed_set_and_each_device_has_its_own(service, home):
     a, b = service.browser("a"), service.browser("b")
     webpush.subscribe(home, a.subscription, "A")
     webpush.subscribe(home, b.subscription, "B")
-    assert set(webpush.devices(home)[0]["kinds"]) == {"approval", "brief", "goal", "done", "security"}
+    assert set(webpush.devices(home)[0]["kinds"]) == {"approval", "brief", "goal", "reminder", "done", "security"}
     webpush.set_kinds(home, a.id, {"done": False})
     with pytest.raises(webpush.PushError):
         webpush.set_kinds(home, a.id, {"everything": True})
@@ -481,7 +481,7 @@ def test_there_is_one_seam_and_no_agent_tool():
     src = (ROOT / "agentos" / "server.py").read_text()
     assert src.count("_PUSH.seen(") == 2                 # broadcast and broadcast_user, nowhere else
     for f in (ROOT / "agentos").glob("*.py"):
-        if f.name not in ("server.py", "webpush.py", "__main__.py", "setup.py"):
+        if f.name not in ("server.py", "webpush.py", "__main__.py", "setup.py", "reminders.py"):     # reminders asks whether a phone is there
             assert "webpush" not in f.read_text(), f.name
     from agentos.tools import CONFIG_SAFE_KEYS, TOOL_SCHEMAS
     assert not [t for t in TOOL_SCHEMAS if "push" in t["name"] and not t["name"].startswith(("git_", "project_"))]

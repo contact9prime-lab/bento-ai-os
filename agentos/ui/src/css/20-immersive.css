@@ -440,7 +440,7 @@ body.immersive.has-win #omnibar:not(.summoned):not(.pop):not(:focus-within):not(
   transform:translateX(-50%) translateY(10px);transition:opacity var(--d-base) var(--ease-out),transform var(--d-base) var(--ease-out)}
 body.immersive.has-win #omnibar{transition:opacity var(--d-base) var(--ease-out),transform var(--d-base) var(--ease-out)}
 /* the wall (Launchpad): the whole screen, the search pill centred at the top */
-body.immersive.deck-full #deck{background:color-mix(in srgb,var(--bg) 58%,transparent);backdrop-filter:blur(40px) saturate(1.5);-webkit-backdrop-filter:blur(40px) saturate(1.5)}
+body.immersive.deck-full #deck{background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(40px) saturate(1.5);-webkit-backdrop-filter:blur(40px) saturate(1.5)}
 body.immersive.deck-full #deck-head{justify-content:center;padding:26px 4px 18px;position:relative}
 body.immersive.deck-full #deck-q{max-width:520px;height:44px;border-radius:14px;font-size:var(--fs-base);
   background:color-mix(in srgb,var(--txt) 8%,transparent);border-color:color-mix(in srgb,var(--txt) 14%,transparent)}
@@ -448,10 +448,11 @@ body.immersive.deck-full .dh-hint{position:absolute;right:52px;top:50%;transform
 body.immersive.deck-full #deck-toggle{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:32px;height:32px}
 body.immersive.deck-full .deck-tile{padding:12px 4px 10px;gap:8px}
 body.immersive.deck-full .deck-tile .aicon{width:56px;height:56px}
-body.immersive.deck-full .deck-tile span{font-size:var(--fs-sm)}
+body.immersive.deck-full .deck-tile>span:not(.aicon){font-size:var(--fs-sm)}
 
 /* ---- the deck: tiles of light on the wallpaper ---- */
 body.immersive .deck-group{background:linear-gradient(180deg,color-mix(in srgb,var(--txt) 11%,transparent),color-mix(in srgb,var(--txt) 5%,transparent));
+
   border:1px solid color-mix(in srgb,var(--txt) 12%,transparent);border-radius:20px;padding:10px 12px 12px;
   backdrop-filter:blur(40px) saturate(1.8);-webkit-backdrop-filter:blur(40px) saturate(1.8);
   box-shadow:0 20px 50px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.16)}
@@ -460,7 +461,7 @@ body.immersive .deck-group:hover{border-color:color-mix(in srgb,var(--txt) 20%,t
 body.immersive .deck-gname{color:color-mix(in srgb,var(--txt) 62%,transparent);letter-spacing:.08em}
 body.immersive .deck-tile{border-radius:14px;transition:background var(--d-base) var(--ease-out),transform var(--d-base) var(--ease-spring)}
 body.immersive .deck-tile:hover{background:color-mix(in srgb,var(--txt) 12%,transparent);transform:translateY(-3px) scale(1.03)}
-body.immersive .deck-tile span{color:color-mix(in srgb,var(--txt) 92%,transparent)}
+body.immersive .deck-tile>span:not(.aicon){color:color-mix(in srgb,var(--txt) 92%,transparent)}
 body.immersive .deck-tile .aicon{box-shadow:0 10px 22px rgba(0,0,0,.5),0 2px 4px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.42)}
 body.immersive .deck-tile:hover .aicon{box-shadow:0 16px 30px rgba(0,0,0,.55),0 3px 6px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.5)}
 body.immersive .deck-new{border-radius:20px;border-color:color-mix(in srgb,var(--txt) 16%,transparent)}
@@ -690,3 +691,9 @@ body.immersive.dev-mobile #taskbar{border-left:none;border-right:none;border-bot
 
 /* the home scene's line about the Brief is a door */
 body.immersive .hm-now.door{pointer-events:auto;cursor:pointer;color:var(--txt);font-weight:600}
+
+/* the wall of apps is read: its groups are paper, and the ask bar isn't on top of them (it has a search box of its own) */
+body.immersive.deck-full .deck-group{background:color-mix(in srgb,var(--bg2) 94%,transparent)}
+body.immersive.deck-full:not(.dev-mobile) #omnibar{display:none}
+/* the list over windows is read: no words of the window behind it (a blur inside the bar's own blur draws nothing) */
+body.immersive.has-win #omnilist{background:var(--bg2)}

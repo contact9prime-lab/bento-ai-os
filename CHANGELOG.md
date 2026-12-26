@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.127.0 — 2026-12-26
+
+**For somebody opening Bento for the first time**
+
+Five kinds of newcomer sat at a fresh Bento with nothing but eyes and hands: a potter with a shop, somebody on a phone, a couple sharing one, somebody with no AI yet, and somebody who opened everything. This is what tripped them, fixed.
+
+- **Type anything in setup and press Enter.** "What should I cook tonight?" is answered. It used to say "pick the one that fits". A goal goes straight to its plan.
+- **Your goal is the first thing on your desktop.** The Town is one desktop along. If you chose a scene, it stays.
+- **Reminders work the way you say them.** "Remind me tomorrow at 8" is one card and one time, and "make it 7:15" moves it. It tells you when your phone can't buzz yet, with the button that fixes it.
+- **Forgot your password?** is on the sign-in page. Your recovery code lets you back in and you get a new one.
+- **No AI yet?** Say what you want anyway. Bento keeps the question, helps you get a free AI, then answers it.
+- **Families**: adding somebody says what a Member and an Admin can do, and tells you what to tell them. Changing your password asks for the new one twice. A Member isn't shown the computer's own controls.
+- **Files finds your files**, by name and by what's in them. "Invoice" used to find only Bento's manual.
+- **An answer you asked for from the desktop stays.** It was gone after 45 seconds.
+- **The app wall is shorter and readable.** Icons sit in the middle of their tiles, and the twelve tools for looking after the computer are one folded line, Under the hood.
+- **Windows use the height of the screen**, and nothing covers their right edge any more.
+- **What a build costs is added up and counted in Token Analytics.** It showed only the last part, and the total was never counted.
+- **No alarms on day one.** Bento's own nightly check waits until you've been here a couple of days, and it isn't shown as your agents' work.
+- Pressing Deny reads "you said no". It used to be a red failure with instructions meant for the AI.
+- The installer and `bento setup` say what each step is for, in plain words. A fresh Linux computer gets the sandbox it needs.
+- **The AI Bento recommends in setup is the first choice you read.** On a phone it was the last of four, with its button off the screen.
+- On a phone: search in Settings finds the right card, the chat list closes when you tap beside it, and nothing sits on top of the buttons.
+- Play the Town and leave without building, and your Town is as it was.
+
 ## 0.126.0 — 2026-12-26
 
 **The ordinary jobs, done better and with less asking**

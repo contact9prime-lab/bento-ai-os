@@ -34,7 +34,7 @@ async function renderMission(body,w){
     const t=d.train||{},te=d.test||{},o=d.operate||{},b=d.build||{},s=d.ship||{},m=d.manage||{};
     body.innerHTML=`
       <div style="margin-bottom:12px">
-        <div style="font-size:16px;font-weight:650">Mission Control</div>
+        <div style="font-size:16px;font-weight:650">Tests & builds</div>
         <div class="mut" style="font-size:12px">the whole lifecycle of what this OS builds — train it, test it, run it, ship it, govern it</div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px">

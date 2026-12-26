@@ -368,7 +368,7 @@ def test_both_leads_are_told_to_finish_the_job():
     step instead of doing it; neither lead's prompt asked it to finish."""
     from agentos import agent as agentmod
     line = ex.finish_line()
-    assert line.startswith("FINISH THE JOB.") and "mcp__bento__schedule_task" in line
+    assert "\nFINISH THE JOB." in line and line.startswith("NOW: ") and "mcp__bento__schedule_task" in line
     assert "not that the reply is long" in line
     assert "{finish}" in agentmod.SYSTEM_PROMPT and "Be concise and concrete" not in agentmod.SYSTEM_PROMPT
     assert "`schedule_task`" in agentmod._finish_line()

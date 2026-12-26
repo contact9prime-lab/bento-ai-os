@@ -397,6 +397,10 @@ def test_a_report_is_due_once_after_its_hour(world, home):
 def test_what_is_told_is_new_and_at_the_persons_level_and_told_once(world, home):
     cfg, store, tb = world
     _refusals(store, "subagent", "researcher", oversight.BURST_N + 1)
+    # the first look at a new account says nothing: it was so before Bento looked (critical aside)
+    quiet = oversight.snapshot(cfg, store, None, "")
+    assert all(f["level"] == "critical" for f in oversight.to_tell(quiet, cfg, ""))
+    oversight.save_state({"acks": {}, "told": {}, "looked": True}, "")
     snap = oversight.snapshot(cfg, store, None, "")
     told = oversight.to_tell(snap, cfg, "")
     assert "burst:subagent:researcher" in {f["id"] for f in told}

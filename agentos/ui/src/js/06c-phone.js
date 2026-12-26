@@ -141,6 +141,20 @@ function phoneGuard(){
   }
 }
 function phoneBack(){phoneBackStep();phoneGuard()}
+/* A tap beside something that is open over the page puts it away, and does nothing else. It used to press
+   whatever was underneath: beside the list of chats that was "Open in Missions". */
+var OVERTAP=0;
+addEventListener('pointerdown',e=>{
+  const t=e.target;if(!t||!t.closest||t.closest('#pops,.ap-float,.dlg-scrim'))return;
+  const d=document.querySelector('.win.active .chatwrap.drawer')||document.querySelector('.chatwrap.drawer');
+  if(d&&!t.closest('.cside')){d.classList.remove('drawer');OVERTAP=Date.now();return}
+  if(!phoneOn())return;
+  for(const s of ['#notifpanel','#powermenu','#ccpop','#ctxmenu']){
+    const el=document.querySelector(s);
+    if(el&&el.classList.contains('show')&&!el.contains(t)){popClose(el);OVERTAP=Date.now();return}
+  }
+},true);
+addEventListener('click',e=>{if(OVERTAP&&Date.now()-OVERTAP<900){OVERTAP=0;e.preventDefault();e.stopImmediatePropagation()}},true);
 /* One step back: whatever is on top. Returns whether anything was undone. */
 function phoneBackStep(){
   if(PHONE.sheet){phoneSheetClose();return true}
@@ -207,7 +221,7 @@ function phoneWinDress(w){
 /* ---- Home ---- */
 function phoneGreeting(){
   const hr=new Date().getHours();
-  const part=hr<5?'Good night':hr<12?'Good morning':hr<17?'Good afternoon':hr<22?'Good evening':'Good night';
+  const part=dayHello(hr);
   const me=(typeof USERS!=='undefined'&&USERS.me&&USERS.me.multiuser)?String(USERS.me.display||USERS.me.name||'').trim().split(/\s+/)[0]:'';
   return part+(me?', '+me:'');
 }
@@ -244,7 +258,7 @@ function phoneRecentApps(n){
   let used=[];try{used=JSON.parse(localStorage.getItem('phone.recent')||'[]')}catch(e){}
   const mine=ids.filter(id=>id.startsWith('ua_'));
   const seen=new Set(), out=[];
-  [...used,...mine,'chat','office','mission','files','store','studio','settings','browser'].forEach(id=>{
+  [...used,...mine,'chat','goals','jobs','files','store','studio','settings','browser'].forEach(id=>{
     if(out.length>=n||seen.has(id)||!APPS[id]||ids.indexOf(id)<0)return;seen.add(id);out.push(id)});
   return out;
 }
@@ -331,11 +345,15 @@ function phoneHomePaint(){
 }
 
 /* ---- the app space ---- */
+var PHONE_PC=new Set(['terminal','logs','tokens','train','control','syssettings','apps','hostscreen','remotedesk','taskmgr','mission','evals','snapshots','arena','shortcuts','setup','about','browser']);
 function phoneGroups(){
   const ids=(typeof launcherIds==='function')?launcherIds():[];
   const have=new Set(ids), used=new Set(), out=[];
   const mine=ids.filter(id=>id.startsWith('ua_'));
   if(mine.length){out.push({name:'Your apps',apps:mine,mine:true});mine.forEach(id=>used.add(id))}
+  // what runs or shows on the computer's own screen, and the tools for looking under the bonnet: they stay one
+  // tap away, but a list where Vim stands beside Chat isn't one somebody reads on a phone
+  const pc=ids.filter(id=>PHONE_PC.has(id)||!APPS[id]||APPS[id].native);pc.forEach(id=>used.add(id));
   const groups=(typeof DECK!=='undefined'&&DECK&&DECK.groups)||[];
   groups.forEach(g=>{
     const apps=(g.apps||[]).filter(id=>have.has(id)&&!used.has(id)&&APPS[id]);
@@ -344,6 +362,8 @@ function phoneGroups(){
   });
   const rest=ids.filter(id=>!used.has(id)&&APPS[id]);
   if(rest.length)out.push({name:out.length?'More':'Apps',apps:rest});
+  const on=pc.filter(id=>APPS[id]);
+  if(on.length)out.push({name:'For the computer',apps:on,pc:true});
   return out;
 }
 function phoneAppWords(id){
@@ -354,9 +374,9 @@ function phoneAppsPaint(){
   if(!phoneReady())return;
   const box=phoneEl('ph-apps');if(!box||box.hidden)return;
   const q=PHONE.q.trim().toLowerCase();
-  const groups=phoneGroups().map(g=>({name:g.name,mine:g.mine,
+  const groups=phoneGroups().map(g=>({name:g.name,mine:g.mine,pc:g.pc,
     apps:q?g.apps.filter(id=>q.split(/\s+/).every(w=>phoneAppWords(id).indexOf(w)>=0)):g.apps})).filter(g=>g.apps.length);
-  const body=groups.map(g=>`<div class="ph-sec">${esc(g.name)}${g.mine?`<span class="ph-safe">${uiIcon('shield',14)}Each runs in its own sandbox</span>`:''}</div>`
+  const body=groups.map(g=>g.pc&&!q&&!PHONE.pc?`<button type="button" class="ph-chip ph-pc" data-pc="1">For the computer, ${g.apps.length} apps</button>`:`<div class="ph-sec">${esc(g.name)}${g.mine?`<span class="ph-safe">${uiIcon('shield',14)}Each runs in its own sandbox</span>`:''}</div>`
       +`<div class="ph-grid">${g.apps.map(id=>phoneTile(id,56)).join('')}</div>`).join('')
     ||`<p class="ph-none">No app matches “${esc(PHONE.q)}”.</p>`;
   const sig=q+'|'+body+'|'+phoneOpenStrip();
@@ -377,6 +397,7 @@ function phoneAppsPaint(){
   box.dataset.h=sig;
   const ob=box.querySelector('.ph-openbox');ob.innerHTML=q?'':phoneOpenStrip();phoneOpenWire(ob);
   const list=box.querySelector('.ph-list');list.innerHTML=body;phoneTilesWire(list);
+  const pc=list.querySelector('[data-pc]');if(pc)pc.onclick=()=>{PHONE.pc=true;phoneAppsPaint()};
 }
 
 /* ---- one app's sheet: what it is, and what it may reach ---- */

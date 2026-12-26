@@ -53,9 +53,11 @@ def view(cfg: dict, store, uid: str, approvals: list[dict] | None = None, admin:
     wait = waiting(store, approvals or [])
     news = works.news(store, uid)
     nxt = nextup.candidates(cfg, store, news, admin, extra)
+    live = works.live(store, uid)
+    busy = {str(w.get("cid") or w.get("id") or "") for w in live}      # it is above already, being worked on
     return {"waiting": wait[:WAIT_MAX], "waiting_more": max(0, len(wait) - WAIT_MAX),
-            "working": works.live(store, uid), "finished": [{**w, "key": nextup.work_key(w)} for w in news[:3]],
-            "next": nxt[:3], "recent": recent(store), "at": time.time()}
+            "working": live, "finished": [{**w, "key": nextup.work_key(w)} for w in news[:3]],
+            "next": nxt[:3], "recent": [r for r in recent(store) if r["id"] not in busy], "at": time.time()}
 
 
 def words(v: dict, goals: list[dict] | None = None) -> str:

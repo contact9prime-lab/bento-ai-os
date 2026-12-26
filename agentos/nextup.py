@@ -212,6 +212,18 @@ def about_work(w: dict) -> dict:
             "cid": w.get("cid") or ""}
 
 
+SETTLED_S = 2 * 86400
+
+
+def settled(store, now: float | None = None) -> bool:
+    """Has this account been here a couple of days? A question about buckets and standbys three minutes after
+    somebody arrived covered the goal they were in the middle of making."""
+    with contextlib.suppress(Exception):
+        first = store.db.execute("SELECT min(created_at) m FROM conversations").fetchone()["m"]
+        return first is not None and (now or time.time()) - float(first) > SETTLED_S
+    return False
+
+
 def _machine(cfg, store, made_any: bool, admin: bool, extra: dict) -> list[dict]:
     """The steps setup no longer asks, each once it is worth something (onboarding.py)."""
     out, m = [], {"kind": "machine", "id": "", "name": "", "cid": ""}
@@ -223,7 +235,7 @@ def _machine(cfg, store, made_any: bool, admin: bool, extra: dict) -> list[dict]
                        "Ask from anywhere, and say yes to a step without walking back to this screen.", m,
                        [{"what": "Pick Telegram, WhatsApp or the web app", "who": "you"}, {"what": "Scan or paste one thing", "who": "you"}],
                        go="setup:channel", button="Set it up"))
-    if made_any and admin and extra.get("offsite") is False:
+    if made_any and admin and extra.get("offsite") is False and settled(store):
         out.append(row("machine:copy", 35, "Keep a copy somewhere else",
                        "What you've made is on this disk only.", m,
                        [{"what": "Pick a cloud standby, a bucket or a file on another disk", "who": "you"}, "Keep it up to date"],

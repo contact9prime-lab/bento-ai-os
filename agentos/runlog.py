@@ -74,6 +74,9 @@ def schedule_words(task: dict | None) -> str:
         if kind == "notification":
             return "when a notification arrives"
         return "on an event"
+    if task.get("next_run") and task.get("at_time"):
+        from .scheduler import when_words
+        return "once, " + when_words(task["next_run"])
     return "once"
 
 
@@ -200,7 +203,7 @@ def schedules(store, now: float | None = None) -> list[dict]:
         last = runs[0] if runs else None
         week = [r for r in runs if float(r.get("started_at") or 0) > now - WEEK]
         out.append({**t, "words": schedule_words(t),
-                    "title": t.get("flow") or _said(t.get("prompt"), 120),
+                    "title": t.get("flow") or t.get("remind") or _said(t.get("prompt"), 120),
                     "runs_7d": len(week),
                     "failed_7d": sum(1 for r in week if r.get("status") == "failed"),
                     "last_status": _status(last.get("status"), last.get("started_at"), now) if last else "",

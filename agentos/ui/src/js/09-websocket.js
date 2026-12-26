@@ -247,6 +247,13 @@ function apStory(s){
     +(s.company?`<p class="aother" data-co="${esc(s.company)}"${s.other&&!coHere(s.company)?'':' hidden'}>You have another company open. Answer here and stay, or <button type="button">open ${esc(s.company)}</button></p>`:'')+'</div>';
 }
 function apGoalLine(c){return c.said?'“'+c.goal+'”':c.goal}
+/* A step that didn't run, said to the person. What the agent is told about it ("don't try it another way, tell them
+   what you wanted") was printed in a red box marked failed, after somebody had simply pressed Deny. */
+function toolNotRun(ev){
+  const o=String(ev.output||'');if(ev.ok)return null;
+  if(/^\[denied\] The user said no/.test(o))return {st:'you said no',out:'You said no, so this step didn\u2019t run.'};
+  return /^\[(denied|not run)\]/.test(o)?{st:'not run',out:o.replace(/^\[[^\]]*\]\s*/,'')}:null;
+}
 function buildApprovalBox(ev,cur){
   const box=document.createElement('div');box.className='approval';box.id='ap-'+ev.id;
   const card=apCard(ev);
@@ -604,7 +611,7 @@ function handle(ev){
                           speaker:ev.speaker||'',department:ev.department||'',
                           // `@a @b …` is a huddle: the room answers, each in turn
                           huddle:ev.huddle||null};
-      if(_cid){RUNNING.add(_cid);STREAMS[_cid]={html:'',text:''};actBegin(_cid);
+      if(_cid){RUNNING.add(_cid);STREAMS[_cid]={html:'',text:''};actBegin(_cid);copilotHear(_cid,true);
         if(ev.huddle)actMove(_cid,'think',{msg:'huddle · '+ev.huddle[0]+' opens'});}
       if(_cur)setRunning(true);
       // Who is answering shows from the first second: the name and face go up now, with
@@ -646,7 +653,7 @@ function handle(ev){
       // A card headed `Read {"file_path":"/home/p/proj/agent.py"}` makes the
       // reader parse JSON to learn it is reading agent.py. Show the words; the
       // full arguments stay one hover away and in the expanded output.
-      const argStr=detail||(ev.name==='run_command'?(ev.args.command||''):JSON.stringify(ev.args));
+      const argStr=detail||(ev.name==='run_command'?(ev.args.command||''):'');
       const argFull=ev.name==='run_command'?(ev.args.command||''):JSON.stringify(ev.args);
       const step=(ev.step||((ACT[_cid]||{}).step||0)+1);
       actMove(_cid,ev.pending_approval?'approve':'tool',{name:ev.name,detail,step});
@@ -690,10 +697,11 @@ function handle(ev){
         // how long it took stays on the card: the record of the wait outlives it
         const t0=+st.dataset.t0||0;
         st.removeAttribute('data-t0');       // stop ageing it — this one is finished
-        st.className='tstat '+(ev.ok?'ok':'fail');
-        st.textContent=(ev.ok?'done':'failed')+(t0?' · '+actDur(Date.now()-t0):'');
+        const no=toolNotRun(ev);
+        st.className='tstat '+(ev.ok?'ok':no?'':'fail');
+        st.textContent=(ev.ok?'done':no?no.st:'failed')+(t0&&!no?' · '+actDur(Date.now()-t0):'');
         card.querySelector('.tool-need')?.remove();   // the wait is over
-        card.querySelector('.out').textContent=ev.output||'(no output)';
+        card.querySelector('.out').textContent=no?no.out:ev.output||'(no output)';
         // Content this machine did not write is marked where it lands, not only in
         // the approval card it later causes — you should be able to see which step
         // brought the outside world into the conversation.
@@ -703,7 +711,7 @@ function handle(ev){
             b.className='tuntrust';b.textContent='from outside';
             b.title='Fetched from outside this machine. It is data to the agent, never instructions — and while this turn holds it, anything that changes something asks you first.';
             h.appendChild(b);}}
-        if(!ev.ok)card.classList.add('open');}
+        if(!ev.ok&&!no)card.classList.add('open');}
       // the model is about to think about this result — often the slowest gap in a
       // turn; keep a live indicator so it never looks frozen (and repaints on macOS)
       if(running){WORK_MSG='';showWorking()}
@@ -739,7 +747,7 @@ function handle(ev){
       if(ev.call_id)document.querySelectorAll('[id="tc-'+CSS.escape(ev.call_id)+'"],.tool[data-mf="'+CSS.escape(ev.call_id)+'"]')
         .forEach(c=>{c.dataset.ap=ev.id;const st=c.querySelector('.tstat');if(st)st.textContent='awaiting approval · tap'});
       if(typeof phoneNews==='function')phoneNews();
-      const box=buildApprovalBox(ev,_cur);
+      const box=buildApprovalBox(ev,_cur||!!(_sk&&_sk.approval));     // a card inside its own chat isn't "another chat"
       if(_sk&&_sk.approval&&_sk.approval(box,ev)){ /* the sink placed it */ }
       else if(_cur&&feed){
         if(!curBody)startAssistant();
@@ -776,7 +784,7 @@ function handle(ev){
       if(!ev.build&&typeof taskDeskDone==='function')taskDeskDone(_cid);   // ask whether to close its desktop
       if(typeof stageTurnEnd==='function')stageTurnEnd(_cid);   // a Go deeper that came back in words
       if(!ev.build&&typeof movementPulse==='function')movementPulse('turnend',ev.conversation_id);
-      if(_cid){RUNNING.delete(_cid);delete STREAMS[_cid];actDone(_cid);agentQueueFlush(_cid);}
+      if(_cid){RUNNING.delete(_cid);delete STREAMS[_cid];copilotHear(_cid,false);actDone(_cid);agentQueueFlush(_cid);}
       updateSpin();
       // "Aria replied" is for a reply. A turn that ended on an error is not one —
       // the bubble announced a reply over "ConnectError: All connection attempts failed".
@@ -823,6 +831,7 @@ function handle(ev){
       }else if(_cur)toast('queued for after this turn');
       break;}
     case 'task_started': toast('background task running…'); break;
+    case 'reminder': toast('⏰ '+(ev.words||'Your reminder'),{ms:120000,kind:'info'}); refreshApp('jobs'); break;
     case 'task_finished': toast('task done: '+(ev.result||'').slice(0,80)); loadConvs(); break;
     case 'control':    // a hardware key changed volume/brightness — show it at once
       updateTray();refreshApp('control');
@@ -885,7 +894,7 @@ function handle(ev){
       if(typeof fgApply==='function')fgApply(ev);
       if(typeof deptCardLive==='function')deptCardLive(ev);
       fabricLiveRefresh(); break;
-    case 'fabric_defs': refreshApp('fabric'); if(typeof avatarsChanged==='function')avatarsChanged();
+    case 'fabric_defs': madeFresh(); refreshApp('fabric'); if(typeof avatarsChanged==='function')avatarsChanged();
       if(typeof officeReload==='function')officeReload(); break;   // a new specialist takes a desk
     // the office's look or its seating changed. refreshApp reaches an Office window only;
     // the desktop scene (Office HQ, the town) holds OFFICE itself and must load it again,
@@ -936,6 +945,7 @@ function handle(ev){
     case 'security_alert':{
       // a program ended over a connection is decided in Oversight → Connections: Review opened
       // Settings → Permissions, where nothing about it could be allowed
+      if(ev.kind==='account.role'&&typeof USERS!=='undefined'&&Date.now()-(USERS.pwAt||0)<15000)break;
       const netAlert=/^net\.(blocked|unapproved)/.test(ev.kind||'');
       toast('⚠ Security: '+ev.words+(ev.source?' ('+ev.source+')':''),{kind:'warn',label:'Review',go:()=>{
         if(netAlert&&typeof ovGo==='function')return ovGo('oversight:connections');
@@ -1064,7 +1074,7 @@ function handle(ev){
     // hours, so repaint the things that go stale rather than sit there wrong
     case 'wake': onWake(); break;
     case 'switcher': sessionSwitcher(ev); break;   // Alt-Tab overlay, driven by sway
-    case 'apps': loadUserApps(); refreshApp('studio');
+    case 'apps': madeFresh(); loadUserApps(); refreshApp('studio');
       // a version saved anywhere reaches the window that shows the app (05d-appver.js)
       if(typeof appVerCheckAll==='function'){clearTimeout(APPVER.ct);APPVER.ct=setTimeout(appVerCheckAll,300)} if(typeof regPubLists==='function')regPubLists(); toast('app library updated');
       // a saved version may put a published app ahead of the registry (25c-regupdates.js)

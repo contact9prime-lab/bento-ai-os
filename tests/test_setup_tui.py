@@ -84,7 +84,7 @@ def test_a_blocked_step_says_what_it_is_waiting_for(machine, capsys):
     setup_tui._draw(ob.state(cfg, store), "Aria")
     line = next(ln for ln in capsys.readouterr().out.splitlines()
                 if "Give the specialist a mission" in ln)
-    assert "needs agent" in line
+    assert "after a specialist" in line
 
 
 # ---------------------------------------------------------------------------
@@ -165,7 +165,7 @@ def test_nonsense_is_answered_rather_than_crashed_on(machine, monkeypatch, capsy
 
 def test_creating_the_first_account_from_a_terminal(machine, monkeypatch):
     cfg, store = machine
-    drive(monkeypatch, [n("account"), "ada", "Ada Lovelace", "q"], ["hunter2hunter"])
+    drive(monkeypatch, [n("account"), "Ada Lovelace", "", "q"], ["hunter2hunter"])
     setup_tui.run(cfg, store)
     assert [u["name"] for u in usersmod.list_users()] == ["ada"]
     assert usersmod.check_password(usersmod.by_name("ada")["id"], "hunter2hunter")
@@ -176,7 +176,7 @@ def test_the_rest_of_the_session_belongs_to_the_account_just_made(machine, monke
     channels, theme — back into the MACHINE file that `adopt` just stripped, and
     hands it to the next person who signs up."""
     cfg, store = machine
-    drive(monkeypatch, [n("name"), "Bento", n("account"), "ada", "Ada",
+    drive(monkeypatch, [n("name"), "Bento", n("account"), "Ada", "",
                         "s" + n("channel"), "q"], ["hunter2hunter"])
     setup_tui.run(cfg, store)
     import json
@@ -191,7 +191,7 @@ def test_the_rest_of_the_session_belongs_to_the_account_just_made(machine, monke
 
 def test_the_account_step_ticks_once_somebody_exists(machine, monkeypatch):
     cfg, store = machine
-    drive(monkeypatch, [n("account"), "ada", "Ada", "q"], ["hunter2hunter"])
+    drive(monkeypatch, [n("account"), "Ada", "", "q"], ["hunter2hunter"])
     setup_tui.run(cfg, store)
     st = {s["id"]: s for s in ob.state(cfgmod.load_config(), store, show_all=True)["steps"]}
     assert st["account"]["status"] == "done" and st["account"]["detail"] == "ada"
@@ -199,7 +199,7 @@ def test_the_account_step_ticks_once_somebody_exists(machine, monkeypatch):
 
 def test_a_bad_username_is_refused_with_the_reason(machine, monkeypatch, capsys):
     cfg, store = machine
-    drive(monkeypatch, [n("account"), "Ada Lovelace!", "q"], ["hunter2hunter"])
+    drive(monkeypatch, [n("account"), "Ada Lovelace!", "Ada Lovelace!", "q"], ["hunter2hunter"])
     setup_tui.run(cfg, store)
     assert "lowercase letters" in capsys.readouterr().out
     assert usersmod.list_users() == []
@@ -216,7 +216,7 @@ def test_leaving_the_username_blank_keeps_it_single_user(machine, monkeypatch):
 
 def test_the_second_account_is_an_executor_unless_asked_otherwise(machine, monkeypatch):
     cfg, store = machine
-    drive(monkeypatch, [n("account"), "ada", "Ada", "q"], ["hunter2hunter"])
+    drive(monkeypatch, [n("account"), "Ada", "", "q"], ["hunter2hunter"])
     setup_tui.run(cfg, store)
     usersmod.set_current("")
     drive(monkeypatch, [n("account"), "bob", "Bob", "executor", "q"], ["hunter2hunter"])
@@ -238,3 +238,25 @@ def test_a_new_machine_is_asked_what_it_is_for(machine, monkeypatch, capsys):
     assert [s["id"] for s in ob.state({**saved, "setup_complete": False}, store)["steps"]] == [*ob.CORE, "project"]
     out = capsys.readouterr().out
     assert "a shows them" in out and "Run a company" in out
+
+
+def test_a_new_machine_is_walked_through_not_shown_a_menu(machine, monkeypatch, capsys):
+    """`bento setup` opened a menu that wanted a step number, and then refused "Dana" for its capital letter."""
+    cfg, store = machine
+    cfg["setup_complete"] = False
+    drive(monkeypatch, ["Dana Lee", "", "4", "", ""], ["hunter2hunter"])
+    setup_tui.run(cfg, store, guide=True)
+    out = capsys.readouterr().out
+    assert usersmod.by_name("dana")["display"] == "Dana Lee"
+    assert "1 of 3" in out and "2 of 3" in out and "a number to do a step" not in out and "needs model" not in out
+    assert "no brain yet" in out, "it says what is still missing"
+    assert usersmod.name_from("Zoë Müller") == "zoe"
+
+
+def test_stopping_before_the_account_leaves_the_menu(machine, monkeypatch, capsys):
+    cfg, store = machine
+    cfg["setup_complete"] = False
+    monkeypatch.delenv("AGENTOS_NO_ACCOUNT_STEP", raising=False)
+    drive(monkeypatch, ["", "q"])
+    setup_tui.run(cfg, store, guide=True)
+    assert "Setup isn't finished" in capsys.readouterr().out and usersmod.list_users() == []

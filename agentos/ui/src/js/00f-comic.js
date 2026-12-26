@@ -12,5 +12,5 @@ var COMIC_WORDS={fetch_url:'FETCH!',web_search:'SEARCH!',read_file:'READ',write_
   work_plan:'PLAN!',create_app:'BUILD!',control_desktop:'ZAP!',set_wallpaper:'SPLASH!',set_office:'REDECORATE!',
   set_avatar:'NEW LOOK!',create_flow:'PLAN!',schedule_task:'TICK-TOCK!'};
 function comicWord(tool){
-  return COMIC_WORDS[tool]||String(tool||'').replace(/_/g,' ').toUpperCase().slice(0,12)+'!';
+  return COMIC_WORDS[tool]||(/^mcp_/.test(tool||'')?'CALLING!':/^(list|find|read|browser_read|recall)_/.test(tool||'')?'LOOK!':/^terminal|^run_/.test(tool||'')?'TYPE!':'ON IT!');
 }

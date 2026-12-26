@@ -167,7 +167,7 @@ class LinuxHosted(Platform):
 
         # Owned by the host desktop while we are its guest. Not a missing
         # package — a deliberate boundary, so say so plainly.
-        guest = "Your desktop environment owns this. Open its settings, or run the Bento session."
+        guest = "This belongs to the desktop Bento is running on. Change it in that desktop's own settings."
         for cap_id in (C.NET_WIFI_SCAN, C.NET_WIFI_JOIN, C.NET_AIRPLANE, C.BT_STATUS,
                        C.BT_MANAGE, C.BRIGHTNESS_GET, C.BRIGHTNESS_SET, C.POWER_PROFILE,
                        C.DISPLAY_LIST, C.DISPLAY_CONFIGURE, C.WORKSPACES,
