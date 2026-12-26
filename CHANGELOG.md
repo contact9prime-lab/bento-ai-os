@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.133.0 — 2026-12-26
+
+**The six ready-made towns, rebuilt as places**
+
+- **Lantern Bay, Rosewall, Blossom Vale, Sunstone Wells, Frostlight and Copper Reach** now look as rich as Emberwick. You see each from in front, under its own sky and at its own hour, with something of its own on the hill: a lighthouse with a turning beam, a pink palace with balloons, a great tree in flower, a gold-domed desert citadel, a timber hall under northern lights, copper domes on a lagoon.
+- **Any town of yours can have one of these views.** Press **Towns**, then **How it looks**, then **View**. It goes with any place, houses and colours. In a terminal: `bento office island look view bay`.
+- **Palms** join the trees you can pick.
+- Towns you already have look as they did. To have the new look on one of the six you opened before, press **Just its look** beside it in **Towns**; what you built stays.
+
 ## 0.132.0 — 2026-12-26
 
 **A castle town on a winter lake, a tour, and looks you can install**

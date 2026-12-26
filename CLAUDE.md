@@ -5007,6 +5007,10 @@ worlds, with your agents inside … install or put in our own town … customize
   look good like the one you built … this is just still the same". It has its own low perspective camera (`grFit` finds the framing by projecting points; playing and
   editing keep the usual view), sky, far shore and lamps. `own` is its hour and weather until the person picks one, and the clock says so. Rooms still go through
   `ISL.shells`, so a building opens for the same reason as everywhere. `setViewOffset` takes the real canvas size: given 100 by 100 it stretched the town 1.6 times.
+- **A view is what makes a town grand** (`look.view`, `GV` in 24tl-townviews.js; `gvLay` lays it over a setting's row in `islSetOf`). Asked for as "redo the other six towns
+  in this look". A town with no view is drawn exactly as before, and an opened town is not given one behind the person's back: taking the view off is a choice, and the
+  same look without it would be read as an old one. Any view goes with any setting and houses; a house style's windows, walls and roofs are `GV_KIT`. The big thing on
+  the hill, the ships, balloons and far city are scenery and stand for no work. Names in `LOOK_PARTS["view"]` and `GV` are the same list (test_townkit).
 - **A small screen shows the town, not its names** (24tk-townquiet.js, `tqSync` with every overlay; 640px of picture or less). Reported with a phone picture as "very
   cluttered with labels". Labels start hidden there and the controls start behind `.tq-more`; a department waiting for the person is never hidden. With no label to
   tap, a closed building is the door: `tqBuildingAt` goes before the people in `of3Tap`, or the tap finds whoever sits inside. `OF3.live` is the basic movement of the

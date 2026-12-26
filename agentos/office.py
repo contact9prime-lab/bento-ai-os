@@ -87,30 +87,34 @@ LOOK_PARTS = {
               "timber": "Half-timbered houses", "cabin": "Log cabins", "gothic": "Stone and timber with steep roofs"},
     "mark": {"lighthouse": "Lighthouse", "windmill": "Windmill", "campanile": "Bell tower", "keep": "Castle keep",
              "watchtower": "Watchtower", "ember": "Ember tower"},
-    "tree": {"round": "Round trees", "olive": "Olive trees", "cypress": "Cypresses", "pine": "Pines"}}
+    "tree": {"round": "Round trees", "olive": "Olive trees", "cypress": "Cypresses", "pine": "Pines", "palm": "Palms"},
+    # where you stand and what is behind the town (GV in 24tl-townviews.js); left out, a town is seen from above
+    "view": {"bay": "A harbour at dusk under a great light", "rose": "A palace of slim towers, early morning",
+             "vale": "The old tree in flower, a spring day", "sands": "A desert citadel, late afternoon",
+             "frost": "A stave hall under northern lights", "copper": "Copper domes on a lagoon, evening"}}
 LOOK_COLORS = {"ground": "The ground", "path": "Streets and squares", "wall": "Walls", "roof": "Roofs",
                "water": "The water", "leaves": "Trees and bushes"}
 _HEX = re.compile(r"^#[0-9a-f]{6}$")
 #: looks that ship: the ready-made towns (townkit.py) and what a word means with no brain to ask
 THEMES = {
     "bay": {"words": ("harbour", "harbor"), "setting": "islands",
-            "look": {"house": "cottage", "mark": "lighthouse", "ground": "#8fb879", "path": "#efe6d4", "wall": "#f4efe4", "roof": "#2f8a8c",
+            "look": {"view": "bay", "house": "cottage", "mark": "lighthouse", "ground": "#8fb879", "path": "#efe6d4", "wall": "#f4efe4", "roof": "#2f8a8c",
                      "water": "#3fa9b5"}},
     "rose": {"words": ("fairytale", "storybook"), "setting": "castle",
-             "look": {"house": "timber", "mark": "keep", "wall": "#e2b0a4", "roof": "#4a6488", "path": "#d9c3b6"}},
+             "look": {"view": "rose", "house": "timber", "mark": "keep", "wall": "#e2b0a4", "roof": "#4a6488", "path": "#d9c3b6"}},
     "blossom": {"words": ("blossom", "blossoms", "orchard"), "setting": "forest",
-                "look": {"house": "cottage", "mark": "windmill", "tree": "round", "ground": "#9cc27c", "path": "#dccdb0", "wall": "#f3ead9",
+                "look": {"view": "vale", "house": "cottage", "mark": "windmill", "tree": "round", "ground": "#9cc27c", "path": "#dccdb0", "wall": "#f3ead9",
                          "roof": "#7d5a68", "leaves": "#efa9bd", "water": "#6fb4c4"}},
     "desert": {"words": ("desert", "oasis", "dunes", "sandstone"), "setting": "island",
-               "look": {"house": "cube", "mark": "campanile", "tree": "olive", "ground": "#e2c68e", "path": "#f1dfb8", "wall": "#e4b988",
+               "look": {"view": "sands", "house": "cube", "mark": "campanile", "tree": "palm", "ground": "#e2c68e", "path": "#f1dfb8", "wall": "#e4b988",
                         "roof": "#c7683f", "water": "#3fb3a6"}},
     "snow": {"words": ("snow", "snowy", "winter", "arctic", "frozen"), "setting": "forest",
-             "look": {"house": "cabin", "mark": "watchtower", "tree": "pine", "ground": "#e8eef3", "path": "#a3abb8", "roof": "#a8413a",
-                      "wall": "#8a5a3a", "water": "#8fc3d6", "leaves": "#4f7a6c"}},
+             "look": {"view": "frost", "house": "cabin", "mark": "watchtower", "tree": "pine", "ground": "#e8eef3", "path": "#a3abb8", "roof": "#a8413a",
+                      "wall": "#8a5a3a", "water": "#5f9cc0", "leaves": "#4f7a6c"}},
     "emberwick": {"words": ("emberwick", "christmas", "wizard", "wizards", "magic", "magical", "gothic", "spires"), "setting": "citadel",
                   "look": {"house": "gothic", "mark": "ember", "wall": "#c9a29b", "roof": "#2f7f86"}},
     "copper": {"words": ("copper",), "setting": "canals",
-               "look": {"house": "venetian", "mark": "campanile", "tree": "cypress", "wall": "#e6cfae", "roof": "#5f9d8c", "water": "#4a8f86"}},
+               "look": {"view": "copper", "house": "venetian", "mark": "campanile", "tree": "cypress", "wall": "#e6cfae", "roof": "#5f9d8c", "water": "#4a8f86"}},
 }
 MAX_HOUSES = 12
 ISLAND_DEFAULT: dict = {"houses": {}, "train": True, "trees": "some", "setting": "island"}

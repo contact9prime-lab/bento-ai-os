@@ -54,7 +54,8 @@ closes again.
 
 ![The forest town by its river](screenshots/town-forest.png)
 
-**Citadel is seen from in front, not from above.** You stand low over the lake with the whole town, the
+**Citadel is seen from in front, not from above.** So is every ready-made town (see [Towns](#towns-open-one-make-it-yours-pass-it-on)),
+and any town of yours once you give it a **View**. You stand low over the lake with the whole town, the
 mountains and the sky in the picture, and rise to the usual view as you go into a room. Each department
 has its own hall with its colour on the banners. It has an evening of its own: until you pick an hour or
 a weather yourself, it is always a snowy dusk there, and the clock says so. Without a graphics card it is
@@ -192,7 +193,7 @@ Every change is a line in Permissions → What happened, whoever made it.
 
 **Towns**, beside Play and Edit, has two sides.
 
-![The Towns list beside Emberwick](screenshots/towns-shelf.png)
+![The Towns list beside Rosewall](screenshots/towns-shelf.png)
 
 **Towns** is the list. Seven are ready-made: Emberwick, Lantern Bay, Rosewall, Blossom Vale, Sunstone Wells, Frostlight
 and Copper Reach. Open one and your office stands in it at once. Your people, departments and the houses
@@ -203,7 +204,33 @@ Some are only **a look**, and Emberwick is one: **Wear it** changes how your tow
 you built. **Keep only its look** saves yours the same way, and **Find more in the registry** shows what other
 people have published.
 
-![Blossom Vale: farms and a mill between trees in flower](screenshots/towns-blossom.png)
+Each stands in a place of its own, with its own sky, its own hour and something to look at on the hill behind:
+
+| Town | What you see |
+|---|---|
+| **Lantern Bay** | A harbour at dusk under a striped lighthouse whose beam turns, ships at anchor, lanterns over the water |
+| **Rosewall** | A pink palace of slim blue towers early in the morning, balloons, a long bridge, a walled town below |
+| **Blossom Vale** | A spring day under one great old tree in flower, windmills beside it, petals in the air |
+| **Sunstone Wells** | A stepped, gold-domed citadel in the dunes late in the afternoon, palms and red rocks |
+| **Frostlight** | A tall timber hall in the snow at night, a lit tree beside it, northern lights over the forest |
+| **Copper Reach** | Copper domes and a brick bell tower on a lagoon in the evening, another city along the far shore |
+
+![Lantern Bay at dusk: teal roofs on small islands under a striped lighthouse with its beam lit](screenshots/towns-bay.png)
+
+![Rosewall in the morning: a pink palace of slim towers over a walled town, with balloons](screenshots/towns-rose.png)
+
+![Blossom Vale: one great tree in flower on the hill, windmills beside it, farms and pink trees in front](screenshots/towns-blossom.png)
+
+![Sunstone Wells: a gold-domed citadel in the dunes, with palms and domed houses in front](screenshots/towns-sands.png)
+
+![Frostlight at night: a tall timber hall and a lit tree in the snow, northern lights above the forest](screenshots/towns-frost.png)
+
+![Copper Reach in the evening: green copper domes and a tall bell tower over tightly packed houses](screenshots/towns-copper.png)
+
+Until you pick an hour or a weather yourself, a town keeps its own, and the clock says so. Nothing on the hill
+or the far shore stands for work: the buildings with your departments' colours do. If you opened one of these
+six before this came, it still looks as it did then; open **Towns** and press **Just its look** on it to have the new one with
+everything you built kept.
 
 - **Keep this one** puts the town you're in on the list, under a name.
 - **Save as a file** makes a file you can send to somebody. **Add a town from a file** puts one on your
@@ -213,17 +240,17 @@ people have published.
 
 **How it looks** changes the town while you watch.
 
-![Changing the landmark and the roofs](screenshots/towns-look.png)
+![How it looks: the view, houses, landmark, trees and colours, with a windmill and blue roofs chosen](screenshots/towns-look.png)
 
 - **Describe it**: "a fishing village in our brand colours". Your agent picks the parts and colours, and
   Undo puts them back. With no AI model answering, Bento matches words it knows, such as desert, harbour,
   snow or orchard, and says so.
-- Or pick them: the place, the houses, the landmark, the trees, and a colour for the ground, streets,
+- Or pick them: the view (where you stand and what is behind the town), the place, the houses, the landmark, the trees, and a colour for the ground, streets,
   walls, roofs, water and leaves. Any of them goes with any place, and each has a way back to the place's own.
 
 A department's building keeps a little of its own colour, so you can still tell them apart.
 
-![Towns on a phone: the town above, the list below](screenshots/towns-phone.png)
+![Towns on a phone: Blossom Vale above, the list below](screenshots/towns-phone.png)
 
 ## Take the tour
 
