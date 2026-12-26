@@ -594,6 +594,8 @@ async def startup():
             for _u in ([u["id"] for u in usersmod.list_users()] if usersmod.enabled() else [""]):
                 with usersmod.as_user(_u):
                     _goals_mod().unstick(state["store"])
+                    from . import goalguide
+                    goalguide.unstick(state["store"])
         asyncio.create_task(_stage_loop())
         asyncio.create_task(_projects_loop())
         asyncio.create_task(_oversight_loop())
@@ -9780,7 +9782,7 @@ def _scan_app_permissions(html: str) -> list[dict]:
             continue
         seen.add((action, resource))
         perms.append({"action": action, "resource": resource,
-                      "reason": (f"calls appTool('{t}')" if t in called else f"names the tool '{t}' to call it"),
+                      "reason": "the app uses it while you work in it" if t in called else "it's named in the app's code",
                       "required": False})
     # appLLM / appLLM.stream / appChat(.stream) all resolve to the llm_generate capability;
     # appAgent stays manifest-driven (its tool needs are whatever the manifest declares —
@@ -9961,6 +9963,14 @@ def _finish_build_checks(aid: str) -> tuple[str, list[str]]:
         _propose_manifest(aid)
         status = "proposed"
     return status, _validate_app_html(full.get("html", ""))
+
+
+def _hook_app_saved():
+    from . import executors
+    executors.APP_SAVED[:] = [lambda aid: _finish_build_checks(aid)]
+
+
+_hook_app_saved()
 
 
 @app.post("/api/apps/{aid}/manifest/propose")
@@ -11585,6 +11595,22 @@ async def request_approval(name: str, args: dict, reason: str, offer: dict | Non
                                           unanswered=unanswered, conversation_id=conversation_id)
         finally:
             _ASKED.reset(tok)
+    from . import askedfor
+    told = askedfor.NOW.set(_approval_story(offer, run_id, flow, conversation_id))    # each surface's card reads it
+    try:
+        return await _request_approval(name, args, reason, offer, evsend, ws, timeout, run_id, flow, unanswered, conversation_id)
+    finally:
+        askedfor.NOW.reset(told)
+
+
+def _approval_story(offer, run_id: str, flow: str, cid: str) -> dict | None:
+    from . import askedfor
+    with contextlib.suppress(Exception):
+        return askedfor.story(state["cfg"], state["store"], flow, run_id, cid, offer)
+    return None
+
+
+async def _request_approval(name, args, reason, offer, evsend, ws, timeout, run_id, flow, unanswered, conversation_id) -> bool:
     once = {"done": False}
 
     async def missed_once():
@@ -17161,7 +17187,8 @@ async def api_activate_space(body: dict):
             co = None
     spacemod.set_active(state["cfg"], surface, sid)
     cfgmod.save_config(state["cfg"])
-    await state["broadcast"]({"type": "spaces_update", "surface": surface, "space_id": sid})
+    await state["broadcast"]({"type": "spaces_update", "surface": surface, "space_id": sid,
+                              "name": "" if co else spacemod.label(state["store"], sid) if sid else ""})
     if co and not co["active"]:
         await _company_changed()
     return {"ok": True, "surface": surface, "space_id": sid,
@@ -20364,8 +20391,12 @@ async def api_company_audit(body: dict):
 
 # ---- the objective and the work it calls for (company.py) ----
 
-async def _company_changed(spaces: bool = False) -> None:
+async def _company_changed(spaces: bool = False, by: str = "") -> None:
+    from . import company as companymod
     uid = usersmod.current() or ""
+    came = companymod.take_opened(state["cfg"], by)             # another company is open: the desktop changes with it
+    if came:
+        await state["broadcast_user"](came, uid)
     for t in ("office", "agents", "avatars"):
         await state["broadcast_user"]({"type": t}, uid)
     await state["broadcast"]({"type": "fabric_defs"})
@@ -20747,8 +20778,8 @@ async def api_companies_desktop(body: dict):
     as it hears. A person's door: no agent tool sets it."""
     from . import company as companymod, teamlink
     cfg, b = state["cfg"], body or {}
-    fields = {k: teamlink.plain(b.get(k), 64, newlines=False) for k in ("scene", "theme", "world") if k in b}
-    if not fields:
+    fields = {k: teamlink.plain(b.get(k), 64, newlines=False) for k in ("scene", "theme", "world", "desk") if k in b}
+    if not set(fields) - {"desk"}:
         return JSONResponse({"error": "say what to change: scene, theme or world"}, status_code=400)
     if fields.get("world") and not worldmod.world(state["store"], fields["world"].lower()):
         return JSONResponse({"error": "you have no world by that id"}, status_code=404)
@@ -20759,7 +20790,7 @@ async def api_companies_desktop(body: dict):
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
     cfgmod.save_config(cfg)
-    said = ", ".join(f"{k}: {companymod.SCENE_NAMES.get(got[k], got[k]) or 'the desktop’s own'}" for k in fields)
+    said = ", ".join(f"{k}: {companymod.SCENE_NAMES.get(got[k], got[k]) or 'the desktop’s own'}" for k in ("scene", "theme", "world") if k in fields and k in got)
     companymod.record(state["store"], f"{got.get('name') or 'company'} desktop ({said})", action="company.desktop")
     await _company_changed()
     return {"ok": True, "company": got, "companies": companymod.companies(cfg)}
@@ -26661,6 +26692,8 @@ def _goal_full(g: dict) -> dict:
     v["made"] = [x for x in chatmade.state(store, gm.made(store, g), _output_roots(), _app_manifest)
                  if not x.get("gone") and x.get("kind") != "goal"]
     v["busy"] = _GOAL_BUSY.get(usersmod.current() or "", {}).get(g["id"], "")
+    from . import goalbox
+    v["thought"] = goalbox.of_goal(store, v)
     if v.get("mission"):                             # with what its agents are doing this minute
         p = _pursuit().get(store, v["mission"]["id"])
         v["mission"] = {**_pursuit_view(p, full=True), "log": [], "goal": None}
@@ -26773,6 +26806,20 @@ async def api_box_thing(body: dict):
     return {"ok": True, "thing": thing}
 
 
+@app.post("/api/box/see")
+async def api_box_see(body: dict):
+    """How they'd rather see it, in words. {thing} when one of the things here was named, else {own: true}."""
+    from . import goalbox
+    b = body or {}
+    try:
+        got = goalbox.see(state["store"], b.get("ref"), b.get("words"))
+    except goalbox.BoxError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    if got.get("thing"):
+        await state["broadcast_user"]({"type": "box", "sig": ""}, usersmod.current())
+    return got
+
+
 @app.get("/api/work/{wid}")
 async def api_work(wid: str, request: Request):
     """One piece of work: its plan, what is happening in it, and what it made."""
@@ -26872,7 +26919,39 @@ async def api_goals():
 @app.get("/api/goals/{gid}")
 async def api_goal(gid: str):
     g = _goals_mod().get(state["store"], gid)
-    return _goal_full(g) if g else JSONResponse({"error": "that goal is no longer here"}, status_code=404)
+    if not g:
+        return JSONResponse({"error": "that goal is no longer here"}, status_code=404)
+    _guide_soon(usersmod.current() or "", gid)           # somebody is looking at it: Bento's part of the next thing, now
+    return _goal_full(g)
+
+
+@app.post("/api/goals/{gid}/guide")
+async def api_goal_guide(gid: str, body: dict):
+    """The person's answer to what Bento got ready: {step, choose} takes one ('' lets Bento choose), {step, again} asks
+    for others with their words, {fit: add|new|keep|alone} says who does it."""
+    from . import goalguide as gg
+    gm, store, cfg, b, uid = _goals_mod(), state["store"], state["cfg"], body or {}, usersmod.current() or ""
+    if not gm.get(store, gid):
+        return JSONResponse({"error": "that goal is no longer here"}, status_code=404)
+    said = ""
+    try:
+        if b.get("fit"):
+            got = await asyncio.to_thread(gg.settle, cfg, store, gid, str(b["fit"]))
+            said = got["said"]
+            cfgmod.save_config(cfg)
+            gm.ledger(store, uid, "goal.write", gm.get(store, gid), "who does it: " + said)
+            if str(b["fit"]) in ("add", "new"):
+                await _company_changed(spaces=bool(got["opened"]))
+        elif "choose" in b:
+            gg.chose(store, gid, str(b.get("step") or ""), str(b.get("choose") or ""))
+        elif "again" in b:
+            gg.again(store, gid, str(b.get("step") or ""), str(b.get("again") or ""))
+        else:
+            return JSONResponse({"error": "say choose, again or fit"}, status_code=400)
+    except Exception as e:                                           # noqa: BLE001
+        return _goal_err(e)
+    _guide_soon(uid, gid)
+    return {**_goal_full(gm.get(store, gid)), "said": said}
 
 
 @app.post("/api/goals/draft")
@@ -26884,14 +26963,29 @@ async def api_goal_draft(body: dict):
     said = teamlink.plain(b.get("text"), 1200).strip()
     if len(said) < 4:
         return JSONResponse({"error": "say what you want to reach"}, status_code=400)
+    from . import goalguide as gg
     start, due = teamlink.plain(b.get("start"), 200), str(b.get("due") or "")
-    reply, who, why = await execmod.ask_brain(cfg, gm.DRAFT_SYSTEM, gm.draft_prompt(cfg, store, said, start, due), timeout=150)
+    answers, way = b.get("answers"), teamlink.plain(b.get("way"), 300)
+    if answers is None and not b.get("straight"):            # first: is there something only they can say?
+        reply, who, why = await execmod.ask_brain(cfg, gg.CLEAR_SYSTEM, gg.clear_prompt(said, start, due, cfg=cfg), timeout=90)
+        c = None if why else gg.read_clear(reply)
+        if c and c["ask"]:
+            return {"stage": "ask", "open": c["open"], "ask": c["ask"], "who": who}
+        b = {**b, "open": bool(c and c["open"])}
+    if b.get("open") and not way and not b.get("straight"):  # a wish with no road yet: some real ones, to choose from
+        engine = execmod.resolve_engine(cfg)
+        web = engine != "aria" and execmod.drives(engine)
+        text, why = await _guide_ask(cfg, gg.CLEAR_SYSTEM, gg.ways_prompt(said, start, due, answers, web, cfg=cfg), web)
+        w = None if why else gg.read_ways(text)
+        if w:
+            return {"stage": "ways", **w}
+    reply, who, why = await execmod.ask_brain(cfg, gm.DRAFT_SYSTEM, gm.draft_prompt(cfg, store, said, start, due, answers=answers, way=way), timeout=150)
     d = None if why else gm.read_draft(reply)
     if d is None:
         d = {**gm.from_words(said, start, due), "no_plan": why or "the answer couldn't be read as a plan"}
     if gm.clean_day(due):
         d["due"] = gm.clean_day(due)
-    return {**await asyncio.to_thread(gm.preview, cfg, store, d), "who": who}
+    return {**await asyncio.to_thread(gm.preview, cfg, store, d), "who": who, "stage": "plan"}
 
 
 @app.post("/api/goals")
@@ -26903,7 +26997,19 @@ async def api_goal_create(body: dict):
                               start=b.get("start") or "", why=b.get("why") or "", plan=b.get("plan") or [],
                               company=str(b.get("company") or ""), unit=b.get("unit") or "", from_n=b.get("from_n"),
                               to_n=b.get("to_n"), look=str(b.get("look") or "")))
-        gm.hello(store, got["goal"]["id"])
+        gid = got["goal"]["id"]
+        f = b.get("fit") if isinstance(b.get("fit"), dict) else None
+        if f:                                        # judged with the plan, and maybe answered there too
+            from . import goalguide as gg
+            f = gg.read_fit(cfg, {**f, "company": f.get("company_name") or ""})
+            if f:
+                gg.keep_fit(store, gid, f)
+                if b.get("fit_do") in ("add", "new", "keep", "alone"):
+                    did = await asyncio.to_thread(gg.settle, cfg, store, gid, b["fit_do"])
+                    cfgmod.save_config(cfg)
+                    await _company_changed(spaces=bool(did["opened"]))
+                    got["goal"] = gm.get(store, gid)
+        gm.hello(store, gid)
         gm.file_due(store)
         if b.get("work"):                            # kept, and Bento starts on it: what that means was on the page
             from . import goalwork
@@ -27039,6 +27145,80 @@ def _goal_soon(uid: str) -> None:
     t.add_done_callback(_GOAL_TASKS.discard)
 
 
+#: uid -> the goal whose next thing is being got ready. One at a time for each account.
+_GUIDE_BUSY: dict[str, str] = {}
+
+
+async def _guide_tell(uid: str) -> None:
+    await state["broadcast_user"]({"type": "changed", "topics": ["goals", "brief"]}, uid)
+
+
+def _guide_soon(uid: str, gid: str = "") -> None:
+    """Get Bento's part of the next thing ready, and judge who should do it: for the goal somebody is looking at
+    or, with none, whatever is near. In the background: the page never waits for it."""
+    async def go():
+        with usersmod.as_user(uid):
+            try:
+                for _ in range(4):                       # one makes the next one ready: the judgement, then the step
+                    if _GUIDE_BUSY.get(uid) or not await _guide_one(uid, gid):
+                        return
+            except Exception as e:                       # noqa: BLE001
+                with contextlib.suppress(Exception):
+                    state["store"].log("error", f"goals, getting the next step ready: {type(e).__name__}: {e}"[:300])
+    t = asyncio.create_task(go())
+    _GOAL_TASKS.add(t)
+    t.add_done_callback(_GOAL_TASKS.discard)
+
+
+async def _guide_ask(cfg: dict, system: str, prompt: str, web: bool) -> tuple[str, str]:
+    """One closed question for a goal. With an agent app as the brain it may search the web and nothing else."""
+    engine = execmod.resolve_engine(cfg)
+    if web and engine != "aria" and execmod.drives(engine):
+        text, why = await _pursuit_web(cfg, state["store"], {"id": "", "flow": "goals"}, system, prompt)
+        if not why:
+            return text, ""
+    text, _who, why = await execmod.ask_fenced(cfg, state["toolbox"], [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
+                                               principal=Principal("system", "goals"), surface="task", timeout=240)
+    return text, why
+
+
+async def _guide_one(uid: str, gid: str) -> bool:
+    """One thing got ready. False when there is nothing to do or nothing here can think."""
+    from . import goalguide as gg, standby as _sb
+    gm, store, cfg = _goals_mod(), state["store"], state["cfg"]
+    if not _sb.may_act() or (execmod.resolve_engine(cfg) == "aria" and not cfg.get("default_model")):
+        return False
+    rows = [gm.get(store, gid)] if gid else [g for g in gm.listing(store, "active") if gg.near(store, g)]
+    for g in [g for g in rows if g]:
+        s = None
+        if gg.wants_fit(store, g):
+            _GUIDE_BUSY[uid] = g["id"]
+            try:
+                text, why = await _guide_ask(cfg, gg.PREP_SYSTEM, gg.fit_prompt(cfg, store, g), False)
+                gg.keep_fit(store, g["id"], None if why else gg.read_fit(cfg, text), settled=False)
+            finally:
+                _GUIDE_BUSY.pop(uid, None)
+        elif s := gg.wants_prep(store, g):
+            _GUIDE_BUSY[uid] = g["id"]
+            p = gg.pending(store, g, s) or gg.begin(store, g, s)
+            await _guide_tell(uid)
+            try:
+                web = s["kind"] == "step" and execmod.resolve_engine(cfg) != "aria"
+                text, why = await _guide_ask(cfg, gg.PREP_SYSTEM, gg.prep_prompt(store, g, s, cfg, p, web), web)
+                gg.keep(store, s["id"], None if why else gg.read_prep(text, s))
+                gg.to_brief(store, g, s["id"])
+            except BaseException:
+                gg.keep(store, s["id"], None)
+                raise
+            finally:
+                _GUIDE_BUSY.pop(uid, None)
+        else:
+            continue
+        await _guide_tell(uid)
+        return True
+    return False
+
+
 async def _goals_tick(uid: str) -> None:
     """Once a minute for each account: today's steps go into the Brief, then one thing Bento has
     to do itself is started, a step of its own or a look at a plan. Cheap when nothing is due."""
@@ -27053,6 +27233,7 @@ async def _goals_tick(uid: str) -> None:
         cfg = state["cfg"]
         if execmod.resolve_engine(cfg) == "aria" and not cfg.get("default_model"):
             return                                   # nothing here can think yet
+        _guide_soon(uid)
         reviews = gm.due_reviews(store)[:1]
         job = (reviews[0]["goal"], None, reviews[0]["why"]) if reviews else None
         if not job:
@@ -31381,7 +31562,8 @@ async def ws_endpoint(ws: WebSocket):
                         asides.add(owner, cid, item["id"], item["text"], to="lead")
                     continue
                 if not cid:
-                    title = ((data.get("title") or "").strip()[:60] or text[:60]
+                    from .chattabs import title as chat_title
+                    title = (chat_title(data.get("title") or "") or chat_title(text)
                              or ("(file)" if _chat_files(data) else "(image)"))
                     # omnibar/copilot threads tag their origin so the sidebar can
                     # group them and the initiative metric stays honest

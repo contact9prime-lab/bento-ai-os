@@ -291,7 +291,7 @@ def report(made: Made, saved: list[Path], missed: str = "") -> str:
     if made.said:
         out.append("Fix these and make it again with the same file_name, or tell the person:\n" + "\n".join(f"- {x}" for x in made.said[:12]))
     if made.blanks:
-        out.append("Still to be filled in, marked in the file: " + ", ".join(made.blanks[:10]) + ". Say so in your reply.")
+        out.append("Still to be filled in, marked in the file: " + ", ".join(made.blanks[:16]) + ". Say so in your reply.")
     if not made.wrong and not made.said:
         out.append({"deck": "Checked: every slide fits.", "document": "Checked: the pages are laid out and any sums are worked out.", "sheet": "Checked: every formula works.", "page": "Checked: all its words are on the paper. If you can open pictures, look at the PNG once and fix what looks wrong before you answer."}[made.kind])
     out.append("Name the path in your reply, exactly as written: that is how the person gets the file. Its pages are shown under your answer, so don't describe the layout; "

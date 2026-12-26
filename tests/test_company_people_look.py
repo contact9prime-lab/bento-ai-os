@@ -160,7 +160,7 @@ def test_a_desk_that_is_on_gives_the_new_person_its_permissions(two):
 
 def test_a_company_owns_a_scene_and_a_theme_and_they_park_with_it(two):
     cfg, store, bright, forge = two
-    assert all(c["scene"] == "" and c["theme"] == "" for c in company.companies(cfg)), "the desktop's own, as before"
+    assert not any(c["scene"] for c in company.companies(cfg)), "no scene for every desktop until one is asked for"
     company.set_desktop(cfg, forge, {"scene": "Mind", "theme": "nova"})
     company.set_desktop(cfg, bright, {"scene": "office"})
     rows = {c["name"]: c for c in company.companies(cfg)}
@@ -172,7 +172,7 @@ def test_a_company_owns_a_scene_and_a_theme_and_they_park_with_it(two):
     assert rows["Forgeline"]["scene"] == "mind" and rows["Forgeline"]["theme"] == "nova"
     # handed back to the desktop
     got = company.set_desktop(cfg, bright, {"scene": "desktop"})
-    assert got["scene"] == "" and "desktop" not in cfg["company"]
+    assert got["scene"] == "" and cfg["company"]["desktop"] == {"kept": True}, "chosen, so it is never given a look again"
 
 
 def test_a_scene_is_a_closed_set_and_a_stored_wrong_one_reads_as_none(two):
@@ -184,8 +184,11 @@ def test_a_scene_is_a_closed_set_and_a_stored_wrong_one_reads_as_none(two):
         company.set_desktop(cfg, forge, {"theme": "<script>"})
     with pytest.raises(KeyError):
         company.set_desktop(cfg, "c_nope0000", {"scene": "mind"})
-    assert company.desktop_of({"desktop": {"scene": "volcano", "theme": "x" * 80}}) == {"scene": "", "theme": "", "world": ""}
-    assert company.desktop_of({"desktop": "mind"}) == {"scene": "", "theme": "", "world": ""}
+    assert company.desktop_of({"desktop": {"scene": "volcano", "theme": "x" * 80}}) == company.desktop_of({})
+    assert company.desktop_of({"desktop": "mind"}) == {"scene": "", "theme": "", "world": "", "scenes": {}, "kept": False}
+    assert company.desktop_of({"desktop": {"scenes": {"1": "mind", "2": "volcano", "x": "hq", "12": "hq"}}})["scenes"] == {"1": "mind"}
+    with pytest.raises(ValueError):
+        company.set_desktop(cfg, forge, {"scene": "mind", "desk": "12"})
 
 
 def test_the_scenes_are_the_pages_own_list():
@@ -224,6 +227,7 @@ const localStorage={getItem:k=>k in store?store[k]:null,setItem:(k,v)=>{store[k]
 const IMMERSIVE_SCENES=['aurora','movement','crew','office','hq','world','mind','island','devices','apps'];
 const IMMERSIVE={on:true,scene:'island',chosen:true};
 let applied=0,puts=[];
+function deskNow(){return 1}
 function applyImmersive(){applied++}
 function immersiveSceneNow(){const co=companyScene();return co||IMMERSIVE.scene}
 async function fetch(url,o){puts.push([url,JSON.parse(o.body)]);return {ok:true,json:async()=>({ok:true})}}
@@ -238,8 +242,11 @@ companyLookSet({id:'c_2',name:'Brightdesk',scene:'',theme:''});
 out.push(immersiveSceneNow(),JSON.parse(store['company.look']).name);
 companyLookSet(null);
 out.push(store['company.look']);
+companyLookSet({id:'c_3',name:'Clay Room',scenes:{1:'mind',2:'hq'},theme:'nova'},true);     // kept as it was left
+const left=[immersiveSceneNow(),companyKeeps(),companyOwns('scene')];
+companyLookSet({id:'c_3',name:'Clay Room',scenes:{2:'hq'}},false);left.push(immersiveSceneNow(),companyKeeps());
 (async()=>{COLOOK={id:'c_1',name:'Forgeline',scene:'mind',theme:''};await companyDesktopPut({scene:'office'});
-  out.push(puts[0]);console.log(JSON.stringify(out))})();
+  out.push(puts[0],left);console.log(JSON.stringify(out))})();
 """
     import json
     got = json.loads(_node(script))
@@ -249,12 +256,13 @@ out.push(store['company.look']);
     assert got[7:9] == ["island", "Brightdesk"]
     assert got[9] == "{}"
     assert got[10] == ["/api/companies/desktop", {"id": "c_1", "scene": "office"}]
+    assert got[11] == ["mind", True, True, "island", False], "each desktop's own scene; with one company a pick is the desktop's"
     # and the real function asks the company first
     now = js[js.index("function immersiveSceneNow(){"):js.index("/* Another desktop came to the front")]
     assert "const co=companyScene();if(co)s=co;" in now
     assert now.index("companyScene()") < now.index("phoneOn()"), "a phone and a small screen still have the last word"
     pick = js[js.index("function setImmersiveScene(scene){"):js.index("function immersiveWinChange")]
-    assert "if(companyScene()){" in pick and "companyDesktopPut({scene})" in pick
+    assert "if(companyScene()||companyKeeps()){" in pick and "companyDesktopPut(all?{scene}:{scene,desk:String(n)})" in pick
 
 
 def test_the_faces_are_there_and_names_are_drawn_as_text():

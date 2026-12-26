@@ -4227,14 +4227,18 @@ def _flow_cli(args):
             from . import approvalcard
             card = a.get("card") or approvalcard.card(a["name"], a.get("args") or {})
             print(f"\n  {a['id']}  {approvalcard.headline(card)}")
+            if approvalcard.told(card):
+                print("      " + approvalcard.told(card))
+            for m in card.get("means") or []:
+                print("      " + m)
             print("\n".join("      " + ln[:100] for ln in approvalcard.preview(card, lines=3).splitlines()))
             print(f"      {a.get('flow') or a.get('run_id', '')[:8]} · {a.get('reason', '')[:120]}")
             if a.get("ethics"):
                 e = a["ethics"]
                 for f in e.get("facts") or []:
                     print(f"      • {f[:100]}")
-                print(f"      ⚖ ethics check: agentos flow allow {a['id']} --type \"{e.get('confirm')}\"")
-        print("\n  agentos flow allow <id> [--hour | --always]   |   agentos flow deny <id>")
+                print(f"      ⚖ ethics check: bento flow allow {a['id']} --type \"{e.get('confirm')}\"")
+        print("\n  bento flow allow <id> [--hour | --always]   |   bento flow deny <id>")
         return
 
     if act in ("allow", "deny"):
@@ -5435,6 +5439,12 @@ def _goals_cli(args):
               + (f"  {v['left']}" if v["left"] else ""))
         if n:
             print(f"      {'Bento' if n['kind'] == 'work' else 'next'}: {n['title']}" + (f" ({n['when']})" if n["when"] else ""))
+        now = v.get("now") or {}
+        if act == "today" and (now.get("help") or now.get("kind") in ("fit", "mission")):    # what Bento got ready for it
+            from . import goalguide
+            print("      " + goalguide.words(now).replace("\n", "\n      "))
+            if (now.get("help") or {}).get("choose"):
+                print(f"      Take one:  bento goals pick \"{v['title']}\" 1")
         for q in v["questions"]:
             print(f"      ? {q['title']}   bento goals answer \"{v['title']}\" \"...\"")
 
@@ -5466,9 +5476,35 @@ def _goals_cli(args):
             return
         if act == "plan":
             from . import executors as execmod
+            from . import goalguide as gg
             said = " ".join(rest).strip() or fail("say what you want to reach")
+
+            def ask(system, prompt, t):
+                got, _w, no = asyncio.run(execmod.ask_brain(cfg, system, prompt, timeout=t))
+                return "" if no else got
+            answers, way = [], ""
+            if not args.yes:                                 # the same three steps as the app: what only you know, the ways, the plan
+                print("  Reading it…")
+                c = gg.read_clear(ask(gg.CLEAR_SYSTEM, gg.clear_prompt(said, "", due(), cfg=cfg), 90)) or {"ask": [], "open": False}
+                for q in c["ask"]:
+                    print(f"\n  {q['q']}" + (f"\n    {q['why']}" if q.get("why") else ""))
+                    for i, o in enumerate(q["choices"]):
+                        print(f"    {i + 1}. {o}" + ("   <- Bento would say this" if i == q["pick"] else ""))
+                    if q.get("because"):
+                        print(f"    {q['because']}")
+                    a = input("  A number, your own words, or Enter to leave it to Bento: ").strip()
+                    answers.append({"q": q["q"], "a": q["choices"][int(a) - 1] if a.isdigit() and 0 < int(a) <= len(q["choices"]) else a})
+                w = c["open"] and gg.read_ways(ask(gg.CLEAR_SYSTEM, gg.ways_prompt(said, "", due(), answers, cfg=cfg), 150))
+                if w:
+                    print("\n  Ways to get there." + (f" {w['honest']}" if w["honest"] else ""))
+                    for i, x in enumerate(w["ways"]):
+                        print(f"\n    {i + 1}. {x['title']}" + ("   <- Bento would take this one" if i == w["pick"] else "") + f"\n       {x['how']}"
+                              + "".join(f"\n       {k}: {x[f]}" for k, f in (("It needs", "needs"), ("It could bring", "could"), ("What can go wrong", "risk")) if x[f]))
+                    a = input("\n  Which one? Enter takes Bento's: ").strip()
+                    x = w["ways"][int(a) - 1 if a.isdigit() and 0 < int(a) <= len(w["ways"]) else w["pick"]]
+                    way = f"{x['title']}. {x['how']}"
             print("  Working out a plan…")
-            reply, _who, why = asyncio.run(execmod.ask_brain(cfg, gm.DRAFT_SYSTEM, gm.draft_prompt(cfg, store, said, "", due()), timeout=150))
+            reply, _who, why = asyncio.run(execmod.ask_brain(cfg, gm.DRAFT_SYSTEM, gm.draft_prompt(cfg, store, said, "", due(), answers=answers, way=way), timeout=150))
             d = None if why else gm.read_draft(reply)
             if d is None:
                 fail(f"no plan came back: {why or 'the answer could not be read'}. bento goals add keeps it without one")
@@ -5512,6 +5548,14 @@ def _goals_cli(args):
             q = next((s for s in gm.steps(store, g["id"]) if s["kind"] in ("question", "checkpoint") and s["state"] == "todo"), None) or fail("nothing is being asked about this goal")
             gm.set_step(store, q["id"], "answer", note=" ".join(rest[1:]))
             print(f"✓ Answered: {q['title']}")
+        elif act == "pick":                                  # one of what Bento offers for the step now
+            from . import goalguide as gg
+            now = gg.focus(store, g)
+            c = (now.get("help") or {}).get("choose") or fail("there is nothing to choose for this goal now")
+            n = rest[1] if len(rest) > 1 else str(c["pick"] + 1)
+            took = c["options"][int(n) - 1]["title"] if n.isdigit() and 0 < int(n) <= len(c["options"]) else " ".join(rest[1:])
+            gg.chose(store, g["id"], now["step"]["id"], took)
+            print(f"✓ {took}. Bento gets the rest ready with it, at the server's next minute.")
         elif act == "progress":
             n = rest[1] if len(rest) > 1 else fail("what number is it at now?")
             print("✓ " + (gm.progress_words(gm.set_progress(store, g["id"], n, args.note)) or f"Noted: {n}"))
@@ -15459,7 +15503,7 @@ def main():
     p_next.add_argument("--user", default="", help="whose, on a machine with accounts")
     p_goal = verb("goals", help="what you want to reach: the plan, today's step, and one word to record it", aliases=("goal",))
     p_goal.add_argument("action", nargs="?", default="list",
-                        choices=["list", "today", "show", "plan", "add", "step", "done", "skip", "move", "reopen", "answer",
+                        choices=["list", "today", "show", "plan", "add", "step", "done", "skip", "move", "reopen", "answer", "pick",
                                  "progress", "start", "tie", "pause", "carry-on", "reached", "drop", "delete", "box"])
     p_goal.add_argument("rest", nargs="*", help="the goal (a few words of it), then the step, answer or number; box: the goal, then what stands for it")
     p_goal.add_argument("--day", default="", help="a date like 2027-03-14, today or tomorrow: the finish, or the step's day")

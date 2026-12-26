@@ -38,7 +38,7 @@ def test_every_flow_is_listed_with_its_kind_and_company(tmp_path):
 
 def test_the_page_groups_by_company_and_edit_loads_the_mission_first():
     js = (UI / "14a-jobs.js").read_text()
-    assert "jobGroups(JOBS.installed" in js
+    assert "jobGroups(jobRows().rows" in js
     body = js[js.index("async function jobEdit"):]
     body = body[:body.index("\n}")]
     assert "apiJSON('/api/flows')" in body and "openFLW(name)" in body

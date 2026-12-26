@@ -95,6 +95,7 @@ Code, Gemini CLI or Codex, and each specialist can run on a different one. The
 | [API Reference](api-reference.md) | REST endpoints, WebSocket streams, and the agent tool catalog |
 | [Architecture](architecture.md) | How it's built — modules, data, request flow |
 | [Roadmap](roadmap.md) | Product vision, differentiation vs chat-first assistants, feature pillars |
+| [What success means](design/success.md) | Seven things Bento has to get right, twelve ordinary jobs that check them, and how it does against Claude Code by itself |
 | [Design guidelines](design/guidelines.md) | How a Bento screen looks and reads, and the components every app is built from |
 | [UX review, Sept 2026](design/ux-review-2026-09.md) | What a new person meets on a fresh install, measured in a real browser — defects, structural issues, and a plan |
 | [Watching new people use Bento](design/watching-people.md) | A twenty-minute script for one new person, the five numbers to write down, and what only a real machine can show |

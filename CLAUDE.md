@@ -627,6 +627,29 @@ excellent plan, kept it in five files, and on the first day every screen said no
 - **`#id` is how a step is shown, so `find_step` takes it that way.** The first live look changed nothing because of the `#`.
 - **No streaks, points or blame** in any words. A Zero's goals are on its hub (`goalsHere`).
 
+**A goal's page is one next thing, with Bento's part of it done first** (`agentos/goalguide.py`: `focus`, `preps`/`begin`/`keep`/`chose`, `fit`/`settle`,
+`clear_prompt`/`ways_prompt`, tables `goal_prep`, `goal_fit`; `_guide_*` and `POST /api/goals/{gid}/guide` in server.py, 27h-goalguide.js, `bento goals pick`;
+`docs/goals.md`, `tests/test_goalguide.py`, live `packaging/dev/goal-guide/run.py` and, with real Claude Code, `real.py --case channel|money`). Asked for as
+"what do I need to see next and how can AI help … it should be assistive in nature. Do you want me to pick the name". Eight rules:
+- **`focus` is plain code and the only answer** to "what next" (page, scene, `goals.line`, terminal). A new thing that can wait goes in it, never on a surface.
+- **Nothing is handed over bare**: a step for the person is prepared first (choices with a pick, texts to copy, links, a place to say how it went). `asked` is what the
+  server picks up; `making` left by a stop goes back to it (`unstick`).
+- **Every question has a recommendation**, and "You choose" takes it. A wish with no how is narrowed (`ask`, `ways`) before it's planned; the draft route has the three stages.
+- **Who does it is judged by the brain and settled by the person** (`can|add|new|you`). `settle` seats people with `HIRE_TOOLS` only.
+- **What came back is read field by field**, and a money way must say what can be lost. Rates and rules carry the country (`where`).
+- **The lead hears the same thing** (`goals.line`): help, don't assign; answer "what do you recommend" with a pick; small thinking isn't handed on.
+- **A page with a chat repaints through `kChatBusy`/`kChatCursor`**, and a window just used is repainted once afterwards (`LIVE.later`): news used to be dropped.
+- **The scene says its thought** (`goalbox.thought`/`see`), its words are the drawing's own table, and its box is `overflow:clip`: `hidden` can still be scrolled by a focus.
+
+**An approval says whose work it is and why now** (`agentos/askedfor.py`, set in `request_approval` as `askedfor.NOW` and read by `approvalcard.card` as `story`,
+`apStory` in 09-websocket.js, `approvalcard.told`; `docs/security.md`, `tests/test_approval_story.py`, live `packaging/dev/approval-story/run.py`). Reported as "suddenly
+it's asking me to run a code on a stock market option chain without the context". Five rules:
+- **Read from rows** (the run climbed to its mission, the pursuit's step, the goal, the chat's last question), never from a model; nothing known says nothing.
+- **Opening the company is offered, never needed**: the card survives the switch, and the offer hides itself where that company is open (`companyWindows`).
+- **`purpose` is required on `run_python`** and shown as the agent's words. Bento's own part is `does` and `touches`, read from the text and said to be a reading.
+- **Code is folded on the page and never cut silently**; a command that hides a script (`hidden`) is never folded.
+- **A hand-over with no answer is `[error]`** (`Toolbox.delegate`), or its step reads "done" and the lead only promises to try again. `[not run]` is `denied` in the ledger.
+
 **A goal's own department starts without a second yes, for the step the person saw** (`goal_steps.agreed`, `_add_step(agreed=)`,
 `department_task(agreed=)`, `origin["agreed"]` in `ControlPlane._approver`; `tests/test_goals.py`). Live, Growth was given a
 step at 08:00, its desk asked to hand it to its own people, and nobody was there. Covered: `delegate` to that desk's roster,
@@ -3053,6 +3076,23 @@ or in the records, never by the reply. Its first run found three things every te
   its name kept in `builds/.bento-chats.json` so the next turn gets the same path (a resumed CLI remembers it). Every turn
   left an empty app.html and a 14 KB brief; the agent itself offered to delete fifteen of them as clutter.
 Run it after a change to the forwarded chat, the team door or the scheduler.
+
+## What success means: twelve ordinary jobs against the agent Bento runs on
+
+`docs/design/success.md` (seven criteria), `packaging/dev/success/run.py` (`--who bento|claude`, `--company d2c`, `--judge A B`) and `shots.py`;
+`agentos/tidyup.py`, `lately.py`, `saidso.py`; `tests/test_ordinary_jobs.py`. Asked for as "think hardest what does success mean for you with bento
+and evaluate and fix it". Run it after a change to routing, the gate, the maker or the team door: every test passed while Bento lost. Nine rules:
+- **Said once, checked in the world**, never by the reply: the invoice's sums, the photos still there, the schedule's row. Outcome, cards and seconds are all kept.
+- **Run it with a company open too.** That is how an owner's machine is, and where it lost most. `dispatch.line` lets the lead do what no department plainly does.
+- **`tidy_folder` only moves, one level deep, and is one card with the whole sort** (`tidyup.plan` is what `move` does). Copies are found by contents. Undo is a journal.
+- **`past_chats` is the lead's, for the person** (`lately`): their own chats, from records, never a specialist's or an app's to read.
+- **`saidso` skips one card**: a schedule whose day and time are in the person's own message of this turn, on a `DESK` surface, untainted, never in Ask mode.
+  It is an approver's yes with a ledger row, so the gate's defaults are untouched. Don't widen it to anything that sends or spends.
+- **What was made goes right under the answer** (10j: before `.mused,.mbar,.xray-btn`). It was drawn, correct and off the bottom of the window.
+- **An app an agent saves is put to the person at the save** (`executors.APP_SAVED`, `create_app`, `_finish_build_checks`). Only App Studio's builds did it, so
+  setup's first app opened on a red error, with nothing to say yes to. The walk printed "usable" all the same: look at the picture.
+- **A step on Home is words** (`works.plain_step`); the phone and Chat keep the tool's name.
+- **Every theme's main button and phone window are tested** (`test_theme_builder.py`): glass themes let one phone window's text through the next.
 
 ## The three surfaces are stitched: bar → chat → Studio / Missions
 
@@ -6604,6 +6644,25 @@ loop". Measured live: three runs, each reading the rows the last one left, 0.5 s
 Easy to get wrong: the set in policy.py that holds `brief_item`, `finish` and `note` is PARANOID_FREE, never a list of
 safe tools. Putting a writing tool there was made twice in this work and caught by a test each time.
 Not built: an app or a person reading a mission's rows, and a mission's tables travelling in a shared agent bundle.
+
+**Changing company changes the desktop, and you see it happen** (`01l-companybox.js`, `59-companybox.css`, `company.first_look`/
+`_note_opened`/`take_opened`, event `company_open`, `desktop` `scenes`/`kept`; `docs/company.md`, `tests/test_company_switch.py`, live
+`packaging/dev/company-look/box.py`). Asked for as "the change of the company should change the look and feel with animation in the desktop …
+if the chat changes that then say loading company". Eight rules:
+- **One event for every door**: whoever switches calls `_company_changed`/`_company_moved`, and `take_opened` answers once per change, with who
+  asked (`by`). There and back says nothing. It goes to that account only.
+- **`scenes` is one per desktop, as picked; `scene` is one for all of them.** With two companies a pick is the open company's (`companyKeeps`);
+  with one it is the browser's, as before. `kept` means it has had its first look and is never given another.
+- **The first look is one no other company of theirs wears** (`FIRST_SCENES`/`FIRST_THEMES`, whose contrast the test reads); the one being left
+  keeps the person's own.
+- **The picture never moves, only its frame does** (`clip-path`). It is the scene's own canvas (`cbShot`: a 3D one is rendered once more, or it is
+  empty), so it lines up with the desktop under it. The look is put on under the lid, and it opens once the scene has drawn (`cbSceneReady`).
+- **It holds nobody up**: `CB_MAX`, a click or Esc opens it, typing still reaches the chat, and approvals, dialogs and toasts sit above it.
+- **Kept pictures are the scene only**, small, five at most, in that browser under that account. No windows, no words.
+- Not per company: a wallpaper the person made or chose, and the windows.
+- **The windows follow** (`01m-companyscope.js`, `coScope`, `companyWindows`): Missions, Goals and Projects list the open company's rows and those
+  of none; what waits in another company is named, never hidden. A new list with a company on its rows goes through `coScope`.
+- **A chat panel moved into a repaint goes to its top** (`kChatBack` puts it back). It read as "I can't scroll the chat to the bottom".
 
 **A company owns a scene and a theme, and people are added to it from anywhere** (`company.SCENES`/`desktop_of`/
 `set_desktop`/`_put_company`, `add_person`/`remove_person`/`where_is`/`WorksElsewhere`/`_desk_roster`,

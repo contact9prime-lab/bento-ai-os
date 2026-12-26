@@ -102,9 +102,11 @@ its scripts off.
 
 ## What an answer made
 
-When a turn makes an app, a mission or a file, the answer ends with a card for each, so you can
-get to it from where you read about it. **Open** opens it: the app in its window, the mission in
+When a turn makes an app, a mission or a file, there's a card for each right under the answer, so you can
+get to it from where you read about it. A document shows its first page. **Open** opens it: the app in its window, the mission in
 Missions, the file the way file chips do.
+
+![An invoice asked for in one sentence: the first page of the tax invoice under the answer, with the blanks marked, and Open and Download](screenshots/success-invoice-desk.png)
 
 Where something waits for you, the card says so and has the step that makes it work:
 
@@ -138,6 +140,18 @@ The same buttons, each big enough for a fingertip. ＋ and the commands open abo
 
 The terminal chat (`bento chat` and the TUI's Chat tab) doesn't have Edit, Try again or
 attached files yet. `bento mcp find` is the connector search there.
+
+## Your other chats
+
+"What did I ask you for lately, and what is still open?" is answered from your own chats: what you asked, how each one
+ended, and what is still waiting on you. Only your own agent can look there.
+
+## When you've already said it
+
+"Every weekday at 8 in the morning, tell me if I need an umbrella" is set up without a card asking whether to do it
+every weekday at 8. It counts only for a schedule whose day and time are in your own message, on this computer's
+screen, when nothing was read from the web in that turn. A chat set to Ask still asks. The schedule is in Missions,
+where you can switch it off.
 
 ## What the chat gets done
 

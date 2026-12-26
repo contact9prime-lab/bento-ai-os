@@ -32,6 +32,8 @@ PREVIEW_CHARS = 600
 
 # The tool's own phrase, for a call the agent did not explain. A tool missing here
 # reads as its name in words ("export app to git"), which is still a sentence.
+# Code nobody should have to read to answer: what it is for and what it touches is said, and the text is folded.
+CODE_TOOLS = ("run_python", "run_script")
 GOALS = {
     "run_command": "Run a command on this machine",
     "Bash": "Run a command on this machine",
@@ -77,6 +79,7 @@ GOALS = {
     "net_connect": "Keep a connection it opened",
     "run_python": "Run Python code",
     "run_script": "Run a script your agents keep",
+    "save_script": "Keep a script",
     "install_mcp_server": "Install a tool server",
     "install_skill": "Install a skill from the internet",
     "replay_recording": "Replay a recording in your browser",
@@ -99,7 +102,8 @@ GOALS = {
     "develop_agentos": "Change Bento itself",
     "restart_agentos": "Restart Bento",
     "update_soul": "Change how your agent thinks of itself",
-    "share_folder": "Share a folder",
+    "share_folder": "Work in one of your folders",
+    "tidy_folder": "Sort the files in a folder",
     "set_engine": "Change the machine's brain",
     "launch_native_app": "Open an app on this machine",
     "pool_task": "Hand work to the community",
@@ -199,6 +203,8 @@ def body(name: str, args: dict) -> str:
     args = args if isinstance(args, dict) else {}
     if name in ("run_command", "Bash") and isinstance(args.get("command"), str):
         return args["command"]
+    if name == "run_python" and isinstance(args.get("code"), str):
+        return args["code"] + (f"\n\nIt runs in {args['folder']}." if args.get("folder") else "")
     if name == "net_connect":
         # where it went, then which program: the connection id and the raw fields are the page's
         to = str(args.get("address") or args.get("ip") or "")
@@ -222,8 +228,24 @@ def body(name: str, args: dict) -> str:
         return (f"To {args.get('to') or 'another team'}, with the task:\n"
                 + "\n".join(f"- {n}" for n in names)
                 + (f"\nNot sent: {'; '.join(args['refused'])}" if args.get("refused") else ""))
+    if name == "share_folder" and not args.get("remove"):
+        who = str(args.get("users") or "").strip()
+        may = "open, change and add files" if str(args.get("mode") or "ro").lower() == "rw" else "open the files, and change nothing,"
+        return (f"Your agent may {may} in\n{args.get('path') or ''}\n"
+                + ("For every account on this computer.\n" if who == "everyone" else f"For {who}.\n" if who else "")
+                + "It lasts until you take it back: say so, or in the Users app.")
     if name == "goal_save":
         return _goal_body(args)
+    if name == "tidy_folder":
+        # the real plan, worked out from the names there now (tidyup.plan), or the folder alone when it can't be read
+        at = str(args.get("_place") or args.get("folder") or "")
+        if args.get("undo"):
+            return f"In {at}\nEvery file of the last sort goes back where it lay."
+        from . import tidyup
+        try:
+            return tidyup.plan_words(tidyup.plan(at, args.get("into") or {}))
+        except (ValueError, OSError):
+            return f"In {at}\n" + "\n".join(f"{k}: {', '.join(map(str, v if isinstance(v, list) else [v]))}" for k, v in (args.get("into") or {}).items())
     if name in ("project_create", "agent_edit", "enable_flow", "work_on_goal"):
         return str(args.get("_plan") or "")          # worked out by the loop (parts.card)
     if name == "open_company":
@@ -460,6 +482,25 @@ def does(text: str) -> list[str]:
     return [w for w, rx in _DOES if re.search(rx, t, re.I)]
 
 
+_STD = {"os", "sys", "re", "json", "math", "time", "datetime", "pathlib", "random", "itertools", "collections", "functools", "statistics", "typing", "csv", "io", "string",
+        "subprocess", "shutil", "tempfile", "platform", "glob", "decimal", "fractions", "dataclasses", "textwrap", "traceback", "contextlib", "logging", "hashlib", "base64",
+        "urllib", "socket", "ssl", "threading", "asyncio", "concurrent", "multiprocessing", "sqlite3", "argparse", "zoneinfo", "warnings", "copy", "operator", "bisect", "heapq", "uuid", "http", "inspect", "importlib", "gc", "ast", "struct", "zipfile", "gzip", "pickle", "calendar", "enum", "abc", "signal", "secrets", "html", "xml", "queue", "resource", "types", "__future__"}
+
+
+def touches(text: str) -> str:
+    """What a piece of Python names, in a sentence: the files it opens, the sites it calls, the programs it starts and
+    the libraries it needs. Read from its words, so a name it builds as it runs isn't here."""
+    t = str(text or "")
+    files = [f for f in dict.fromkeys(re.findall(r"""(?:open|Path|read_csv|read_excel|read_json|read_parquet|to_csv|connect)\(\s*[rf]?['"]([^'"\n]{2,80})['"]""", t)) if not re.match(r"https?:", f)][:4]
+    sites = list(dict.fromkeys(h.split(":")[0] for h in re.findall(r"https?://([A-Za-z0-9.:-]+\.[A-Za-z]{2,})", t)))[:4]
+    progs = [p for p in dict.fromkeys(re.findall(r"""(?:subprocess\.\w+|Popen|os\.system)\(\s*\[?\s*['"]([\w./-]{2,40})""", t))][:4]
+    named = [m.strip().split(".")[0].split(" ")[0] for ln in re.findall(r"^\s*import\s+([\w., ]+)", t, re.M) for m in ln.split(",")] + re.findall(r"^\s*from\s+([A-Za-z_]\w*)", t, re.M)
+    libs = [m for m in dict.fromkeys(named) if m and m not in _STD][:6]
+    bits = [f"opens {_join(files)}" if files else "", f"calls {_join(sites)}" if sites else "", f"starts {_join(progs)}" if progs else "", f"needs {_join(libs)}" if libs else ""]
+    bits = [b for b in bits if b]
+    return "It names what it uses: it " + _join(bits) + "." if bits else ""
+
+
 def store_who(offer: dict | None, store=None, agent_name: str = "") -> str:
     """who_of with an app's name read from a Store, for surfaces holding one."""
     def app_name(aid):
@@ -594,10 +635,15 @@ def meaning(name: str, args: dict, who: str, hidden: list[dict], script: dict | 
         lines.append("A connection can carry anything the program has, so allow it only if you expect "
                      "this program to talk to that place. Ask AI what it means if you're not sure.")
     elif name == "run_python":
-        lines.append(f"{who} wants to run Python code on this computer.")
-        found = does(str(args.get("code") or ""))
-        if found:
-            lines.append("Read from its text, it " + _join(found) + ". That is a reading, not a check.")
+        code = str(args.get("code") or "")
+        n = code.count("\n") + 1
+        why = str(args.get("purpose") or "").strip().rstrip(".")
+        lines.append(f"{who} wants to run {'a line' if n == 1 else f'{n} lines'} of Python on this computer, once."
+                     + ("" if why else " It didn't say what for."))
+        found, uses = does(code), touches(code)
+        if uses:
+            lines.append(uses)
+        lines.append(("Read from its text, it " + _join(found) + ". " if found else "Nothing in its text writes files, deletes or goes online. ") + "That is a reading, not a check.")
     elif name == "run_script":
         text = str(args.get("_text") or "")
         lines.append(f"{who} wants to run {args.get('name') or 'a script'}, a {text.count(chr(10)) + 1}-line script "
@@ -606,6 +652,8 @@ def meaning(name: str, args: dict, who: str, hidden: list[dict], script: dict | 
         if args.get("_changed"):
             lines.append("It changed since you approved it. The changes are first below.")
         found = does(text)
+        if touches(text):
+            lines.append(touches(text))
         lines.append(("Read from its text, it " + _join(found) + ". That is a reading, not a check. " if found else "")
                      + "Approve it once and it runs without asking until it changes.")
     else:
@@ -629,6 +677,8 @@ def card(name: str, args: dict, said: str = "", offer: dict | None = None,
     from_agent = bool(goal)
     if not goal and name == "Bash" and isinstance(args.get("description"), str):
         goal, from_agent = _cut(args["description"], GOAL_MAX), True
+    if not goal and str(args.get("purpose") or "").strip():      # the agent's own words for what this one is for
+        goal, from_agent = _cut(args["purpose"], GOAL_MAX), True
     if not goal:
         goal = GOALS.get(name) or _words(name)
         tgt = _target(name, args)
@@ -654,7 +704,9 @@ def card(name: str, args: dict, said: str = "", offer: dict | None = None,
         full = f"{shown}\n\nThe command as sent:\n{full}"
     cut = max(0, len(full) - BODY_CAP)
     text = full[:BODY_CAP]
-    return {"goal": goal, "said": from_agent, "body": text,
+    from . import askedfor
+    story = askedfor.NOW.get()
+    return {**({"story": story} if story else {}), **({"code": True} if name in CODE_TOOLS or script else {}), "goal": goal, "said": from_agent, "body": text,
             "lines": text.count("\n") + 1 if text else 0, "chars": len(full), "cut": cut,
             "who": who, "means": meaning(name, args, who, hidden, script, passed), "hidden": bool(hidden),
             "choices": choices(offer, who)}
@@ -678,6 +730,13 @@ def preview(c: dict, lines: int = PREVIEW_LINES, chars: int = PREVIEW_CHARS) -> 
     return f"{head}\n… ({tail} not shown)"
 
 
+def told(c: dict) -> str:
+    """Whose work it is and why it came up, for a terminal and a phone, with where to go when it is another company's."""
+    s = c.get("story") or {}
+    t = s.get("line") or ""
+    return t + (f" You have another company open: open {s['company']} to look around, or just answer here." if t and s.get("other") else "")
+
+
 def headline(c: dict) -> str:
     """The goal as a surface prints it: the agent's own words in quotes."""
     g = str(c.get("goal") or "")
@@ -697,7 +756,7 @@ def message(c: dict, reason: str = "", limit: int = 0, lines: int = PREVIEW_LINE
     opts = [f"• {names[k]}: {ch[k]}" for k in buttons if ch.get(k)]
     out = ""
     for with_means, with_opts in ((True, True), (True, False), (False, False)):
-        top = f"⚠ Approval needed\n{headline(c)}" + (f"\n\n{means}" if means and with_means else "")
+        top = f"⚠ Approval needed\n{headline(c)}" + (f"\n\n{told(c)}" if told(c) else "") + (f"\n\n{means}" if means and with_means else "")
         # the buttons' meaning before the reason: the reason is always the last line
         tail = ("\n\n" + "\n".join(opts) if opts and with_opts else "") + (f"\n\n{reason}" if reason else "")
         chars, n = PREVIEW_CHARS, lines

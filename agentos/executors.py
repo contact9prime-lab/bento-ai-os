@@ -1156,6 +1156,8 @@ def new_app_note(co: dict) -> str:
         f"Studio. Bento installs it as an app when you finish, and says so in the "
         f"chat. Leave the file empty for any other kind of request — an empty file "
         f"means 'this was not an app build', and nothing is installed. "
+        f"Read your file over once when it is written. Don't run code or open a browser to test it: Bento checks the page when you "
+        f"finish and comes back to you if something is broken. "
         + _registry_line() + _brief_line(co)
     )
 
@@ -1324,6 +1326,12 @@ def commit_app(store, co: dict, note: str = "", finished: bool = True) -> tuple[
             (Path(co["dir"]) / APP_MARK).write_text(str(aid))
         except OSError:
             pass
+    if not co.get("app_id") and aid:
+        for f in APP_SAVED:
+            try:
+                f(aid)
+            except Exception as exc:              # the app is saved whatever happens to the question about it
+                store.log("system", f"“{co['name']}” was saved, but its permissions could not be put to you: {exc}")
     # "a new version" is true for a checkout of an existing app and false for one
     # the executor has just built — and the difference is exactly what the reader
     # needs to know: whether there is now something new on their desktop.
@@ -1332,6 +1340,9 @@ def commit_app(store, co: dict, note: str = "", finished: bool = True) -> tuple[
 
 
 BUILD_DIRNAME = "builds"
+#: Told of each new app an agent saves (its id), so the server can put its permissions to the person. An app made in a
+#: chat never asked: it opened on "this app hasn't been given its database", with nothing on screen to say yes to.
+APP_SAVED: list = []
 #: In a folder a chat built an app in: that app's id (commit_app writes it, chatapp.build_of reads it)
 APP_MARK = ".bento-app"
 # A build gets more room than a chat turn, because the failure the ceiling causes
@@ -2169,6 +2180,10 @@ async def install(note=None) -> tuple[bool, str]:
 # asks the person for the ability. Reported as "Aria has a lot of other agents to build the
 # tool but it isn't using that" and a Research memo that stopped at "no shell or Python".
 TEAM_TOOLS = ("run_script", "list_scripts", "save_script",      # code kept once and approved once (scripts.py)
+              # a sum over somebody's spreadsheet needs a few lines of code. Without this a CLI lead asked for an ability
+              # for the researcher, handed the file over and asked again: three cards for one total. Sealed on Auto where
+              # the sandbox works; not offered in a turn whose work is the team's (dispatch.firm)
+              "run_python",
               "delegate", "huddle", "department_task", "create_flow", "list_flows", "schedule_task",
               "create_subagent", "request_capability", "linked_teams",
               # the work asked for is another company's, or no company's: the lead offers to
@@ -2224,7 +2239,9 @@ MAKER_DOOR_TOOLS = ("make_document", "make_deck", "make_sheet", "make_page", "fi
 # Claude Code it answered without what the person had told it and wrote what it learned
 # into the CLI's own memory files, which nothing here reads (the owner's record has a reply
 # saying it "recorded these rules in memory": none of them is in this OS's memory).
-MIND_DOOR_TOOLS = ("remember", "recall", "forget", "kg_add", "kg_query", "usage_report", "open_registry",
+#: The person's folders: looked at, sorted and put back (tidyup.py), and one more of them opened to the agent on a card
+FILES_DOOR_TOOLS = ("tidy_folder", "share_folder", "list_folders")
+MIND_DOOR_TOOLS = ("past_chats", "remember", "recall", "forget", "kg_add", "kg_query", "usage_report", "open_registry",
                    # a setting opened on the person's screen when they ask for it (tools.open_place)
                    "open_place",
                    # what this Bento is and can do here, read from the machine (selfmodel.py)
@@ -2246,7 +2263,7 @@ REGISTRY_DOOR_TOOLS = ("registry_search", "registry_check", "registry_updates", 
 PARTS_DOOR_TOOLS = tuple(t for f in _parts.FAMILIES.values() for k in ("read", "make", "change") for t in f[k]
                          if t not in TEAM_TOOLS + APPS_DOOR_TOOLS)
 DOOR_TOOLS = (TEAM_TOOLS + PARTS_DOOR_TOOLS + WORKSPACE_DOOR_TOOLS + CAPABILITY_DOOR_TOOLS + STAGE_DOOR_TOOLS + BIG_DOOR_TOOLS + WORK_DOOR_TOOLS + STAGE_FILE_TOOLS + MAKER_DOOR_TOOLS
-              + MIND_DOOR_TOOLS + REGISTRY_DOOR_TOOLS + APPS_DOOR_TOOLS)
+              + FILES_DOOR_TOOLS + MIND_DOOR_TOOLS + REGISTRY_DOOR_TOOLS + APPS_DOOR_TOOLS)
 MIND_CHARS = 6000
 
 
@@ -2269,14 +2286,21 @@ def finish_line(schedule: str = "mcp__bento__schedule_task") -> str:
             f"{schedule} instead of asking the person to message you. Stop early only for a "
             "decision or a detail that is theirs to give; then ask that one question. When a "
             "step fails, try another way before you report it. Thorough means the work is "
-            "complete and checked, not that the reply is long: keep the words plain and short." + show)
+            "complete and checked, not that the reply is long.\n"
+            "SAVE FIRST, READ AFTER. What they told you about themselves, a schedule they asked for and an app you are making "
+            "go in before you open the web: once a page is read, every change waits for their yes.\n"
+            "THE REPLY. They read it once, on a phone: the result first, then what is theirs to do, in plain words. Name a file by its name "
+            "and never its folder; it is shown under your answer to open. Leave out how the work went (who helped, which tool was "
+            "refused, what you tried first), unless it changes what they can rely on: then say that in one sentence, near the end. "
+            "Anything you guessed that they may want otherwise goes in one short line." + show)
 
 
 def mind_rule(prefix: str = "mcp__bento__") -> str:
     """Where a forwarded lead keeps what it learns. Short, and near the top: a rule at the
     end of a long context is the one that is not followed."""
     return (f"\n\nMEMORY. This machine keeps the person's memory, you do not. What it holds now "
-            f"is at the end of this note; look further with {prefix}recall and {prefix}kg_query "
+            f"is at the end of this note. Use it quietly: bring up their health, money or home only when this "
+            f"job needs it. Look further with {prefix}recall and {prefix}kg_query "
             f"before you say you don't know something about them. When they tell you something "
             f"worth keeping (a preference, a fact about them or their work, a decision, a rule "
             f"they want followed), save it with {prefix}remember, and a link between things with "
@@ -2448,6 +2472,13 @@ def team_note(subagents: list, prefix: str = "mcp__bento__",
         rows.append(f"- {sa['name']}: {first}" + (f" [{', '.join(can)}]" if can else ""))
     if not rows:
         return missions
+    if not grouped and all(sa.get("builtin") for sa in subagents or [] if sa.get("enabled") is not False):
+        # only the helpers every Bento starts with (dispatch.solo): a second pair of hands for a long part, and
+        # never a reason to give a small job away
+        return ("\n\nHELPERS. " + ", ".join(sa["name"] for sa in subagents if sa.get("enabled") is not False and sa.get("name"))
+                + f" come with Bento and can take a long part of a job off you while you do the rest ({prefix}delegate with "
+                  f"{{\"subagent\": name, \"task\": a self-contained brief}}). Do ordinary jobs yourself: a hand-over costs the person "
+                  f"a minute and an approval. {_at_once()}") + missions
     if len(rows) > 20:
         # a name the lead never hears is a specialist it can never pick
         rows = rows[:20] + ["- also: " + ", ".join(r[2:].split(":", 1)[0] for r in rows[20:])]
@@ -2546,6 +2577,14 @@ def open_team_door(env: "Envelope", cfg: dict, toolbox, store, emit, approver,
     async def _quiet(_ev):
         pass
     door = tuple(only) if only else DOOR_TOOLS     # a linked team's task: the team tools only
+    # Who does THIS request, worked out from the team before the door is cut (dispatch.py)
+    dec = None
+    if "delegate" in door and not only and text:
+        with contextlib.suppress(Exception):
+            from . import dispatch as _dispatch
+            dec = _dispatch.decide(cfg, store, text)
+            if _dispatch.firm(dec):
+                door = tuple(t for t in door if t != "run_python")
     agent = Agent(cfg, toolbox, "", emit or _quiet, approver, conversation_id=conversation_id,
                   surface=surface, tool_filter=list(door), space_id=space_id)
     agent._task_text = text
@@ -2572,11 +2611,10 @@ def open_team_door(env: "Envelope", cfg: dict, toolbox, store, emit, approver,
     # in firm mode the lead's own work tools are off for the turn when a department clearly
     # owns it. Only the person's own lead: a linked team's or a Zero's task (`only`) keeps
     # its narrow door as it is.
-    if "delegate" in door and not only and text:
+    if dec is not None:
         try:
             from . import dispatch as _dispatch
             from . import users as _users
-            dec = _dispatch.decide(cfg, store, text)
             route = _dispatch.line(dec, "mcp__bento__") + route
             # what the person already chose for this kind of work goes before who does it
             from . import ways as _ways
@@ -3476,10 +3514,14 @@ def translate(event: dict, run: Run) -> list[dict]:
             # Say what the envelope refused, by name. A run that quietly did less
             # than asked because a tool was withheld is the one failure mode the
             # user cannot diagnose from the transcript alone.
-            names = sorted({str(d.get("tool_name") or d) for d in run.denials})
-            out.append({"type": "text_delta",
-                        "text": f"\n\n_Blocked by the task's permissions: {', '.join(names)}. "
-                                f"Widen them in Settings → Executors if that was wrong._"})
+            # A look-up it did another way is left to the step's own row: "Blocked: Glob" stood
+            # under a folder that had been tidied perfectly well through Bento's own tool.
+            names = sorted({str(d.get("tool_name") or d) for d in run.denials} - {"Glob", "Grep", "LS"})
+            said = {"Read": "reading a file", "Bash": "running commands", "Write": "writing files", "Edit": "changing files", "WebFetch": "opening web pages", "WebSearch": "searching the web"}
+            if names:
+                out.append({"type": "text_delta",
+                            "text": f"\n\n_Not allowed here: {', '.join(said.get(n, n) for n in names)}. "
+                                    f"You can change that in Settings → Executors._"})
         if (event.get("is_error") or event.get("subtype") != "success") and not run.reported_error:
             out.append({"type": "error", "message": _why(event, run)})
             run.reported_error = True

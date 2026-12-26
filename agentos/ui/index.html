@@ -787,6 +787,15 @@ body.act-approving #working,body.act-approving .mf-working{cursor:pointer}
 .approval .amore[hidden]{display:none}
 .approval .acut{color:var(--dim);font-size:var(--fs-sm)}
 .approval .areason{color:var(--dim);font-size:var(--fs-sm)}
+/* whose work it is and why now, before what it does */
+.approval .astory{margin:0 0 8px;padding:9px 11px;border-radius:10px;background:color-mix(in srgb,var(--acc) 9%,transparent);font-size:var(--fs-sm);line-height:1.45;color:var(--txt);overflow-wrap:anywhere}
+.approval .astory p{margin:5px 0 0}
+.approval .awho{display:flex;flex-wrap:wrap;gap:3px 14px;font-weight:600}
+.approval .awho i{font-style:normal;font-weight:400;color:var(--dim)}
+.approval .aother{color:var(--dim)}
+.approval .aother[hidden]{display:none}
+.approval .aother button{border:0;background:none;padding:4px 0;font:inherit;font-weight:600;color:var(--acc);cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-align:left}
+body.dev-touch .approval .aother button{min-height:44px}
 .approval .ameans{color:var(--txt);font-size:var(--fs-sm);line-height:1.45;margin:0 0 6px;overflow-wrap:anywhere}
 .approval .ameans.warn{border-left:3px solid var(--warn,#f0b429);padding-left:8px}
 .approval .ameans p{margin:0 0 4px}
@@ -2609,6 +2618,10 @@ body.dev-mobile .win{inset:0!important;left:0!important;top:0!important;
   border-radius:0!important;border:none!important;resize:none!important;
   padding-bottom:var(--chrome-b)}
 body.dev-mobile .win .rz{display:none!important}
+/* A glass theme says its window's colour with !important (Spatial, Aero, Jarvis), and without the blur above that was
+   Home's words read through every app on the phone. Found by looking at the pictures; every control was in its place. */
+body.dev-mobile .win,body.phone .win{background:linear-gradient(180deg,var(--bg3),var(--bg)) var(--bg)!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 body.dev-mobile .win .ttl{grid-template-columns:auto 1fr auto;height:48px;padding:0 12px}
 body.dev-mobile .win .tbtns .mn,body.dev-mobile .win .tbtns .mx{display:none}
 /* 38px, not 26. This is the only way out of a full-screen sheet and it is the
@@ -3207,7 +3220,7 @@ body.dev-touch .ob-face,body.dev-touch .ob-crew-name input,body.dev-touch #ob-cr
 @media(min-width:700px){.ob1-bar .ob1-top .k-stp:not(.now) .k-stp-l{display:inline}.ob1-bar .ob1-top .k-stepper li{flex:1 0 auto}}
 .ob1 .ob1-pane{width:min(720px,100%);box-sizing:border-box;padding:clamp(24px,7vh,72px) 24px 48px;overflow:visible;flex:none;background:none;border:0;box-shadow:none}
 .ob1 .ob-step{max-width:none;gap:10px}
-.ob1 .ob-kicker{font-size:34px;line-height:1.15;font-weight:700;letter-spacing:-.025em;margin:0}
+.ob1 .ob-kicker{font:450 36px/1.15 Fraunces,Georgia,serif;letter-spacing:-.022em;margin:0}
 .ob1 .ob-blurb{font-size:var(--fs-lg)}
 .ob1 .ob-body{margin-top:18px}
 .ob1 .ob-foot{border-top:0;justify-content:space-between;min-height:24px}
@@ -6127,8 +6140,7 @@ body.dev-mobile .st-big span{font-size:var(--fs-xs)}
   padding:8px 16px;border-radius:999px;background:rgba(12,14,30,.75);border:1px solid rgba(255,255,255,.12);font:600 13px var(--sans)}
 .stg-wait i{width:10px;height:10px;border-radius:50%;background:hsl(var(--hue) 90% 70%);animation:st-pulse 1.4s ease-out infinite;box-shadow:0 0 12px hsl(var(--hue) 90% 70%)}
 .stg-empty{margin:auto;text-align:center;max-width:560px;padding:30px 20px}
-.stg-empty-h{font:800 clamp(26px,3vw,40px)/1.1 var(--sans);letter-spacing:-.02em;margin-bottom:12px;
-  background:linear-gradient(180deg,#fff,hsl(var(--hue) 70% 80%));-webkit-background-clip:text;background-clip:text;color:transparent}
+.stg-empty-h{font:440 clamp(28px,3.2vw,44px)/1.1 Fraunces,Georgia,serif;letter-spacing:-.022em;margin-bottom:12px;color:#fff}
 .stg-empty p{color:rgba(238,241,255,.7);line-height:1.55}
 .stg .st-keepbox{bottom:76px;background:#12152b;color:#eef1ff;border-color:rgba(255,255,255,.14)}
 .st-icon{min-height:var(--tap,30px);padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg3);color:var(--txt);
@@ -6649,6 +6661,9 @@ body.kiosk-side #kf-strip{bottom:12px;right:calc(var(--kiosk-col) + 24px)}
 .dev-views{margin:0 0 12px}
 body.dev-mobile .tm-to{width:100%}
 body.dev-mobile .tm-to select{max-width:none;flex:1}
+/* the head's button presses this one: the same words twice on one screen read as two different things */
+.devhub-box .prow:has([data-net=scan]),.phead[hidden]{display:none}
+.dev-head{padding:8px 4px 16px}
 /* The zoomable map (24s-zmap.js): a fixed window onto a radial tree. Its size never grows with
    the team, and `contain:strict` keeps its repaints inside it: the sheet it replaced made the
    whole desktop flicker. Colours come from the theme's tokens. */
@@ -7486,6 +7501,11 @@ body.still .bp-v-look .bp-look{position:relative;inset:auto}
   font:600 13px var(--sans);letter-spacing:0;min-height:var(--tap,36px)}
 .bp-exp-a span{font:400 11.5px var(--sans);color:rgba(186,230,253,.7)}
 .bp-exp-a:hover,.bp-exp-a:focus-visible{background:rgba(125,211,252,.12)}
+
+/* in the row with Copy and Try again it is one of them */
+.msg .mbar{flex-wrap:wrap}
+.msg .mbar .xray-btn{margin:0;padding:2px 8px;border:0;background:transparent;min-height:26px;font-weight:500;font-size:var(--fs-xs);opacity:1}
+body.dev-mobile .msg .mbar .xray-btn,body.phone .msg .mbar .xray-btn{min-height:var(--tap,44px);padding:4px 10px}
 /* ================= App Studio as an IDE =================
    Explorer | editor over the panel | preview, and a status bar along the bottom.
    The editor is a textarea under a highlighted <pre>: the two must share every metric
@@ -9596,7 +9616,7 @@ body.phone .made-row .made-card .made-acts button,body.phone .made-row .made-car
 .mpv-frame{border:0;background:#fff;transform-origin:0 0;display:block;position:absolute;top:0;left:0;pointer-events:none;color-scheme:light}
 .made-row .made-card .mpv-peek{grid-column:1 / -1;position:relative;overflow:hidden;width:100%;height:196px;padding:0;margin:2px 0 0;border:1px solid var(--line);
   border-radius:var(--r-sm,8px);background:color-mix(in srgb,var(--txt) 7%,var(--bg2));cursor:pointer;min-height:0}
-.made-row .made-card .mpv-peek.mpv-document,.made-row .made-card .mpv-peek.mpv-sheet{height:250px}.made-row .made-card .mpv-peek.mpv-page{height:320px}.mpv-page .mpv-frame{box-shadow:0 2px 12px #0003}.mpv-peek.mpv-page::after{display:none}
+.made-row .made-card .mpv-peek.mpv-document,.made-row .made-card .mpv-peek.mpv-sheet{height:322px}.made-row .made-card .mpv-peek.mpv-page{height:320px}.mpv-page .mpv-frame{box-shadow:0 2px 12px #0003}.mpv-peek.mpv-page::after{display:none}
 .mpv-peek:hover{border-color:color-mix(in srgb,var(--acc) 55%,var(--line))}
 .mpv-peek:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .mpv-peek::after{content:"";position:absolute;inset:auto 0 0 0;height:34px;background:linear-gradient(transparent,color-mix(in srgb,#000 10%,transparent));pointer-events:none}
@@ -9938,6 +9958,27 @@ body.dev-touch .k :is(.k-btn,.k-tab,.k-check,.k-link,.k-stp,.k-in-link),body.dev
 .k .k-flow-i.now:before{background:var(--acc);border-color:var(--acc);box-shadow:0 0 0 4px var(--k-acc-soft)}
 .k .k-flow-i>.k-card{padding:14px 16px;gap:6px;width:100%}
 .k .k-lines{display:flex;flex-direction:column;gap:3px;font-size:var(--fs-md);color:var(--k-mute);overflow-wrap:anywhere}
+/* a head that steps back: the page is about the one thing under it */
+.k .k-strip{display:grid;grid-template-columns:minmax(0,1fr) 172px;gap:16px;align-items:center;padding:0}
+.k .k-strip .k-head-w{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;padding:0;text-align:left}
+.k .k-strip .k-title{font-size:27px;line-height:1.15;margin:0}
+.k .k-strip .k-sub{font-size:var(--fs-md);margin:0}
+.k .k-strip .k-pic{position:relative;height:112px;border-radius:var(--k-r-card);overflow:hidden}
+.k .k-strip .k-facts{margin:3px 0 0;align-items:center}
+@container k (max-width:620px){.k .k-strip{grid-template-columns:minmax(0,1fr) 84px;align-items:start;gap:4px 12px}.k .k-strip .k-pic{height:84px;margin-top:8px}.k .k-strip .k-title{font-size:23px}.k .k-strip .k-head-w{display:contents}.k .k-strip .k-head-w>*{grid-column:1/-1}
+  .k .k-strip :is(.k-eyebrow,.k-title){grid-column:1!important}.k .k-strip .k-pic{grid-column:2;grid-row:1/4}.k .k-strip .k-back{grid-column:1!important;justify-self:start}}
+/* the one card a page is about */
+.k .k-card.big{padding:24px 26px;gap:14px}
+.k .k-card.big>.k-card-top .k-card-t{font:440 27px/1.18 var(--k-face);letter-spacing:-.012em;text-wrap:balance}
+.k .k-card.big>.k-card-top .k-card-s{font-size:var(--fs-base);margin-top:6px}
+.k .k-card.big>.k-card-e{color:var(--acc);font-weight:650}
+@container k (max-width:620px){.k .k-card.big{padding:18px 16px}.k .k-card.big>.k-card-top .k-card-t{font-size:23px}}
+
+/* a finished text: its name opens it, Copy takes it */
+.k .k-copy{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start;padding:6px 10px 6px 14px;border:1px solid var(--k-line);border-radius:var(--k-r-ctl);background:var(--k-sunk)}
+.k .k-copy>.k-fold{min-width:0}
+.k .k-copy>.k-fold>summary{color:var(--k-ink)}
+.k .k-copy .k-words{padding-bottom:8px}
 
 /* ---- side: a list of the things like this one, beside the one that's open (a wide page only) ---- */
 .k .k-side{display:grid;grid-template-columns:var(--side,230px) minmax(0,1fr);gap:var(--k-gap);align-items:start}
@@ -10478,7 +10519,7 @@ body.phone .win.bigfull .bigv-top{top:calc(var(--safe-t,0px) + 10px);right:10px}
    you are inside a compartment. The ink is chosen from what is behind it, so these colours are the box's own and
    the same on every theme: paper, ink and lacquer. --gk is how large the box is drawn. */
 .gb{--paper:#f6f0e4;--ink:#211a13;--lac:#8f2416;--gk:1;--face:Fraunces,Georgia,serif;font:450 15px/1.5 Inter,var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased}
-#goalscene{position:absolute;inset:0;z-index:4;overflow:hidden;background:#b9ae9b;pointer-events:none}
+#goalscene{position:absolute;inset:0;z-index:4;overflow:clip;background:#b9ae9b;pointer-events:none}
 #goalscene.night{background:#2a1a10}
 #goalscene[hidden],body:not(.imm-goals) #goalscene{display:none}
 body.imm-goals #home,body.imm-goals #widgets,body.imm-goals #icons{display:none}
@@ -10527,6 +10568,11 @@ body.gb-inside .gb-img.now,.gb-ph .gb-img.now{-webkit-mask-image:none;mask-image
 .gb-rows{margin-top:28px}.gb-row{display:flex;gap:16px;padding:14px 0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent)}.gb-row i{font:440 17px/1.3 var(--face);width:104px;flex:none;opacity:.72}.gb-row b{display:block;font-weight:560}.gb-row span{display:block;font-size:14px;opacity:.74}.gb-row[role=button]{cursor:pointer}.gb-row[role=button]:hover b{text-decoration:underline}
 .gb-end{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:20px;padding-top:14px;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent)}.gb-end .gb-b{margin-left:-9px}
 .gb-as{display:flex;align-items:center;gap:8px;font-size:14px;margin-left:auto}.gb-as span{opacity:.7}.gb-as select{height:36px;padding:0 10px;border-radius:99px;border:1px solid #211a1333;background:#fffaf1;color:var(--ink);font:500 14px Inter,var(--sans)}
+.gb-eye{font-size:13.5px;font-weight:600;color:var(--lac);margin-bottom:5px}.night .gb-eye{color:#e79a7f}
+.gb-rows.opts{margin-top:12px}.gb-rows.opts .gb-row[role=button]{cursor:pointer}.gb-rows.opts .gb-row:hover b{text-decoration:underline;text-underline-offset:4px}
+.gb-yours{margin:14px 0 0;padding-left:20px}.gb-yours li{padding:4px 0}
+.gb-thought{margin-top:34px;padding:20px 22px 22px;border-radius:14px;background:color-mix(in srgb,currentColor 5%,transparent)}
+.gb-thought h3{font:440 20px/1.2 var(--face);margin:0}.gb-thought p{margin:7px 0 0;opacity:.84}.gb-thought p+h3{margin-top:20px}.gb-thought .gb-as{margin-left:9px}.gb-thought .gb-bar{margin-left:-9px}
 .gb-letter{margin-top:26px;padding:26px 28px 24px;background:#fffbf1;color:#211a13;box-shadow:0 14px 34px #0003,0 1px 4px #0002;transform:rotate(-.5deg)}.night .gb-letter{--ink:#211a13}.gb-letter .gb-n{white-space:normal;margin-bottom:4px;font-size:13.5px}.gb-letter .gb-draft{font:440 18px/1.45 var(--face);opacity:1;margin:14px 0 4px;padding-left:15px;border-left:2px solid var(--lac);white-space:pre-line}.night .gb-letter .gb-b:not(.quiet):not(.red){background:#211a13;color:#fff8ec}
 
 /* the ask bar stands under the box, and its answers open upwards from it */
@@ -10541,7 +10587,7 @@ body.gb-inside .gb-img.now,.gb-ph .gb-img.now{-webkit-mask-image:none;mask-image
 }
 
 /* one compartment, on the page of the thing it stands for */
-.gb-pic{position:absolute;inset:0;overflow:hidden;background:#cbbfa9}.gb-pic[hidden]{display:none}.gb-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;max-width:none}.gb-pic img.near{object-fit:fill}
+.gb-pic{position:absolute;inset:0;overflow:clip;background:#cbbfa9}.gb-pic[hidden]{display:none}.gb-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;max-width:none}.gb-pic img.near{object-fit:fill}
 .gb-pic{--lac:#8f2416}.gb-pic .gb-pc{inset:0;border:0}.gb-pic .gb-pm{top:0;bottom:0;left:8%;right:8%;align-content:center;justify-content:center}
 .gb-pic .t-letters .gb-pm i{width:calc(var(--d)*1.5);background:linear-gradient(to bottom right,#0000 49%,#0003 50%,#0000 52%) left/50% 62% no-repeat,linear-gradient(to bottom left,#0000 49%,#0003 50%,#0000 52%) right/50% 62% no-repeat,var(--on);box-shadow:0 6px 16px #0005}
 /* on a phone, at the top of Home */
@@ -10699,6 +10745,60 @@ body.dev-touch .of-company .co-rules>summary{min-height:44px}
 .ind-card>:not(.ind-box){padding:0 15px}.ind-card b{font-size:18px}
 .ind-box{display:flex;flex-wrap:wrap;gap:4px;width:100%;box-sizing:border-box;min-height:104px;padding:7px;margin-bottom:9px;background:color-mix(in srgb,var(--txt) 90%,var(--warn))}
 .ind-box>span{flex:1 1 40%;min-width:0;border-radius:6px;padding:7px 9px;font:500 13px/1.2 Fraunces,Georgia,serif;color:color-mix(in srgb,var(--dep) 34%,var(--txt));background:linear-gradient(color-mix(in srgb,var(--dep) 13%,var(--bg)),color-mix(in srgb,var(--dep) 25%,var(--bg)));overflow:hidden;text-overflow:ellipsis}
+/* Changing company: the desktop shrinks into a compartment of a bento box, turns into the next company's there and
+   grows back (01l-companybox.js). The picture never moves or scales: only the frame it is seen through does. It sits under
+   approvals, dialogs and toasts (12000 and up), which must never wait for it. */
+.cbox{--cb-bg:#0d0f16;--cb-bg2:#151823;--cb-bg3:#1d2130;--cb-txt:#f2f3f8;--cb-dim:#a6abbd;--cb-acc:#6d5efc;--cb-line:#ffffff1f;--cb-grad:var(--cb-acc);
+  position:fixed;inset:0;z-index:11980;display:grid;gap:12px;padding:12px;box-sizing:border-box;color:var(--cb-txt);cursor:default;
+  grid-template:"a b" minmax(0,1.7fr) "a d" minmax(0,1fr) "e e" 74px / minmax(0,1.9fr) minmax(0,1fr)}
+.cb-bg{position:absolute;inset:0;background:var(--cb-bg);opacity:0;transition:opacity .32s ease}
+.cb-c{position:relative;border-radius:26px;background:var(--cb-bg2);box-shadow:inset 0 0 0 1px var(--cb-line);display:flex;flex-direction:column;overflow:hidden;
+  opacity:0;transition:transform .5s cubic-bezier(.2,.9,.25,1),opacity .3s ease;will-change:transform}
+.cb-pic{position:absolute;inset:0;overflow:hidden;clip-path:inset(0 0 0 0 round 0px);opacity:0;background:var(--cb-bg3);
+  transition:clip-path .62s cubic-bezier(.3,.9,.25,1),opacity .14s linear}
+.cbox.in .cb-pic{opacity:1}
+.cb-l{position:absolute;inset:0;background:var(--cb-bg3) center/cover no-repeat;opacity:0;transition:opacity .42s ease}
+.cb-l:first-child{transition:none;opacity:1}
+.cb-l.on{opacity:1}
+.cb-l canvas,.cb-l img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* its words sit on the picture, on a shade of their own, so they read over any desktop, light or dark */
+.cb-a{grid-area:a;justify-content:flex-end;gap:12px;padding:clamp(22px,4vw,56px);color:#fff;background:linear-gradient(transparent 38%,#06070cd9);transform:translate(0,3%);transition-delay:.16s}
+.cb-b{grid-area:b;align-items:center;justify-content:flex-end;background:var(--cb-grad);transform:translate(0,-14%);transition-delay:.05s}
+.cb-d{grid-area:d;justify-content:center;gap:4px;padding:0 clamp(18px,2.4vw,34px);background:var(--cb-bg3);transform:translate(14%,0);transition-delay:.1s}
+.cb-e{grid-area:e;flex-direction:row;align-items:center;gap:20px;padding:0 clamp(18px,2.4vw,34px);transform:translate(0,40%);transition-delay:.14s}
+.cbox.in .cb-bg{opacity:1}
+.cbox.in .cb-c{opacity:1;transform:none}
+.cb-say{font-size:clamp(16px,1.4vw,21px);font-weight:650;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cb-name{font:440 clamp(42px,7.2vw,112px)/1 Fraunces,Georgia,serif;letter-spacing:-.03em;text-wrap:balance;overflow-wrap:anywhere}
+.cb-about{font-size:clamp(15px,1.4vw,21px);line-height:1.45;color:#ffffffd6;max-width:34em;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.cb-k{font-size:clamp(17px,1.5vw,23px);font-weight:650;letter-spacing:-.01em;white-space:nowrap}
+.cb-m{font-size:clamp(14px,1.1vw,17px);color:var(--cb-dim)}
+.cb-faces{display:flex;justify-content:center;align-items:flex-end;width:100%;padding:0 6%;box-sizing:border-box}
+.cb-faces img{flex:0 1 auto;min-width:0;width:min(46%,calc(104%/var(--n)));height:auto;margin:0 -1.5%;image-rendering:pixelated;transform:translateY(105%);transition:transform .5s cubic-bezier(.2,1.15,.3,1);transition-delay:calc(.22s + var(--i)*.06s)}
+.cbox.in .cb-faces img{transform:translateY(4%)}
+.cb-bar{flex:1;height:6px;border-radius:99px;background:var(--cb-bg3);position:relative;overflow:hidden}
+.cb-bar::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--cb-grad);transform:scaleX(0);transform-origin:0 50%;transition:transform 2.6s cubic-bezier(.1,.7,.2,1) .15s}
+.cbox.in .cb-bar::after{transform:scaleX(.92)}
+.cbox.out{pointer-events:none}
+.cbox.out .cb-bar::after{transform:none;transition:transform .16s linear}
+.cbox.out{opacity:0;transition:opacity .26s ease .58s}
+.cbox.out .cb-pic{transition:clip-path .6s cubic-bezier(.65,0,.2,1)}
+.cbox.out .cb-c{opacity:0;transition:transform .5s cubic-bezier(.6,0,.75,.3),opacity .34s ease .12s}
+.cbox.out .cb-a{transform:none;transition:opacity .22s ease}
+.cbox.out .cb-b{transform:translate(0,-70%)}.cbox.out .cb-d{transform:translate(70%,0)}.cbox.out .cb-e{transform:translate(0,130%)}
+.cb-line{position:fixed;left:50%;top:calc(var(--menubar-h,34px) + 18px + env(safe-area-inset-top,0px));translate:-50% 0;z-index:11980;padding:11px 20px;border-radius:99px;
+  background:var(--bg2);color:var(--txt);border:1px solid var(--line);box-shadow:var(--el-4);font-weight:600;animation:cbLine .28s ease;transition:opacity .3s ease}
+.cb-line.out{opacity:0}
+@keyframes cbLine{from{opacity:0;transform:translateY(-10px)}}
+@media (max-width:760px){
+  .cbox{grid-template:"a a" minmax(0,1.5fr) "b d" minmax(0,1fr) "e e" 66px / minmax(0,1.25fr) minmax(0,1fr);padding:calc(10px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px));gap:10px}
+  .cb-c{border-radius:22px}.cb-k{white-space:normal}.cb-e{gap:14px}}
+/* a phone's Home has no scene to show: the name stands on the theme's own ground */
+.cbox.plain .cb-pic{background:var(--cb-bg2)}.cbox.plain .cb-a{background:none;color:var(--cb-txt)}.cbox.plain .cb-about{color:var(--cb-dim)}
+/* reduced motion: the same words, nothing travels */
+.cbox.still .cb-c,.cbox.still .cb-faces img{transform:none!important;transition:opacity .16s linear!important;transition-delay:0s!important}
+.cbox.still .cb-pic{transition:opacity .16s linear}.cbox.still.out{transition:opacity .16s linear}
+.cbox.still .cb-bar::after{transition:none}
 </style>
 </head>
 <body>
@@ -12991,13 +13091,14 @@ function kHead(o){
 }
 
 function kHeadPic(o){
-  const h=kEl('header','k-head k-hero'),w=kEl('div','k-head-w'),p=kEl('div','k-pic');
+  const h=kEl('header','k-head '+(o.strip?'k-strip':'k-hero')),w=kEl('div','k-head-w'),p=kEl('div','k-pic');
   if(o.back){const bk=kBtn(o.back.label,o.back.on,{kind:'quiet',icon:'arrowLeft',size:'sm'});bk.classList.add('k-back');w.append(bk)}
   if(o.eyebrow)w.append(kEl('div','k-eyebrow',o.eyebrow));
   w.append(kEl('h1','k-title'+(o.say?' say':''),o.title));
   if(o.sub)w.append(kEl('p','k-sub',o.sub));
-  if(o.facts&&o.facts.length)w.append(kKids(kEl('div','k-facts'),o.facts.map(f=>f instanceof Node?f:kChip(f))));
-  if(o.actions&&o.actions.length)w.append(kKids(kEl('div','k-acts'),o.actions));
+  const facts=(o.facts||[]).map(f=>f instanceof Node?f:kChip(f)),acts=o.actions||[];
+  if(o.strip?facts.length+acts.length:facts.length)w.append(kKids(kEl('div','k-facts'),o.strip?[...facts,...acts]:facts));
+  if(acts.length&&!o.strip)w.append(kKids(kEl('div','k-acts'),acts));
   p.append(o.pic);h.append(w,p);return h;
 }
 function kTabs(items,active,on){
@@ -13035,6 +13136,7 @@ function kCard(o,...kids){
   if(o.label)c.setAttribute('aria-label',o.label);
   if(o.pic){const p=kEl('div','k-pic');p.append(o.pic);c.append(p)}
   if(o.eyebrow)c.append(kEl('div','k-card-e',o.eyebrow));
+  if(o.big)c.classList.add('big');
   if(o.title||o.mark){
     const top=kEl('div','k-card-top');
     if(o.mark)top.append(o.mark instanceof Node?o.mark:kMark(o.mark.icon,o.mark.tint||o.tint,o.mark.size||'sm'));
@@ -13138,7 +13240,7 @@ function kSeg(items,value,on){
 function kChoices(items,value,on,min){
   return kGrid(min||220,...items.map(it=>{
     const c=kCard({on:()=>on(it.value),selected:it.value===value,tint:it.tint,mark:it.icon?{icon:it.icon,tint:it.tint}:null,
-      title:it.title,sub:it.sub,body:it.body,foot:it.foot,label:it.title});
+      title:it.title,sub:it.sub,body:it.body,foot:it.foot,label:it.title,eyebrow:it.eyebrow});
     c.setAttribute('aria-pressed',it.value===value?'true':'false');
     return c;
   }));
@@ -13236,11 +13338,35 @@ function kChat(w,cid,title,height,placeholder){
   box.append(p);
   if(typeof initCopilot==='function')initCopilot(w,p);
   const i=p.querySelector('.cp-in');if(i&&placeholder)i.placeholder=placeholder;
+  box._tops=new Map();box.addEventListener('scroll',e=>{if(box.isConnected)box._tops.set(e.target,e.target.scrollTop)},true);
+  box.addEventListener('input',()=>{box._typed=Date.now()},true);
   return box;
+}
+/* A page with a chat beside it may be drawn again while the chat has the cursor, only not under a hand that is typing:
+   true says wait, and `redo` is called when the hand has rested. Before, a cursor resting in the chat held back all news. */
+function kChatBusy(box,redo){
+  const left=box&&box.contains(document.activeElement)?2500-(Date.now()-(box._typed||0)):0;
+  if(left<=0)return false;
+  if(!box._redo)box._redo=setTimeout(()=>{box._redo=0;redo()},left+40);
+  return true;
+}
+/* moving the panel takes its cursor away: call before the page is replaced, and what it returns after */
+function kChatCursor(box){
+  const a=box&&box.contains(document.activeElement)?document.activeElement:null;if(!a)return ()=>{};
+  let f=null,t=null;try{f=a.selectionStart;t=a.selectionEnd}catch(e){}
+  return ()=>{if(!a.isConnected)return;a.focus({preventScroll:true});if(f!=null)try{a.setSelectionRange(f,t)}catch(e){}};
+}
+/* The panel is moved into each repaint of its page, and a browser puts a moved element back at its top. Reported as
+   "I am not able to scroll the chat to the bottom, it takes me to the top again". So its place is put back, before
+   anything new is written into it: read as a scroll up, it would also have stopped following the conversation. */
+function kChatBack(box){
+  if(!box||!box._tops)return;
+  const put=()=>{if(box.isConnected)box._tops.forEach((t,n)=>{if(Math.abs(n.scrollTop-t)>1)n.scrollTop=t})};
+  queueMicrotask(put);requestAnimationFrame(put);
 }
 /* main content with something kept beside it (a chat): two columns on a wide page, one under the
    other on a narrow one */
-function kAside(main,aside,wide){const a=kEl('div','k-aside');if(wide)a.style.setProperty('--aside',wide+'px');return kKids(a,[main,aside])}
+function kAside(main,aside,wide){const a=kEl('div','k-aside');if(wide)a.style.setProperty('--aside',wide+'px');kChatBack(aside);return kKids(a,[main,aside])}
 
 /* something you can open to read more: one line, and what is under it. `open` starts it open */
 function kFold(label,o,...kids){
@@ -13297,6 +13423,10 @@ function kFlow(parts){
     kKids(c,p.kids);
     li.append(c);f.append(li)});
   return f;
+}
+/* a finished text to take somewhere else: its name, Copy, and the words. Long ones start folded */
+function kCopy(title,text,open){
+  const c=kEl('div','k-copy');c.append(kFold(title,{open},kWords(text,true)),kBtn('Copy',()=>chatClip(text),{size:'sm'}));return c;
 }
 function kLines(lines){const d=kEl('div','k-lines');lines.filter(Boolean).forEach(l=>d.append(l instanceof Node?l:kEl('div','',l)));return d}
 
@@ -13648,7 +13778,7 @@ function kTrail(rows,o){
   const line=r=>{const li=kEl('li',r.state||'ok'),d=kEl('span','k-trail-d'),t=kEl('div','k-trail-t'),h=kEl('div','k-trail-h');
     if(r.state==='bad'||r.state==='wait')d.append(kIc(r.state==='bad'?'x':'k_alert',12));else if(!['going','todo'].includes(r.state))d.append(kIc('check',12));
     h.append(kEl('b','',r.what));if(r.who)h.append(kEl('span','',r.who));
-    if(r.detail)t.append(h,kEl('div','k-trail-s',r.detail));else t.append(h);
+    if(r.detail)t.append(h,r.detail instanceof Node?kKids(kEl('div','k-trail-s'),[r.detail]):kEl('div','k-trail-s',r.detail));else t.append(h);
     if(r.came)t.append(kEl('div','k-trail-c',r.came));
     li.append(d,t,r.since?kClock(r.since):kEl('span','k-clock',r.took||''));return li};
   const before=()=>{if(!older.length)return;const li=kEl('li','k-trail-more');li.append(kFold(kCount(older.length,'earlier step','earlier steps'),{},kKids(kEl('ol','k-trail'),older.map(line))));l.append(li)};
@@ -14109,11 +14239,14 @@ function deviceHub(){
    flash of the browser's. A company that never chose changes nothing here.
    `var`, and read in a try where a later file's `let` is involved: the bundle-order trap. */
 var COLOOK=(()=>{try{const v=JSON.parse(localStorage.getItem('company.look')||'null');return v&&typeof v==='object'?v:{}}catch(e){return {}}})();
-function companyScene(){const s=COLOOK&&COLOOK.scene;return s&&IMMERSIVE_SCENES.indexOf(s)>=0?s:''}
+function companyScene(){const s=COLOOK&&(COLOOK.scene||(COLOOK.scenes||{})[deskNow()]);return s&&IMMERSIVE_SCENES.indexOf(s)>=0?s:''}
+/* With two or more companies, what is picked while one is open is that company's, so coming back to it brings
+   it back. With one, a pick is the desktop's and the account's, as it always was. */
+function companyKeeps(){return !!(COLOOK&&COLOOK.id&&COLOOK.many)}
 /* Which World the open company opens, when its scene is the World and it named one (a world
    the person built, or a scene from the registry). '' means this browser's own choice. */
 function companyWorld(){return companyScene()==='world'&&COLOOK&&COLOOK.world?String(COLOOK.world):''}
-function companyOwns(what){return !!(COLOOK&&COLOOK[what]&&(what!=='scene'||companyScene()))}
+function companyOwns(what){return what==='scene'?!!companyScene():!!(COLOOK&&COLOOK[what])}
 /* Show the theme this desktop should be in: the open company's when it has one and this
    browser knows it, else the browser's own. Never written down as the person's choice. */
 function companyThemeApply(){
@@ -14124,10 +14257,11 @@ function companyThemeApply(){
   if(name&&name!==cur&&typeof applyTheme==='function')applyTheme(name,true,true);
 }
 /* What the server says the open company's desktop is. Redraws only what changed. */
-function companyLookSet(co){
-  const next=co?{id:co.id||'',name:co.name||'',scene:co.scene||'',theme:co.theme||'',world:co.world||''}:{};
+function companyLookSet(co,many){
+  const next=co?{id:co.id||'',name:co.name||'',scene:co.scene||'',theme:co.theme||'',world:co.world||'',scenes:co.scenes||{},
+    many:many===undefined?!!(COLOOK&&COLOOK.many):!!many}:{};
   const was=immersiveSceneNow(),themeWas=(COLOOK&&COLOOK.theme)||'',worldWas=companyWorld();
-  COLOOK=next;
+  const moved=!!(COLOOK&&COLOOK.id)&&COLOOK.id!==next.id;COLOOK=next;
   try{localStorage.setItem('company.look',JSON.stringify(next))}catch(e){}
   if(IMMERSIVE.on&&immersiveSceneNow()!==was){applyImmersive();
     if(typeof buildPager==='function')buildPager();if(typeof loadWallpaper==='function')loadWallpaper()}
@@ -14136,13 +14270,16 @@ function companyLookSet(co){
   try{if(IMMERSIVE.on&&immersiveSceneNow()==='world'&&was==='world'&&companyWorld()&&companyWorld()!==worldWas
       &&typeof WORLD!=='undefined'&&WORLD.on&&WORLD.id!==companyWorld())worldGo(companyWorld())}catch(e){}
   if(typeof deskBtnPaint==='function')try{deskBtnPaint()}catch(e){}
+  if(moved&&typeof companyWindows==='function')try{companyWindows()}catch(e){}
 }
 var COLOOK_T=0;
 function companyLookLoad(){
   clearTimeout(COLOOK_T);
   COLOOK_T=setTimeout(async()=>{
     try{const r=await fetch('/api/companies',{quiet:true});if(!r.ok)return;
-      const j=await r.json();companyLookSet((j.companies||[]).find(c=>c.active)||null)}catch(e){}
+      const j=await r.json(),all=j.companies||[],co=all.find(c=>c.active)||null;
+      if(typeof companyBoxBusy==='function'&&companyBoxBusy())return;        // the box is opening on it (01l)
+      companyLookSet(co,all.length>1)}catch(e){}
   },250);
 }
 /* The person picked a scene or a theme while the open company has one of its own: that pick
@@ -14281,10 +14418,12 @@ var IMMERSIVE_SCENES=['aurora','movement','crew','office','hq','world','mind','i
    desktop showed until then, so choosing on desktop 2 never moves desktop 1. */
 function setImmersiveScene(scene){
   scene=IMMERSIVE_SCENES.indexOf(scene)<0?'aurora':scene;
-  if(companyScene()){
-    // the scene showing is the open company's, so the pick is the company's too
-    COLOOK={...COLOOK,scene};try{localStorage.setItem('company.look',JSON.stringify(COLOOK))}catch(e){}
-    companyDesktopPut({scene});
+  if(companyScene()||companyKeeps()){
+    // the pick is the open company's: for every desktop when it has one scene for all of them, else for this desktop
+    const all=!!COLOOK.scene,n=deskNow();
+    COLOOK=all?{...COLOOK,scene}:{...COLOOK,scenes:{...(COLOOK.scenes||{}),[n]:scene}};
+    try{localStorage.setItem('company.look',JSON.stringify(COLOOK))}catch(e){}
+    companyDesktopPut(all?{scene}:{scene,desk:String(n)});
     applyImmersive();
     if(typeof buildPager==='function')buildPager();
     if(typeof loadWallpaper==='function')loadWallpaper();
@@ -18605,10 +18744,13 @@ setTimeout(()=>homeLoad(true),700);
 /* the app somebody asked for in setup opens by itself, once: from its first version on, while it's polished */
 function homeMade(ev){
   let want='';try{want=sessionStorage.getItem('home.open')||''}catch(e){}
-  if(!want||!ev.app_id)return;
+  // an app made in a chat comes with what the answer made, when it ends
+  const id=ev.app_id||((ev.made||[]).find(m=>m&&m.kind==='app')||{}).id;
+  if(!want||!id)return false;
   try{sessionStorage.removeItem('home.open')}catch(e){}
-  setTimeout(()=>loadUserApps().then(()=>{openApp('ua_'+ev.app_id);
-    if(ev.live)toast('Here’s the first version. Bento is still checking and polishing it.',{ms:7000})}),500);
+  setTimeout(()=>loadUserApps().then(()=>{openApp('ua_'+id);
+    if(ev.live)toast('Here’s the first version. Bento is still checking and polishing it.',{ms:7000});else if(typeof workSeen==='function')workSeen(ev)}),500);
+  return true;
 }
 /* is Home's column on screen, with something in it? (some scenes hide it, a kiosk has none) */
 function homeBoxShown(){
@@ -18856,34 +18998,84 @@ function gbPanel(p,c,d){
   p.replaceChildren(body);p.scrollTop=sc;if(!d&&!p.contains(document.activeElement))back.focus({preventScroll:true});
 }
 function gbRow(when,title,sub,on){const e=gbEl('div','gb-row','',gbEl('i','',when),gbEl('div','','',gbEl('b','',title),sub?gbEl('span','',sub):null));if(on){e.tabIndex=0;e.setAttribute('role','button');e.onclick=on;e.onkeydown=ev=>{if(ev.key==='Enter')on()}}return e}
+/* one thing, large, with what answers it: a title, words and the taps. `eye` says what kind of thing it is */
+function gbNow(eye,title,...kids){return gbEl('div','gb-now','',eye?gbEl('div','gb-eye',eye):null,gbEl('h2','',title),...kids.filter(Boolean))}
+function gbP(t){return t?gbEl('p','',t):null}
+function gbSay(label,send,ph){                           // their own words, and Enter
+  const f=gbEl('form','gb-new'),i=gbEl('input');i.placeholder=ph;i.setAttribute('aria-label',label);
+  const b=gbEl('button','gb-b red','Tell it');b.type='submit';f.append(i,b);f.onsubmit=e=>{e.preventDefault();const v=i.value.trim();if(!v)return i.focus();i.blur();send(v)};return f;
+}
+/* a question, with what Bento would say. An empty answer leaves it to Bento */
+function gbQuestion(s,h,send){
+  const say=h&&h.advice||'',opts=((s.options||[]).length?s.options:(h&&h.options)||[]).slice(0,4);
+  return gbNow('Bento has a question for you',s.title,gbP(s.detail),opts.length?gbEl('div','gb-bar','',...opts.map(o=>gbBtn(o,()=>send(o),o===say?'red':''))):null,
+    say?gbP((opts.includes(say)?'Bento would say “'+say+'”':'Bento would say: '+say)+(h.because?'. '+h.because:'.')):h&&h.because?gbP(h.because):null,
+    gbSay(s.title,send,opts.length?'Or say it your way':'Your answer'),gbEl('div','gb-bar','',gbBtn('You choose',()=>send(''),'quiet line')));
+}
+/* what a mission waits for, answered here: the same words and the same answer as on its page */
+function gbWaits(a,open){
+  const say=async(yes,text)=>{try{await pursuitApi('/asks/'+encodeURIComponent(a.id),'POST',text?{yes:true,text}:{yes});toast(yes?'✓ Noted.':'Noted. It works around that.');goalsChanged();gbNews(150)}catch(e){toast(String(e.message||e),{kind:'err'})}};
+  if(a.kind==='question')return gbQuestion({title:a.title,detail:a.sub,options:a.choices||[]},null,t=>say(!!t,t));
+  if(a.kind==='turn'||a.kind==='brief')return gbNow('Your answer comes first',a.title,gbP(a.sub),gbEl('div','gb-bar','',gbBtn('See what would change',open,'red')));
+  const w=pursuitYesNo(a.kind);
+  return gbNow('Bento needs a yes from you',a.title,gbP(a.sub),a.body?gbEl('p','gb-draft',String(a.body).slice(0,900)):null,gbEl('div','gb-bar','',gbBtn(w[0],()=>say(true),'red'),gbBtn(w[1],()=>say(false),'quiet line'),gbBtn('Open it',open,'quiet')));
+}
+async function gbGuide(g,body,said){try{const r=await goalApi(goalUrl(g.id,'/guide'),'POST',body);toast('✓ '+(said||r.said||'Noted.'));goalsChanged();gbNews(150)}catch(e){toast(String(e.message||e),{kind:'err'})}}
+/* the one next thing of a goal, the same as at the top of its page */
+function gbNext(g,c){
+  const f=g.now||{},s=f.step,h=f.help,cap=t=>t?t.charAt(0).toUpperCase()+t.slice(1):'';
+  if(f.kind==='fit'){const x=f.fit;return gbNow('Who should do this?',x.say,gbP(x.why),gbEl('div','gb-bar','',gbBtn(x.verdict==='new'?'Make '+x.name:x.missing.length===1?'Add them':'Add these '+x.missing.length,()=>gbGuide(g,{fit:x.verdict}),'red'),
+    x.company_name?gbBtn('Use it as it is',()=>gbGuide(g,{fit:'keep'}),'quiet line'):null,gbBtn('Just me and Bento',()=>gbGuide(g,{fit:'alone'}),'quiet line')))}
+  if(f.kind==='mission')return gbWaits(f.ask,()=>pursuitOpen(f.ask.pid));
+  if(f.kind==='question')return gbQuestion(s,h,t=>goalAnswer(g,s,t||(!s.ask&&h&&h.advice?h.advice+' (Bento’s choice)':'')));
+  if(f.kind==='bento')return gbNow('Nothing for you now',s?'Bento is on it: '+s.title:'Bento is on it',gbP(s?cap(s.when):(g.working||{}).say));
+  if(f.kind!=='step'&&f.kind!=='checkpoint')return null;
+  const eye=(f.kind==='checkpoint'?'A checkpoint':'Your next step')+(s.when?', '+s.when:''),bar=gbStepBar({id:g.id,step:s});
+  if(!h||f.kind==='checkpoint')return gbNow(eye,s.title,gbP(s.detail),bar);
+  if(h.state==='making')return gbNow(eye,s.title,gbP('Bento is doing its part of this first.'),bar);
+  if(h.choose){const ch=h.choose;return gbNow(eye,ch.ask,gbP(s.title),gbEl('div','gb-rows opts','',...[ch.options[ch.pick],...ch.options.filter((o,i)=>i!==ch.pick)].map((o,i)=>gbRow(i?'Or':'Bento’s pick',o.title,o.why,()=>gbGuide(g,{step:s.id,choose:o.title},o.title+'. Bento gets the rest ready with it.')))),
+    gbEl('div','gb-bar','',gbBtn('You choose',()=>gbGuide(g,{step:s.id,choose:''},'Bento chose, and gets the rest ready.'),'red'),gbBtn('None of these',()=>goalOther(g,s,true),'quiet line')))}
+  const n=(h.ready||[]).length;
+  return gbNow(eye,s.title,gbP(h.say),n?gbEl('div','gb-bar','',gbBtn(n===1?'See the text it wrote':'See the '+n+' texts it wrote',()=>goalOpen(g.id),'red')):null,
+    (h.yours||[]).length?gbEl('ol','gb-yours','',...h.yours.map(y=>gbEl('li','',y.text))):null,bar);
+}
 function gbGoal(body,c,g){
-  const st=g.standing||{};
-  body.append(gbEl('p','gb-lead',[g.target,g.due_words?'By '+g.due_words+'.':'',st.words&&st.state!=='new'?st.words+'.':''].filter(Boolean).map(t=>/[.!?]$/.test(t)?t:t+'.').join(' ')));
-  if(c.step){const n=g.next||c.step;body.append(gbEl('div','gb-now','',gbEl('h2','',(c.step.kind==='checkpoint'?'':'Today: ')+c.step.title+'.'),n.detail?gbEl('p','',n.detail):null,gbStepBar(c)))}
-  const m=g.mission;
-  if(m)body.append(gbEl('div','gb-now','',gbEl('h2','',(m.waiting||[]).length?'Bento needs a yes from you.':'Bento is on it.'),gbEl('p','',(m.waiting||[]).length?m.waiting[0].title:m.say),gbEl('div','gb-bar','',gbBtn((m.waiting||[]).length?'See it':'See what it’s doing',()=>goalOpen(g.id),(m.waiting||[]).length?'red':'quiet line'))));
-  const q=(g.questions||[])[0];
-  if(q){
-    const send=v=>{v=String(v||'').trim();if(v)goalStep(g.id,q.id,{action:'answer',note:v})},f=gbEl('form','gb-new'),i=gbEl('input');i.placeholder=(q.options||[]).length?'Or say it your way':'Your answer';i.setAttribute('aria-label',q.title);
-    const b=gbEl('button','gb-b red','Tell it');b.type='submit';f.append(i,b);f.onsubmit=e=>{e.preventDefault();const v=i.value;i.blur();send(v)};
-    body.append(gbEl('div','gb-now','',gbEl('h2','',q.title),q.detail?gbEl('p','',q.detail):null,(q.options||[]).length?gbEl('div','gb-bar','',...q.options.slice(0,4).map(o=>gbBtn(o,()=>send(o),'quiet line'))):null,f))}
-  const next=(g.steps||[]).filter(s=>['todo','doing'].includes(s.state)&&s.kind!=='question'&&!(c.step&&s.id===c.step.id)).slice(0,5);
-  if(next.length)body.append(gbEl('div','gb-rows','',...next.map(s=>gbRow(s.when?s.when.charAt(0).toUpperCase()+s.when.slice(1):'Next',s.title,s.kind==='work'?(s.owner_words&&s.owner_words!=='Bento'?s.owner_words:'Bento')+' does this':s.detail))));
-  body.append(gbEl('div','gb-end','',gbBtn('Open the whole plan',()=>goalOpen(g.id),'quiet line'),gbThing(c)));
+  const st=g.standing||{},now=g.state==='active'?gbNext(g,c):null;
+  body.append(gbEl('p','gb-lead',[g.target,g.due_words?'By '+g.due_words+'.':'',st.words&&st.state!=='new'?st.words+'.':''].filter(Boolean).map(t=>/[.!?…]$/.test(t)?t:t+'.').join(' ')));
+  if(now)body.append(now);
+  const after=(g.now||{}).after||[];
+  if(after.length)body.append(gbEl('div','gb-rows','',...after.map(a=>gbRow(a.who==='bento'?'Then Bento':'Then you',a.title,[a.who==='bento'&&goalBy(a.by)!=='Bento'?goalBy(a.by):'',a.when].filter(Boolean).join(', ')))));
+  body.append(gbEl('div','gb-end','',gbBtn('Open the whole plan',()=>goalOpen(g.id),'quiet line')));
+  gbThought(body,c,g);
 }
 function gbMission(body,c,m){
-  body.append(gbEl('p','gb-lead',[m.target,c.said?m.due_words&&'By '+m.due_words:m.say,m.reach].filter(Boolean).map(t=>/[.!?]$/.test(t)?t:t+'.').join(' ')));
+  body.append(gbEl('p','gb-lead',[m.target,c.said?m.due_words&&'By '+m.due_words:m.say,m.reach].filter(Boolean).map(t=>/[.!?…]$/.test(t)?t:t+'.').join(' ')));
   const w=(m.waiting||[])[0];
-  if(w)body.append(gbEl('div','gb-now','',gbEl('h2','',w.title),w.body?gbEl('p','',String(w.body).slice(0,240)):null,gbEl('div','gb-bar','',gbBtn('See it and answer',()=>pursuitOpen(c.id),'red'))));
+  if(w)body.append(gbWaits(w,()=>pursuitOpen(c.id)));
   const rows=[m.doing&&gbRow('Now',m.doing.title,m.doing.sub),m.next&&gbRow('Next',m.next.title,m.next.sub||m.next.why),m.did&&gbRow('Last',m.did.title,m.did.sub||m.did.words)].filter(Boolean);
   if(rows.length)body.append(gbEl('div','gb-rows','',...rows));
-  body.append(gbEl('div','gb-end','',gbBtn('Open the mission',()=>pursuitOpen(c.id),'quiet line'),gbThing(c)));
+  body.append(gbEl('div','gb-end','',gbBtn('Open the mission',()=>pursuitOpen(c.id),'quiet line')));
+  gbThought(body,c,m);
+}
+/* the thought behind the picture: why this thing, what one of them is, what will change, and whether they'd have it another way */
+function gbThought(body,c,g){
+  const t=c.thought;if(!t)return;
+  const seen=async(thing,said)=>{try{const r=await fetch('/api/box/thing',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref:c.ref,thing})});if(!r.ok)throw new Error((await r.json()).error);toast('✓ '+said);gbNews(50)}catch(e){toast(String(e.message||e),{kind:'err'})}};
+  const other=async v=>{try{const r=await apiJSON('/api/box/see',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref:c.ref,words:v})});
+    if(r.thing){toast('✓ '+GB_THINGS[r.thing]+' it is.');return gbNews(50)}
+    if(await osConfirm('A picture made only for this?','Bento can draw “'+v+'” as a picture of its own. It takes some minutes and uses more of your AI than an answer does. It opens on the Stage, and this box stays as it is.',{confirmText:'Draw it'})){
+      const a=await apiJSON('/api/stage/big',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:('Show my goal “'+c.name+'” as '+v+'. '+(t.now||'')+' '+(c.said||'')).slice(0,390)})});
+      toast('✓ Bento is drawing it. The Stage says when it’s ready.',{label:'Watch it',go:()=>openApp('stage')});return a}
+  }catch(e){toast(String(e.message||e),{kind:'err'})}};
+  const f=gbSay('How you would rather see it',other,'A road with a lamp for each one…');f.querySelector('button').textContent='Show me';f.querySelector('button').className='gb-b';
+  body.append(gbEl('section','gb-thought','',gbEl('h3','','Why '+(GB_THINGS[t.thing]||'this').toLowerCase()),gbEl('p','',t.idea),gbEl('p','',[t.one,t.now].filter(Boolean).join(' ')),t.change?gbEl('p','',t.change):null,
+    gbEl('h3','','Would you rather see it another way?'),gbEl('div','gb-bar','',...t.others.map(k=>gbBtn('As '+GB_THINGS[k].toLowerCase(),()=>seen(k,GB_THINGS[k]+' it is.'),'line quiet')),gbThing(c)),f));
 }
 function gbThing(c){
   const s=gbEl('select');s.setAttribute('aria-label','What stands for it');
   for(const k in GB_THINGS){const o=gbEl('option','',GB_THINGS[k]);o.value=k;o.selected=k===c.thing;s.append(o)}
   s.onchange=async()=>{s.blur();try{const r=await fetch('/api/box/thing',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref:c.ref,thing:s.value})});if(!r.ok)throw new Error((await r.json()).error);gbNews(50)}catch(e){toast(String(e.message||e),{kind:'err'})}};
-  return gbEl('label','gb-as','',gbEl('span','','Shown as'),s);
+  return gbEl('label','gb-as','',s);
 }
 /* the letters: what waits for you, one at a time, with the taps the Brief has */
 function gbMail(body,c){
@@ -18966,6 +19158,198 @@ function gbPicPlain(e,c){
 function gbSaid(ref){const c=((GB.pd||GB.d||{}).cells||[]).find(x=>x.ref===ref);return c?c.said||'':''}
 // the first paint runs before this file exists (01b applyImmersive), so the scene starts itself
 if(typeof IMMERSIVE!=='undefined'&&IMMERSIVE.on&&immersiveSceneNow()==='goals')setTimeout(gbStart,0);
+/* ================= changing company =================
+   Asked for as "the change of the company should change the look and feel with animation in the desktop … if the
+   chat changes that then say loading company". Every door (a menu, Settings, a desktop of its own, the chat, a
+   phone, the terminal) ends in one event, `company_open` (company.take_opened), and this plays it.
+
+   The desktop you're on shrinks into the big compartment of a bento box in the NEXT company's colours, beside the
+   people who run it. In that compartment it turns into the next company's desktop, first as this browser last saw
+   it (cbKept), then as it is drawn now underneath (cbShot, once cbSceneReady), and the compartment grows until it
+   IS the desktop. The picture stays where the real one is, only its frame moves, so the two line up. It never holds anybody up: a click or Esc opens it at once,
+   and CB_MAX opens it whatever the scene is doing. What you type meanwhile still reaches the chat.
+
+   GUI and SUI: the same page. A phone: the same box, two compartments wide. TUI: a terminal has no desktop to
+   change; `bento company open` says which company is open. `var`: earlier files ask companyBoxBusy(). */
+var CBOX={on:null,t:0,seq:0};
+var CB_IN=520,CB_HOLD=1100,CB_MAX=3200,CB_OUT=860;
+function companyBoxBusy(){return !!(typeof CBOX!=='undefined'&&CBOX&&CBOX.on)}
+function cbStill(){try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}}
+function cbEl(t,c,s){const n=document.createElement(t);if(c)n.className=c;if(s!=null)n.textContent=s;return n}
+/* Who changed it decides the words: you know what you pressed; the chat has to say it. */
+function cbWords(name,by){return by==='you'?'Opening '+name:by==='telegram'?`Loading ${name}, from Telegram…`:by==='whatsapp'?`Loading ${name}, from WhatsApp…`:`Loading ${name}…`}
+/* The scene has drawn itself: the drawn ones say when, the rest are ready with the page. */
+function cbSceneReady(since){
+  const s=IMMERSIVE.on?immersiveSceneNow():'';
+  try{
+    if(s==='hq'||s==='island')return !!(OF3.failed||(OF3.at||0)>since);
+    if(s==='mind')return !!(MIND.snap&&MIND.last);
+    if(s==='world')return !!WORLD.r;
+  }catch(e){}
+  return true;
+}
+/* The desktop's own picture: what the scene has drawn, over the wallpaper it stands on. A drawn scene is asked for
+   one more frame, because a browser throws a finished 3D frame away. No windows and no words are in it. */
+function cbShot(){
+  const s=IMMERSIVE.on?immersiveSceneNow():'',W=innerWidth,H=innerHeight,k=Math.min(1,1280/W);
+  const wall=document.getElementById('wall'),css=wall?getComputedStyle(wall).backgroundImage:'';
+  const out={wall:css&&css!=='none'?css:'',cv:null};
+  try{
+    if((s==='hq'||s==='island')&&OF3.r&&OF3.scene)OF3.r.render(OF3.scene,OF3.cam);
+    if(s==='world'&&WORLD.r)WORLD.r.render(WORLD.scene,WORLD.cam);
+    const cv=document.createElement('canvas');cv.width=Math.round(W*k);cv.height=Math.round(H*k);const g=cv.getContext('2d');let any=false;
+    document.querySelectorAll('#wall canvas,#wall img').forEach(n=>{
+      const b=n.getBoundingClientRect();if(b.width*b.height<W*H*.3||!(n.width||n.naturalWidth)||getComputedStyle(n).visibility==='hidden')return;
+      g.globalAlpha=+getComputedStyle(n).opacity||1;g.drawImage(n,b.left*k,b.top*k,b.width*k,b.height*k);any=true});
+    if(any)out.cv=cv;
+  }catch(e){}
+  return out;
+}
+/* How each company's desktop looked when it was last left, kept in this browser for this account. Pictures of a
+   scene only. A few, and small: the browser's room is shared with everything else. */
+var CB_KEEP=5,CB_PIC=260000;
+function cbPicKey(){return 'company.pics:'+THEME_UID}
+function cbKept(id){try{const p=(JSON.parse(localStorage.getItem(cbPicKey())||'{}')||{})[id];return p&&/^data:image\/(webp|png|jpeg);base64,/.test(p.img||'')?p:null}catch(e){return null}}
+function cbKeep(id,shot){
+  if(!id||!shot||!shot.cv)return;
+  const c=document.createElement('canvas'),k=Math.min(1,960/shot.cv.width);c.width=shot.cv.width*k;c.height=shot.cv.height*k;c.getContext('2d').drawImage(shot.cv,0,0,c.width,c.height);
+  const img=c.toDataURL('image/webp',.8);if(img.length>CB_PIC)return;
+  try{const all=JSON.parse(localStorage.getItem(cbPicKey())||'{}')||{};all[id]={img,at:Date.now()};
+    Object.keys(all).sort((a,b)=>all[b].at-all[a].at).slice(CB_KEEP).forEach(k=>{delete all[k]});
+    localStorage.setItem(cbPicKey(),JSON.stringify(all))}catch(e){}
+}
+/* One picture in the frame, faded over the one before it. */
+function cbShow(box,shot,kept){
+  const pic=box._pic,l=cbEl('div','cb-l');
+  if(shot&&shot.wall)l.style.backgroundImage=shot.wall;
+  if(shot&&shot.cv)l.append(shot.cv);else if(kept){const im=new Image();im.alt='';im.src=kept.img;l.append(im)}
+  pic.append(l);requestAnimationFrame(()=>requestAnimationFrame(()=>l.classList.add('on')));
+  return l;
+}
+/* The frame is the big compartment's own place, so the words over the picture stay inside it on any screen. */
+function cbFrame(box){const a=box._a,W=box.clientWidth,H=box.clientHeight;
+  return `inset(${a.offsetTop}px ${W-a.offsetLeft-a.offsetWidth}px ${H-a.offsetTop-a.offsetHeight}px ${a.offsetLeft}px round 26px)`}
+function companyArrives(ev){
+  const co=ev&&ev.company;if(!co||!co.id)return;
+  const put=()=>companyLookSet(co,ev.many!==false),left=COLOOK&&COLOOK.id||'';
+  // a page nobody is looking at only needs to be right when they come back
+  if(document.hidden||!document.body){put();return}
+  if(CBOX.on)cbGone();
+  const seq=++CBOX.seq,box=cbDraw(co,ev),phone=typeof phoneOn==='function'&&phoneOn(),was=phone?{}:cbShot();
+  document.body.append(box);CBOX.on=box;
+  if(phone)box.classList.add('plain');else{cbShow(box,was);setTimeout(()=>cbKeep(left,was),1400)}
+  const lift=()=>{if(CBOX.seq===seq)cbLift(co,ev)};
+  const key=e=>{if(e.key==='Escape'){e.stopPropagation();lift()}};
+  box._key=key;document.addEventListener('keydown',key,true);box.onclick=()=>{put();lift()};
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{box.classList.add('in');box._pic.style.clipPath=cbFrame(box)}));
+  const still=cbStill();
+  setTimeout(()=>{if(CBOX.seq!==seq)return;
+    const t0=performance.now(),kept=phone?null:cbKept(co.id);let fresh=0;put();
+    if(!phone)cbShow(box,{wall:box._wall},kept);
+    const wait=()=>{if(CBOX.seq!==seq||CBOX.on!==box)return;
+      const now=performance.now()-t0;
+      if(now>CB_MAX)return lift();
+      // drawn: the frame shows the desktop that is waiting under it, then opens on it
+      if(!fresh&&!phone&&cbSceneReady(t0)&&now>(kept?500:260)){fresh=now;cbShow(box,cbShot())}
+      if(now>(still?900:CB_HOLD)&&(phone||(fresh&&now-fresh>(still?200:420))))return lift();
+      setTimeout(wait,60)};
+    wait();
+  },still?60:CB_IN);
+}
+function cbDraw(co,ev){
+  const all=typeof allThemes==='function'?allThemes():{},t=all[co.theme]||all[cbOwnTheme()]||{},v=t.v||t.vars||{};
+  const box=cbEl('div','cbox'+(cbStill()?' still':''));
+  box.dataset.mode=t.mode==='light'?'light':'dark';
+  ['bg','bg2','bg3','txt','dim','acc','line'].forEach(k=>{if(v[k])box.style.setProperty('--cb-'+k,v[k])});
+  if(v['acc-grad'])box.style.setProperty('--cb-grad',v['acc-grad']);
+  box.setAttribute('role','status');box.setAttribute('aria-live','polite');
+  const cell=(c,...kids)=>{const n=cbEl('div','cb-c '+c);n.append(...kids.filter(Boolean));return n};
+  const name=cbEl('b','cb-name',co.name),say=cbEl('b','cb-say',cbWords(co.name,ev.by||'you'));
+  const faces=cbEl('div','cb-faces');
+  const heads=(ev.heads||[]).slice(0,5),off=typeof AVATARS!=='undefined'&&AVATARS.off;
+  if(!off)(heads.length?heads:['@agent']).forEach((h,i)=>{const im=new Image();im.alt='';im.src=avatarSrc(h,{crop:''});im.style.setProperty('--i',i);faces.append(im)});
+  faces.style.setProperty('--n',Math.max(1,faces.children.length));
+  const n=co.people||0,d=co.departments||0;
+  const scene=(co.scene||(co.scenes||{})[deskNow()]||''),sc=IMMERSIVE.on?(scene||immersiveSceneOf(deskNow())):'';
+  const bar=cbEl('i','cb-bar');
+  // what stands in the frame until its desktop is drawn: its theme's wallpaper, else its colours
+  box._wall=t.wall_img&&BUILTIN_WALLS.includes(t.wall_img)?`url("${builtinWallURL(t.wall_img)}")`:`linear-gradient(150deg,${v.bg3||'#1d2130'},${v.acc||'#6d5efc'})`;
+  box._pic=cbEl('div','cb-pic');box._pic.setAttribute('aria-hidden','true');
+  box._a=cell('cb-a',name,co.about?cbEl('span','cb-about',co.about):null);
+  box.append(cbEl('div','cb-bg'),box._pic,box._a,
+    cell('cb-b',faces),
+    cell('cb-d',cbEl('span','cb-k',d?`${d} department${d===1?'':'s'}`:'No departments yet'),cbEl('span','cb-m',n?`${n} ${n===1?'person':'people'}`:'Just you and your agent'),sc?cbEl('span','cb-m',`Opens on ${IMMERSIVE_NAMES[sc]||sc}`):null),
+    cell('cb-e',say,bar));
+  return box;
+}
+function cbOwnTheme(){try{return localStorage.getItem(themeKey())||localStorage.getItem('theme')||DEFAULT_THEME}catch(e){return 'porcelain'}}
+function cbGone(){const b=CBOX.on;CBOX.on=null;if(!b)return;if(b._key)document.removeEventListener('keydown',b._key,true);b.remove()}
+function cbLift(co,ev){
+  const b=CBOX.on;if(!b||b.classList.contains('out'))return;
+  if(b._key){document.removeEventListener('keydown',b._key,true);b._key=null}
+  b._pic.style.clipPath='inset(0 0 0 0 round 0px)';b.classList.add('out');
+  setTimeout(()=>{b.remove();if(CBOX.on===b)CBOX.on=null;
+    if(ev.first&&typeof toast==='function')toast(`${co.name} has a look of its own now. What you change here stays with it.`,
+      {label:'Keep the one I had',ms:14000,go:()=>cbKeepMine(co)});
+  },cbStill()?160:CB_OUT);
+}
+/* The look it was given isn't wanted: back to this desktop's own. */
+async function cbKeepMine(co){
+  const j=await companyDesktopPut({scene:'',theme:''},co.id);
+  if(j&&j.company)companyLookSet({...co,...j.company,id:co.id,name:co.name});
+}
+/* A space of yours that isn't a company has no look: one line says it is opening. */
+function spaceArrives(name){
+  if(companyBoxBusy()||document.hidden)return;
+  const old=document.querySelector('.cb-line');if(old)old.remove();
+  const p=cbEl('div','cb-line','Loading '+name+'…');p.setAttribute('role','status');document.body.append(p);
+  setTimeout(()=>p.classList.add('out'),1100);setTimeout(()=>p.remove(),1500);
+}
+/* ================= what a page shows of which company =================
+   Reported as "if the company is changed the mission is also pointing to the old mission": the desktop changed and a
+   window went on showing another company's page. So Missions, Goals and Projects show the open company's things and
+   those that belong to none, "All companies" is one press away, and changing company takes a page that belongs to
+   another one back to its list. Something of another company that waits for you is still named: hiding it would lose it.
+   GUI, SUI and a phone: the same pages. TUI: its lists name the company of each row. `var`: read by later files. */
+var COSEE={};
+function coHere(name){return !(COLOOK&&COLOOK.many&&COLOOK.name)||!name||name===COLOOK.name}
+/* The rows to show, and the switch to go over them (null when the others have nothing here).
+   `of` names a row's company, `waits` says it waits for the person. */
+function coScope(app,rows,of,waits,paint){
+  const others=rows.filter(r=>!coHere(of(r)));
+  if(!others.length)return {rows,bar:null};
+  const all=COSEE[app]==='all',see=v=>{COSEE[app]=v;paint()};
+  const wait=all?[]:others.filter(waits||(()=>false)),names=[...new Set(wait.map(of))];
+  return {rows:all?rows:rows.filter(r=>coHere(of(r))),
+    bar:kStack(kSeg([{value:'',label:COLOOK.name},{value:'all',label:'All companies'}],all?'all':'',see),
+      ...names.map(n=>kList([kRow({lead:kMark('bell','#b45309','sm'),title:n+' waits for you',
+        sub:kCount(wait.filter(r=>of(r)===n).length,'thing needs','things need')+' an answer there.',
+        meta:[kBtn('Show me',()=>see('all'),{size:'sm'}),kBtn('Open '+n,()=>coOpenNamed(n),{size:'sm'})]})])))};
+}
+/* On a page that belongs to another company: the way into it. */
+function coSwitch(name){return coHere(name)?null:kBtn('Open '+name,()=>coOpenNamed(name),{size:'sm'})}
+async function coOpenNamed(name){
+  try{const r=await fetch('/api/companies/active',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});
+    const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.status)}
+  catch(e){toast('could not open '+name+': '+(e.message||e),{kind:'err'})}
+}
+/* Another company came to the front (01l, under its lid). */
+function companyWindows(){
+  COSEE={};
+  // a card that offered this company needn't offer it any more, and offers it again when you leave
+  document.querySelectorAll('.approval .aother').forEach(x=>x.hidden=coHere(x.dataset.co));
+  const typing=v=>{const a=document.activeElement;return !!(a&&/^(TEXTAREA|INPUT)$/.test(a.tagName)&&a.value&&v&&v.contains(a))};
+  const stay=app=>typing(((winsOf(app)||[])[0]||{}).el);
+  try{
+    const m=JOBS.view==='pursuit'?((PURSUIT.d||{}).pursuits||[]).find(p=>p.id===PURSUIT.sel):JOBS.view==='studio'?JOBS.installed.find(j=>j.name===MSTUDIO.sel):null;
+    if(m&&!coHere(m.company||'')&&!stay('jobs'))JOBS.view='list';
+    if(JOBS.tab==='run')refreshApp('jobs');
+  }catch(e){}
+  try{if(GOALS.view==='one'&&GOALS.one&&!coHere(GOALS.one.company_name||'')&&!stay('goals')){GOALS.view='list';GOALS.id='';GOALS.one=null}
+    goalPaint()}catch(e){}
+  try{if(PROJ.view==='one'&&PROJ.one&&!coHere((PROJ.one.company||{}).name||'')&&!stay('projects')){PROJ.view='list';PROJ.one=null}
+    projPaint()}catch(e){}
+}
 /* ================= themes ================= */
 // A theme is not just colors — it can carry a web font and extra CSS that restyles the whole
 // desktop (taskbar, windows, icons, widgets). Built-in themes:
@@ -18978,7 +19362,7 @@ const THEMES={
   nova:{label:'Nova (modern)',mode:'dark',wall_img:'nova',font:{url:'https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&display=swap',family:'Geist'},
     v:{bg:'#09090f',bg2:'#111120',bg3:'#181829',bg4:'#212136',line:'#2a2a44',txt:'#ececf6',dim:'#a3a3c2',dim2:'#6b6b8f',
        acc:'#7c6cff',acc2:'#c084fc',warn:'#fbbf24',err:'#fb7185',ok:'#34d399',glass:'rgba(17,17,32,.8)',
-       'on-acc':'#ffffff','acc-grad':'linear-gradient(135deg,#6366f1 0%,#8b5cf6 55%,#d946ef 100%)',
+       'on-acc':'#ffffff','acc-grad':'linear-gradient(135deg,#6366f1 0%,#8b5cf6 55%,#c026d3 100%)',
        'r-sm':'8px','r-md':'12px','r-lg':'16px','r-xl':'22px'}},
   /* Porcelain — the default look for a browser that never chose (2026-11): warm paper, white
      windows, ink text and Nova's indigo→violet accent darkened until white on it and it on
@@ -19038,7 +19422,7 @@ body.immersive .toast{background:linear-gradient(90deg,color-mix(in srgb,var(--k
 .dicon .aicon{box-shadow:0 10px 26px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.28)}
 .widget{border:1px solid rgba(255,255,255,.12)}`},
   field:{label:'Field (warm light)',mode:'light',
-    v:{bg:'#f6f2e9',bg2:'#fffdf7',bg3:'#f1ece0',bg4:'#e9e2d2',line:'#e4dcc9',txt:'#2b2620',dim:'#6f6656',dim2:'#8a8172',acc:'#b0693a',acc2:'#c98a4a',warn:'#b98900',err:'#c0492c',ok:'#5a8a3c',glass:'rgba(255,253,247,.92)'},
+    v:{bg:'#f6f2e9',bg2:'#fffdf7',bg3:'#f1ece0',bg4:'#e9e2d2',line:'#e4dcc9',txt:'#2b2620',dim:'#6f6656',dim2:'#8a8172',acc:'#9d5a2e','on-acc':'#ffffff','acc-grad':'linear-gradient(135deg,#9d5a2e,#a8652f)',acc2:'#c98a4a',warn:'#b98900',err:'#c0492c',ok:'#5a8a3c',glass:'rgba(255,253,247,.92)'},
     css:`#desktop{background:linear-gradient(180deg,#f6f2e9,#f1ece0)}
 #taskbar{background:#fffdf7;border-top:1px solid #e4dcc9}
 .win{background:#fffdf7!important;border:1px solid #e4dcc9}
@@ -19067,7 +19451,7 @@ body.immersive .toast{background:linear-gradient(90deg,color-mix(in srgb,var(--k
         :root[data-theme=light] #desktop and friends — a bare #desktop loses. */
   bento:{label:'Bento (grid)',mode:'dark',wall_img:'bento',font:{url:'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap',family:'Plus Jakarta Sans'},
     v:{bg:'#221f2b',bg2:'#332e42',bg3:'#3f3852',bg4:'#4c4363',line:'#4f4767',txt:'#f6f3fd',dim:'#c9bfe6',dim2:'#a79ccb',
-       acc:'#6d4aeb',acc2:'#a78bfa',warn:'#fbbf24',err:'#fb7185',ok:'#4ade80',glass:'rgba(51,46,66,.96)',
+       acc:'#6d4aeb','on-acc':'#ffffff','acc-grad':'linear-gradient(135deg,#6d4aeb,#7d5cf0)',acc2:'#a78bfa',warn:'#fbbf24',err:'#fb7185',ok:'#4ade80',glass:'rgba(51,46,66,.96)',
        wall:'#1c1926',
        'glass-tint':'#332e42','glass-blur':'none','glass-edge':'none',
        'r-sm':'10px','r-md':'16px','r-lg':'22px','r-xl':'28px',
@@ -19153,7 +19537,7 @@ input,textarea,select{background:rgba(255,255,255,.14);border-color:rgba(255,255
 .dockb .aicon,.tbwin .aicon,.dicon .aicon,#startbtn .mark{box-shadow:0 16px 34px rgba(0,0,0,.62),inset 0 .5px 0 rgba(255,255,255,.3)}`},
   clay:{label:'Claymorphism',mode:'light',wall_img:'clay',font:{url:'https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap',family:'Nunito'},
     v:{bg:'#e6dfff',bg2:'#ffffff',bg3:'#f4f1ff',bg4:'#e6e0ff',line:'#ddd5ff',txt:'#2a2352',dim:'#5e5595',dim2:'#8a80bd',
-       acc:'#6c4ef0',acc2:'#f7889f',warn:'#e0952b',err:'#ef5f72',ok:'#3fbd87',glass:'rgba(255,255,255,.92)',
+       acc:'#6c4ef0','on-acc':'#ffffff','acc-grad':'linear-gradient(135deg,#6c4ef0,#b83a86)',acc2:'#f7889f',warn:'#e0952b',err:'#ef5f72',ok:'#3fbd87',glass:'rgba(255,255,255,.92)',
        wall:'radial-gradient(900px 760px at 16% 6%,#b9a4ff,transparent 62%),radial-gradient(880px 720px at 88% 90%,#ffc2d8,transparent 60%),linear-gradient(158deg,#d9ccff,#c9b9ff 52%,#e7dcff)',
        'glass-tint':'rgba(255,255,255,.9)','glass-blur':'blur(10px)','glass-edge':'inset 0 2px 4px rgba(255,255,255,.9)',
        hairline:'rgba(108,78,240,.12)','hairline-strong':'rgba(108,78,240,.2)',
@@ -19187,7 +19571,7 @@ input,textarea,select{background:#f4f1ff;border:none;box-shadow:inset 0 3px 7px 
 .save,#send{box-shadow:0 8px 18px rgba(108,78,240,.42),inset 0 2px 4px rgba(255,255,255,.5)}`},
   minimal:{label:'Minimalism',mode:'light',wall_img:'minimal',font:{url:'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap',family:'Inter'},
     v:{bg:'#ffffff',bg2:'#ffffff',bg3:'#f6f6f6',bg4:'#ededed',line:'#e6e6e6',txt:'#0b0b0b',dim:'#5f5f5f',dim2:'#8c8c8c',
-       acc:'#4d9d2f',acc2:'#111111',warn:'#a97800',err:'#c8342a',ok:'#4d9d2f',glass:'rgba(255,255,255,.97)',
+       acc:'#3b7d23','on-acc':'#ffffff','acc-grad':'linear-gradient(135deg,#3b7d23,#2c6418)',acc2:'#111111',warn:'#a97800',err:'#c8342a',ok:'#4d9d2f',glass:'rgba(255,255,255,.97)',
        wall:'#f4f4f2',
        'glass-tint':'rgba(255,255,255,.95)','glass-blur':'blur(6px)','glass-edge':'none',
        hairline:'#e6e6e6','hairline-strong':'#d6d6d6',
@@ -19253,7 +19637,7 @@ let CURRENT_THEME=(()=>{try{
   return t}catch(e){return null}})()||DEFAULT_THEME;
 function applyThemeObj(t){
   // crossfade the whole desktop through the theme change instead of hard-cutting
-  if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&document.body.dataset.themed){
+  if(document.startViewTransition&&!(typeof companyBoxBusy==='function'&&companyBoxBusy())&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&document.body.dataset.themed){
     const apply=()=>_applyThemeObj(t);
     try{document.startViewTransition(apply);return}catch(e){}
   }
@@ -19324,7 +19708,7 @@ function buildJarvisShell(){
   sh.innerHTML=`
     <button id="js-exit" onclick="applyTheme('agentos')">⊞ Standard desktop</button>
     <div id="js-top">
-      <div style="display:flex;align-items:center"><span class="brand">AGENTOS</span><span class="tag">VOICE CORE</span></div>
+      <div style="display:flex;align-items:center"><span class="brand">BENTO</span><span class="tag">VOICE CORE</span></div>
       <div class="stats"><span>MCP <b id="js-mcp">–</b></span><span>MODEL <b id="js-model">–</b></span><span id="js-clock">–</span></div>
     </div>
     <div id="js-mid">
@@ -19402,7 +19786,7 @@ function applyTheme(name,boot,keep){
   applyThemeObj(t);CURRENT_THEME=name;
   // `keep`: shown for the open company (companyThemeApply), so the browser's own choice is
   // left as it is. A pick made while the company has a theme of its own is the company's.
-  const co=!boot&&!keep&&typeof companyOwns==='function'&&companyOwns('theme');
+  const co=!boot&&!keep&&typeof companyOwns==='function'&&(companyOwns('theme')||companyKeeps());
   if(co){COLOOK={...COLOOK,theme:name};try{localStorage.setItem('company.look',JSON.stringify(COLOOK))}catch(e){}
     companyDesktopPut({theme:name})}
   else if(!keep){try{localStorage.setItem(themeKey(),name);if(!boot)localStorage.setItem('theme.chosen','1')}catch(e){}
@@ -19529,7 +19913,7 @@ async function deskCompanySync(n){
     const j=await r.json().catch(()=>({}));
     if(!r.ok)return toast(`Desktop ${n} could not open ${c.name}: ${j.error||'the server refused'}`,{kind:'err'});
     DESKCO.list=(j.companies||[]).filter(x=>x.id);DESKCO.at=Date.now();
-    toast(`Desktop ${n} · ${c.name}`);deskBtnPaint();
+    deskBtnPaint();
   }catch(e){toast(`Desktop ${n} could not open ${c.name}`,{kind:'err'})}
 }
 function deskAdd(){
@@ -19604,7 +19988,7 @@ function deskMenu(){
       // the open company may keep this scene as its own: it then shows wherever that company is open
       const co=typeof COLOOK!=='undefined'&&COLOOK&&COLOOK.name?COLOOK:null;
       if(co){
-        const lab=el('label','dkm-own'),cb=document.createElement('input');cb.type='checkbox';cb.checked=!!companyScene();
+        const lab=el('label','dkm-own'),cb=document.createElement('input');cb.type='checkbox';cb.checked=!!(co.scene);
         cb.onchange=async()=>{cb.disabled=true;
           // the World scene is kept with the world it shows now
           const keep={scene:cb.checked?now:''};
@@ -19613,8 +19997,8 @@ function deskMenu(){
           if(j&&j.company)companyLookSet({...co,...j.company,id:co.id,name:co.name});
           paint()};
         lab.append(cb,el('span','',`Keep this scene for ${co.name}`));
-        m.append(lab,el('p','dkm-note',companyScene()?`${co.name} opens on ${IMMERSIVE_NAMES[companyScene()]||companyScene()} on every desktop and screen of yours.`
-          :'Each company can open on a scene of its own.'));
+        m.append(lab,el('p','dkm-note',co.scene?`${co.name} opens on ${IMMERSIVE_NAMES[co.scene]||co.scene} on every desktop and screen of yours.`
+          :co.many?`What you pick here is kept for ${co.name}, and comes back with it.`:'Each company can open on a scene of its own.'));
       }
     }
     if(DESKCO.list.length>1){
@@ -20377,7 +20761,7 @@ function panelShell(body,o){
   const wtitle=(bar&&bar.querySelector('.tname')||{}).textContent||'';
   const dup=!!wtitle&&String(o.title||'').trim().toLowerCase()===wtitle.trim().toLowerCase();
   body.innerHTML=`<div class="pshell">
-    <div class="phead">
+    <div class="phead"${dup&&!o.sub&&!o.search&&!o.actions?' hidden':''}>
       ${dup?'':`<span class="pt">${o.title||''}</span>`}
       ${o.sub?`<span class="ps">${o.sub}</span>`:''}
       <span class="sp"></span>
@@ -22374,7 +22758,7 @@ async function ownbSandbox(btn){
 }
 /* ================= apps ================= */
 const APPS={
-  chat:{id:'chat',title:'Agent Chat',icon:'',w:920,h:620,desc:'Talk to your machine',
+  chat:{id:'chat',title:'Agent Chat',icon:'',w:980,h:840,desc:'Talk to your machine',
     render:renderChat,
     onClose(w){
       if(running){minimizeWin(w);toast('agent is still working — window minimized');return false}
@@ -22529,7 +22913,7 @@ async function loadUserApps(){
     if(!USERAPPS.find(a=>'ua_'+a.id===k)){const w=WM.wins.get(k);if(w)closeWin(w);delete APPS[k]}
   });
   USERAPPS.forEach(a=>{
-    APPS['ua_'+a.id]={id:'ua_'+a.id,title:a.name,icon:a.icon||'',w:640,h:520,desc:a.description||'user app',
+    APPS['ua_'+a.id]={id:'ua_'+a.id,title:a.name,icon:a.icon||'',w:700,h:700,desc:a.description||'user app',
       render(body,w){body.innerHTML=`<iframe src="/api/apps/${a.id}/page" style="flex:1;border:none;background:#0e1116" sandbox="allow-scripts allow-forms"></iframe>`;
         if(typeof appVerMount==='function')appVerMount(body,w)}};
   });
@@ -26010,9 +26394,15 @@ function actDetail(name, args) {
     const u = s('url', 'query', 'prompt');
     try { return u.startsWith('http') ? new URL(u).hostname : cut(u, 90) } catch (e) { return cut(u, 90) }
   }
+  // a step of a goal is said by its own words, never by the id it is kept under
+  if (name === 'goal_update') {
+    const x = ['done', 'answer', 'move', 'skip', 'add'].map(k => [k, [].concat(args[k] || [])[0]]).find(p => p[1]);
+    const w = x && (typeof x[1] === 'string' ? x[1] : x[1].step || x[1].title || x[1].note || '');
+    if (w && !/^#?[0-9a-f]{8,}$/.test(w)) return cut(String(w), 90);
+  }
   for (const k in args) {
     const v = args[k];
-    if (typeof v === 'string' && v.trim() && v.length <= 90) return v.split(/\s+/).join(' ');
+    if (typeof v === 'string' && v.trim() && !/^#?[0-9a-f]{12,}$/.test(v.trim()) && v.length <= 90) return v.split(/\s+/).join(' ');
   }
   return '';
 }
@@ -26394,6 +26784,16 @@ function apCard(ev){
   return {goal:(w[0]||'').toUpperCase()+w.slice(1)+(d&&d.length<80?': '+d:''),said:false,
           body,lines:body?body.split('\n').length:0,chars:body.length,cut:0};
 }
+/* Whose work it is and why it came up now (agentos/askedfor.py). Reported from a goal's page: "suddenly it's
+   asking me to run a code … without the context". Another company's step offers that company; the answer
+   counts right here either way, and the card stays through the change. */
+function apStory(s){
+  if(!s||!s.line)return '';
+  const chip=(k,v)=>v?`<span><i>${k}</i> ${esc(v)}</span>`:'';
+  return `<div class="astory"><div class="awho">${chip('Company',s.company)}${chip('Mission',s.mission)}${s.goal&&s.goal!==s.mission?chip('Goal',s.goal):''}${s.mission?'':chip('Chat',s.chat)}</div>`
+    +(s.mission?(s.why?`<p>${esc(s.why)}</p>`:''):s.asked?`<p>You asked: “${esc(s.asked)}”</p>`:'')
+    +(s.company?`<p class="aother" data-co="${esc(s.company)}"${s.other&&!coHere(s.company)?'':' hidden'}>You have another company open. Answer here and stay, or <button type="button">open ${esc(s.company)}</button></p>`:'')+'</div>';
+}
 function apGoalLine(c){return c.said?'“'+c.goal+'”':c.goal}
 function buildApprovalBox(ev,cur){
   const box=document.createElement('div');box.className='approval';box.id='ap-'+ev.id;
@@ -26422,23 +26822,28 @@ function buildApprovalBox(ev,cur){
   // the goal in the agent's own words is a quote (its claim), else the tool's phrase;
   // the body is shown from the top, a few lines, with Show all for the rest
   const long=card.lines>6||card.chars>320;
+  // code is said in words first and folded: nobody has to read Python to answer
+  const fold=!!card.code&&!card.hidden;
   const cut=card.cut?`<div class="acut">${card.cut} more characters are not shown here.</div>`:'';
   box.innerHTML=`<div class="atitle">${avatarImg(askKey,'av-ap')}Approval needed${who?' · '+esc(who):''}${from}</div>`
+    +apStory(card.story)
     +`<div class="agoal${card.said?' said':''}" title="${card.said?'What the agent said it is doing':'What this step does'}">${esc(apGoalLine(card))}</div>`
     // what it means for you: who wants what, a hidden script decoded, what its text does
     +((card.means||[]).length?`<div class="ameans${card.hidden?' warn':''}">${(card.means||[]).map(m=>`<p>${esc(m)}</p>`).join('')}</div>`:'')
-    +(card.body?`<div class="acmd${long?' clip':''}">${esc(card.body)}</div>`:'')
-    +`<button class="amore" type="button"${long?'':' hidden'}>Show all · ${card.lines} line${card.lines===1?'':'s'}</button>${cut}`
-    +`<div class="areason">${esc(ev.reason||'')}</div><div class="btns">${o&&(o.script||o.mission)
+    +(card.body?`<div class="acmd${long?' clip':''}"${fold?' hidden':''}>${esc(card.body)}</div>`:'')
+    +`<button class="amore" type="button"${long||fold?'':' hidden'}>${fold?'See the code':'Show all'} · ${card.lines} line${card.lines===1?'':'s'}</button>${cut}`
+    +`<div class="areason">${card.code&&/^Runs Python code/.test(ev.reason||'')?'':esc(ev.reason||'')}</div><div class="btns">${o&&(o.script||o.mission)
       // a kept script (scripts.py): the yes is for the script, so that is the button; once is the smaller one
       ?`<button class="allow always" data-rem="always">${esc(o.label)}</button><button class="deny always" data-rem="once">Only this once</button><button class="deny">Deny</button>`
       :`<button class="allow">${o?'Allow once':'Allow'}</button><button class="deny">Deny</button>${rem}`}</div>`;
   const pre=box.querySelector('.acmd'),more=box.querySelector('.amore');
-  more.onclick=e=>{e.stopPropagation();const open=pre.classList.toggle('open');
-    more.textContent=open?'Show less':'Show all · '+card.lines+' line'+(card.lines===1?'':'s')};
+  more.onclick=e=>{e.stopPropagation();const open=pre.classList.toggle('open');if(fold)pre.hidden=!open;
+    more.textContent=open?(fold?'Hide the code':'Show less'):(fold?'See the code · ':'Show all · ')+card.lines+' line'+(card.lines===1?'':'s')};
   // wrapping can make a short body tall (one 300-character line): measure once placed
   requestAnimationFrame(()=>{if(pre&&!pre.classList.contains('open')&&pre.scrollHeight>pre.clientHeight+2){
     pre.classList.add('clip');more.hidden=false}});
+  const go=box.querySelector('.astory button');
+  if(go)go.onclick=e=>{e.stopPropagation();coOpenNamed(card.story.company)};
   if(ev.ethics){apEthics(box,ev);return box}
   apChoices(box,card);
   /* a connection a program opened (netwatch.py): the AI may explain it, never answer it */
@@ -26985,7 +27390,7 @@ function handle(ev){
     case 'update': showUpdate(ev);if(typeof kioskUpdate==='function')kioskUpdate(ev); break;   // a newer version exists; installing still asks
     case 'update_progress': updateProgress(ev);if(typeof kioskUpdate==='function')kioskUpdate(ev); break;
     case 'update_done': updateDone(ev); break;
-    case 'work': if(typeof homeNews==='function')homeNews(ev.phase==='end'?1200:400);if(ev.app_id)homeMade(ev);if(ev.phase==='end')workEnded(ev);break;   // works.py: started, a plan, a first version, the end
+    case 'work': if(typeof homeNews==='function')homeNews(ev.phase==='end'?1200:400);{const shown=(ev.app_id||(ev.made||[]).length)&&homeMade(ev);if(ev.phase==='end'&&!shown)workEnded(ev)}break;   // works.py: started, a plan, a first version, the end
     case 'next': if(typeof homeNews==='function')homeNews();break;
     case 'box': if(typeof gbNews==='function')gbNews(60);break;   // the picture of your goals is ready, or what stands for one changed
     case 'suggestion': showSuggestion(ev); break;    // at most one proactive idea at a time
@@ -27016,7 +27421,10 @@ function handle(ev){
     case 'whatsapp_chats': if(typeof waPanel==='function')waPanel(); if(typeof chanAuthPaint==='function')chanAuthPaint(); break;
     case 'knowledge_update': refreshApp('memory'); refreshApp('kg'); refreshApp('profile'); break;
     case 'assets_update': refreshApp('gallery'); refreshApp('timeline'); break;
-    case 'spaces_update': loadSpaces(true).then(paintSpaceChip); refreshApp('spaces'); if(typeof deskCompaniesLoad==='function')deskCompaniesLoad(); break;
+    // another company is open: the desktop changes with it (01l-companybox.js)
+    case 'company_open': if(typeof companyArrives==='function')companyArrives(ev); break;
+    case 'spaces_update': if(ev.name&&ev.surface==='gui'&&typeof spaceArrives==='function')spaceArrives(ev.name);
+      loadSpaces(true).then(paintSpaceChip); refreshApp('spaces'); if(typeof deskCompaniesLoad==='function')deskCompaniesLoad(); break;
     case 'fabric_event':
       // a flow moved: its mark lights on the dial (heartbeats are not movement)
       if(typeof movementPulse==='function'&&ev.event!=='heartbeat')movementPulse('flow',ev.flow||ev.agent||ev.event,ev);
@@ -27294,7 +27702,7 @@ function permPrincipalLabel(kind,id){
   // "user" is what the ledger calls the main agent acting as you; on a card asking
   // for your permission it reads as though YOU are the one being restricted.
   if(kind==='user')return agentName();
-  if(kind==='subagent')return 'agent "'+id+'"';
+  if(kind==='subagent')return 'your agent '+id;
   if(kind==='team')return 'the linked team "'+String(id||'').replace(/\/\*$/,'')+'"';
   if(kind==='client')return 'the connected app "'+String(id||'').replace(/-[0-9a-f]{4}$/,'').replace(/-/g,' ')+'"';
   if(kind==='mcp')return 'MCP program "'+id+'"';
@@ -27366,7 +27774,7 @@ function onWake(){
 
    Four rules keep a repaint from getting in the way:
    - the window you're working in is left alone for a moment after you used it (LIVE_OWN_MS): it made
-     the change and repaints itself;
+     the change and repaints itself. It is painted once more after that moment, for what came from elsewhere;
    - a window you're typing in waits until you leave the field;
    - the scroll position of everything inside the window comes back after the repaint;
    - a window repainted more than LIVE_MAX times in LIVE_SPAN_MS stops listening for a while (liveGuard),
@@ -27467,7 +27875,12 @@ function liveOwed(w, ms, redo){
 function liveRepaint(w){
   const el = w.el, body = el && el.querySelector('.wbody');
   if(!body || !w.app || typeof w.app.render !== 'function' || !el.isConnected) return;
-  if(Date.now() - (LIVE.touched.get(el) || 0) < LIVE_OWN_MS) return;   // the window you're using
+  const own = LIVE_OWN_MS - (Date.now() - (LIVE.touched.get(el) || 0));   // the window you're using: it made the change, and
+  if(own > 0){                                                          // what somebody else made meanwhile is shown a moment later
+    LIVE.later = LIVE.later || new WeakMap();
+    if(!LIVE.later.get(w)) LIVE.later.set(w, setTimeout(() => { LIVE.later.delete(w); liveRepaint(w) }, own + 60));
+    return;
+  }
   const a = document.activeElement;
   if(a && el.contains(a) && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)){
     // typing here: repaint once you leave the field
@@ -27494,7 +27907,7 @@ function liveKeepScroll(body){
   });
 }
 /* ================= chat app ================= */
-const PLACEHOLDER_IDLE='Ask or tell it anything. @name a teammate to ask them';
+const PLACEHOLDER_IDLE=innerWidth<560?'Ask anything':'Ask or tell it anything. @name a teammate to ask them';
 const PLACEHOLDER_BUSY='Say what comes next. It joins this run or waits its turn';
 /* The conversation list is open beside the chat by default and ☰ hides it; the choice is kept per
    browser (chat.side). Asked for as "the left panel should be open by default in the chat but can be
@@ -29587,6 +30000,7 @@ function chatBar(m,kind,versions,cur){
     btn('retryon','▾','Try again on another brain, for this one answer');
   }
   m.appendChild(bar);
+  const x=m.querySelector(':scope>.xray-btn');if(x)bar.append(x);
 }
 var CHAT_READS=/^(fetch_url|web_fetch|browser_open|read_url|open_url)$/;
 /* one line of what an answer used, from the steps it recorded */
@@ -29815,7 +30229,13 @@ async function madePut(msgEl,items){
   now.forEach((it,i)=>{if(it.made&&now.slice(0,i).some(x=>x.made&&stem(x)===stem(it)))it.again=true;   // the PDF of a deck shown above it
     list.append(madeCard(it,msgEl,items))});
   row.append(list);
-  msgEl.append(row);
+  // right under the words: what was asked for comes before how long it took, Copy and the X-ray
+  const after=[...msgEl.children].find(e=>e.matches('.mused,.mbar,.xray-btn'));
+  if(after)msgEl.insertBefore(row,after);else msgEl.append(row);
+  // "File: /home/…/Invoice.pdf" on a line of its own says again what the card under it says
+  const last=[...msgEl.querySelectorAll('.body p')].pop(),only=last&&last.querySelector('code');
+  if(only&&now.some(it=>it.path&&(only.textContent===it.path||only.textContent===it.name))&&/^\s*(\w+ ){0,3}\w*:?\s*\.?\s*$/.test(last.textContent.replace(only.textContent,'')))last.hidden=true;
+  if(typeof stickDown==='function'&&typeof chatEl!=='undefined'&&chatEl&&chatEl.contains(msgEl))stickDown(chatEl);
   // the same file named in the reply had a chip; the card says it once, with its pages
   msgEl.querySelectorAll('.fc[data-path]').forEach(f=>{if(row.querySelector(`.made-card[data-path="${CSS.escape(f.dataset.path)}"]`)){
     const box=f.parentElement;f.remove();if(box&&!box.children.length)box.remove()}});
@@ -32044,7 +32464,7 @@ async function paintTwin(){
       <label class="twin-fb"><input type="checkbox" id="twin-fallback" ${t.fallback?'checked':''}> ${esc((ss[0]||{}).name||'It')} answers when your agent’s brain is down</label>
     </div>
     <p class="mut twin-words">${esc(d.words||'')} Talk to ${many?'one':'it'} as ${ss.map(x=>'<b>@'+esc(x.name)+'</b>').join(', ')}.${many?' With @both everyone answers, and a choice is counted as a vote. The decision stays yours.':''}</p>`
-    :`<p class="mut twin-words">${ch.some(c=>!c.why)?'Pick a CLI to give your agent a second self.':esc((ch[0]||{}).why||'No agent CLI here can be its other self.')}</p>`}`;
+    :`<p class="mut twin-words">${ch.some(c=>!c.why)?'Pick a CLI to give your agent a second self.':'It needs a second agent app on this computer, like Codex or Antigravity. AI providers, Installed agents, has them.'}</p>`}`;
   const bks=i=>[...box.querySelectorAll(`.twin-bk[data-i="${i}"] .twin-b`)].map(x=>x.value).filter(Boolean);
   const moreRows=()=>[...box.querySelectorAll('.twin-more')].map(r=>{const i=+r.dataset.i,m=(t.more||[])[i]||{};
     const e=r.querySelector('.twin-me').value;return {engine:e,model:e===m.engine?(r.querySelector('.twin-mm')||{}).value||'':'',name:m.name||'',backups:bks(i+1)}});
@@ -33310,7 +33730,7 @@ async function renderAgentsList(){
 }
 async function agentsOpenCompany(id){
   try{await apiJSON('/api/companies/active',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({id})});
-    toast('✓ opened');renderAgentsList()}catch(e){toast(String(e.message||e),{kind:'err'})}
+    renderAgentsList()}catch(e){toast(String(e.message||e),{kind:'err'})}
 }
 /* The model an agent answers on, chosen on its card. It was text here and a picker only under
    Agents → Models, reported as "for the agents why can't I change the model". The same route as
@@ -34425,14 +34845,15 @@ function coSetDraw(){
   const scenes=typeof IMMERSIVE_SCENES!=='undefined'?IMMERSIVE_SCENES:[];
   let themes={};try{themes=allThemes()}catch(e){}
   const opt=(v,t,cur)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(t)}</option>`;
+  const left=d&&!d.scene?Object.keys(d.scenes||{}).sort().map(n=>(IMMERSIVE_NAMES[d.scenes[n]]||d.scenes[n])+' on desktop '+n).join(', '):'';
   const coWorld=d?(d.world||((COSET.list||[]).find(c=>c.id===d.id)||{}).world||''):'';
   const desk=d?`<div class="pgroup" data-f="company desktop scene theme look town mind office world appearance per company"><h3>Its desktop</h3>
       <div class="ghint">What the desktop shows while ${esc(d.name)} is open, on every screen of yours.</div>
-      ${pRow('Scene',`<select id="co-s-scene" aria-label="Scene for ${esc(d.name)}">${opt('','Whatever the desktop shows',d.scene||'')}${scenes.map(k=>opt(k,IMMERSIVE_NAMES[k]||k,d.scene||'')).join('')}</select>`,
-        {desc:d.scene?'It opens on this scene.':'It has no scene of its own.',more:'You can also set it from the desktop: open the company, press the scene button beside the desktop numbers and tick Keep this scene.',f:'company scene town mind office world aurora'})}
+      ${pRow('Scene',`<select id="co-s-scene" aria-label="Scene for ${esc(d.name)}">${opt('',left?'As you left it':'Whatever the desktop shows',d.scene||'')}${left?opt('desktop','Whatever this browser uses',''):''}${scenes.map(k=>opt(k,IMMERSIVE_NAMES[k]||k,d.scene||'')).join('')}</select>`,
+        {desc:d.scene?'It opens on this scene, on every desktop.':left?left+'.':'It has no scene of its own.',more:'With two or more companies, a scene or theme you pick while one is open is kept for it. '+'You can also set it from the desktop: open the company, press the scene button beside the desktop numbers and tick Keep this scene.',f:'company scene town mind office world aurora'})}
       ${d.scene==='world'&&(COSET.worlds||[]).length?pRow('World',`<select id="co-s-world" aria-label="World for ${esc(d.name)}">${opt('','Whichever this browser last opened',coWorld)}${COSET.worlds.map(w=>opt(w.id,w.name+(w.builtin?'':' (yours)'),coWorld)).join('')}</select>`,
         {desc:coWorld?'It opens this world.':'It opens the world this browser showed last.',more:'A world you built, or a scene you got from the registry, shows here once it is in the World’s list.',f:'company world scene registry lantern canal'}):''}
-      ${pRow('Theme',`<select id="co-s-theme" aria-label="Theme for ${esc(d.name)}">${opt('','Whatever this browser uses',d.theme||'')}${Object.keys(themes).map(k=>opt(k,themes[k].name||k,d.theme||'')).join('')}${d.theme&&!themes[d.theme]?opt(d.theme,d.theme+' (not on this browser)',d.theme):''}</select>`,
+      ${pRow('Theme',`<select id="co-s-theme" aria-label="Theme for ${esc(d.name)}">${opt('','Whatever this browser uses',d.theme||'')}${Object.keys(themes).map(k=>opt(k,themes[k].label||themes[k].name||k,d.theme||'')).join('')}${d.theme&&!themes[d.theme]?opt(d.theme,d.theme+' (not on this browser)',d.theme):''}</select>`,
         {desc:d.theme?'It opens in this theme.':'It has no theme of its own.',f:'company theme colours nova porcelain dark light'})}</div>`:'';
   const folders=d?`<div class="pgroup" data-f="company folders files read write access attach"><h3>Folders</h3>
       <div class="ghint">The folders ${esc(d.name)}’s departments and missions may read and write. Your own agent keeps your account’s folders.</div>
@@ -34580,7 +35001,7 @@ async function coSetDesktop(fields,ctl){
 }
 async function coSetOpen(id,ctl){
   try{const j=await coSetCall('/api/companies/active','PUT',{id},ctl);
-    toast(`✓ ${j.company.name} is open`);COSET.sel=id;
+    COSET.sel=id;
     if(typeof officeLoad==='function')officeLoad();await coSetPaint()}
   catch(e){toast('could not open it: '+(e.message||e),{kind:'err'})}
 }
@@ -35936,7 +36357,6 @@ async function spcoOpen(id,name){
   try{const r=await fetch('/api/companies/active',{method:'PUT',headers:{'Content-Type':'application/json'},
       body:JSON.stringify(id?{id}:{name})});
     const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);
-    toast(`✓ ${j.company.name} is open`);
     if(typeof officeLoad==='function')officeLoad();
     await loadSpaces(true);paintSpaceChip();refreshApp('spaces');
   }catch(e){toast('could not open it: '+(e.message||e),{kind:'err'})}
@@ -38208,11 +38628,14 @@ async function renderJobs(body,w){
 function jobGo(view){JOBS.view=view;JOBS.answers=null;JOBS.pick='';JOBS.want=null;if(view!=='new')JOBS.aiDraft=null;refreshApp('jobs')}
 
 /* Your missions, then your agent on a schedule: one list, one word (docs/design/blocks.md) */
+function jobRows(){return coScope('jobs',JOBS.installed,j=>j.company||'',j=>j.waiting&&!pursuitOf(j.name),()=>refreshApp('jobs'))}
+function pursuitRows(){return coScope('jobs',(PURSUIT.d||{}).pursuits||[],p=>p.company||'',p=>(p.waiting||[]).length,()=>refreshApp('jobs'))}
 function jobListView(body){
   jobPaint(body,jobListHead(),
     jobReady(),
+    pursuitRows().bar||jobRows().bar,
     pursuitList(),
-    jobGroups(JOBS.installed.filter(j=>!pursuitOf(j.name))),
+    jobGroups(jobRows().rows.filter(j=>!pursuitOf(j.name))),
     jobSchedules(JOBS.tasks||[]));
 }
 /* The page opens with how things stand and who is on them: a room for each mission, whoever works on it inside,
@@ -38220,7 +38643,7 @@ function jobListView(body){
 function jobShortName(j){const t=j.title||j.name;return j.kind==='desk'?t.split(':')[0]:t}
 var JOB_ROOM_TINTS=['#c2410c','#0f766e','#6d5bd0','#1d4ed8','#be185d','#4d7c0f'];
 function jobListHead(){
-  const s=JOBS.summary||{},goals=((PURSUIT.d||{}).pursuits||[]).filter(p=>!['ended','reached'].includes(p.state)),all=JOBS.installed;
+  const s=JOBS.summary||{},goals=pursuitRows().rows.filter(p=>!['ended','reached'].includes(p.state)),all=jobRows().rows;
   const wait=all.filter(j=>j.waiting&&!pursuitOf(j.name)).length+goals.filter(p=>(p.waiting||[]).length).length,run=all.filter(j=>j.running),on=all.filter(j=>j.enabled||goals.some(p=>p.flow===j.name&&p.state==='active'));
   const next=on.filter(j=>j.next_run).sort((a,b)=>a.next_run-b.next_run)[0],n=k=>kNumWord(k),many=k=>k===1?' mission':' missions';
   const lead=goals.find(p=>p.state==='active')||goals[0],one=wait+run.length?null:lead;
@@ -38239,7 +38662,7 @@ function jobListHead(){
 }
 /* Grouped by the company each belongs to (company.of_flow), the open one first. */
 function jobGroups(rows){
-  if(!rows.length&&((PURSUIT.d||{}).pursuits||[]).length)return null;
+  if(!rows.length&&pursuitRows().rows.length)return null;
   if(!rows.length)return kEmpty({icon:'zap',title:'No missions yet',body:'Describe one in a sentence, or start from one that\u2019s ready.',action:kBtn('Add your first',()=>jobGo('new'))});
   const named=[...new Set(rows.map(j=>j.company||''))];
   const grid=list=>kGrid(300,...list.map(jobCard));
@@ -40368,13 +40791,16 @@ function obAcctFirst(box){
 }
 
 /* The app somebody asked for in setup is started here and now: setup steps aside, Home shows it
-   being made, and it opens by itself when it's ready (homeMade, 01j-home.js). */
+   being made, and it opens by itself when it's ready (homeMade, 01j-home.js). It is asked for in Chat,
+   which makes a small app in one pass. App Studio's four stages were used first, and measured with
+   Claude Code the first thing somebody ever sees Bento make took about four times as long. */
 function obBuildNow(text){
   if(!text)return false;
-  if(typeof studioStart!=='function'||!ws||ws.readyState!==1)return false;
+  if(!ws||ws.readyState!==1)return false;
   try{sessionStorage.setItem('home.open','app')}catch(e){}
   obDoneNow();
-  studioStart({key:'new',msg:{type:'build',prompt:text,app_id:'',model:'auto'},shown:text,lines:''});
+  const ask=/\b(app|tool|tracker|timer|calculator|planner)\b/i.test(text)&&/^\s*(make|build|create)\b/i.test(text)?text:'Make me a small app: '+text;
+  ws.send(JSON.stringify({type:'chat',text:ask,conversation_id:null,images:[],model:'',surface:'gui',origin:'user',title:text}));
   return true;
 }
 /* Setup is over: written down, and the desktop underneath is Home. */
@@ -40439,7 +40865,7 @@ function pursuitCard(p){
   c.dataset.pursuit=p.id;return c;
 }
 function pursuitList(){
-  const rows=(PURSUIT.d||{}).pursuits||[],of=(PURSUIT.d||{}).offer;
+  const rows=pursuitRows().rows,of=(PURSUIT.d||{}).offer;
   if(!rows.length&&!of)return null;
   return kSec({title:'Working on a goal',sub:'Each one decides its own next step, sleeps and wakes, and asks you before anything goes out.'},
     of?pursuitOffer(of):null,rows.length?kGrid(300,...rows.map(pursuitCard)):null);
@@ -40564,7 +40990,7 @@ function pursuitPage(d){
   const main=kStack(
     kNow({back:{label:'Your missions',on:()=>jobGo('list')},tone,icon,eyebrow:[d.title,d.company].filter(Boolean).join(' \u00b7 '),title:s.title,line:s.card&&box&&d.step?'For the step \u201c'+d.step.title+'\u201d.':box?'':s.line,
       facts:[s.since&&open?kClock(s.since,s.state==='yes'||s.state==='question'?'Waiting ':'For '):'',s.also,counted?pursuitCount(d):'',d.since&&s.state==='asleep'?'New since you looked: '+d.since:''].filter(Boolean),
-      actions:acts,box,track:pursuitTrack(d)}),
+      actions:[...acts,coSwitch(d.company||'')].filter(Boolean),box,track:pursuitTrack(d)}),
     d.goal?d.goal.tied?null:
       kAsk({title:'Is this for your goal \u201c'+d.goal.title+'\u201d?',sub:'It would work from that plan and tick its steps there.'},[kBtn('Yes, tie them',()=>goalTie(d.goal.id,d.id),{kind:'primary'})]):null,
     d.reach&&!(d.waiting||[]).some(a=>(a.sub||'').includes(d.reach.slice(0,80)))?kNote('This looks out of reach. '+d.reach,'warn'):null,   // its question says it already
@@ -40757,6 +41183,8 @@ function pursuitBrief(d,a){
     kText('Want it another way? Write to it, and it thinks again.'));
   c.dataset.brief=d.id;return c;
 }
+/* the two answers in words, wherever it is asked */
+function pursuitYesNo(kind){return {action:['Yes, do it','No'],step:['Yes, go ahead','Not this'],measure:['Yes, count that','No'],real:['Use real money','Stay on paper'],finish:['Yes, it\u2019s reached','Not yet'],unsure:['Yes, it happened','No, it didn\u2019t']}[kind]||['Yes','No']}
 function pursuitWaiting(a){
   const say=async(yes,text)=>{
     if(PURSUIT.busy)return;PURSUIT.busy=true;
@@ -40768,7 +41196,7 @@ function pursuitWaiting(a){
     const i=kInput({label:'Your answer',placeholder:'Your answer',enter:v=>{if(v.trim()){kUsed(i);say(true,v.trim())}}});
     c=kAsk({title:a.title,sub:a.sub,tall:true},[...(a.choices||[]).map(x=>kBtn(x,()=>say(true,x),{size:'sm'})),i,kBtn('Answer',()=>{if(!i.value.trim())return i.focus();const v=i.value.trim();kUsed(i);say(true,v)},{kind:'primary'}),kBtn('I\u2019d rather not say',()=>say(false),{kind:'quiet'})]);
   }else{
-    const w={action:['Yes, do it','No'],step:['Yes, go ahead','Not this'],measure:['Yes, count that','No'],real:['Use real money','Stay on paper'],finish:['Yes, it\u2019s reached','Not yet'],unsure:['Yes, it happened','No, it didn\u2019t']}[a.kind]||['Yes','No'];
+    const w=pursuitYesNo(a.kind);
     const yes=kBtn(w[0],()=>say(true),{kind:'primary'});yes.dataset.ask='yes';
     c=kAsk({title:a.title,sub:a.sub},[a.body?kBtn('Read it',()=>{const sh=kSheet({title:a.title,sub:'Exactly what goes out if you say yes.',actions:[kBtn(w[1],()=>{sh.close();say(false)}),kBtn(w[0],()=>{sh.close();say(true)},{kind:'primary'})]},kWords(a.body,true))}):null,
       a.allow?kBtn('Allow this kind\u2026',()=>pursuitAllow(a),{kind:'quiet'}):null,kBtn(w[1],()=>say(false)),yes]);
@@ -43095,13 +43523,13 @@ function showConsent(manifest,missing,onApprove,trust){
     ${trust&&trust.author?`<p class="mut" style="margin:6px 0 0;font-size:12px">${
         trust.author==='agent'?'🤖 written by an AI agent':trust.author==='hybrid'?'🤖✍ written by a person and an AI agent together':'✍ written by a person'}</p>`
       :trust&&trust.authorNote?`<p class="mut" style="margin:6px 0 0;font-size:12px">${esc(trust.authorNote)}</p>`:''}
-    <p class="mut" style="margin:6px 0 12px">${esc((manifest.description||'').replace(/([^.!?])\s*$/,'$1.'))}${howTo}</p>
+    <p class="mut" style="margin:6px 0 12px">${esc((manifest.description||'').replace(/([^.!?])\s*$/,'$1.').replace(/^./,c=>c.toUpperCase()))}${howTo}</p>
     ${consentDbHTML(manifest.database)}
     ${perms.length?perms.map((p,i)=>`<label class="item" style="display:flex;gap:10px;align-items:flex-start;cursor:${p.required?'default':'pointer'}">
       <input type="checkbox" data-i="${i}" checked ${p.required?'disabled title="required — this app cannot run without it"':''}
         style="margin-top:3px;accent-color:var(--acc,#5eead4)${p.required?';opacity:.55':''}">
       <div class="grow" title="${esc((p.action||'*')+' · '+(p.resource||'*'))}"><div class="consent-say">${esc(consentSay(p))}</div>
-        <div class="mut" style="font-size:12px">${esc(p.reason||'')}${p.required?' · needed for it to work':' · you can untick it'}</div></div></label>`).join('')
+        <div class="mut" style="font-size:12px">${esc(p.reason||'')}${p.required?' · needed for it to work':''}</div></div></label>`).join('')
       :'<p class="mut">It asks for nothing: this app only uses its own data.</p>'}
     ${(missing&&missing.length)?'<label style="display:block;margin-top:12px">Missing prerequisites</label>'+missing.map((m,j)=>`<div class="item"><div class="grow">${esc(m.label)}</div><button class="prq" data-j="${j}">Install</button></div>`).join(''):''}
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
@@ -43533,7 +43961,7 @@ function pmSay(g){
     a==='*'?'do anything'
     :a==='legacy policy'?pmPattern(r)
     :a==='tool.use'?(tool.startsWith('run_command ')?'run '+glob(tool.slice(12)+(v.endsWith('*')?'*':''))
-      :tool==='run_command'?'run any command':tool==='llm_generate'?'use your AI':tool?'use '+tool:'use any tool')
+      :tool==='run_command'?'run any command':tool==='llm_generate'?'use your AI':tool?(/^\w+$/.test(tool)?pmTool(tool):'use '+tool):'use any tool')
     :a==='fs.read'?'read files in '+glob(v)
     :a==='fs.write'?'write files in '+glob(v)
     :a==='net.fetch'?(v==='*'?'fetch any web address':'fetch '+glob(v.replace(/^https?:\/\//,'')))
@@ -48694,7 +49122,7 @@ async function companySwitch(id,sel){
       body:JSON.stringify({id})});
     if(j.error)throw new Error(j.error);
     companyReset();
-    officeLog(`opened ${j.company.name}`);toast(`✓ ${j.company.name} is open`);
+    officeLog(`opened ${j.company.name}`);
     await officeLoad();await companyLoad();
   }catch(e){toast('could not open it: '+(e.message||e));if(sel){sel.disabled=false;companyPaint()}}
 }
@@ -51876,7 +52304,7 @@ function of3DrawNow(){
   of3BrainLight(now);
   of3BoardPaint();
   if(OF3.island)islTick(now);
-  OF3.r.render(OF3.scene,OF3.cam);
+  OF3.r.render(OF3.scene,OF3.cam);OF3.at=performance.now();
   of3Overlay(now);
   OF3.dirty=false;
 }
@@ -54047,11 +54475,11 @@ function netLine(ev){
    Network (netPaint draws into every .devhub-box), so the two never disagree: each machine,
    what it is to Bento, its switches as last read, Controls, Install and Remove. */
 async function renderDevices(body,w){
-  const pb=panelShell(body,{title:'Devices',sub:'The machines on your network'});
+  const pb=panelShell(body,{title:'Devices'});
   /* Physical: the devices (the map, the list, Events). Logical: your lead, companies,
      departments and people, and who each Zero and team talks to (24r-topology.js). */
-  pb.innerHTML=`<div class="seg dev-views" role="tablist">
-      <button role="tab" data-dv="physical">Physical</button><button role="tab" data-dv="logical">Logical</button></div>
+  pb.innerHTML=`<div class="dev-head"></div><div class="seg dev-views" role="tablist">
+      <button role="tab" data-dv="physical">Machines</button><button role="tab" data-dv="logical">Who they talk to</button></div>
     <div class="dev-physical"><section class="dev-alarms" aria-label="Alarms" hidden><div class="dev-al-box"></div></section>
     <section class="dev-rules" aria-label="Alarm rules" hidden></section>
     <div class="devhub-box" id="devhub-${esc(w&&w.id||'0')}"><p class="mut">…</p></div>
@@ -54065,6 +54493,15 @@ async function renderDevices(body,w){
   await netPaint();
   devEventsLoad();
   if(w)winTick(w,devDemoLoad,2500,{key:'demo'});else devDemoLoad();
+}
+/* What stands, first, as every other screen: one sentence, and the one thing to press. */
+function devHeadPaint(){
+  const v=(typeof NET!=='undefined'&&NET.v)||{},s=v.summary||{},off=(v.ties||[]).filter(t=>!t.stale&&t.answering===false),n=(v.rows||[]).filter(r=>!r.ignored).length;
+  const say=off.length?(off.length===1?(off[0].peer||off[0].label)+' isn’t answering.':kCount(off.length,'machine isn’t','machines aren’t')+' answering.')
+    :n>1?kCount(n,'machine','machines')+', all quiet.':'Only this computer so far.';
+  const sub=n>1?`${s.bento||0} with Bento, ${s.secured||0} secured.`:'Find the others here, and put Bento on a Raspberry Pi or another computer.';
+  document.querySelectorAll('.dev-head').forEach(h=>h.replaceChildren(kRoot(kHead({title:say,say:true,sub,
+    actions:v.can_change?[kBtn('Look at the network',()=>{const b=h.parentElement.querySelector('.devhub-box [data-net=scan]');if(b)b.click()},{kind:n>1?'':'primary',icon:'search'})]:[]}))));
 }
 async function devViewSet(v){
   try{localStorage.setItem('devices.view',v)}catch(e){}
@@ -54161,6 +54598,7 @@ var DEVMAP={busy:{}};
    each a group you open. It used to be every machine at once, on rings. */
 function devMapHTML(v){
   const ties=(v.ties||[]).filter(t=>!t.stale),n=k=>ties.filter(t=>t.kind===k).length;
+  if(!ties.length&&(v.rows||[]).filter(r=>!r.ignored).length<2)return '';      // a map of one computer says nothing
   return `<div class="dm-wrap"><div class="zm-host dm-zm" data-zm="devphysical"></div>
     <div class="dm-legend"><span class="zero"><i></i>Zero ${n('zero')}</span><span class="team"><i></i>Team ${n('team')+n('account')}</span>
       <span class="off"><i></i>not answering</span></div></div>`;
@@ -54177,6 +54615,7 @@ function devMapMark(k){
   document.querySelectorAll('.dm-zm').forEach(h=>zmMount(h,zmPhysical(NET.v),{label:'The device map'}));
 }
 function devMapWire(box){
+  devHeadPaint();
   box.querySelectorAll('.dm-zm').forEach(h=>{if(typeof NET!=='undefined'&&NET.v)zmMount(h,zmPhysical(NET.v),{label:'The device map'})});
 }
 function devMapGo(key){
@@ -59105,24 +59544,26 @@ function xrayButton(q,label){
   b.title='Take this apart: who did what, every decision the gate made, what it cost';
   b.onclick=e=>{e.stopPropagation();stageXray(q,label)};return b;
 }
+/* It goes in the row with Copy and Try again (10i chatBar takes it in when that row is made later). */
+function xrayPut(msgEl,b){(msgEl.querySelector(':scope>.mbar')||msgEl).append(b)}
 /* Chat: an X-ray under each answer, for the question it answers. */
 function xrayAttach(cid){
   if(!cid||typeof feed==='undefined'||!feed)return;
   feed.querySelectorAll('.msg.user[data-mid]').forEach(u=>{
     let a=u.nextElementSibling;
     while(a&&!a.classList.contains('assistant')&&!a.classList.contains('user'))a=a.nextElementSibling;
-    if(!a||!a.classList.contains('assistant')||a.querySelector(':scope > .xray-btn'))return;
-    a.append(xrayButton({conversation:cid,answer_to:u.dataset.mid},'X-ray · '+(u.textContent||'').trim().slice(0,80)));
+    if(!a||!a.classList.contains('assistant')||a.querySelector('.xray-btn'))return;
+    xrayPut(a,xrayButton({conversation:cid,answer_to:u.dataset.mid},'X-ray · '+(u.textContent||'').trim().slice(0,80)));
   });
 }
 /* A turn that just ended has no message id on the page yet: its X-ray asks for the last one. */
 async function xrayLive(cid,msgEl){
-  if(!cid||!msgEl||msgEl.querySelector(':scope > .xray-btn'))return;
+  if(!cid||!msgEl||msgEl.querySelector('.xray-btn'))return;
   // pinned to this question now, so a later turn in the chat never changes what it opens
   let mid='';try{const d=await apiJSON('/api/conversations/'+encodeURIComponent(cid));
     const us=(d.messages||[]).filter(m=>m.role==='user');mid=us.length?us[us.length-1].id:''}catch(e){}
-  if(!msgEl.isConnected||msgEl.querySelector(':scope > .xray-btn'))return;
-  msgEl.append(xrayButton(mid?{conversation:cid,answer_to:mid}:{conversation:cid},'X-ray of this answer'));
+  if(!msgEl.isConnected||msgEl.querySelector('.xray-btn'))return;
+  xrayPut(msgEl,xrayButton(mid?{conversation:cid,answer_to:mid}:{conversation:cid},'X-ray of this answer'));
 }
 /* The Stage with its chat beside it. Asked for as "load the stage inside the chat and keep the
    chat window on the right to go further, like blueprint + chat, because you can ask more and
@@ -66343,28 +66784,28 @@ function projPaint(){
   const body=projBody();if(!body)return;
   const root=body.querySelector(':scope > .k');if(!root)return;
   if(PROJ.briefDirty&&PROJ.view==='one'&&root.contains(document.activeElement))return;   // never repaint under somebody typing a brief
-  if(PROJ.chatEl&&PROJ.chatEl.contains(document.activeElement)&&PROJ.view==='one'){PROJ.owed=true;return}  // nor under somebody typing to the team
-  PROJ.owed=false;
-  const sc=root.scrollTop;
+  if(PROJ.view==='one'&&kChatBusy(PROJ.chatEl,projPaint))return;  // nor under somebody typing to the team
+  const cursor=kChatCursor(PROJ.chatEl),sc=root.scrollTop;
   const page=kPage(PROJ.view==='one'?{wide:true}:{});
   if(PROJ.err)page.append(kNote(PROJ.err,'err'));
   else if(!PROJ.d)page.append(kText('loading…'));
   else if(PROJ.view==='new')projNew(page);
   else if(PROJ.view==='one')projOne(page);
   else projList(page);
-  root.replaceChildren(page);
+  root.replaceChildren(page);cursor();
   root.scrollTop=sc;
   if(PROJ.view==='new')projPaintPlan();
 }
 
 /* ---- the list ---------------------------------------------------------------------------- */
 function projList(page){
-  const d=PROJ.d,rows=d.projects||[];
+  const d=PROJ.d,see=coScope('projects',d.projects||[],p=>(p.company||{}).name||'',null,projPaint),rows=see.rows;
   const make=kBtn('New project',()=>projStartNew(),{kind:rows.length?'':'primary',icon:'plus'}),top=rows[0];
   if(top)page.append(kHead({say:true,eyebrow:rows.length===1?'Projects':'Projects \u00b7 newest: '+(top.title||top.name),title:rows.length===1?projStands(top):kNumWord(rows.length)+' things in the making.',
     sub:rows.length===1?(top.brief||{}).goal||top.line||'':'Each has its own team, knowledge and files.',pic:projPic(top),
     actions:[kBtn('Carry on with '+(top.title||top.name),()=>projOpen(top.name),{kind:'primary'}),make]}));
   else page.append(kHead({say:true,eyebrow:'Projects',title:'What do you want to make?',sub:'It gets a team that works on it, a place for its files and a memory of its own.'}));
+  if(see.bar)page.append(see.bar);
   if(!rows.length){
     page.append(kSec({title:'Pick one to start from',sub:'You can change everything before anything is made.'},projKinds(id=>projStartNew(id))));
   }else if(rows.length>1){
@@ -66731,10 +67172,9 @@ function projChatBox(p,height){
     kBar({},kBtn('Start the chat',async()=>{await projDo('chat',()=>projApi(projUrl(p.name,'/chat'),'POST',{}))},{kind:'primary',icon:'k_chat'})));
   if(!PROJ.chatEl||PROJ.chatCid!==p.chat){
     PROJ.chatEl=kChat(projWin(),p.chat,p.title||p.name,height,'Talk to the team…');PROJ.chatCid=p.chat;
-    PROJ.chatEl.addEventListener('focusout',()=>setTimeout(()=>{if(PROJ.owed&&!PROJ.chatEl.contains(document.activeElement))projPaint()},60));
   }
   PROJ.chatEl.style.setProperty('--h',height+'px');
-  return PROJ.chatEl;
+  kChatBack(PROJ.chatEl);return PROJ.chatEl;
 }
 
 function projOverview(page,p){
@@ -66954,7 +67394,7 @@ async function projChat(name,text){
    GUI: this. TUI: `bento goals` (the same store, with the server down). SUI: this page; nothing here
    touches the compositor. */
 
-var GOALS={view:'list',d:null,one:null,id:'',busy:'',err:'',form:null,draft:null,seq:0,at:0,chatEl:null,chatCid:'',owed:false,more:false,offer:''};
+var GOALS={view:'list',ask:null,ways:null,tab:'plan',d:null,one:null,id:'',busy:'',err:'',form:null,draft:null,seq:0,at:0,chatEl:null,chatCid:'',more:false,offer:''};
 var GOAL_TINTS=['#0f766e','#6d5bd0','#c2570c','#0369a1','#a21caf','#4d7c0f'];
 var GOAL_IDEAS=['Run a half marathon in March','Get ten paying customers by the end of March','Pass my driving test','Finish a first draft of my book by summer'];
 
@@ -66975,8 +67415,8 @@ async function renderGoals(body,w){
   if(!body.querySelector(':scope > .k'))body.replaceChildren(kRoot());
   await goalLoad();
   let n=0;                                               // a mission at work on it says more every few seconds
-  winTick(w,async()=>{const g=GOALS.one,m=g&&g.mission;if(GOALS.view!=='one'||!m)return;
-    if(!(m.reading||m.state==='active'&&(m.doing.run_id||!m.doing.sub||!(m.approaches||[]).length))&&++n%10)return;
+  winTick(w,async()=>{const g=GOALS.one,m=g&&g.mission,h=g&&g.now&&g.now.help;if(GOALS.view!=='one'||!m&&!(h&&h.state==='making'))return;
+    if(m&&!(h&&h.state==='making')&&!(m.reading||m.state==='active'&&(m.doing.run_id||!m.doing.sub||!(m.approaches||[]).length))&&++n%10)return;
     const d=await goalApi(goalUrl(GOALS.id)).catch(()=>null),same=x=>JSON.stringify(x,(k,v)=>k==='at'?undefined:v);
     if(d&&GOALS.one&&d.id===GOALS.one.id&&same(d)!==same(GOALS.one)){GOALS.one=d;goalPaint()}},3000,{key:'goal',now:false});
 }
@@ -67010,21 +67450,21 @@ async function goalsChanged(){
   if(goalRoot())await goalLoad();
   goalsElsewhere();
 }
-function goalOpen(id){openApp('goals');GOALS.view='one';GOALS.id=id;GOALS.one=null;GOALS.more=false;goalLoad()}
-function goalStartNew(said){openApp('goals');GOALS.view='new';GOALS.form={text:said||'',start:'',due:''};GOALS.draft=null;goalLoad()}
+function goalOpen(id){openApp('goals');GOALS.view='one';GOALS.id=id;GOALS.one=null;GOALS.more=false;GOALS.tab='plan';goalLoad()}
+function goalStartNew(said){openApp('goals');GOALS.view='new';GOALS.form={text:said||'',start:'',due:''};GOALS.draft=GOALS.ask=GOALS.ways=null;goalLoad()}
 function goalBack(){GOALS.view='list';GOALS.id='';GOALS.one=null;goalPaint()}
 
 function goalPaint(){
   const root=goalRoot();if(!root)return;
-  if(GOALS.view==='one'&&GOALS.chatEl&&GOALS.chatEl.contains(document.activeElement)){GOALS.owed=true;return}  // not under somebody typing in its chat
-  GOALS.owed=false;
+  if(GOALS.view==='one'&&kChatBusy(GOALS.chatEl,goalPaint))return;   // not under somebody typing in its chat
+  const cursor=kChatCursor(GOALS.chatEl);
   const at=GOALS.view+GOALS.id,sc=GOALS.at===at?root.scrollTop:0,back=kKeep(root),page=kPage(GOALS.view==='one'?{wide:true}:{});
   if(GOALS.err)page.append(kNote(GOALS.err,'err'));
   else if(!GOALS.d)page.append(kText('loading…'));
   else if(GOALS.view==='new')goalNew(page);
   else if(GOALS.view==='one')goalOne(page);
   else goalList(page);
-  root.replaceChildren(page);back();root.scrollTop=sc;if(GOALS.view!=='one'||GOALS.one)GOALS.at=at;   // another goal opens at its top
+  root.replaceChildren(page);back();cursor();root.scrollTop=sc;if(GOALS.view!=='one'||GOALS.one)GOALS.at=at;   // another goal opens at its top
 }
 async function goalDo(key,fn){
   if(GOALS.busy)return null;
@@ -67053,14 +67493,16 @@ function goalDaySheet(gid,sid){
 /* One goal's next step, with the taps that answer it. `named` says whose step it is. */
 function goalStepCard(g,named){
   const s=g.next,t=goalTint(g);if(!s)return null;
-  const about=named?g.title+(g.left?', '+g.left:''):(s.detail||'');
+  const h=g.now&&g.now.step&&g.now.step.id===s.id&&g.now.help,has=h&&h.choose?'Bento has '+kCount(h.choose.options.length,'idea','ideas')+' for you':h&&(h.ready||[]).length?'Bento has it ready for you':h&&h.state==='making'?'Bento is doing its part first':'';
+  const about=named?[g.title+(g.left?', '+g.left:''),has].filter(Boolean).join('. ')+(has?'.':''):(s.detail||'');
   const day=s.due_now?(s.when&&s.when!=='today'?s.when:'Today'):(s.when||'Next');
   const c=kCard({tint:t,mark:{icon:s.kind==='checkpoint'?'k_flag':s.kind==='work'?'sparkles':'zap',tint:t},
     title:day.charAt(0).toUpperCase()+day.slice(1)+': '+s.title,sub:about});
   if(s.kind==='work')return kKids(c,[kText('Bento is doing this one.')]);
   if(s.kind==='checkpoint')c.append(kBar({},kBtn('Yes',()=>goalStep(g.id,s.id,{action:'answer',note:'Yes'}),{kind:'primary',icon:'check'}),
     kBtn('Not yet',()=>goalStep(g.id,s.id,{action:'answer',note:'Not yet'}))));
-  else c.append(kBar({},kBtn('I did it',()=>goalStep(g.id,s.id,{action:'done'}),{kind:'primary',icon:'check'}),
+  else c.append(kBar({},h&&(h.choose||(h.ready||[]).length)?kBtn(h.choose?'See the ideas':'See it',()=>goalOpen(g.id),{kind:'primary',icon:'sparkles'}):null,
+    kBtn('I did it',()=>goalStep(g.id,s.id,{action:'done'}),{kind:h&&(h.choose||(h.ready||[]).length)?'':'primary',icon:'check'}),
     s.due_now?kBtn('Not today',()=>goalStep(g.id,s.id,{action:'move'})):null));
   return c;
 }
@@ -67077,7 +67519,7 @@ function goalQuestionCard(g,q,named){
 function goalToday(max,o){
   if(typeof GOALS==='undefined'||!GOALS||!GOALS.d)return null;
   const out=[];
-  (GOALS.d.due||[]).forEach(g=>{
+  (GOALS.d.due||[]).filter(g=>!(o&&o.of)||o.of.some(x=>x.id===g.id)).forEach(g=>{
     if(g.next&&g.next.due_now&&g.next.kind!=='work')out.push(goalStepCard(g,true));
     if(!(o&&o.stepsOnly))(g.questions||[]).slice(0,1).forEach(q=>out.push(goalQuestionCard(g,q,true)))});
   return out.length?out.slice(0,max||3):null;
@@ -67085,11 +67527,14 @@ function goalToday(max,o){
 
 /* ---- the list ---------------------------------------------------------------------------- */
 function goalList(page){
-  const rows=GOALS.d.goals||[],on=rows.filter(g=>g.state==='active'),off=rows.filter(g=>g.state!=='active');
-  if(!rows.length)return goalFirst(page);
-  const today=goalToday(4);
+  if(!(GOALS.d.goals||[]).length)return goalFirst(page);
+  const see=coScope('goals',GOALS.d.goals,g=>g.company_name||'',g=>g.questions.length||(g.next&&g.next.due_now&&g.next.kind!=='work'),goalPaint);
+  const rows=see.rows,on=rows.filter(g=>g.state==='active'),off=rows.filter(g=>g.state!=='active');
+  const today=goalToday(4,{of:rows});
   page.append(kHead({title:'Goals',sub:'What you want to reach, and the next thing to do about it.',
     actions:[kBtn('New goal',()=>goalStartNew(),{kind:today?'':'primary',icon:'plus'})]}));
+  if(see.bar)page.append(see.bar);
+  if(!rows.length)page.append(kEmpty({icon:'k_flag',title:COLOOK.name+' has no goal yet',body:'Say what it should reach, and Bento plans it.',action:kBtn('New goal',()=>goalStartNew(),{kind:'primary'})}));
   if(today)page.append(kSec({title:'Today'},kGrid(380,...today)));
   if(on.length)page.append(kSec({title:'Your goals'},kGrid(380,...on.map(goalCard))));
   if(off.length)page.append(kSec({title:'Paused and finished'},kList(off.map(g=>({lead:kMark(g.state==='reached'?'check':'k_flag',goalTint(g),'sm'),
@@ -67115,16 +67560,19 @@ function goalFirst(page){
 
 /* ---- a new goal -------------------------------------------------------------------------- */
 function goalNew(page){
-  page.append(kHead({back:{label:'Goals',on:goalBack},title:GOALS.draft?'Your plan':'New goal',
-    sub:GOALS.draft?'Change anything. Nothing is kept until you keep it, and the plan can change later too.':'Say it in your own words. You see the plan before anything is kept.'}));
-  if(GOALS.draft)goalDraft(page);else goalSay(page);
+  const a=GOALS.ask,mid=!GOALS.draft&&!GOALS.drafting;
+  page.append(kHead({back:{label:'Goals',on:goalBack},eyebrow:GOALS.draft||!GOALS.form||!GOALS.form.text||!(a||GOALS.ways)?'':GOALS.form.text.slice(0,90),
+    title:GOALS.draft?'Your plan':mid&&GOALS.ways?'Ways to get there':mid&&a?'First, a little more':'New goal',
+    sub:mid&&GOALS.ways?'Each one is real, and none of them is certain. Choose one, and Bento plans it.':mid&&a?'What you say here changes the plan. Leave any of it to Bento.':GOALS.draft?'Change anything. Nothing is kept until you keep it, and the plan can change later too.':'Say it in your own words. You see the plan before anything is kept.'}));
+  if(GOALS.draft)goalDraft(page);else if(GOALS.drafting||!goalNewStage(page))goalSay(page);
 }
 function goalSay(page){
   const f=GOALS.form||(GOALS.form={text:'',start:'',due:''});
   if(GOALS.drafting){
-    page.append(kCard({tint:GOAL_TINTS[0],mark:{icon:'sparkles',tint:GOAL_TINTS[0]},title:'Working out a plan',sub:f.text},
-      kSteps([{label:'Reading what you said',state:'done'},{label:'Deciding the steps, the dates and who does what',state:'now'},{label:'You check it'}]),
-      kText('This usually takes less than a minute.')));
+    const at=GOALS.drafting;
+    page.append(kCard({tint:GOAL_TINTS[0],mark:{icon:'sparkles',tint:GOAL_TINTS[0]},title:{clear:'Reading what you want',ways:'Looking for ways that suit you',plan:'Working out a plan'}[at]||'Working out a plan',sub:f.text},
+      kSteps([{label:'What only you can say',state:at==='clear'?'now':'done'},...(at==='ways'||GOALS.ways?[{label:'Ways to get there',state:at==='ways'?'now':'done'}]:[]),{label:'The steps, the dates and who does what',state:at==='plan'?'now':''},{label:'You check it'}]),
+      kBar({},kClock(Date.now()/1000,'At it for '))));
     return;
   }
   const t=kInput({rows:3,placeholder:'I want to…',label:'What you want to reach',value:f.text,max:1200,on:v=>{f.text=v}});
@@ -67135,22 +67583,28 @@ function goalSay(page){
   page.append(kSec({title:'Or start from one of these'},kBar({},...GOAL_IDEAS.map(x=>kBtn(x,()=>{f.text=x;goalPaint();},{size:'sm'})))));
 }
 async function goalMakeDraft(){
-  const f=GOALS.form;GOALS.drafting=true;goalPaint();
-  try{GOALS.draft=await goalApi('/api/goals/draft','POST',{text:f.text,start:f.start,due:f.due})}
-  catch(e){toast(String(e.message||e),{kind:'err'})}
-  GOALS.drafting=false;if(GOALS.draft)GOALS.view='new';goalPaint();
+  const f=GOALS.form,a=GOALS.ask,w=GOALS.ways,said=goalSaid();
+  GOALS.drafting=w||a&&(a.straight||!a.open)?'plan':a?'ways':'clear';goalPaint();
+  try{
+    const r=await goalApi('/api/goals/draft','POST',{text:f.text,start:f.start,due:f.due,answers:said,open:!!(a&&a.open),way:w?w.took:'',straight:!!(a&&a.straight)});
+    if(r.stage==='ask')GOALS.ask={...r,at:0,got:[]};
+    else if(r.stage==='ways')GOALS.ways=r;
+    else GOALS.draft=r;
+  }catch(e){toast(String(e.message||e),{kind:'err'});if(w)w.took='';else if(a)a.at=Math.max(0,a.ask.length-1)}
+  GOALS.drafting=false;GOALS.view='new';goalPaint();
 }
 function goalDraft(page){
   const d=GOALS.draft,cos=GOALS.d.companies||[];
   if(d.no_plan)page.append(kNote('No plan yet: '+d.no_plan+'. Keep the goal and add steps yourself, or talk about it with Bento.','warn'));
-  page.append(kCard({},
+  goalPlanShort(page,d);
+  page.append(kFold('Change the goal, the date or who works on it',{},
     kField('Goal',kInput({value:d.title,max:100,on:v=>{d.title=v}})),
     kGrid(240,kField('How you\'ll know',kInput({value:d.target,max:200,placeholder:'What is true when it\'s reached',on:v=>{d.target=v}})),
       kField('By when',kInput({type:'date',value:d.due,on:v=>{d.due=v}}))),
     cos.length?kField('Who works on it',kSelect([{value:'none',label:'Bento and your own agents'},...cos.map(c=>({value:c.name,label:c.name}))],
       d.company_name||'none',v=>{d.company=v;d.company_name=v==='none'?'':v;d.offer=null;goalPaint()}),'Bento picked this from what the goal needs. A step can still go to somebody else.'):null));
   const steps=d.plan||[];
-  if(steps.length)page.append(kSec({title:'The plan',sub:kCount(steps.filter(s=>s.kind!=='question').length,'step','steps')+', with what Bento does itself marked.'},
+  if(steps.length)page.append(kFold('The whole plan, '+kCount(steps.filter(s=>s.kind!=='question').length,'step','steps'),{},
     kFlow(steps.filter(s=>s.kind!=='question').map(s=>goalPart(s,()=>{d.plan=steps.filter(x=>x!==s);goalPaint()})))));
   const qs=steps.filter(s=>s.kind==='question');
   if(qs.length)page.append(kSec({title:'What Bento will ask you',sub:'They wait on the goal until you answer.'},
@@ -67158,7 +67612,7 @@ function goalDraft(page){
   if((d.dropped||[]).length)page.append(kNote('Left out: '+d.dropped.join('; '),''));
   const o=d.offer&&d.offer.worth?d.offer:null;
   if(o)page.append(kCard({selected:true,mark:{icon:'sparkles',tint:GOAL_TINTS[1]},title:'Bento can start on its part now',sub:goalShare(o)},...goalAgree(o)));
-  page.append(kBar({end:true},kBtn('Say it differently',()=>{GOALS.draft=null;goalPaint()},{kind:'quiet'}),
+  page.append(kBar({end:true},kBtn('Say it differently',()=>{GOALS.draft=GOALS.ask=GOALS.ways=null;goalPaint()},{kind:'quiet'}),
     kBtn('Keep this goal',()=>goalKeep(false),o?{}:{kind:'primary',icon:'check'}),o?kBtn('Keep it and let Bento start',()=>goalKeep(true),{kind:'primary',icon:'sparkles'}):null));
 }
 function goalDrop(on,what){const b=kBtn('',on,{kind:'quiet',size:'sm',icon:'x',title:'Leave this out'});b.setAttribute('aria-label','Leave out '+what);return b}
@@ -67172,9 +67626,9 @@ function goalPart(s,drop,on){
 function goalWho(s){return s.owner_words&&s.owner_words!=='Bento'?s.owner_words.charAt(0).toUpperCase()+s.owner_words.slice(1):'Bento'}
 async function goalKeep(work){
   const d=GOALS.draft;
-  const r=await goalDo('keep',()=>goalApi('/api/goals','POST',{title:d.title,target:d.target,due:d.due,start:d.start,why:d.why,plan:d.plan,company:d.company,unit:d.unit,from_n:d.from_n,to_n:d.to_n,work:!!work}));
+  const r=await goalDo('keep',()=>goalApi('/api/goals','POST',{title:d.title,target:d.target,due:d.due,start:d.start,why:d.why,plan:d.plan,company:d.company,unit:d.unit,from_n:d.from_n,to_n:d.to_n,work:!!work,fit:d.fit||undefined,fit_do:d.fit_do||undefined}));
   if(!r)return;
-  GOALS.draft=null;GOALS.form=null;
+  GOALS.draft=GOALS.ask=GOALS.ways=GOALS.form=null;
   const no=(r.dropped||[]).find(x=>x.startsWith('Bento couldn'));
   toast(no||(work?'✓ Kept, and Bento is on it. It studies first.':'✓ Kept. The next step comes to you on the day.'),no?{kind:'warn'}:{});
   goalOpen(r.goal.id);goalsList(true).then(goalsElsewhere);
@@ -67188,26 +67642,18 @@ function goalOne(page){
   const t=goalTint(g),st=g.standing,acts=g.steps.filter(s=>s.kind!=='question');
   const main=kStack();
   const how=g.to_n!=null&&g.progress_words||'';        // what somebody wants to know first is how far they are
-  main.append(kHead({back:{label:'Goals',on:goalBack},eyebrow:how?g.title:'',title:how?how.charAt(0).toUpperCase()+how.slice(1)+(/[.!?]$/.test(how)?'':'.'):g.title,sub:[g.target,g.start?'Started from: '+g.start:''].filter(Boolean).join('. '),tint:t,pic:gbPic('goal:'+g.id),
+  main.append(kHead({strip:true,back:{label:'Goals',on:goalBack},eyebrow:how?g.title:'',title:how?how.charAt(0).toUpperCase()+how.slice(1)+(/[.!?]$/.test(how)?'':'.'):g.title,sub:how?'':g.target,tint:t,pic:gbPic('goal:'+g.id),
     facts:[kChip(st.words,st.tone),g.left,g.due_words,g.company_name].filter(Boolean),
-    actions:[kBtn('Edit',()=>goalEditSheet(g),{icon:'k_edit'})]}));
+    actions:[kBtn('Edit',()=>goalEditSheet(g),{icon:'k_edit',kind:'quiet',size:'sm'}),coSwitch(g.company_name||'')].filter(Boolean)}));
   if(g.busy)main.append(kNote('Bento is working on this now: '+g.busy,'ok'));
   if(g.state==='paused')main.append(kNote('Paused. Nothing comes to you until it is active again.',''),kBar({},kBtn('Carry on',()=>goalPut(g,{state:'active'}),{kind:'primary'})));
   if(st.state==='date')main.append(kCard({title:'Did you get there?',sub:'The finish date has passed.'},kBar({},kBtn('Yes, reached',()=>goalPut(g,{state:'reached'}),{kind:'primary',icon:'check'}),
     kBtn('Not yet, move the date',()=>goalEditSheet(g)))));
-  if(g.to_n!=null)main.append(goalProgress(g));
-  goalWorking(main,g);
-  const next=goalStepCard(g,false);
-  if(next)main.append(kSec({title:'Next step'},next));
-  goalStart(main,g);
-  if(!next&&g.state==='active')main.append(kSec({title:'Next step'},kEmpty({icon:'k_flag',title:'No step to take yet',body:'Ask Bento to plan the next stretch, or add a step of your own.',
-    action:kBtn('Plan the next steps',()=>goalLook(g),{kind:'primary',icon:'sparkles'})})));
-  if(g.questions.length)main.append(kSec({title:'Bento needs to know',sub:'It plans around what you say.'},kGrid(280,...g.questions.map(q=>goalQuestionCard(g,q,false)))));
-  goalRoad(main,g,acts);
-  goalHas(main,g);
-  goalDoing(main,g,acts);
-  if((g.log||[]).length)main.append(kSec({title:'What changed'},kList(g.log.slice(0,GOALS.more?40:5).map(l=>({title:l.text,sub:goalWhen(l.at)+(l.who&&l.who!=='you'?' · '+l.who:'')}))),
-    g.log.length>5&&!GOALS.more?kBar({},kBtn('Show more',()=>{GOALS.more=true;goalPaint()},{kind:'quiet',size:'sm'})):null));
+  if(g.state==='active'){const now=goalNow(g);if(now)main.append(now)}
+  const o=g.offer;                                        // one line, with what it means behind it
+  if(o&&o.worth&&!g.mission&&!g.untied&&GOALS.tab!=='bento')main.append(kAsk({title:'Bento can get on with '+(o.bento===1?'one of these steps':o.bento+' of these steps')+' by itself',sub:'It asks before anything leaves this computer.'},
+    [kBtn('See what that means',()=>{GOALS.tab='bento';goalPaint()},{size:'sm'})]));
+  main.append(goalParts(g,acts));
   page.append(kAside(main,goalChatBox(g)));
 }
 /* ---- Bento working on it by itself: the mission is the goal's, so it is here ---------------- */
@@ -67275,14 +67721,16 @@ function goalRoad(main,g,acts){
   const done=past.filter(s=>s.state!=='skipped');
   if(done.length>2&&!GOALS.past)parts.push({title:kCount(done.length,'step','steps')+' behind you',sub:'The last: '+done[done.length-1].title,state:'done',on:()=>{GOALS.past=true;goalPaint()},label:'Show the steps behind you'});
   else done.forEach(s=>parts.push(goalPart(s,null,()=>goalStepSheet(g,s))));
-  ahead.forEach(s=>parts.push(goalPart(s,null,()=>goalStepSheet(g,s))));
+  const few=GOALS.all===g.id||ahead.length<6?ahead:ahead.slice(0,4);
+  few.forEach(s=>parts.push(goalPart(s,null,()=>goalStepSheet(g,s))));
+  if(few.length<ahead.length)parts.push({title:kCount(ahead.length-few.length,'step','steps')+' after that',sub:'Show all of them',on:()=>{GOALS.all=g.id;goalPaint()},label:'Show every step ahead'});
   const end=[g.due_words,g.target].filter(Boolean).join(' · ');
   if(parts.length)parts.push({title:g.title,sub:end||'The finish',tint:goalTint(g),state:g.state==='reached'?'done':''});
   const i=kInput({placeholder:'Add a step',label:'Add a step',max:140,enter:()=>add()});
   const d=kInput({type:'date',label:'Its day'});
   const add=()=>{const v=i.value.trim();if(!v)return i.focus();const day=d.value;kUsed(i,d);i.value='';d.value='';
     goalDo('add',()=>goalApi(goalUrl(g.id,'/steps'),'POST',{title:v,due:day})).then(r=>{if(r)goalsChanged()})};
-  main.append(kSec({title:'The road there',sub:'Tap a step to change it.'},parts.length?kFlow(parts):null,kCard({sunk:true},kGrid(200,i,d),kBar({},kBtn('Add it',add,{size:'sm',icon:'plus'})))));
+  main.append(kSec({},parts.length?kFlow(parts):null,kCard({sunk:true},kGrid(200,i,d),kBar({},kBtn('Add it',add,{size:'sm',icon:'plus'})))));
 }
 /* What Bento does about it: its own steps, when it looks, and what it has made. */
 function goalDoing(main,g,acts){
@@ -67346,7 +67794,6 @@ function goalChatBox(g){
     kBar({},kBtn('Start the chat',()=>goalDo('chat',()=>goalApi(goalUrl(g.id,'/chat'),'POST',{})).then(goalLoad),{kind:'primary',icon:'k_chat'})));
   if(!GOALS.chatEl||GOALS.chatCid!==g.conversation_id){
     GOALS.chatEl=kChat(goalWin(),g.conversation_id,g.title,620,'Say what you did, or what changed…');GOALS.chatCid=g.conversation_id;
-    GOALS.chatEl.addEventListener('focusout',()=>setTimeout(()=>{if(GOALS.owed&&!GOALS.chatEl.contains(document.activeElement))goalPaint()},60));
   }
   return GOALS.chatEl;
 }
@@ -67413,6 +67860,157 @@ function belongsRows(b,o){
   (b.schedules||[]).forEach(t=>rows.push({lead:kMark('clock',o.tint||'#2563eb','sm'),title:t.title,sub:'A schedule, '+t.words,
     meta:[kChip(t.enabled?'On':'Paused',t.enabled?'ok':'')],on:()=>openApp('tasks')}));
   return rows;
+}
+/* ================= The helping hand on a goal: one next thing, with Bento's part of it done ===============
+   agentos/goalguide.py works it out; this draws it, built from the kit and nothing else. Asked for as "what do I
+   need to see next and how can AI help … do you want me to pick the name … ask questions, narrow down and help".
+
+   goalNow(g) is the one card at the top of a goal: who should do it, a question with what Bento would say, a step
+   with something to choose or with everything ready, or that there is nothing for you now. What comes after it is
+   said under it, whose turn it is and when. goalNewStage(page) is the way in: a question at a time, ways to choose
+   from, then who does it and the plan, folded.
+
+   Every answer is a route the page had or /api/goals/{id}/guide; nothing here decides. Text nodes only: the words
+   are a model's. The Goals scene draws the same answer in 01k. GUI: this. TUI: `bento goals`. SUI: this page. */
+
+async function goalGuide(g,body,said){
+  const r=await goalDo('guide',()=>goalApi(goalUrl(g.id,'/guide'),'POST',body));if(!r)return null;
+  if(said||r.said)toast('✓ '+(said||r.said));
+  if(GOALS.id===g.id)GOALS.one=r;
+  goalPaint();goalsList(true).then(goalsElsewhere);return r;
+}
+/* an answer to a question, the goal's own or its mission's: the same card asks both. '' leaves it to Bento */
+async function goalAnswer(g,s,text){
+  if(!s.ask)return goalStep(g.id,s.id,{action:text?'answer':'skip',note:text});
+  const r=await goalDo('answer',()=>pursuitApi('/asks/'+encodeURIComponent(s.ask),'POST',text?{yes:true,text}:{yes:false}));
+  if(r){toast('✓ '+(text?'Noted.':'Bento chooses, and says what it chose.'));await goalsChanged()}
+}
+function goalWhenCap(w){return w?w.charAt(0).toUpperCase()+w.slice(1):''}
+
+/* ---- the one card ---- */
+function goalNow(g){
+  const f=g.now||{},s=f.step,h=f.help;
+  let c;
+  if(f.kind==='fit')c=goalFitCard(f.fit,do_=>goalGuide(g,{fit:do_}));
+  else if(f.kind==='mission')c=f.ask.kind==='turn'?pursuitTurn(f.ask):f.ask.kind==='brief'?kCard({selected:true,big:true,eyebrow:'Your answer comes first',title:f.ask.title,sub:f.ask.sub},
+    kBar({},kBtn('See how it would be done',()=>pursuitOpen(f.ask.pid),{kind:'primary'}))):pursuitWaiting(f.ask);
+  else if(f.kind==='question')c=goalAskCard(s,h,t=>goalAnswer(g,s,t));
+  else if(f.kind==='step')c=goalStepNow(g,s,h);
+  else if(f.kind==='checkpoint')c=kCard({selected:true,big:true,eyebrow:'A checkpoint · '+goalWhenCap(s.when),title:s.title,sub:s.detail},
+    kBar({},kBtn('Yes',()=>goalStep(g.id,s.id,{action:'answer',note:'Yes'}),{kind:'primary',icon:'check'}),kBtn('Not yet',()=>goalStep(g.id,s.id,{action:'answer',note:'Not yet'}))));
+  else if(f.kind==='bento')c=kCard({big:true,eyebrow:'Nothing for you now',title:s?'Bento is on it: '+s.title:'Bento is on it',sub:s?[goalWho(s)!=='Bento'?goalWho(s)+' has it':'',s.when].filter(Boolean).join(', '):g.working?g.working.say:''});
+  else if(f.kind==='empty')c=kCard({selected:true,big:true,title:'What should happen next?',sub:'The plan has run out. Bento can work out the next stretch from where you are.'},
+    kBar({},kBtn('Plan the next steps',()=>goalLook(g),{kind:'primary',icon:'sparkles'})));
+  else return null;
+  c.dataset.goalnow=f.kind;
+  return kStack(c,goalAfter(f));
+}
+/* what this leads to, whose turn it is and when */
+function goalAfter(f){
+  const rows=(f.after||[]).map((a,i)=>(i?'Then ':'After this, ')+(a.who==='bento'?goalBy(a.by):'you')+': '+a.title+(a.when?', '+a.when:''));
+  if(f.more)rows.unshift(f.more===1?'One more thing waits behind this one.':f.more+' more things wait behind this one.');
+  return rows.length?kLines(rows):null;
+}
+function goalBy(by){by=String(by||'').replace(/^@/,'');return by?by.charAt(0).toUpperCase()+by.slice(1):'Bento'}
+function goalStepNow(g,s,h){
+  const day=s.due_now?(s.when&&s.when!=='today'?s.when:'Today'):s.when,eye='Your next step'+(day?' · '+goalWhenCap(day):'');
+  const did=kBtn('I did it',()=>goalStep(g.id,s.id,{action:'done'}),{kind:'primary',icon:'check'});did.dataset.goal='did';
+  const later=s.due_now?kBtn('Not today',()=>goalStep(g.id,s.id,{action:'move'})):null;
+  const other=label=>kBtn(label,()=>goalOther(g,s,!!(h&&h.choose)),{kind:'quiet'});
+  if(h&&h.state==='making')return kCard({selected:true,big:true,eyebrow:eye,title:s.title,sub:h.choice?'With “'+h.choice+'”. Bento is getting the rest ready now.':'Bento is doing its part of this first, so what’s left for you is small.'},
+    kBar({},kClock(h.since,'At it for '),later));
+  if(h&&h.choose){
+    const ch=h.choose,p=ch.options[ch.pick],take=kBtn('Go with '+p.title,()=>goalGuide(g,{step:s.id,choose:p.title},p.title+'. Bento gets the rest ready with it.'),{kind:'primary',icon:'check'});take.dataset.goal='take';
+    return kCard({selected:true,big:true,eyebrow:eye,title:ch.ask,sub:s.title+(h.say?'. '+h.say:'')},
+      kChoices([p,...ch.options.filter(o=>o!==p)].map((o,i)=>({value:o.title,title:o.title,sub:o.why,eyebrow:i?'Or':'Bento’s pick'})),p.title,v=>goalGuide(g,{step:s.id,choose:v},v+'. Bento gets the rest ready with it.'),210),
+      ch.because?kText('Why '+p.title+': '+ch.because):null,kBar({},take,other('None of these'),later));
+  }
+  const tell=h&&h.tell?kInput({label:h.tell,placeholder:'Your answer',max:900,rows:2}):null;
+  if(tell)did.onclick=()=>{kUsed(tell);goalStep(g.id,s.id,{action:'done',note:tell.value.trim()})};
+  if(h&&(h.ready&&h.ready.length||h.yours&&h.yours.length))return kCard({selected:true,big:true,eyebrow:eye,title:s.title,sub:h.say},
+    h.choice?kBar({},kChip(h.choice,'ok')):null,
+    (h.ready||[]).length?kSec({title:'Ready for you'},...h.ready.map((r,i)=>kCopy(r.title,r.text,h.ready.length===1||!i&&r.text.length<400))):null,
+    (h.yours||[]).length?kSec({title:'Left for you'+(h.minutes?', about '+(h.minutes<90?h.minutes+' minutes':Math.round(h.minutes/60)+' hours'):'')},
+      kTrail(h.yours.map(y=>({what:y.text,detail:y.link?kLink(y.link.replace(/^https:\/\//,'').replace(/\/$/,''),y.link):'',state:'todo'})),{keep:8})):null,
+    tell?kField(h.tell,tell):null,kBar({},did,later,other('Change something')),h.then?kText('When you’ve done it: '+h.then):null);
+  return kCard({selected:true,big:true,eyebrow:eye,title:s.title,sub:(h&&h.say)||s.detail},kBar({},did,later,kBtn('Help me with this',()=>goalOther(g,s,false),{icon:'sparkles'})));
+}
+/* what they'd have instead, in their words: Bento looks at the same step again */
+function goalOther(g,s,none){
+  const i=kInput({rows:3,max:300,label:'What you would like',placeholder:none?'Shorter, and easy to say in Hindi too':'I already have an account. Write the text in Hindi.'});
+  const go=()=>{sh.close();goalGuide(g,{step:s.id,again:i.value.trim()},'Bento is looking at it again.')};
+  const sh=kSheet({title:none?'What would suit you better?':'What would help?',sub:none?'Say what was wrong with these, or leave it empty for other ideas.':'Bento does this step’s part again with what you say.',
+    actions:[kBtn('Cancel',()=>sh.close(),{kind:'quiet'}),kBtn(none?'Show me others':'Do it again',go,{kind:'primary'})]},i);
+}
+/* a question, with what Bento would say and why. `send('')` leaves it to Bento */
+function goalAskCard(s,h,send,n){
+  const making=h&&h.state==='making',say=h&&h.advice||'',opts=(s.options||[]).length?s.options:(h&&h.options)||[];
+  const i=kInput({placeholder:opts.length?'Or say it your way':'Your answer',label:s.title,max:400,enter:v=>{if(v.trim()){kUsed(i);send(v.trim())}}});
+  const c=kCard({selected:true,big:true,eyebrow:n||'Bento needs to know',title:s.title,sub:s.detail},
+    opts.length?kBar({},...opts.map(o=>{const b=kBtn(o,()=>send(o),{kind:o===say?'primary':''});b.dataset.answer=o;return b})):null,
+    say?kText((opts.includes(say)?'Bento would say “'+say+'”':'Bento would say: '+say)+(h.because?'. '+h.because:'.')):h&&h.because?kText(h.because):making?kText('Bento is thinking about what it would say.'):null,
+    i,kBar({},kBtn('Answer',()=>{const v=i.value.trim();if(!v)return i.focus();kUsed(i);send(v)},opts.length?{}:{kind:'primary'}),
+      kBtn('You choose',()=>send(say&&!s.ask?say+' (Bento’s choice)':say),{kind:'quiet',icon:'sparkles'})));
+  return c;
+}
+/* who should do it: Bento's judgement, the person's word */
+function goalFitCard(f,go,did){
+  const yes=f.verdict==='new'?kBtn('Make '+f.name,()=>go('new'),{kind:did&&did!=='new'?'':'primary',icon:'plus'}):kBtn(f.missing.length===1?'Add them':'Add these '+f.missing.length,()=>go('add'),{kind:did&&did!=='add'?'':'primary',icon:'plus'});
+  yes.dataset.fit='yes';
+  const keep=f.company_name?kBtn('Use '+f.company_name+' as it is',()=>go('keep'),{kind:did==='keep'?'primary':''}):null,alone=kBtn('Just me and Bento',()=>go('alone'),{kind:did==='alone'?'primary':'quiet'});
+  return kCard({selected:true,big:true,eyebrow:'Who should do this?',title:f.say,sub:f.why},
+    f.missing.length?kTrail(f.missing.map(m=>({what:m.title,who:m.department,detail:m.does,state:'todo'})),{keep:4}):null,
+    f.verdict==='new'&&f.about?kText(f.name+': '+f.about+(/[.!?]$/.test(f.about)?'':'.')):null,kBar({},yes,keep,alone));
+}
+
+/* ---- everything else about a goal, one part at a time ---- */
+function goalParts(g,acts){
+  const tab=GOALS.tab||'plan',box=kStack(),left=acts.filter(s=>['todo','doing'].includes(s.state)).length,work=acts.filter(s=>s.kind==='work'&&['todo','doing'].includes(s.state)).length;
+  box.append(kTabs([{id:'plan',label:'The plan',n:left||null},{id:'bento',label:'What Bento does',n:work||null},{id:'has',label:'What it has'},{id:'how',label:'How it’s going'}],tab,t=>{GOALS.tab=t;goalPaint()}));
+  if(tab==='bento'){goalWorking(box,g);goalStart(box,g);goalDoing(box,g,acts)}
+  else if(tab==='has')goalHas(box,g);
+  else if(tab==='how'){
+    if(g.to_n!=null)box.append(goalProgress(g));
+    const t=g.thought;if(t)box.append(kSec({title:'Its picture'},kText(t.idea),kLines([t.one,t.now,t.change]),
+      kBar({},...t.others.map(k=>kBtn('Show it as '+GB_THINGS[k].toLowerCase(),()=>goalSeen(g,k),{size:'sm'})),kSelect(Object.keys(GB_THINGS).map(k=>({value:k,label:GB_THINGS[k]})),t.thing,k=>goalSeen(g,k)))));
+    if((g.log||[]).length)box.append(kSec({title:'What changed'},kList(g.log.slice(0,GOALS.more?40:8).map(l=>({title:l.text,sub:goalWhen(l.at)+(l.who&&l.who!=='you'?' · '+l.who:'')}))),
+      g.log.length>8&&!GOALS.more?kBar({},kBtn('Show more',()=>{GOALS.more=true;goalPaint()},{kind:'quiet',size:'sm'})):null));
+  }else goalRoad(box,g,acts);
+  return box;
+}
+
+async function goalSeen(g,thing){const r=await goalDo('thing',()=>goalApi('/api/box/thing','PUT',{ref:'goal:'+g.id,thing}));if(r){toast('✓ '+GB_THINGS[thing]+' it is.');goalLoad()}}
+
+/* ---- a new goal: narrowed down before it is planned ---- */
+function goalSaid(){const d=GOALS.ask;return d?d.ask.map((q,i)=>({q:q.q,a:(d.got[i]||'').trim()})):undefined}
+function goalNewStage(page){
+  const a=GOALS.ask,w=GOALS.ways;
+  if(a&&!w&&a.at<a.ask.length){
+    const q=a.ask[a.at],on=v=>{a.got[a.at]=v||(q.pick>=0?q.choices[q.pick]+' (Bento’s choice)':'');a.at++;if(a.at<a.ask.length)goalPaint();else goalMakeDraft()};
+    page.append(goalAskCard({title:q.q,detail:q.why,options:q.choices},{advice:q.pick>=0?q.choices[q.pick]:'',because:q.because},on,a.ask.length>1?'Question '+(a.at+1)+' of '+a.ask.length:'One question first'));
+    page.append(kBar({},a.at?kBtn('Back',()=>{a.at--;goalPaint()},{kind:'quiet',size:'sm',icon:'arrowLeft'}):null,kBtn('Skip the questions and plan it',()=>{a.at=a.ask.length;a.straight=true;goalMakeDraft()},{kind:'quiet',size:'sm'})));
+    return true;
+  }
+  if(w&&!w.took){
+    if(w.honest)page.append(kNote(w.honest,'warn'));
+    const first=[w.pick,...w.ways.map((x,i)=>i).filter(i=>i!==w.pick)];
+    page.append(kGrid(300,...first.map(i=>{const x=w.ways[i];
+      const b=kBtn(i===w.pick?'Go with this one':'Choose this',()=>{w.took=x.title+': '+x.how;goalMakeDraft()},{kind:i===w.pick?'primary':''});b.dataset.way=i;
+      return kCard({selected:i===w.pick,eyebrow:i===w.pick?'Bento’s pick':'Or',title:x.title,sub:x.how},
+        kLines([x.needs?'It needs: '+x.needs:'',x.could?'It could bring: '+x.could:'',x.risk?'What can go wrong: '+x.risk:'']),kBar({},b))})));
+    if(w.because)page.append(kText('Why Bento would take “'+w.ways[w.pick].title+'”: '+w.because));
+    const i=kInput({label:'Another way',placeholder:'Or say the way you have in mind',max:300,enter:v=>{if(v.trim()){w.took=v.trim();goalMakeDraft()}}});
+    page.append(i);return true;
+  }
+  return false;
+}
+/* the plan, said short: who does it, the first thing for them and for Bento, and the rest folded */
+function goalPlanShort(page,d){
+  const steps=d.plan||[],mine=steps.find(s=>s.kind==='step'),bento=steps.find(s=>s.kind==='work'),f=d.fit;
+  page.append(kCard({title:d.title,sub:d.target,mark:{icon:'k_flag',tint:GOAL_TINTS[0]}},kLines([
+    mine?'First for you'+(mine.when?', '+mine.when:'')+': '+mine.title:'',bento?'Bento starts with: '+bento.title:'',d.due_words?'By '+d.due_words:''])));
+  if(f&&f.verdict!=='can'&&f.verdict!=='you'&&!d.fit_did)page.append(goalFitCard(f,do_=>{d.fit_do=do_;d.fit_did=true;if(do_==='alone'){d.company='none';d.company_name=''}goalPaint()},''));
+  else if(f)page.append(kNote({add:f.missing.map(m=>m.title).join(', ')+' joins '+f.company_name+' when you keep it.',new:f.name+' is made when you keep it.',keep:f.company_name+' does it as it is.',alone:'You and Bento do this one.'}[d.fit_do]||[f.say,f.why].filter(Boolean).join(' '),'ok'));
 }
 /* ================= terminal app ================= */
 let xtermLoading=null;
@@ -67670,7 +68268,8 @@ function workEnded(ev){
   if(!(ev.made&&ev.made.length)&&!ev.app_id&&!(ev.total>1)&&ev.seconds<180)return;
   const here=(ev.cid||ev.id)===currentConv&&!document.hidden&&[...document.querySelectorAll('.win.active #msgs, .win.active #feed')].length;
   if(here||(typeof studioHere==='function'&&ev.kind==='build'&&document.querySelector('.win.active #st-build')))return;
-  toast(ev.ok===false?'“'+(ev.title||'Your work')+'” stopped before it was finished.':'“'+(ev.title||'Your work')+'” is ready.',
+  const name=((ev.made||[]).find(m=>m&&m.name)||{}).name||ev.title||'';
+  toast(ev.ok===false?(name?'“'+name+'” stopped before it was finished.':'That stopped before it was finished.'):(name?name+' is ready.':'That’s ready.'),
     {label:'See it',go:()=>ev.ok!==false&&ev.app_id?openApp('ua_'+ev.app_id):workOpen(ev.id),kind:ev.ok===false?'warn':'ok',ms:9000,key:'work:'+ev.id});
 }
 /* ================= omnibar: the always-present prompt bar =================
@@ -67698,8 +68297,8 @@ function omniPresence(force){
   const live=n===1?actLine(shown[0]):'';
   const want=n>1?`${agentName()} · ${n} turns running…`
           :n&&!said?(live?`${agentName()} · ${live}`:`${agentName()} is working…`)
-             :(typeof isTouch==='function'&&isTouch())?`Ask ${agentName()} anything`      // no keyboard, no key hint (D10)
-             :`Ask ${agentName()} anything — or press Ctrl+Space`;
+             :`Ask ${agentName()} anything`;      // the key is in the bar's tooltip and in Shortcuts: here it was cut off half-way
+  if(!inp.title&&!(typeof isTouch==='function'&&isTouch()))inp.title='Ctrl+Space from anywhere';
   if(inp.placeholder!==want)inp.placeholder=want;   // once a second, only when it changed
 }
 /* ---- pop: the launcher state. Pure state — it never re-selects text, so

@@ -1667,8 +1667,9 @@ def route_note(cfg: dict, store, prefix: str = "") -> str:
         depts = []
     try:
         away = not_on_the_list(cfg, store)
+        # the helpers every Bento starts with are nobody's team (dispatch.solo): with only those, the lead works alone
         free = [s["name"] for s in store.list_subagents()
-                if s.get("enabled") is not False and s["name"].lower() not in away]
+                if s.get("enabled") is not False and s["name"].lower() not in away and (depts or not s.get("builtin"))]
     except Exception:
         free = []
     rows = companies(cfg)
@@ -1685,8 +1686,8 @@ def route_note(cfg: dict, store, prefix: str = "") -> str:
                     f"({', '.join(free[:8])}{'…' if len(free) > 8 else ''})")
     if not have:
         # alone: the work is the lead's, and a team is offered once it would earn its keep
-        return ("\n\nWHO DOES THE WORK. You work alone on this machine: there are no specialists "
-                "and no departments, so you do what is asked yourself, fully. When the same kind "
+        return ("\n\nWHO DOES THE WORK. You work alone on this machine: nobody has set up specialists "
+                "or departments, so you do what is asked yourself, fully. When the same kind "
                 + (f"of real work comes up a second time, " + nobody_fits(cur, others, prefix)
                    if cur else
                    f"of real work comes up a second time, build a specialist for it with "
@@ -2843,21 +2844,82 @@ SCENE_NAMES = {"aurora": "Aurora", "movement": "Movement", "crew": "Crew", "offi
                "devices": "Devices", "apps": "App Hub", "goals": "Goals", "plain": "Plain"}
 _THEME_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _.-]{0,39}$")
 _WORLD_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")      # a World's id (world._slug)
+# What a company opened for the first time is given (first_look): scenes that draw its own people,
+# and themes that are plainly different from one another, a dark one first
+FIRST_SCENES = ("hq", "mind", "movement", "crew", "aurora")
+FIRST_THEMES = ("nova", "field", "spatial", "clay", "nord", "minimal", "dracula", "ubuntu")
 
 
 def desktop_of(co: dict) -> dict:
-    """What a company's desktop shows: {"scene", "theme", "world"}, each '' when it is the
-    desktop's own. `world` is which World it opens when its scene is the World (one the person
-    built or got from the registry); it means nothing with any other scene."""
+    """What a company's desktop shows: {"scene", "theme", "world", "scenes", "kept"}. `scene` is
+    one for every desktop, `scenes` one for each ({"1": "mind"}), kept as they were picked while the company was open;
+    '' and {} are the desktop's own. `world` is which World it opens when its scene is the World (one the
+    person built or got from the registry); it means nothing with any other scene. `kept` says the person has
+    had this company open, so it is never given a first look again."""
     d = (co or {}).get("desktop")
     d = d if isinstance(d, dict) else {}
     scene = str(d.get("scene") or "").lower()
     theme = str(d.get("theme") or "")
     world = str(d.get("world") or "")
     scene = scene if scene in SCENES else ""
+    each = d.get("scenes") if isinstance(d.get("scenes"), dict) else {}
+    each = {str(k): v for k, v in each.items() if str(k) in "123456789" and len(str(k)) == 1 and v in SCENES}
     return {"scene": scene,
             "theme": theme if _THEME_NAME.match(theme) else "",
-            "world": world if scene == "world" and _WORLD_ID.match(world) else ""}
+            "world": world if (scene == "world" or "world" in each.values()) and _WORLD_ID.match(world) else "",
+            "scenes": each, "kept": bool(d.get("kept"))}
+
+
+def _put_look(co: dict, d: dict) -> dict:
+    """The company with this desktop: what is empty is left out."""
+    d = {k: v for k, v in d.items() if v}
+    co = {k: v for k, v in (co or {}).items() if k != "desktop"}
+    return {**co, "desktop": d} if d else co
+
+
+def first_look(cfg: dict, co: dict) -> dict | None:
+    """The look a company gets the first time it is opened, so that changing company is seen: a scene and a
+    theme no other company of theirs has. None when it has a look, or was open before and is as they left it."""
+    d = desktop_of(co)
+    if d["kept"] or d["scene"] or d["theme"] or d["scenes"]:
+        return None
+    worn = [c for c in companies(cfg) if c["id"] != str((co or {}).get("id") or "")]
+    scenes = {s for w in worn for s in (w["scene"], *w["scenes"].values())}
+    themes = {w["theme"] for w in worn}
+    scene = next((s for s in FIRST_SCENES if s not in scenes), FIRST_SCENES[len(worn) % len(FIRST_SCENES)])
+    theme = next((t for t in FIRST_THEMES if t not in themes), FIRST_THEMES[len(worn) % len(FIRST_THEMES)])
+    return {**d, "scenes": {"1": scene}, "theme": theme, "kept": True}
+
+
+_OPENED: dict[str, dict] = {}
+
+
+def _note_opened(cfg: dict, was: str, first: bool) -> None:
+    """Remember that another company came to the front, for the screens to be told once (take_opened)."""
+    from . import users
+    uid = users.current() or ""
+    came = _OPENED.get(uid) or {"from": was, "first": False}
+    now = str((cfg.get("company") or {}).get("id") or "")
+    if came["from"] == now:                                     # there and back again (an app that brought a company)
+        _OPENED.pop(uid, None)
+    else:
+        _OPENED[uid] = {"from": came["from"], "to": now, "first": first}
+
+
+def take_opened(cfg: dict, by: str = "") -> dict | None:
+    """The event a screen changes its desktop on: which company came to the front, its look, who runs its
+    departments, and who asked ('you', 'chat', 'telegram'). Once for each change, None when nothing changed."""
+    from . import users
+    came = _OPENED.pop(users.current() or "", None)
+    cur = cfg.get("company") or {}
+    if not came or came["to"] != str(cur.get("id") or ""):
+        return None
+    office = cfg.get("office") or {}
+    heads = [str(d.get("lead") or (d.get("members") or [""])[0]) for d in office.get("departments") or [] if isinstance(d, dict)]
+    row = _summary(cur, office, True)
+    return {"type": "company_open", "company": {k: row[k] for k in ("id", "name", "about", "departments", "people", *desktop_of(cur))},
+            "heads": list(dict.fromkeys(h for h in heads if h))[:5], "first": came["first"], "by": by or "you",
+            "many": len(companies(cfg)) > 1}
 
 
 def set_desktop(cfg: dict, cid: str, fields: dict) -> dict:
@@ -2869,12 +2931,17 @@ def set_desktop(cfg: dict, cid: str, fields: dict) -> dict:
         raise KeyError(cid)
     co = dict(c.get("company") or {})
     d = dict(desktop_of(co))
+    desk = str(fields.get("desk") or "")                        # one desktop's, or every desktop's
+    if desk and (len(desk) != 1 or desk not in "123456789"):
+        raise ValueError("desktops are numbered 1 to 9")
     if "scene" in fields:
         want = officemod._plain(fields.get("scene"), 24).lower()
         by_name = {v.lower(): k for k, v in SCENE_NAMES.items()}
         want = by_name.get(want, want)
         if want in ("", "desktop", "none", "own", "default"):
-            d["scene"] = ""
+            d["scene"], d["scenes"] = "", {}
+        elif want in SCENES and desk and not d["scene"]:
+            d["scenes"] = {**d["scenes"], desk: want}
         elif want in SCENES:
             d["scene"] = want
         else:
@@ -2893,12 +2960,9 @@ def set_desktop(cfg: dict, cid: str, fields: dict) -> dict:
         if want and not _WORLD_ID.match(want):
             raise ValueError("a world is named by its id, like lantern-canal")
         d["world"] = want
-    if d["scene"] != "world":
+    if d["scene"] != "world" and "world" not in d["scenes"].values():
         d["world"] = ""
-    if d["scene"] or d["theme"]:
-        co["desktop"] = {k: v for k, v in d.items() if v or k != "world"}
-    else:
-        co.pop("desktop", None)
+    co = _put_look(co, {**d, "kept": True})                     # they have chosen, even if it is the desktop's own
     _put_company(cfg, cid, co)
     return {**profile({"company": co}), **desktop_of(co)}
 
@@ -3167,7 +3231,7 @@ def create(cfg: dict, store, name: str, about: str = "", goal: str = "",
     if any(c["name"].lower() == name.lower() for c in have):
         raise ValueError(f"you already have a company called {name}")
     _ensure_identity(cfg, store)
-    _park(cfg)
+    was = _leave(cfg)
     sid = _space_for(store, name, about, _taken_spaces(cfg))
     # its own look, so the switch is seen: a style its words name, else one no other
     # company of theirs wears yet
@@ -3185,7 +3249,25 @@ def create(cfg: dict, store, name: str, about: str = "", goal: str = "",
                      "look": officemod.current(cfg).get("look") or officemod.DEFAULT["look"]}
     if sid:
         spacesmod.set_active(cfg, surface, sid)
+    _arrive(cfg, was)
     return _summary(cfg["company"], cfg["office"], True)
+
+
+def _leave(cfg: dict) -> str:
+    """Park the open company as it is, and remember that it has been open. Its id, '' when there was none."""
+    co = cfg.get("company") or {}
+    if co.get("id"):
+        cfg["company"] = _put_look(co, {**desktop_of(co), "kept": True})
+    _park(cfg)
+    return str(co.get("id") or "")
+
+
+def _arrive(cfg: dict, was: str) -> None:
+    """The company that just opened gets its look, and the screens hear of it."""
+    look = first_look(cfg, cfg["company"])
+    if look:
+        cfg["company"] = _put_look(cfg["company"], look)
+    _note_opened(cfg, was, bool(look))
 
 
 def switch(cfg: dict, store, cid: str, surface: str = "gui") -> dict:
@@ -3202,7 +3284,7 @@ def switch(cfg: dict, store, cid: str, surface: str = "gui") -> dict:
         names = ", ".join(c["name"] for c in companies(cfg)) or "none yet"
         raise ValueError(f"no company with that id. Your companies: {names}")
     _ensure_identity(cfg, store)
-    _park(cfg)
+    was = _leave(cfg)
     parked = dict(_parked(cfg))
     parked.pop(cid, None)
     cfg["companies"] = parked
@@ -3211,6 +3293,7 @@ def switch(cfg: dict, store, cid: str, surface: str = "gui") -> dict:
     sid = cfg["company"].get("space_id") or ""
     if sid and store.get_space(sid):
         spacesmod.set_active(cfg, surface, sid)
+    _arrive(cfg, was)
     return _summary(cfg["company"], cfg["office"], True)
 
 

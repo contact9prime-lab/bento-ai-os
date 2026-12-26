@@ -3,7 +3,22 @@
 Say what you want to reach, in your own words. Bento works out a plan, does its own part, and
 brings you the next step on the day it's due. When things change, the plan changes with them.
 
-![One goal: today's run at the top, a question Bento needs answered, and the goal's own chat beside it](screenshots/goals-one-desk.png)
+![A goal's page: one large card asks which name you want, with Bento's pick first and three others, and the goal's own chat beside it](screenshots/goal-next-desk.jpg)
+
+## One thing next, and Bento's part of it first
+
+A goal's page has one large card: the one thing it needs from you now. Before it asks, Bento does its part.
+If the step is to pick a name, there are four names, with the one it would take first and why. Take one and
+the rest is ready: the text to paste, the link to open, how long it takes, and a place to say how it went.
+
+- **A question comes with an answer.** Bento says what it would say in your place. Tap it, tap another,
+  type your own, or **You choose**.
+- **Not what you meant?** *Something else* asks for others, in your words.
+- **What comes after** is said in a line under the card: what Bento does next, and then what you do.
+- The whole plan, what Bento does, what the goal has and how it's going are the tabs underneath.
+
+![The step with everything ready: a description to copy, the link to open, and a box for what came of it](screenshots/goal-ready-desk.jpg)
+![On a phone: which name do you want, with Bento's pick first](screenshots/goal-next-phone.png)
 
 ## Set a goal
 
@@ -14,9 +29,13 @@ Say it in Chat, on the prompt bar or from your phone:
 Your agent looks things up when it helps, writes a plan with dates, and keeps it as a goal. If the
 plan gives Bento work of its own, it asks you first, on a card that lists what it will do.
 
-Or open **Goals → New goal**, write a sentence, and add where you are now and a date if there is
-one. You see the plan before anything is kept: change the words, leave steps out, pick who works
-on it, then **Keep this goal**.
+Or open **Goals → New goal** and write a sentence. If something only you can say would change the whole
+plan, Bento asks first: at most three questions, each with what it would answer for you. If you said what
+you want and not how (*I want to grow my money*), it lays out two to four real ways: what each takes from
+you, what it could bring and what can go wrong. It says which it would take, and when the finish is out of
+reach whichever way. Then you see the plan before anything is kept.
+
+![Ways to get there: three ways with what each needs, could bring and risks, Bento's pick first](screenshots/goal-ways-desk.jpg)
 
 ![The plan before it's kept: the goal, how you'll know, who works on it and the steps](screenshots/goals-plan-desk.png)
 
@@ -36,6 +55,11 @@ each of Bento's steps goes to the department or agent that fits it. *Get ten cus
 notebook box* on a machine with a company went to that company: the invitation to Growth, the
 margin check to Finance, the welcome note to Customer experience. With no company, your own agents
 or Bento itself do it. **Edit** on the goal changes who.
+
+**Bento judges whether they can.** With the plan it says one of four things: this company can do it, it can
+once somebody is added (who, and what they'd do), it needs a company of its own, or it's yours to do. You
+decide: add them, make the company, use the company as it is anyway, or keep it to yourself. Whoever is
+added gets only the tools a new person in a department gets.
 
 What a step may do is what that agent may always do. Anything that needs your yes still asks you,
 on your screens and your phone.
@@ -132,13 +156,14 @@ You can keep up to 40 goals.
 
 ## From a terminal
 
-`bento goals` works with the server down (only `plan` needs a brain):
+`bento goals` works with the server down (only `plan` needs a brain; it asks its questions and shows the ways there too):
 
 ```
 bento goals                              your goals and what's next
 bento goals plan "I want to run a half marathon in March"
 bento goals add Learn to swim --day 2027-06-01 --step "Book a lesson@2027-01-10"
-bento goals today
+bento goals today                        what's due, with what Bento got ready for it
+bento goals pick channel 2               take the second of what it offers
 bento goals done marathon                today's step, done
 bento goals move marathon --day tomorrow
 bento goals answer marathon "No injuries"

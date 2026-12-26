@@ -157,7 +157,7 @@ def test_a_company_can_open_on_a_world_of_its_own():
     cfg = {"company": {"name": "Forgeline", "id": "forgeline"}}
     got = company.set_desktop(cfg, "forgeline", {"scene": "world", "world": "night-bakery"})
     assert (got["scene"], got["world"]) == ("world", "night-bakery")
-    assert cfg["company"]["desktop"] == {"scene": "world", "theme": "", "world": "night-bakery"}
+    assert cfg["company"]["desktop"] == {"scene": "world", "world": "night-bakery", "kept": True}
     assert company.companies(cfg)[0]["world"] == "night-bakery"
     # a world means nothing with another scene, and never outlives the World scene
     got = company.set_desktop(cfg, "forgeline", {"scene": "mind"})

@@ -55,6 +55,23 @@ RETRY_S = 600
 PICTURES = ".goalbox-pictures"        # beside the account's database; made again from its rows, so no backup carries them
 
 _DDL = "CREATE TABLE IF NOT EXISTS box_things (ref TEXT PRIMARY KEY, thing TEXT, who TEXT DEFAULT '', at REAL)"
+# The thought behind each one: why this thing, what one of them does when it is reached, how it looks before.
+_THOUGHT = {
+    "stones": ("A raked garden with one path through it. A long way is only ever the next stone, and you can see the last one from here.", "stone", "turns red when you have crossed it", "crossed", "a grey one, ahead of you"),
+    "parcels": ("Something wrapped with care for one person at a time. A big number is only ever the next parcel handed over.", "parcel", "is wrapped and tied when it counts", "wrapped", "a sheet of paper laid out"),
+    "bowls": ("A table being laid. Each bowl is a place for somebody, and the table is ready when none is missing.", "bowl", "is glazed and set down when it is filled", "on the table", "a ring where a bowl will stand"),
+    "pages": ("Loose sheets on a desk. A big piece of work is a stack of pages, and each finished one stays finished.", "page", "is printed when it is done", "written", "an outline where a page will lie"),
+    "books": ("A shelf you are filling. What you have learned doesn't go back to blank.", "book", "is put down when you have it", "yours", "an outline where a book will lie"),
+    "coins": ("Old brass coins with a hole in them, once kept on a string. Money grows in ones, and the string is what keeps them.", "coin", "is minted when it is saved or earned", "in", "a ring where a coin will lie"),
+    "plants": ("A bench of pots in window light. You can't pull a thing taller, you can only look after it, and then one morning it is up.", "pot", "sprouts when you pass it", "growing", "a pot of soil, planted"),
+    "blocks": ("A set of wooden blocks. Nothing here is difficult by itself, and it stands because each one was put down square.", "block", "is set down when that part is made", "in place", "an outline where a block will stand"),
+    "letters": ("Letters with a seal on them. Asking is the whole of it: each one sent is a door that can open.", "letter", "is sealed when it has gone", "sent", "an outline where a letter will lie"),
+}
+_SAID = (          # what somebody may call it when they say how they'd rather see it
+    ("stones", r"stones?|path|road|garden path|steps?|journey|walk|river|mountain|climb"), ("parcels", r"parcels?|gifts?|presents?|box(es)?|packages?"), ("bowls", r"bowls?|cups?|table|plates?|chairs?|seats?"),
+    ("pages", r"pages?|paper|sheets?|screens?|pictures?|photos?|film|videos?"), ("books", r"books?|shelf|library"), ("coins", r"coins?|gold|money|treasure"),
+    ("plants", r"plants?|pots?|flowers?|trees?|garden|forest|seeds?|grow\w*"), ("blocks", r"blocks?|bricks?|tower|house|lego|build\w*|city"), ("letters", r"letters?|envelopes?|mail|post|messages?"),
+)
 _GUESS = (
     ("letters", r"job|apply|applications?|interviews?|letters?|invit\w+|thank"),
     ("parcels", r"customers?|clients?|sales|sell|sold|orders?|subscribers?|leads?|users?|paying|shop|signups?"),
@@ -207,9 +224,61 @@ def _tint(ref: str) -> int:
 
 def _cell(ref: str, kind: str, name: str, point: str, sub: str, thing: str, done: float, total: float, unit: str = "", **more) -> dict:
     m = marks(done, total)
-    return {"ref": ref, "kind": kind, "name": name, "point": _stop(point), "sub": sub, "thing": thing, "tint": _tint(ref),
+    return {"ref": ref, "kind": kind, "name": name, "point": _stop(point), "sub": sub, "thing": thing, "tint": _tint(ref), "unit": unit, "_done": done, "_total": total,
             "marks": m["done"], "of": m["total"],
             "each": f"Each is {_num(m['each'])}{' ' + unit if unit else ''}." if m["each"] != 1 and m["total"] and float(m["each"]) >= 1 else "", **more}
+
+
+def _next_mark(c: dict, a, unit: str) -> str:
+    """The count at which the next one changes, in the person's own numbers: "at 200,000 subscribers"."""
+    if c["marks"] >= c["of"]:
+        return ""
+    step = marks(c["_done"], c["_total"])["each"]
+    at = min(c["_total"], (c["marks"] + 1) * step)
+    a = float(a or 0)
+    n = at if a <= 0 or c["_up"] else a - at
+    return f"at {_num(n)}{' ' + unit if unit else ''}"
+
+
+def thought(c: dict, v: dict | None = None) -> dict | None:
+    """Why this stands for what they are after, what one of them is, and how it will change: the picture
+    explained by whoever chose it. From the counts, never from a model, so it can't promise a picture that isn't drawn."""
+    t = _THOUGHT.get(c["thing"])
+    if not t or c["kind"] not in ("goal", "mission"):
+        return None
+    idea, one, does, state, before = t
+    unit, n, of = c.get("unit") or "", c["marks"], c["of"]
+    counted = c.get("_total") and c.get("_n")
+    out = {"idea": idea, "thing": c["thing"], "as": one}
+    if of:
+        each = marks(c["_done"], c["_total"])["each"]
+        out["one"] = (f"One {one} is {_num(each)}{' ' + unit if unit else ''}." if each != 1 and unit else f"One {one} is one {unit[:-1] if unit.endswith('s') else unit}." if unit else f"One {one} is one step of your plan.")
+        out["now"] = f"{_cap(str(n))} of {of} {'is' if n == 1 else 'are'} {state}." if n else f"None of the {of} {'is' if of == 1 else 'are'} {state} yet, so each is {before}."
+        when = _next_mark(c, c.get("_from"), unit) if counted else "when you finish the next step"
+        out["change"] = (f"The next one {does}" + (f", {when}" if when else "") + f". When all {of} are {state}, you are there.") if n < of else "All of them are. You got there."
+    else:
+        out["now"] = f"There is no number yet, so nothing is counted. Say how you'll know, and every {one} here gets a meaning."
+    text = (c["name"] + " " + unit).lower()
+    more = [k for k, rx in _GUESS if k != c["thing"] and re.search(rf"\b({rx})\b", text)] + ["plants", "stones", "blocks", "coins"]
+    out["others"] = [k for k in dict.fromkeys(more) if k != c["thing"]][:2]
+    return out
+
+
+def of_goal(store, v: dict) -> dict | None:
+    """The same thought for a goal's own page."""
+    return thought(_goal_cell(v, picked(store)))
+
+
+def see(store, ref: str, words: str) -> dict:
+    """How the person would rather see it, in their words: one of the things here when they name one, else {"own": True}:
+    a picture made for it alone (big.py), which is theirs to ask for."""
+    said = " ".join(str(words or "").split())[:200].lower()
+    if not said:
+        raise BoxError("say how you'd like to see it")
+    hits = [(m.start(), -len(m.group(0)), k) for k, rx in _SAID if (m := re.search(rf"\b({rx})\b", said))]
+    if not hits or len(said.split()) > 6:                  # more than a name is a picture of its own
+        return {"own": True, "words": said}
+    return {"thing": pick(store, ref, min(hits)[2])}
 
 
 def _goal_cell(v: dict, had: dict) -> dict:
@@ -233,8 +302,12 @@ def _goal_cell(v: dict, had: dict) -> dict:
         point, sub = n["title"], ". ".join(x for x in (how, _cap(n["when"]), _cap(v["left"])) if x)
     else:
         point, sub = words or "No plan yet", ". ".join(x for x in (how, _cap(v["left"])) if x)
+    ask = {"question": "Bento has a question for you", "fit": "Who should do this?", "mission": "Bento needs a yes from you"}.get((v.get("now") or {}).get("kind"))
+    if ask and v["state"] == "active":
+        sub = ". ".join(x for x in (ask, _cap(v["left"])) if x)
     return _cell(ref, "goal", v["title"], point, _stop(sub), p.get("thing") or guess(v["title"], v.get("target"), unit), done, total, unit,
-                 id=v["id"], who=p.get("who") or "", said=words, tone=st["tone"],
+                 _n=v.get("to_n") is not None, _from=v.get("from_n"), _up=(v.get("to_n") or 0) >= (v.get("from_n") or 0),
+                 id=v["id"], who=p.get("who") or "", said=words, tone="warn" if ask else st["tone"],
                  step={"id": n["id"], "title": n["title"], "kind": n["kind"]} if due else None,
                  ends=[_num(v["to_n"]) + (" " + unit if unit else "") if v.get("to_n") is not None else "", v["due_words"]],
                  now=(_num(v["now_n"] if v.get("now_n") is not None else v.get("from_n") or 0) + (" " + unit if unit else "")) if v.get("to_n") is not None else "",
@@ -254,6 +327,7 @@ def _mission_cell(store, p: dict, had: dict, now: float) -> dict:
     k = had.get(ref) or {}
     sub = "Waiting for you" if asks else ". ".join(x for x in (on, "" if p["state"] == "paused" else "Bento is on it") if x)
     return _cell(ref, "mission", p["title"], words or p["title"], _stop(sub), k.get("thing") or guess(p["title"], p["target"], unit), done, total, unit,
+                 _n=p["to_n"] is not None, _from=p["from_n"], _up=(p["to_n"] or 0) >= (p["from_n"] or 0),
                  id=p["id"], who=k.get("who") or "", said=words, tone="warn" if asks or st["state"].startswith(("behind", "out of")) else "", step=None,
                  ends=[_num(p["to_n"]) + (" " + unit if unit else "") if p["to_n"] is not None else "", _day(p["due"])],
                  now=_num(p["now_n"]) + (" " + unit if unit else "") if p["now_n"] is not None and p["to_n"] is not None else "", waiting=asks, mission=p["id"])
@@ -335,6 +409,9 @@ def view(store, cfg: dict | None, waiting: list[dict] | None = None, working: li
     out = [{**w, "wide": w["at"], "tall": t["at"]} for w, t in zip(wide, tall)]
     for r in out:
         r.pop("at", None)
+        r["thought"] = thought(r)
+        for k in [k for k in r if k.startswith("_")]:
+            r.pop(k)
     return {"cells": out, "more": more, "sig": sig_of(rows), "things": THINGS}
 
 

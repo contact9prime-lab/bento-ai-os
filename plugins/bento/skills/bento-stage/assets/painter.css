@@ -208,8 +208,7 @@ body.dev-mobile .st-big span{font-size:var(--fs-xs)}
   padding:8px 16px;border-radius:999px;background:rgba(12,14,30,.75);border:1px solid rgba(255,255,255,.12);font:600 13px var(--sans)}
 .stg-wait i{width:10px;height:10px;border-radius:50%;background:hsl(var(--hue) 90% 70%);animation:st-pulse 1.4s ease-out infinite;box-shadow:0 0 12px hsl(var(--hue) 90% 70%)}
 .stg-empty{margin:auto;text-align:center;max-width:560px;padding:30px 20px}
-.stg-empty-h{font:800 clamp(26px,3vw,40px)/1.1 var(--sans);letter-spacing:-.02em;margin-bottom:12px;
-  background:linear-gradient(180deg,#fff,hsl(var(--hue) 70% 80%));-webkit-background-clip:text;background-clip:text;color:transparent}
+.stg-empty-h{font:440 clamp(28px,3.2vw,44px)/1.1 Fraunces,Georgia,serif;letter-spacing:-.022em;margin-bottom:12px;color:#fff}
 .stg-empty p{color:rgba(238,241,255,.7);line-height:1.55}
 .stg .st-keepbox{bottom:76px;background:#12152b;color:#eef1ff;border-color:rgba(255,255,255,.14)}
 .st-icon{min-height:var(--tap,30px);padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg3);color:var(--txt);
@@ -689,6 +688,11 @@ body.still .bp-v-look .bp-look{position:relative;inset:auto}
   font:600 13px var(--sans);letter-spacing:0;min-height:var(--tap,36px)}
 .bp-exp-a span{font:400 11.5px var(--sans);color:rgba(186,230,253,.7)}
 .bp-exp-a:hover,.bp-exp-a:focus-visible{background:rgba(125,211,252,.12)}
+
+/* in the row with Copy and Try again it is one of them */
+.msg .mbar{flex-wrap:wrap}
+.msg .mbar .xray-btn{margin:0;padding:2px 8px;border:0;background:transparent;min-height:26px;font-weight:500;font-size:var(--fs-xs);opacity:1}
+body.dev-mobile .msg .mbar .xray-btn,body.phone .msg .mbar .xray-btn{min-height:var(--tap,44px);padding:4px 10px}
 
 /* The Stage's model (24x-model.js): a thing or a place built in 3D on the sheet. Three looks,
    set as data-style on the drawing: ink on brown paper, white line on a blue sheet, or lines of

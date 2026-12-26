@@ -178,7 +178,7 @@ async function renderAgentsList(){
 }
 async function agentsOpenCompany(id){
   try{await apiJSON('/api/companies/active',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({id})});
-    toast('✓ opened');renderAgentsList()}catch(e){toast(String(e.message||e),{kind:'err'})}
+    renderAgentsList()}catch(e){toast(String(e.message||e),{kind:'err'})}
 }
 /* The model an agent answers on, chosen on its card. It was text here and a picker only under
    Agents → Models, reported as "for the agents why can't I change the model". The same route as

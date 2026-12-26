@@ -81,7 +81,7 @@ def status(store, p: dict, now: float, live: dict | None = None, cards: list[dic
     if p["next_look"] <= now + 45:                             # its next minute is this one
         return {**out, "state": "thinking", "title": "Waking up", "line": pm.plain(p["look_why"], 200) or "It looks at where things stand."}
     why = pm.inside(p["look_why"]) if p["look_why"] else ""
-    return {**out, "title": asleep_words(p, now), "line": f"Then: {why}." if why else "Then it looks again.", "since": 0}
+    return {**out, "title": asleep_words(p, now), "line": (f"{why[0].upper()}{why[1:]}." if "your limit" in why else f"Then: {why}.") if why else "Then it looks again.", "since": 0}
 
 
 def asleep_words(p: dict, now: float) -> str:

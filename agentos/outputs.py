@@ -75,6 +75,10 @@ def roots(cfg: dict, admin: bool = False) -> list[Path]:
     return out
 
 
+#: The folders of a workspace Bento's own makers write to (maker, save_report, stage_file).
+MADE_IN = ("documents", "reports", "stage")
+
+
 def reachable(path: str, rts: list[Path]) -> Path | None:
     """`path` as a real file inside one of `rts`, or None. Relative paths are tried
     against each root in turn; symlinks are resolved before the check."""
@@ -88,6 +92,9 @@ def reachable(path: str, rts: list[Path]) -> Path | None:
         cands.append(Path(exp))
     else:
         cands.extend(r / exp for r in rts)
+        if os.sep not in exp:
+            # a file Bento made is named by its name alone in a reply: where its own makers put things
+            cands.extend(r / d / exp for r in rts for d in MADE_IN)
     for c in cands:
         try:
             p = c.resolve()

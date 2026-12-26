@@ -3,11 +3,11 @@
    Network (netPaint draws into every .devhub-box), so the two never disagree: each machine,
    what it is to Bento, its switches as last read, Controls, Install and Remove. */
 async function renderDevices(body,w){
-  const pb=panelShell(body,{title:'Devices',sub:'The machines on your network'});
+  const pb=panelShell(body,{title:'Devices'});
   /* Physical: the devices (the map, the list, Events). Logical: your lead, companies,
      departments and people, and who each Zero and team talks to (24r-topology.js). */
-  pb.innerHTML=`<div class="seg dev-views" role="tablist">
-      <button role="tab" data-dv="physical">Physical</button><button role="tab" data-dv="logical">Logical</button></div>
+  pb.innerHTML=`<div class="dev-head"></div><div class="seg dev-views" role="tablist">
+      <button role="tab" data-dv="physical">Machines</button><button role="tab" data-dv="logical">Who they talk to</button></div>
     <div class="dev-physical"><section class="dev-alarms" aria-label="Alarms" hidden><div class="dev-al-box"></div></section>
     <section class="dev-rules" aria-label="Alarm rules" hidden></section>
     <div class="devhub-box" id="devhub-${esc(w&&w.id||'0')}"><p class="mut">…</p></div>
@@ -21,6 +21,15 @@ async function renderDevices(body,w){
   await netPaint();
   devEventsLoad();
   if(w)winTick(w,devDemoLoad,2500,{key:'demo'});else devDemoLoad();
+}
+/* What stands, first, as every other screen: one sentence, and the one thing to press. */
+function devHeadPaint(){
+  const v=(typeof NET!=='undefined'&&NET.v)||{},s=v.summary||{},off=(v.ties||[]).filter(t=>!t.stale&&t.answering===false),n=(v.rows||[]).filter(r=>!r.ignored).length;
+  const say=off.length?(off.length===1?(off[0].peer||off[0].label)+' isn’t answering.':kCount(off.length,'machine isn’t','machines aren’t')+' answering.')
+    :n>1?kCount(n,'machine','machines')+', all quiet.':'Only this computer so far.';
+  const sub=n>1?`${s.bento||0} with Bento, ${s.secured||0} secured.`:'Find the others here, and put Bento on a Raspberry Pi or another computer.';
+  document.querySelectorAll('.dev-head').forEach(h=>h.replaceChildren(kRoot(kHead({title:say,say:true,sub,
+    actions:v.can_change?[kBtn('Look at the network',()=>{const b=h.parentElement.querySelector('.devhub-box [data-net=scan]');if(b)b.click()},{kind:n>1?'':'primary',icon:'search'})]:[]}))));
 }
 async function devViewSet(v){
   try{localStorage.setItem('devices.view',v)}catch(e){}
@@ -117,6 +126,7 @@ var DEVMAP={busy:{}};
    each a group you open. It used to be every machine at once, on rings. */
 function devMapHTML(v){
   const ties=(v.ties||[]).filter(t=>!t.stale),n=k=>ties.filter(t=>t.kind===k).length;
+  if(!ties.length&&(v.rows||[]).filter(r=>!r.ignored).length<2)return '';      // a map of one computer says nothing
   return `<div class="dm-wrap"><div class="zm-host dm-zm" data-zm="devphysical"></div>
     <div class="dm-legend"><span class="zero"><i></i>Zero ${n('zero')}</span><span class="team"><i></i>Team ${n('team')+n('account')}</span>
       <span class="off"><i></i>not answering</span></div></div>`;
@@ -133,6 +143,7 @@ function devMapMark(k){
   document.querySelectorAll('.dm-zm').forEach(h=>zmMount(h,zmPhysical(NET.v),{label:'The device map'}));
 }
 function devMapWire(box){
+  devHeadPaint();
   box.querySelectorAll('.dm-zm').forEach(h=>{if(typeof NET!=='undefined'&&NET.v)zmMount(h,zmPhysical(NET.v),{label:'The device map'})});
 }
 function devMapGo(key){

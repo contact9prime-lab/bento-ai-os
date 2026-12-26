@@ -63,11 +63,50 @@ class Work:
         now = next((p["name"] for p in parts if p["state"] == "doing"), "")
         step = next((ln.strip(" •↳▦▶") for ln in reversed(self.tap.lines) if ln.strip()), "")
         return {"id": self.id, "kind": self.kind, "title": self.plan.get("title") or self.title,
-                "started": self.started, "now": now or self.tap.now or step, "step": step,
-                "lines": self.tap.lines[-12:], "parts": parts,
+                "started": self.started, "now": now or self.tap.now or plain_step(step), "step": plain_step(step),
+                "lines": [x for x in map(plain_step, self.tap.lines[-12:]) if x], "parts": parts,
                 "done": sum(p["state"] == "done" for p in parts), "total": len(parts),
                 "app_id": self.app_id, "live": True, "stage": self.stage,
                 "stages": [w for _, w in STAGES] if self.kind == "build" else []}
+
+
+#: A step in the words of somebody watching. The first thing a new person saw Bento do was "app_list".
+STEP_WORDS = {"Read": "Reading", "read_file": "Reading", "Grep": "Looking through files", "Glob": "Looking through files", "list_dir": "Looking through files",
+              "search_files": "Looking through files", "Write": "Writing", "write_file": "Writing", "Edit": "Changing", "edit_file": "Changing",
+              "WebSearch": "Searching the web for", "web_search": "Searching the web for", "WebFetch": "Opening", "fetch_url": "Opening",
+              "registry_search": "Looking for one already made", "app_list": "Looking at your apps", "create_app": "Making the app", "find_tools": "Looking for the right tool",
+              "find_services": "Looking for services you could use", "Bash": "Running a command", "run_command": "Running a command", "run_python": "Working it out with code",
+              "make_document": "Making a document", "make_deck": "Making slides", "make_sheet": "Making a spreadsheet", "make_page": "Drawing a page",
+              "past_chats": "Looking at your earlier chats", "tidy_folder": "Looking through a folder"}
+#: …whose detail says something to a person: a file's name, what was searched for, an address
+STEP_DETAIL = ("Reading", "Writing", "Changing", "Searching the web for", "Opening")
+_STEP = re.compile(r"^\s*([•✗])\s+(?:@[\w-]+ )?(\w+)(?: · (.*?))?( didn't go through)?$")
+
+
+def plain_step(line: str) -> str:
+    """"• registry_search · app" → "Looking for one already made". A line that is words already is left alone."""
+    m = _STEP.match(line if line[:1] in "•✗" else "• " + line)
+    if not m:
+        return line
+    mark, name, detail, failed = m.groups()
+    if name in ("work_plan", "TodoWrite"):
+        return ""                            # the plan is on screen itself
+    if name not in STEP_WORDS and "_" not in name:
+        return line
+    if name in STEP_WORDS:
+        say = STEP_WORDS[name]
+    else:
+        from . import approvalcard
+        say = approvalcard.GOALS.get(name) or name.replace("_", " ").capitalize()
+    if "APP_BRIEF" in (detail or ""):
+        return "Reading how apps are made here"
+    if detail and detail.endswith("app.html") and say in ("Writing", "Changing", "Reading"):
+        return say + " the app"
+    if detail and say in STEP_DETAIL:
+        say += " " + detail
+    elif say in STEP_DETAIL:
+        say = {"Reading": "Reading a file", "Writing": "Writing a file", "Changing": "Changing a file", "Opening": "Opening a page"}.get(say, "Searching the web")
+    return say + (": that didn't work, so it goes on without it" if failed or mark == "✗" else "")
 
 
 # ---------------------------------------------------------------------------
@@ -228,8 +267,9 @@ def _end(uid: str, wid: str, ok: bool = True, made=None, app_id: str = "", title
         phonelive.close(w.tap)
     why = why or w.plan.get("why", "")
     made = [m for m in made or [] if isinstance(m, dict)][:6]
-    if app_id:
-        w.app_id = app_id
+    apps = [m.get("id") for m in made if m.get("kind") == "app" and m.get("id")]
+    if app_id or len(apps) == 1:
+        w.app_id = app_id or str(apps[0])
     if title:
         w.title = title
     if w.kind == "build" and ok and w.stage >= 2:
@@ -324,6 +364,9 @@ def one(uid: str, wid: str) -> dict | None:
 
 def named(store, row: dict) -> dict:
     """A work's own words for what it is: its plan's title, the app, or the chat's name."""
+    app = next((m.get("name") for m in row.get("made") or [] if m.get("kind") == "app" and m.get("name")), "")
+    if app and row.get("kind") == "chat" and not row.get("total"):
+        row["title"] = app                   # what was made has a name of its own by now; the chat is named for the question
     if not row.get("title"):
         cid = row.get("cid") or (row["id"] if row["kind"] == "chat" else "")
         with contextlib.suppress(Exception):

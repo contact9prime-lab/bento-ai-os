@@ -1,11 +1,54 @@
 # Changelog
 
-## 0.123.1 — 2026-12-25
+## 0.126.1 — 2026-12-26
 
 **A new machine can't lose a database in its first second**
 
 - On a brand new home, two things opening their databases at the same moment could each make the key, and whatever was locked with the one that lost couldn't be opened again. The key is made once now, whoever asks first.
 - The tools that film the daily videos can have a narrator, with words that appear as they're said.
+
+## 0.126.0 — 2026-12-26
+
+**The ordinary jobs, done better and with less asking**
+
+We wrote down [what success means for Bento](docs/design/success.md), gave twelve ordinary jobs to Bento and to Claude Code by itself, and fixed what Bento lost on.
+
+- **"My Downloads folder is a mess"** is one card with the whole sort on it. Nothing is deleted or overwritten, and "undo" puts it all back.
+- **"What did I ask you for, and what is still open?"** is answered from your own chats.
+- **"Every weekday at 8…"** is set up without a card that repeats your own words. A chat set to Ask still asks.
+- **An invoice in rupees with GST is a tax invoice**, and what only you know is marked for you to fill.
+- **What was made is right under the answer**, with its first page showing. It was below the time and the buttons, often off the screen.
+- **The first app after setup is in use in about two and a half minutes.** It was over seven, on a busier computer. It asks for what it needs as it opens, and so does any app you ask for in a chat.
+- **Small jobs stay with your agent when a company is open.** Work that a department does still goes to them.
+- **While it works, it says so in words**: "Looking at your apps", where it said "app_list".
+- **Phone windows are solid in every theme.** In the glass themes one window's text showed through the next. The main button is readable in all fifteen.
+- Devices opens with how your machines are in one line. Chat opens taller, and a chat is named with whole words.
+
+## 0.125.0 — 2026-12-25
+
+**Goals that help, and questions that make sense**
+
+- **A goal's page is about one thing**: what it needs from you next. Bento does its part before it asks. For a name, it brings four and says which it would take. Once you choose, the text to paste and the link to open are ready.
+- **Say what you want, and Bento finds the ways.** "I want to grow my money" gets a few questions with a suggested answer each, then real ways with what each takes, could bring and risks. When the finish is out of reach, it says so.
+- **It judges who should do it**: your company can, it can with one more person, or it needs a company of its own. You can insist.
+- **The Goals scene tells you its thought**: why it's drawn that way, what one thing stands for, what changes next. Say how you'd rather see it. Questions are answered right there.
+- **An approval card says whose work it is.** It names the company, the mission, the goal and the step. If you have another company open, open that one from the card or answer and stay.
+- **Python is explained in plain words** on the card: what it's for, the files, sites and programs it names. The code is folded underneath.
+- A hand-over that failed says so in the chat, and your agent does the work itself. It used to read "done".
+- A mission's step that didn't work says why.
+- The ledger no longer says "ok" for code that was sent back and never ran.
+- `bento goals today` shows what's ready, and `bento goals pick` takes one of the choices.
+
+## 0.124.0 — 2026-12-25
+
+**Changing company changes the desktop**
+
+- **Each company has its own look.** Its scenes and its theme come back as you left them. The first time you open one, it gets a look none of your others has, and you can keep the one you had.
+- **You see it happen.** Your desktop shrinks into a bento box, turns into the other company's beside the people who run it, and grows back to fill the screen. Click or press Esc to skip.
+- **When the chat changes it, it says so**: "Loading Clay Room…", and "from Telegram" when it was your phone. Opening another space says which one is loading.
+- **The windows follow too.** Missions, Goals and Projects show the company you're in, with All companies one press away. A page about another company goes back to its list, and anything waiting for you elsewhere is still named.
+- **A goal's chat stays where you scrolled it.** It used to jump to the top each time the page redrew, and stopped following new messages.
+- Buttons are readable in the Field, Claymorphism and Bento (grid) themes.
 
 ## 0.123.0 — 2026-12-25
 

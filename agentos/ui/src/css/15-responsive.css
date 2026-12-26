@@ -129,6 +129,10 @@ body.dev-mobile .win{inset:0!important;left:0!important;top:0!important;
   border-radius:0!important;border:none!important;resize:none!important;
   padding-bottom:var(--chrome-b)}
 body.dev-mobile .win .rz{display:none!important}
+/* A glass theme says its window's colour with !important (Spatial, Aero, Jarvis), and without the blur above that was
+   Home's words read through every app on the phone. Found by looking at the pictures; every control was in its place. */
+body.dev-mobile .win,body.phone .win{background:linear-gradient(180deg,var(--bg3),var(--bg)) var(--bg)!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 body.dev-mobile .win .ttl{grid-template-columns:auto 1fr auto;height:48px;padding:0 12px}
 body.dev-mobile .win .tbtns .mn,body.dev-mobile .win .tbtns .mx{display:none}
 /* 38px, not 26. This is the only way out of a full-screen sheet and it is the

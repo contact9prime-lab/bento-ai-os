@@ -160,6 +160,19 @@ plus one telegram-scoped deny.
 
 ## What an approval card tells you
 
+**First, whose work it is.** Work goes on while you're doing something else, so the card opens with the
+company, the mission and the goal it belongs to, and the step it's on. If that company isn't the one you have
+open, you can open it from the card, or answer and stay where you are. In a chat, it says the question of
+yours that led there. Telegram, WhatsApp and the terminal say the same line.
+
+![A card over a goal's page: it is for Clay Room's Savings watch mission, what the code is for, the files it opens, and the code folded](screenshots/approval-story-desk.jpg)
+![The same card on a phone, with Allow once, Deny and Remember under it](screenshots/approval-story-phone.png)
+
+**Python is explained before it's shown.** The agent has to say what the code is for, in a sentence for
+somebody who doesn't read code. Under it Bento says how long it is, which files it opens, which sites it
+calls, which programs it starts and which libraries it needs. *See the code* opens the code itself. If the
+agent gave no reason, the card says that too.
+
 A card asking for your yes says who is asking (an app by its name, or your agent), what the step
 would do in plain words, and then exactly what would run. A command that hides its script in base64
 is decoded first, so you read the script itself. What the card says the script does is read from its

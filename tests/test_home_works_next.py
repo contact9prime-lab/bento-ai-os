@@ -78,7 +78,19 @@ def test_the_plan_being_told_is_not_a_step_and_steps_are_plain_words(store):
     w = works.live(store, "u")[0]
     assert not w["lines"] and "step" not in w["now"]
     works.observe({"type": "build_tool", "name": "Write", "detail": "app.html"}, "u")
-    assert works.live(store, "u")[0]["now"] == "Write · app.html"
+    assert works.live(store, "u")[0]["now"] == "Writing the app"
+
+
+def test_a_step_reads_as_words_and_a_chat_that_made_an_app_is_named_for_it(store):
+    """The first thing a new person saw Bento do was "app_list", in a card called "something that tracks what I spend"."""
+    for line, says in (("• registry_search · app", "Looking for one already made"), ("• Read · APP_BRIEF.md", "Reading how apps are made here"),
+                       ("• work_plan · A tracker", ""), ("✗ registry_search didn't go through", "Looking for one already made: that didn't work, so it goes on without it"),
+                       ("• web_search · phones", "Searching the web for phones"), ("▦ To Sales", "▦ To Sales")):
+        assert works.plain_step(line) == says
+    works.observe({"type": "turn_start", "conversation_id": "c9"}, "u")
+    works.observe({"type": "made", "conversation_id": "c9", "items": [{"kind": "app", "id": "a9", "name": "My Spending"}]}, "u")
+    end = works.observe({"type": "turn_end", "conversation_id": "c9"}, "u")
+    assert end["app_id"] == "a9" and works.news(store, "u")[0]["title"] == "My Spending"
 
 
 def test_one_account_never_sees_another_accounts_work(store):

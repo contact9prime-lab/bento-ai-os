@@ -2,7 +2,7 @@
 .mpv-frame{border:0;background:#fff;transform-origin:0 0;display:block;position:absolute;top:0;left:0;pointer-events:none;color-scheme:light}
 .made-row .made-card .mpv-peek{grid-column:1 / -1;position:relative;overflow:hidden;width:100%;height:196px;padding:0;margin:2px 0 0;border:1px solid var(--line);
   border-radius:var(--r-sm,8px);background:color-mix(in srgb,var(--txt) 7%,var(--bg2));cursor:pointer;min-height:0}
-.made-row .made-card .mpv-peek.mpv-document,.made-row .made-card .mpv-peek.mpv-sheet{height:250px}.made-row .made-card .mpv-peek.mpv-page{height:320px}.mpv-page .mpv-frame{box-shadow:0 2px 12px #0003}.mpv-peek.mpv-page::after{display:none}
+.made-row .made-card .mpv-peek.mpv-document,.made-row .made-card .mpv-peek.mpv-sheet{height:322px}.made-row .made-card .mpv-peek.mpv-page{height:320px}.mpv-page .mpv-frame{box-shadow:0 2px 12px #0003}.mpv-peek.mpv-page::after{display:none}
 .mpv-peek:hover{border-color:color-mix(in srgb,var(--acc) 55%,var(--line))}
 .mpv-peek:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .mpv-peek::after{content:"";position:absolute;inset:auto 0 0 0;height:34px;background:linear-gradient(transparent,color-mix(in srgb,#000 10%,transparent));pointer-events:none}

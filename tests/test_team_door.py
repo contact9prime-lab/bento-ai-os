@@ -88,7 +88,8 @@ def test_a_forwarded_turn_hands_over_through_the_gate(tmp_path, monkeypatch):
     assert "hand that part over" in seen["context"] and "who did what" in seen["context"]
     # pool_task and community_recall exist only where there is a community (Toolbox.schemas)
     community = {"pool_task", "community_recall"}
-    assert seen["tools"] == sorted(set(executors.DOOR_TOOLS) - community | {mcpbridge.CONNECTED}), \
+    # and code of the lead's own is not offered while the work is somebody's on the team (dispatch.firm)
+    assert seen["tools"] == sorted(set(executors.DOOR_TOOLS) - community - {"run_python"} | {mcpbridge.CONNECTED}), \
         ("the door offers the team, missions, schedules, the person's live windows and "
          "finding and connecting tools, and nothing else")
     assert "run_command" not in executors.DOOR_TOOLS and "write_file" not in executors.DOOR_TOOLS

@@ -154,7 +154,7 @@ async function companySwitch(id,sel){
       body:JSON.stringify({id})});
     if(j.error)throw new Error(j.error);
     companyReset();
-    officeLog(`opened ${j.company.name}`);toast(`✓ ${j.company.name} is open`);
+    officeLog(`opened ${j.company.name}`);
     await officeLoad();await companyLoad();
   }catch(e){toast('could not open it: '+(e.message||e));if(sel){sel.disabled=false;companyPaint()}}
 }

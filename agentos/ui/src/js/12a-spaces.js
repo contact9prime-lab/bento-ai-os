@@ -176,7 +176,6 @@ async function spcoOpen(id,name){
   try{const r=await fetch('/api/companies/active',{method:'PUT',headers:{'Content-Type':'application/json'},
       body:JSON.stringify(id?{id}:{name})});
     const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);
-    toast(`✓ ${j.company.name} is open`);
     if(typeof officeLoad==='function')officeLoad();
     await loadSpaces(true);paintSpaceChip();refreshApp('spaces');
   }catch(e){toast('could not open it: '+(e.message||e),{kind:'err'})}

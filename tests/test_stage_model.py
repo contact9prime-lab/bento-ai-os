@@ -120,7 +120,7 @@ def test_the_agent_is_told_how_to_build_one():
         note = stage.note(cfg)
         assert "show ONE model scene" in note and "blossom" in note and "tilt" in note
         assert "Give model too" in note                                  # a blueprint's own 3D
-    assert "model (a place or a thing built in 3D" in next(
+    assert "model (a place or a thing in 3D" in next(
         s for s in tools.STAGE_TOOL_SCHEMAS if s["name"] == "show_scene")["description"]
 
 
