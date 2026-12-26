@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.133.1 — 2026-12-26
+
+- The filming script for a daily video, `packaging/dev/reel/daily/winter.py`: the Town as Emberwick, a mission's room and its sealed letter. Nothing changes in the product.
+
 ## 0.133.0 — 2026-12-26
 
 **The six ready-made towns, rebuilt as places**
