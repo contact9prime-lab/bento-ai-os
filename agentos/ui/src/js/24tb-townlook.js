@@ -294,7 +294,7 @@ function islAir(S,L,sh){
   // smoke and steam: a small pool of soft puffs
   for(let i=0;i<(OF3.hq?26:10);i++){const s=new T.Sprite(new T.SpriteMaterial({map:of3Glow(),color:0xe9edf2,transparent:true,opacity:0,depthWrite:false}));
     s.visible=false;s.userData={keep:1,t:1};S.add(s);F.puffs.push(s)}
-  if(!OF3.hq)return;
+  if(!OF3.hq&&!OF3.live)return;
   // gulls: a flock that crosses the water, wings beating in the shader
   {const n=9,pos=[],bird=[],wing=[];
    for(let i=0;i<n;i++)[[0,0,.07, 0],[0,0,-.07, 0],[.15,0,-.03, 1],[0,0,.07, 0],[-.15,0,-.03, 1],[0,0,-.07, 0]].forEach(v=>{pos.push(v[0],v[1],v[2]);bird.push(i);wing.push(v[3])});
@@ -309,13 +309,13 @@ function islAir(S,L,sh){
    const b=new T.Mesh(g,m);b.frustumCulled=false;b.userData.keep=1;S.add(b);F.gulls=b}
   // rain and snow: only in the picture while it rains or snows
   const box=L.R/OF3_U*2.6+10;
-  {const n=1500,p=new Float32Array(n*6),e=new Float32Array(n*2);for(let i=0;i<n;i++){const x=(islHash(i,1)-.5)*box,y=islHash(i,2)*12,z=(islHash(i,3)-.5)*box;p.set([x,y,z,x,y,z],i*6);e[i*2+1]=1}
+  {const n=OF3.hq?1500:500,p=new Float32Array(n*6),e=new Float32Array(n*2);for(let i=0;i<n;i++){const x=(islHash(i,1)-.5)*box,y=islHash(i,2)*12,z=(islHash(i,3)-.5)*box;p.set([x,y,z,x,y,z],i*6);e[i*2+1]=1}
    const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('aE',new T.BufferAttribute(e,1));
    const m=new T.ShaderMaterial({uniforms:{uT:u.uT,uA:{value:0}},transparent:true,depthWrite:false,
      vertexShader:'attribute float aE;uniform float uT;void main(){vec3 p=position;p.y=mod(p.y-uT*9.,12.);p.y+=aE*.42;p.x+=p.y*.12;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
      fragmentShader:'uniform float uA;void main(){gl_FragColor=vec4(.82,.89,.96,.34*uA);}'});
    const l=new T.LineSegments(g,m);l.frustumCulled=false;l.visible=false;l.userData.keep=1;S.add(l);F.drops=l}
-  {const n=1700,p=new Float32Array(n*3);for(let i=0;i<n;i++)p.set([(islHash(i,4)-.5)*box,islHash(i,5)*12,(islHash(i,6)-.5)*box],i*3);
+  {const n=OF3.hq?1700:600,p=new Float32Array(n*3);for(let i=0;i<n;i++)p.set([(islHash(i,4)-.5)*box,islHash(i,5)*12,(islHash(i,6)-.5)*box],i*3);
    const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));
    const m=new T.ShaderMaterial({uniforms:{uT:u.uT,uA:{value:0}},transparent:true,depthWrite:false,
      vertexShader:'uniform float uT;varying float vS;void main(){vec3 p=position;float s=fract(position.x*7.3+position.z*3.1);p.y=mod(p.y-uT*(.5+s*.5),12.);p.x+=sin(uT*.8+s*20.)*.3;p.z+=cos(uT*.6+s*31.)*.3;vS=s;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);gl_PointSize=2.+s*3.;}',

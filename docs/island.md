@@ -60,9 +60,14 @@ has its own hall with its colour on the banners. It has an evening of its own: u
 a weather yourself, it is always a snowy dusk there, and the clock says so. Without a graphics card it is
 drawn with fewer trees and plainer stone.
 
+**On a phone the town is kept clear.** The names over the buildings are hidden and the buttons are behind one
+**⋯**: labels, Play, Edit, Towns, Tour, the time and the zoom. Tap a building to go in. A department that
+waits for your answer keeps its name on screen. The water, the snow and the lights still move, unless your
+phone is set to reduce motion. On a bigger screen, **Hide labels** does the same for the names.
+
 ![The citadel at dusk, with every department in its own hall](screenshots/town-citadel.png)
 
-![Emberwick on a 390px phone, the castle over the halls and the Play, Edit, Towns and Tour buttons](screenshots/town-citadel-phone.png)
+![Emberwick on a 390px phone, the halls and the castle with one round button for everything else](screenshots/town-citadel-phone.png)
 
 You can also say it in words. In the Office's Design, type "build a Venice like city" or "put us in a
 castle" into Describe it, or ask your agent the same thing in chat. Either way it picks one of these

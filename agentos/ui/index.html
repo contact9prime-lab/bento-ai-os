@@ -6961,6 +6961,25 @@ body.tt-on :is(#omnibar,#omnicards,#home,#widgets,.of3-zoom,.isl-time){visibilit
   .tt{--tt:44px;left:0;right:0;bottom:0;width:auto;transform:none;max-height:50dvh;border-radius:18px 18px 0 0;border-width:1px 0 0;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
   .tt-acts .tw-b{flex:1 1 auto;padding:0 10px}.tt-acts [data-k=next]{margin-left:0}
 }
+/* A quiet town (24tk-townquiet.js): names put away, and one button for the rest on a small screen. */
+.of3-ui.quiet :is(.of3-card:not(.wait),.of3-brain,.of3-files,.of3-say,.of3-meet,.of3-badge){display:none!important}
+.of3-ui.quiet:not(.focused) .of3-tag{display:none}
+.of3-ui.small .of3-files,.of3-ui.small .of3-brain span{display:none!important}
+.of3-ui.small .of3-card.wait .of3-w{display:inline}
+.of3-ui>.tq-more{position:absolute;left:auto;right:16px;top:auto;bottom:12px;transform:none;will-change:auto;width:48px;height:48px;border-radius:50%;
+  border:1px solid var(--o3ln);background:var(--o3bg);color:#eef0ff;font:700 20px/1 var(--font,inherit);display:grid;place-items:center;
+  cursor:pointer;pointer-events:auto;z-index:3;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.of3-ui.hq>.tq-more{bottom:110px}
+.of3-ui>.tq-more:focus-visible{outline:2px solid var(--acc,#8b5cf6);outline-offset:2px}
+.of3-ui.small:not(.tq-open)>:is(.of3-zoom,.isl-time){display:none}
+.of3-ui.small>.isl-time{right:72px}
+.of3-ui.small .tg-gos{flex-wrap:wrap}
+#office-scene:not(.hq) .tq-more,body.tt-on .tq-more,body.tw-on .tq-more{display:none}
+/* inside a room its list is the way out, so nothing sits over it, and it stands clear of the dock */
+.of3-ui.small.focused>.tq-more{display:none}
+.of3-ui.hq.small>.of3-roster{bottom:104px}
+/* the ask bar is read over a dusk sky here too, as on a wide screen */
+@media (max-width:900px){body.immersive.imm-hq:not(.has-win):not(.deck-full) #omnibar{background:color-mix(in srgb,var(--bg2) 95%,transparent);border-color:color-mix(in srgb,var(--txt) 16%,transparent)}}
 /* ================= a small machine's own screen =================
    body.lite-screen is set by 01b-immersive.js (liteScreen) on a Pi's own screen and never for
    a phone or laptop looking at it. A decoration that animates forever makes the compositor
@@ -48226,7 +48245,7 @@ function officeFrame(now){
   // software-rendered screen.
   // The island's sea is the one thing that moves at rest, so on a machine with a real GPU it
   // ripples at 12 a second, like the World's water. Software rendering keeps 6.
-  const sea=OF3.island&&OF3.hq&&OF3.cv&&OF3.cv.isConnected;
+  const sea=OF3.island&&(OF3.hq||OF3.live&&!O.static)&&OF3.cv&&OF3.cv.isConnected;
   const play=typeof TG==='object'&&TG.on,out=OF3.island&&OF3.hq&&OF3.view&&OF3.ch/OF3.view.h>125&&islStrolling();      // close enough to see a step
   const light=officeLight(),every=work?(light?1/8:1/30):decor?(light?1/4:1/30):(light?2:sea?1/15:1/6);
   // 1/75, not 1/60: a 60 Hz screen's frames are never exactly on time, and one judged early is skipped
@@ -52006,6 +52025,7 @@ async function of3Ensure(){
     OF3.r.outputColorSpace=T.SRGBColorSpace;OF3.r.toneMapping=T.ACESFilmicToneMapping;OF3.r.toneMappingExposure=1.05;
     // the kiosk is a small machine's own screen (a Pi): no shadows there either
     OF3.hq=!document.body.classList.contains('kiosk')&&typeof worldQuality==='function'?worldQuality(OF3.r):false;
+    OF3.live=tqLive(OF3.r);
     if(OF3.hq){OF3.r.shadowMap.enabled=true;OF3.r.shadowMap.type=T.PCFSoftShadowMap}
     of3Input(cv);of3Controls();
     of3Size();of3Build();
@@ -52021,7 +52041,7 @@ async function of3Ensure(){
 function of3Size(){
   if(!OF3.r)return;
   const O=OFFICE,cw=O.cw,ch=O.ch;
-  OF3.r.setPixelRatio(Math.min(devicePixelRatio||1,OF3.hq?1.5:1));
+  OF3.r.setPixelRatio(Math.min(devicePixelRatio||1,OF3.hq||OF3.live?1.5:1));
   OF3.r.setSize(cw,ch,false);OF3.cv.style.width=cw+'px';OF3.cv.style.height=ch+'px';
   OF3.cw=cw;OF3.ch=ch;OF3.dirty=true;
   of3Where();
@@ -52723,6 +52743,8 @@ function of3Tap(e){
   const O=OFFICE;if(!OF3.cam||!O.L)return;
   // the tap in the picture's own pixels, however the canvas is stretched on screen
   const r=OF3.cv.getBoundingClientRect(),x=(e.clientX-r.left)*OF3.cw/Math.max(1,r.width),y=(e.clientY-r.top)*OF3.ch/Math.max(1,r.height);
+  // a building with its roof on is what you see there, not who sits inside it
+  const shut=OF3.island&&tqBuildingAt(x,y);if(shut)return of3Focus(OF3.focus===shut?null:shut);
   // a person first (their head and body), then the files, the Brain, and the room itself
   let best=null,bd=1e9;
   Object.values(O.people).forEach(p=>{if(!of3Shown(p))return;
@@ -53053,7 +53075,7 @@ function of3Place(e,x,y,dx,dy,anchor){
 function of3Overlay(now){
   const O=OFFICE;if(!OF3.ui)return;
   Object.values(OF3.el).forEach(e=>e._seen=0);
-  of3Where();
+  of3Where();tqSync();
   of3Cards();
   const b=of3Project(new OF3.T.Vector3(0,1.55,0)),br=O.view.brain||{};
   of3Place(of3Door(of3El('brain','of3-brain',`<b>THE BRAIN</b><span>${br.on?'on '+esc(br.on):`${(br.memories||0).toLocaleString()} ${br.memories===1?'memory':'memories'} · ${(br.facts||0).toLocaleString()} facts`}</span>`),'Open memory and knowledge',of3BrainOpen),b.x,b.y);
@@ -53125,10 +53147,11 @@ function of3Cards(force){
         `${x.ms.length} ${x.ms.length===1?'agent':'agents'}${x.run?` · <em>${x.run} running</em>`:''}`;
       const faces=x.ms.slice(0,3).map(m=>typeof avatarImg==='function'?avatarImg(m,'of3-face'):'').join('')+(x.ms.length>3?`<span class="of3-more">+${x.ms.length-3}</span>`:'');
       const tip=`${r.name}: ${x.ms.length} ${x.ms.length===1?'agent':'agents'}, ${x.run} working${x.wait?`, ${x.wait} waiting for you`:''}${x.held?`, ${x.held} held at sign-off`:''}${x.up?`. Reports to ${x.up}`:''}. Tap to look inside.`;
-      const e=of3El('card:'+i,'of3-card'+(x.run?' busy':'')+(OF3.focus===r.name?' on':''),
+      const e=of3El('card:'+i,'of3-card'+(x.run?' busy':'')+(x.wait||x.held?' wait':'')+(OF3.focus===r.name?' on':''),
         `<i style="background:${col}"></i><b>${esc(r.name)}</b><span class="of3-k">${x.run?'<span class="of3-dot"></span>':''}${kind}</span>`
         +(faces?`<span class="of3-faces">${faces}</span>`:'')
         +(x.wait?`<span class="of3-w">⚠ ${x.wait}</span>`:'')+(x.held?`<span class="of3-w">↩ ${x.held}</span>`:'')+(x.flag?`<span class="of3-w fl">⚑ ${x.flag}</span>`:''));
+      e.className='of3-card'+(x.run?' busy':'')+(x.wait||x.held?' wait':'')+(OF3.focus===r.name?' on':'');   // of3El names it only once
       e.title=tip;e.setAttribute('role','button');e.setAttribute('aria-label',tip);e.tabIndex=0;
       e.onclick=()=>of3Focus(OF3.focus===r.name?null:r.name);
       e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();e.onclick()}};
@@ -57484,7 +57507,7 @@ function islAir(S,L,sh){
   // smoke and steam: a small pool of soft puffs
   for(let i=0;i<(OF3.hq?26:10);i++){const s=new T.Sprite(new T.SpriteMaterial({map:of3Glow(),color:0xe9edf2,transparent:true,opacity:0,depthWrite:false}));
     s.visible=false;s.userData={keep:1,t:1};S.add(s);F.puffs.push(s)}
-  if(!OF3.hq)return;
+  if(!OF3.hq&&!OF3.live)return;
   // gulls: a flock that crosses the water, wings beating in the shader
   {const n=9,pos=[],bird=[],wing=[];
    for(let i=0;i<n;i++)[[0,0,.07, 0],[0,0,-.07, 0],[.15,0,-.03, 1],[0,0,.07, 0],[-.15,0,-.03, 1],[0,0,-.07, 0]].forEach(v=>{pos.push(v[0],v[1],v[2]);bird.push(i);wing.push(v[3])});
@@ -57499,13 +57522,13 @@ function islAir(S,L,sh){
    const b=new T.Mesh(g,m);b.frustumCulled=false;b.userData.keep=1;S.add(b);F.gulls=b}
   // rain and snow: only in the picture while it rains or snows
   const box=L.R/OF3_U*2.6+10;
-  {const n=1500,p=new Float32Array(n*6),e=new Float32Array(n*2);for(let i=0;i<n;i++){const x=(islHash(i,1)-.5)*box,y=islHash(i,2)*12,z=(islHash(i,3)-.5)*box;p.set([x,y,z,x,y,z],i*6);e[i*2+1]=1}
+  {const n=OF3.hq?1500:500,p=new Float32Array(n*6),e=new Float32Array(n*2);for(let i=0;i<n;i++){const x=(islHash(i,1)-.5)*box,y=islHash(i,2)*12,z=(islHash(i,3)-.5)*box;p.set([x,y,z,x,y,z],i*6);e[i*2+1]=1}
    const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('aE',new T.BufferAttribute(e,1));
    const m=new T.ShaderMaterial({uniforms:{uT:u.uT,uA:{value:0}},transparent:true,depthWrite:false,
      vertexShader:'attribute float aE;uniform float uT;void main(){vec3 p=position;p.y=mod(p.y-uT*9.,12.);p.y+=aE*.42;p.x+=p.y*.12;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
      fragmentShader:'uniform float uA;void main(){gl_FragColor=vec4(.82,.89,.96,.34*uA);}'});
    const l=new T.LineSegments(g,m);l.frustumCulled=false;l.visible=false;l.userData.keep=1;S.add(l);F.drops=l}
-  {const n=1700,p=new Float32Array(n*3);for(let i=0;i<n;i++)p.set([(islHash(i,4)-.5)*box,islHash(i,5)*12,(islHash(i,6)-.5)*box],i*3);
+  {const n=OF3.hq?1700:600,p=new Float32Array(n*3);for(let i=0;i<n;i++)p.set([(islHash(i,4)-.5)*box,islHash(i,5)*12,(islHash(i,6)-.5)*box],i*3);
    const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));
    const m=new T.ShaderMaterial({uniforms:{uT:u.uT,uA:{value:0}},transparent:true,depthWrite:false,
      vertexShader:'uniform float uT;varying float vS;void main(){vec3 p=position;float s=fract(position.x*7.3+position.z*3.1);p.y=mod(p.y-uT*(.5+s*.5),12.);p.x+=sin(uT*.8+s*20.)*.3;p.z+=cos(uT*.6+s*31.)*.3;vS=s;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);gl_PointSize=2.+s*3.;}',
@@ -59672,6 +59695,66 @@ function grLight(night,top,hor){
   GR.win.color.set('#5b6c8c').lerp(new T.Color('#ffffff'),on);GR.litM.color.set('#a9b8b4').lerp(new T.Color('#ffffff'),on);
   GR.pts.uN.value=.1+on*.9;if(GR.pool)GR.pool.material.opacity=on*.62;if(GR.ember)GR.ember.material.emissiveIntensity=.5+on*2.6;
   GR.warm.forEach(l=>l.intensity=l.userData.full*on);
+}
+/* A quiet town: its name cards can be put away, and on a small screen its buttons fold into one.
+   Asked for with a phone picture: "very cluttered with labels … hide out options … keep basic
+   animation for the town". On a small screen the cards start hidden and the controls start folded; on a
+   wide one everything is shown until the person hides it. A choice is this browser's (`town.labels`).
+   What never hides is a department waiting for the person's answer. Tapping a building still opens it.
+   GUI and SUI only: `bento office` in a terminal has no picture to clear. */
+var TQ={open:false,sig:''};
+var TQ_SMALL=640;
+function tqSmall(){return OF3.cw>0&&OF3.cw<=TQ_SMALL}
+function tqLabels(){let o=null;try{o=localStorage.getItem('town.labels')}catch(e){}return o===null?!tqSmall():o==='1'}
+function tqSetLabels(on){try{localStorage.setItem('town.labels',on?'1':'0')}catch(e){}TQ.sig='';tqSync();if(typeof officeKick==='function')officeKick()}
+function tqOpen(on){TQ.open=on;TQ.sig='';tqSync()}
+/* Called with every overlay: writes to the page only when something changed. */
+function tqSync(){
+  const ui=OF3.ui;if(!ui)return;
+  const t=ui.querySelector('.isl-time'),on=!!(OF3.island&&t),small=on&&tqSmall(),lab=!on||tqLabels();
+  const sig=[on,small,lab,TQ.open,!!(t&&t.querySelector('.tq-lab')),!!ui.querySelector('.tq-more')].join();
+  if(sig===TQ.sig&&TQ.ui===ui)return;
+  TQ.ui=ui;
+  ui.classList.toggle('quiet',!lab);ui.classList.toggle('small',small);ui.classList.toggle('tq-open',small&&TQ.open);
+  if(t&&!t.querySelector('.tq-lab')){
+    const b=document.createElement('button');b.className='isl-tb tq-lab';b.type='button';b.title='Show or hide the names over the buildings';
+    b.onclick=e=>{e.stopPropagation();tqSetLabels(!tqLabels())};(t.querySelector('.tg-gos')||t).appendChild(b);
+  }
+  const b=t&&t.querySelector('.tq-lab');if(b){b.textContent=lab?'Hide labels':'Show labels';b.setAttribute('aria-pressed',String(lab))}
+  let m=ui.querySelector('.tq-more');
+  if(small&&!m){
+    m=document.createElement('button');m.className='tq-more';m.type='button';
+    m.onclick=e=>{e.stopPropagation();tqOpen(!TQ.open)};ui.appendChild(m);
+  }else if(!small&&m){m.remove();m=null}
+  if(m){m.textContent=TQ.open?'✕':'⋯';m.setAttribute('aria-expanded',String(TQ.open));m.setAttribute('aria-label',TQ.open?'Close the town options':'Town options: labels, play, edit, towns, tour, time and zoom')}
+  TQ.sig=[on,small,lab,TQ.open,!!b,!!m].join();
+}
+if(typeof document!=='undefined'&&document.addEventListener){
+  // a tap anywhere else, or on something that takes over the screen, folds them again
+  document.addEventListener('click',e=>{if(!TQ.open)return;const t=e.target;
+    if(t&&t.closest&&t.closest('.tq-more,.of3-zoom,.tq-lab,.isl-time')&&!t.closest('.tg-go'))return;tqOpen(false)},true);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&TQ.open)tqOpen(false)});
+}
+/* The closed building under a tap, by the box its walls and roof fill on screen; the nearest one wins.
+   With the names away the building is the only door to a room, so its walls count, not just its floor. */
+function tqBuildingAt(x,y){
+  const b=of3Project(new OF3.T.Vector3(0,.9,0));if(Math.hypot(x-b.x,y-b.y)<20)return '';   // the fountain in the square is the Brain's
+  let best='',by=-1e9;
+  ((OFFICE.L||{}).rooms||[]).forEach(r=>{
+    const s=(ISL.shells||[]).find(q=>q.key===r.kind+':'+r.name);if(!s||s.t>.4)return;
+    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+    [[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]].forEach(q=>[OF3_SLAB,OF3_SLAB+(s.H||1)*1.5].forEach(h=>{
+      const p=of3Project(of3W(q[0],q[1],h));x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)}));
+    if(x>x0&&x<x1&&y>y0&&y<y1&&y1>by){by=y1;best=r.name}});
+  return best;
+}
+/* A phone draws the light town (worldQuality), which had no snow and six frames a second. One with a
+   graphics chip gets the basic movement back: water, falling snow or rain, birds. Never where the drawing
+   is software, on a small machine's own screen, or when the person asked for less motion. */
+function tqLive(r){
+  if(OF3.hq||!document.body.classList.contains('dev-mobile')||(typeof liteScreen==='function'&&liteScreen()))return false;
+  try{const gl=r.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info');
+    return !(x&&/swiftshader|llvmpipe|software/i.test(gl.getParameter(x.UNMASKED_RENDERER_WEBGL)))}catch(e){return false}
 }
 /* ---------------- A sensor over time: Devices → Hardware → an item ----------------
    Asked for as "drill further to see the data visualization for the last 90 days". The hub keeps

@@ -89,6 +89,10 @@ def main():
             p.wait_for_timeout(1500)
         p = page(a.part == "phone")
         plain = get("/api/office")
+        if a.part == "phone":           # a small screen: one button for all of them, no names over the halls
+            check(p.evaluate("()=>![...document.querySelectorAll('.of3-card,.tg-go')].some(e=>e.offsetParent)&&document.querySelector('.tq-more').offsetWidth>=44"), "a phone shows the town, not its labels")
+            shot(p, "7-phone-quiet")
+            p.tap(".tq-more")
         p.click(".tg-go[data-tg=towns]")
         p.wait_for_selector(".tw-card")
         if a.part == "shelf":
@@ -169,6 +173,7 @@ def main():
             check(p.evaluate("()=>document.documentElement.scrollWidth<=390"), "nothing runs off the side")
             shot(p, "10-phone-look")
             p.tap(".tw [aria-label=Close]")
+            p.tap(".tq-more")
             p.tap(".tg-go[data-tg=tour]")
             p.wait_for_selector(".tt-say p")
             p.tap(".tt [data-k=next]")

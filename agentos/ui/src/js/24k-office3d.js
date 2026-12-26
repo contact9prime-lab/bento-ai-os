@@ -282,6 +282,7 @@ async function of3Ensure(){
     OF3.r.outputColorSpace=T.SRGBColorSpace;OF3.r.toneMapping=T.ACESFilmicToneMapping;OF3.r.toneMappingExposure=1.05;
     // the kiosk is a small machine's own screen (a Pi): no shadows there either
     OF3.hq=!document.body.classList.contains('kiosk')&&typeof worldQuality==='function'?worldQuality(OF3.r):false;
+    OF3.live=tqLive(OF3.r);
     if(OF3.hq){OF3.r.shadowMap.enabled=true;OF3.r.shadowMap.type=T.PCFSoftShadowMap}
     of3Input(cv);of3Controls();
     of3Size();of3Build();
@@ -297,7 +298,7 @@ async function of3Ensure(){
 function of3Size(){
   if(!OF3.r)return;
   const O=OFFICE,cw=O.cw,ch=O.ch;
-  OF3.r.setPixelRatio(Math.min(devicePixelRatio||1,OF3.hq?1.5:1));
+  OF3.r.setPixelRatio(Math.min(devicePixelRatio||1,OF3.hq||OF3.live?1.5:1));
   OF3.r.setSize(cw,ch,false);OF3.cv.style.width=cw+'px';OF3.cv.style.height=ch+'px';
   OF3.cw=cw;OF3.ch=ch;OF3.dirty=true;
   of3Where();
@@ -999,6 +1000,8 @@ function of3Tap(e){
   const O=OFFICE;if(!OF3.cam||!O.L)return;
   // the tap in the picture's own pixels, however the canvas is stretched on screen
   const r=OF3.cv.getBoundingClientRect(),x=(e.clientX-r.left)*OF3.cw/Math.max(1,r.width),y=(e.clientY-r.top)*OF3.ch/Math.max(1,r.height);
+  // a building with its roof on is what you see there, not who sits inside it
+  const shut=OF3.island&&tqBuildingAt(x,y);if(shut)return of3Focus(OF3.focus===shut?null:shut);
   // a person first (their head and body), then the files, the Brain, and the room itself
   let best=null,bd=1e9;
   Object.values(O.people).forEach(p=>{if(!of3Shown(p))return;
@@ -1329,7 +1332,7 @@ function of3Place(e,x,y,dx,dy,anchor){
 function of3Overlay(now){
   const O=OFFICE;if(!OF3.ui)return;
   Object.values(OF3.el).forEach(e=>e._seen=0);
-  of3Where();
+  of3Where();tqSync();
   of3Cards();
   const b=of3Project(new OF3.T.Vector3(0,1.55,0)),br=O.view.brain||{};
   of3Place(of3Door(of3El('brain','of3-brain',`<b>THE BRAIN</b><span>${br.on?'on '+esc(br.on):`${(br.memories||0).toLocaleString()} ${br.memories===1?'memory':'memories'} · ${(br.facts||0).toLocaleString()} facts`}</span>`),'Open memory and knowledge',of3BrainOpen),b.x,b.y);
@@ -1401,10 +1404,11 @@ function of3Cards(force){
         `${x.ms.length} ${x.ms.length===1?'agent':'agents'}${x.run?` · <em>${x.run} running</em>`:''}`;
       const faces=x.ms.slice(0,3).map(m=>typeof avatarImg==='function'?avatarImg(m,'of3-face'):'').join('')+(x.ms.length>3?`<span class="of3-more">+${x.ms.length-3}</span>`:'');
       const tip=`${r.name}: ${x.ms.length} ${x.ms.length===1?'agent':'agents'}, ${x.run} working${x.wait?`, ${x.wait} waiting for you`:''}${x.held?`, ${x.held} held at sign-off`:''}${x.up?`. Reports to ${x.up}`:''}. Tap to look inside.`;
-      const e=of3El('card:'+i,'of3-card'+(x.run?' busy':'')+(OF3.focus===r.name?' on':''),
+      const e=of3El('card:'+i,'of3-card'+(x.run?' busy':'')+(x.wait||x.held?' wait':'')+(OF3.focus===r.name?' on':''),
         `<i style="background:${col}"></i><b>${esc(r.name)}</b><span class="of3-k">${x.run?'<span class="of3-dot"></span>':''}${kind}</span>`
         +(faces?`<span class="of3-faces">${faces}</span>`:'')
         +(x.wait?`<span class="of3-w">⚠ ${x.wait}</span>`:'')+(x.held?`<span class="of3-w">↩ ${x.held}</span>`:'')+(x.flag?`<span class="of3-w fl">⚑ ${x.flag}</span>`:''));
+      e.className='of3-card'+(x.run?' busy':'')+(x.wait||x.held?' wait':'')+(OF3.focus===r.name?' on':'');   // of3El names it only once
       e.title=tip;e.setAttribute('role','button');e.setAttribute('aria-label',tip);e.tabIndex=0;
       e.onclick=()=>of3Focus(OF3.focus===r.name?null:r.name);
       e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();e.onclick()}};

@@ -6,6 +6,7 @@
 
 - **Emberwick**: your office as a castle school at dusk. Spires, lit halls, snow, mountains and a sky with northern lights, seen from in front. Each department has a hall of its own. Press **Towns**, then **Wear it**; what you built stays.
 - **Tour** walks you through your town: who is in each room, what they are working on, and what waits for you.
+- **On a phone the town is clear to see.** Labels are hidden and the buttons sit behind one **⋯**. Tap a building to go in; a department waiting for your answer still shows. Snow and water move on phones too. **Hide labels** is on bigger screens as well.
 - **Looks**: keep how your town looks and share it, or wear somebody else's from the registry, without changing what you built.
 
 ## 0.131.0 — 2026-12-26

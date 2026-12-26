@@ -5007,6 +5007,10 @@ worlds, with your agents inside … install or put in our own town … customize
   look good like the one you built … this is just still the same". It has its own low perspective camera (`grFit` finds the framing by projecting points; playing and
   editing keep the usual view), sky, far shore and lamps. `own` is its hour and weather until the person picks one, and the clock says so. Rooms still go through
   `ISL.shells`, so a building opens for the same reason as everywhere. `setViewOffset` takes the real canvas size: given 100 by 100 it stretched the town 1.6 times.
+- **A small screen shows the town, not its names** (24tk-townquiet.js, `tqSync` with every overlay; 640px of picture or less). Reported with a phone picture as "very
+  cluttered with labels". Labels start hidden there and the controls start behind `.tq-more`; a department waiting for the person is never hidden. With no label to
+  tap, a closed building is the door: `tqBuildingAt` goes before the people in `of3Tap`, or the tap finds whoever sits inside. `OF3.live` is the basic movement of the
+  light drawing on a phone with a graphics chip. A check that says "phone" with `world.quality: high` shows a picture no phone draws.
 - **A town with nothing built is a look** (`is_look`): opening it never touches what somebody built.
 - **No agent opens one.** `set_office` may dress the place; which town stands is the person's.
 Measured: script 0.56 ms a frame with 31 people and 28 buildings. A headless machine draws the full look at under one frame a second, so drive the
