@@ -3,7 +3,7 @@ mission get its people, tools and permissions (pursuit.py holds the mission, pur
 
 Three things, in order, and none of them changes anything outside this computer:
 
-1. **What's settled.** What the company says, the goals kept, earlier missions, memory and the person's own words are
+1. **What's settled.** It looks first (pursuitstudy.py) and asks after: what the study found, what the company says, the goals kept, earlier missions, memory and the person's own words are
    read first. The thinking says which of the things that decide this goal are answered there, and asks only for the
    rest, with answers to tap. What a kind of goal must have settled is a table here (MUSTS), so an AI that forgets to ask how
    much may be lost doesn't start without knowing it. The mission waits: nobody works on a goal nobody understood.
@@ -22,7 +22,7 @@ import re
 from . import pursuit as pm
 from .pursuit import para, plain
 
-MAX_ASK, MAX_MORE, ROUNDS = 4, 2, 2
+MAX_ASK, MAX_MORE, ROUNDS = 3, 2, 2
 MAX_NEW, MAX_KEEPS, MAX_RULES, MAX_WAYS = 3, 4, 8, 5
 MAX_VOICES = 3
 
@@ -65,15 +65,17 @@ def ask_prompt(store, p: dict, known: str, now: float) -> str:
     got = [a for a in asked(store, p["id"]) if a["state"] != "waiting"]
     need = "\n".join(f"- {k}: {q}" for k, q, _c in musts(p))
     n = MAX_MORE if got else MAX_ASK
-    return (pm.state_text(store, p, now) + f"\n\nWHAT BENTO HAS ON THIS ALREADY:\n<known>\n{para(known, 9000) or 'Nothing.'}\n</known>\n"
+    return (pm.state_text(store, p, now) + f"\n\nWHAT BENTO HAS ON THIS, AND WHAT IT JUST FOUND OUT:\n<known>\n{para(known, 20000) or 'Nothing.'}\n</known>\n"
             + (f"\nFOR A GOAL LIKE THIS THESE MUST BE SETTLED:\n{need}\n" if need else "") + f"""
 IS THIS GOAL CLEAR ENOUGH TO START? A goal is clear when you know what counts, what it may cost, what is off limits, what is there to work with, and which of the very different
 ways to reach it they want. A blanket goal (a big result with no word on how, how fast or at what cost) is not.
 Answer with:
-{{"blanket": true when two people hearing it would set off in different directions,
+{{"learned": [{{"text": "one thing the study found that they'd be glad to know, in one plain sentence with its number", "from": "where it comes from, in a few words"}}],
+ "blanket": true when two people hearing it would set off in different directions,
  "settled": [{{"about": "what (use the key above when it is one)", "is": "the answer in a few words", "from": "you", "company", "goal", "memory", "mission" or "service"}}],
- "ask": [{{"about": "what (the key above when it is one)", "q": "one plain question", "why": "what the answer changes", "choices": ["two to five short answers to tap, the likeliest first"]}}]}}
-At most {n} questions, the ones that change the most first, and never one that is answered above. Ask nothing the study can find out by looking. Take what they said as said.
+ "ask": [{{"about": "what (the key above when it is one)", "q": "one plain question", "why": "what the answer changes", "choices": ["two to five short answers to tap, the one you'd advise first"]}}]}}
+Two to four learned, the most useful to them first. At most {n} questions, the ones that change the most first, and never one that is answered above or that looking could answer. Where the study found something that bears on a question, say it in
+"why" with its number, so they answer knowing what you know. Take what they said as said.
 Never ask whether to start, and never ask about Bento itself. An empty "ask" means it can start.""")
 
 
@@ -87,7 +89,8 @@ def read_ask(reply: str) -> dict | None:
     ask = [{"about": plain(x.get("about"), 40), "q": plain(x.get("q"), 240), "why": plain(x.get("why"), 200),
             "choices": list(dict.fromkeys(plain(c, 60) for c in many(x.get("choices")) if isinstance(c, (str, int, float)) and plain(c, 60)))[:5]}
            for x in many(d.get("ask")) if isinstance(x, dict) and plain(x.get("q"), 240)]
-    return {"blanket": bool(d.get("blanket")), "settled": settled, "ask": ask}
+    from . import pursuitgrow
+    return {"blanket": bool(d.get("blanket")), "settled": settled, "ask": ask, "learned": pursuitgrow.read_learned(d.get("learned"))}
 
 
 def put(store, p: dict, got: dict, now: float) -> int:
@@ -99,7 +102,9 @@ def put(store, p: dict, got: dict, now: float) -> int:
     known = {x["about"].lower() for x in got["settled"]} | {x["about"].lower() for x in ask} | had
     if n < ROUNDS:                                                    # what must be settled is asked, whatever the AI forgot
         ask = [{"about": k, "q": q, "why": "", "choices": c} for k, q, c in musts(p) if k not in known] + ask
-    ask = ask[:MAX_MORE if before else MAX_ASK]
+    ask = ask[:MAX_MORE if before else MAX_ASK + (sum(x["about"] in dict((m[0], 1) for m in musts(p)) for x in ask) >= MAX_ASK)]      # what must be settled never pushes its one own question out
+    if got.get("learned"):
+        pm._set(store, p["id"], learned=got["learned"])
     pm._set(store, p["id"], settled=got["settled"], blanket=int(got["blanket"] or bool(before) or bool(ask)))
     for x in ask:
         pm.add_ask(store, p["id"], "question", x["q"], x["why"], args=json.dumps({"clear": x["about"].lower() or "more", "round": n + 1, "choices": x["choices"]}), now=now)

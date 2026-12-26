@@ -85,7 +85,7 @@ def test_a_pasted_token_is_checked_and_kept_in_the_vault_only(world):
 
 def test_sign_in_with_github_is_the_device_code(world, monkeypatch):
     monkeypatch.delenv("AGENTOS_GITHUB_CLIENT_ID")
-    with pytest.raises(gitlink.GitError, match="OAuth app"):
+    with pytest.raises(gitlink.GitError, match="no GitHub app yet"):
         gitlink.start({})
     s = gitlink.start({"github_oauth": {"client_id": "Ov23abcdefgh"}})
     assert s["user_code"] and "/login/device" in s["verification_uri"]
@@ -93,7 +93,7 @@ def test_sign_in_with_github_is_the_device_code(world, monkeypatch):
     httpx.post(world["base"] + "/_test/approve")
     import time
     time.sleep(1.1)
-    assert gitlink.poll() == {"state": "done", "login": "ada"}
+    assert gitlink.poll() == {"state": "done", "login": "ada", "pick": False}
     assert gitlink.status({})["how"] == "signin"
 
 
@@ -590,10 +590,12 @@ def test_deleting_a_project_takes_only_what_was_ticked(world):
 def test_githubs_own_tools_use_the_same_sign_in_and_the_key_goes_to_the_vault(world):
     with pytest.raises(projects.ProjectError, match="connect GitHub first"):
         projects.add_github_mcp(world["cfg"])
+    from agentos import mcp_client
     gitlink.paste("ok-pasted-token")
     name = projects.add_github_mcp(world["cfg"])
     conf = world["cfg"]["mcp_servers"][name]
-    assert conf["url"] == projects.GITHUB_MCP and conf["headers"]["Authorization"].endswith("ok-pasted-token")
+    assert conf["url"] == projects.GITHUB_MCP and conf["headers"]["Authorization"] == mcp_client.GITHUB_SIGNIN
+    assert mcp_client._opened(conf["headers"]) == {"Authorization": "Bearer ok-pasted-token"}, "whatever sign-in they have now"
     assert projects.connections(world["cfg"])["github"]["mcp"] == name
     assert projects.add_github_mcp(world["cfg"]) == name              # the same server, not a second
     from agentos import vault
@@ -601,8 +603,8 @@ def test_githubs_own_tools_use_the_same_sign_in_and_the_key_goes_to_the_vault(wo
     assert "ok-pasted-token" not in str(world["cfg"]["mcp_servers"])  # the save moves it into the vault
 
 
-def test_connecting_github_is_a_wizard_with_the_steps_on_github():
+def test_connecting_github_is_one_button_and_a_token_is_the_other_way():
     js = (ROOT / "agentos/ui/src/js/27e-projects.js").read_text()
-    for words in ("PROJ_GH_STEPS", "Enable Device Flow", "Register a new OAuth app", "Repository permissions",
-                  "/api/projects/github/mcp"):
+    for words in ("'Connect GitHub',projConnect", "/api/projects/github/go", "Use a token instead", "Choose repositories", "/api/projects/github/mcp"):
         assert words in js, words
+    assert "Register a new OAuth app" not in js, "nobody is asked to register anything by hand"

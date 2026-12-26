@@ -5828,6 +5828,12 @@ def _mission_cli(args):
             pm.edit(cfg, store, p["id"], got)
         elif act == "wake":
             pm.wake(store, p["id"], "You woke it", time.time())
+        elif act == "rethink":                                      # read all of it again; on a finished one, what could come next
+            from . import pursuitgrow
+            pursuitgrow.ask_for(store, p["id"], now)
+            note(p, act)
+            print("✓ " + ("It goes over all of it again at the server's next minute." if p["state"] == "active" else "It looks back and offers what could come next, at the server's next minute."))
+            return
         elif act == "delete":
             if not args.yes and input(f"  Delete {p['title']!r} and everything it learned? [y/N] ").strip().lower() not in ("y", "yes"):
                 return
@@ -5896,8 +5902,48 @@ def _project_cli(args):
             s = gitlink.status(cfg)
             print(f"  {'Connected as ' + s['login'] + ' (' + s['how'] + ')' if s['connected'] else 'Not connected.'}")
             if not s["connected"]:
-                print("  bento project github signin   (needs this machine's GitHub OAuth app)")
-                print("  bento project github token    (paste a fine-grained token from " + s["token_page"] + ")")
+                if s["stopped"]:
+                    print("  " + s["stopped"])
+                if s["way"] == "code":
+                    print("  bento project github signin   (type a short code on GitHub's page)")
+                else:
+                    print("  On the desktop: Projects, then Connect GitHub. It takes one press and nothing to copy.")
+                print("  bento project github token    (or paste a fine-grained token from " + s["token_page"] + ")")
+            elif s["pick"]:
+                print("  Choose the repositories Bento may use: " + s["add_url"])
+            for a in s["accounts"]:
+                print(f"  {'All of ' if a['all'] else 'The repositories chosen of '}{a['login']}'s   change: {a['url']}")
+            from . import gitkeep
+            k = gitkeep.status(cfg)
+            if k["on"]:
+                import time as _t
+                print(f"  Files and memory are kept in {k['repo']}" + (f", last saved {_t.strftime('%d %b %H:%M', _t.localtime(k['at']))}" if k["at"] else ""))
+                if k["error"]:
+                    print("  " + k["error"])
+            return
+        if how in ("keep", "save", "stop", "back"):
+            from . import gitkeep
+            try:
+                if how == "keep":
+                    st = gitkeep.choose(cfg, store, True, repo=rest[1] if len(rest) > 1 and "/" in rest[1] else "",
+                                        new=rest[1] if len(rest) > 1 and "/" not in rest[1] else ("" if len(rest) > 1 or gitkeep.conf(cfg)["repo"] else "my-bento"))
+                    save()
+                    gitkeep.save(cfg, store, force=True)
+                    print(f"\u2713 Your files and what Bento remembers are kept in {st['repo']} (private). Chats, passwords and settings never go.")
+                elif how == "save":
+                    r = gitkeep.save(cfg, store, force=True)
+                    print(f"\u2713 Saved: {r['files']} files changed" + (", and what Bento remembers" if r["memory"] else ""))
+                    for x in r["left_out"]:
+                        print(f"  left out {x['file']}: {x['why']}")
+                elif how == "stop":
+                    gitkeep.choose(cfg, store, False)
+                    save()
+                    print("\u2713 Stopped. What is in the repository stays there.")
+                else:
+                    r = gitkeep.bring_back(cfg, store, rest[1] if len(rest) > 1 else "")
+                    print(f"\u2713 Brought back {r['files']} files, {r['memories']} memories and {r['facts']} facts. {r['there']} files were here already and stay as they are.")
+            except gitkeep.KeepError as e:
+                fail(e)
             return
         if how == "off":
             gitlink.disconnect()
@@ -5928,7 +5974,36 @@ def _project_cli(args):
                 if r["state"] not in ("waiting",):
                     fail(r.get("words") or r["state"])
             fail("the code ran out")
-        fail("bento project github [status|signin|token|off]")
+        fail("bento project github [status|signin|token|off|keep [REPOSITORY]|save|stop|back [OWNER/REPOSITORY]]")
+    if act == "versions":
+        from . import projversions as pv
+        import time as _t
+        if not rest:
+            fail("bento project versions NAME [keep|back ID|latest|send|github]")
+        try:
+            p, what = pm.need(rest[0]), rest[1] if len(rest) > 1 else ""
+            if what == "keep":
+                r = pv.save(cfg, store, p)
+                print(f"\u2713 Kept {r['files']} changed files" if r else "Nothing changed since the last version.")
+            elif what == "back":
+                print("\u2713 " + pv.go_back(cfg, store, p, rest[2] if len(rest) > 2 else "")["words"])
+            elif what == "latest":
+                print(f"\u2713 {pv.latest(cfg, store, p)['changes']} changes came in from GitHub")
+            elif what == "send":
+                pv.save(cfg, store, p)
+                ok, why = pv.send(cfg, pm.need(p["name"]))
+                print("\u2713 On GitHub") if ok else fail(why)
+            elif what == "github":
+                print("\u2713 " + pv.to_github(cfg, store, p, rest[2] if len(rest) > 2 else "")["url"])
+            else:
+                v = pv.listing(cfg, p)
+                for x in v["versions"]:
+                    print(f"  {x['id'][:7]}  {_t.strftime('%d %b %H:%M', _t.localtime(x['at']))}  {(x['asked'] or x['title'])[:70]}" + (f"   {x['who']}" if x["who"] else ""))
+                if v.get("waiting"):
+                    print(f"  {v['waiting']} files changed since then")
+        except (pm.ProjectError, gitlink.GitError) as e:
+            fail(e)
+        return
     if act == "new":
         if not rest:
             fail("bento project new NAME --kind " + "|".join(projtemplates.ORDER))
@@ -15569,7 +15644,7 @@ def main():
     p_mis = verb("mission", help="missions that work on a goal by themselves: start one, see it, say yes, tell it something", aliases=("missions",))
     p_mis.add_argument("action", nargs="?", default="list",
                        choices=["list", "show", "start", "say", "redirect", "back", "next", "skip", "knows", "right", "wrong", "reword", "forget",
-                                "confirms", "yes", "no", "answer", "allow", "disallow", "paper", "real", "stop-at", "pause", "resume", "wake", "limits", "end", "delete",
+                                "confirms", "yes", "no", "answer", "allow", "disallow", "paper", "real", "stop-at", "pause", "resume", "wake", "rethink", "limits", "end", "delete",
                                 "look", "ask", "free", "ask-each"])
     p_mis.add_argument("rest", nargs="*", help="the mission, then what to say (say, redirect, next, knows), a number from `show` (back, right, wrong, "
                                                "reword, forget), or each, direction or never (confirms); for yes, no, answer and allow, the question's id. look NAME thinking, research, data, knows or ran; ask NAME a question")
@@ -15594,7 +15669,7 @@ def main():
     p_proj = verb("project", help="your projects: something to make, with a team, its own knowledge, git and extensions",
                   aliases=("projects",))
     p_proj.add_argument("action", nargs="?", default="list",
-                        choices=["list", "kinds", "templates", "github", "new", "show", "edit", "team", "brief", "know",
+                        choices=["list", "kinds", "templates", "github", "new", "show", "versions", "edit", "team", "brief", "know",
                                  "autonomy", "link", "forget", "delete"])
     p_proj.add_argument("rest", nargs="*")
     p_proj.add_argument("--for-goal", default="", help="new: which of your goals it works towards")

@@ -55,6 +55,8 @@ the last step, which shows what **Make it** will do.
 
 ![Who works on it: Audience analyst left out, and a front-end builder, a copywriter you described and your own agent added](screenshots/projects-team-step-desk.png)
 
+![The last step: what may go ahead on its own, the extensions, and what happens when you make it](screenshots/projects-new-desk.png)
+
 ### Or just ask in Chat
 
 "I need a website where people can order the box. Set it up as a project." Your agent shows the plan
@@ -63,22 +65,53 @@ until you say yes. The chat you asked in becomes the project's chat, so you carr
 
 ### Connecting GitHub
 
-Connecting GitHub is three short steps, on the files step or the Projects page:
+Press **Connect GitHub**, on the Projects page, on the files step or in a project's **Versions**. A tab opens on GitHub:
 
-1. **Choose how.** *Sign in with GitHub* opens GitHub, you type a short code, and that's it. It
-   needs a GitHub app registered once for the machine; if there isn't one, an admin is walked
-   through it (register the app, tick Enable Device Flow, paste its Client ID) in about five minutes.
-   *Paste a token* works on any machine.
-2. **On GitHub.** The steps are written out with a button to the right page. For a token: name it,
-   pick the repositories, and set Contents, Pull requests and Administration to Read and write
-   (Administration is only for making new repositories).
-3. **Connected.** The token goes into your vault. Then **Add them** gives your agents GitHub's own
-   tools (issues, reviews, actions) through GitHub's MCP server, with the same sign-in. Its key goes
-   into the vault too.
+1. **Create GitHub App.** Only the first time on this computer. It's how GitHub knows your Bento, and it's yours.
+2. **Authorize.** So GitHub knows it's you.
+3. **Choose the repositories.** All of them, or only the ones you pick. Bento can't reach the others.
 
-![Connecting GitHub, step 2 for a token: the four steps on GitHub, the button to the page, and the field](screenshots/projects-github-token-desk.png)
+Then you're back, connected. Nothing to copy, no token, and it renews by itself. The next person who uses this computer does steps 2
+and 3 with their own GitHub account.
 
-![The last step: what may go ahead on its own, the extensions, and the plan in the server's words](screenshots/projects-new-desk.png)
+![Connect GitHub: one button, on the Projects page](screenshots/github-connect-desk.png)
+
+![Connected: who you are there, the repositories, and your files and memory kept in one of them](screenshots/github-connected-desk.png)
+
+- **Change** opens GitHub's page to add or take away repositories. **Disconnect** forgets the sign-in here.
+- **Add them** gives your agents GitHub's own tools (issues, reviews, actions), with the same sign-in.
+- Using Bento from another device? Connect from an address Bento answered at when the app was made. It tells you which one if it can't.
+- **Use a token instead** is there for a machine with no browser: `bento project github token`.
+
+### Every change is a version
+
+A project is kept under version control from its first minute, on GitHub or not. A moment after files change, Bento keeps a version,
+whoever changed them. **Versions** on the project's page lists them with what was asked for, who did it and when.
+
+- **See** shows the files and the lines that changed. **Go back** makes the project what it was then. What is there now is kept as a
+  version first, so you can come forward again.
+- **On GitHub** they go on a branch called `bento/work`. Your main branch changes only when you merge. If your team asks before everything,
+  press **Send to GitHub**.
+- **Get the latest** brings in what others put there. If both sides changed the same lines it says which file and changes nothing.
+- **Put it on GitHub** takes a project that lives on this computer there, with every version so far.
+- A file that holds a password or a key is left out, and named.
+- What you said in the chat is kept beside the version on this computer. It isn't written into the repository.
+
+![A project's versions: each change with what was asked for, whether it's on GitHub, and Go back](screenshots/project-versions-desk.png)
+
+### Your files and memory on GitHub
+
+Off until you choose it, on the same card. **Keep your files and memory there too** puts your workspace and what Bento remembers in a
+private repository of yours, as files you can read, and saves again within ten minutes of a change.
+
+- `files/` is your workspace. Projects have repositories of their own, so they aren't in it.
+- `memory/` is what Bento remembers: about you, one page for each project or company, and the people and things it knows.
+- Change a file on GitHub and it comes to your computer. If you changed it here too, theirs arrives beside yours as *name (from GitHub)*.
+- **On another computer**, connect GitHub and press *Bring files and memory to this computer*. What is there already stays as it is.
+- It has to be private. If somebody makes the repository public, Bento stops saving and says so.
+
+GitHub can read what's in a private repository. Chats, passwords and settings never go. For a sealed copy of everything, use
+[Backup](backup.md).
 
 ## The team asks before it builds
 
@@ -186,7 +219,9 @@ bento project team launch add visual-maker | --title Photographer --about "..." 
 bento project team launch remove nora
 bento project link launch goal "Ten customers by March"    # or: goal none
 bento project link launch app "Box Orders"                 # drop takes it off
-bento project github signin|token|off
+bento project github [token|off|signin]
+bento project github keep my-bento | save | stop | back ada/my-bento
+bento project versions launch [keep|back 7b3ea3e|latest|send|github]
 bento project delete launch [--people] [--folder] [--knowledge]
 ```
 
@@ -194,8 +229,9 @@ bento project delete launch [--people] [--folder] [--knowledge]
 
 ## Where things are kept
 
-- Your GitHub token is in **your** vault. The machine's GitHub sign-in app (its client ID) is in
-  the **machine's** vault, because every account here signs in through it.
+- Your GitHub sign-in is in **your** vault. The app this computer made on GitHub is in the
+  **machine's** vault, because every account here signs in through it.
+- The copy of your files and memory that goes to GitHub is also in your Bento home, in plain files. Your agents can't read it there.
 - Extension sign-ins are your MCP servers' own, in your vault.
 - A project's Supabase address and anon key go in a file git ignores (`.env`, `site/config.js`),
   written by the agent that read them from the extension. A repository never holds a key.

@@ -2273,8 +2273,8 @@ class Toolbox(usersmod.Scoped):
         return await _parts.schedule_list(self)
 
     async def work_on_goal(self, title: str, target: str, measure: str, unit: str = "", from_n=None, to_n=None, due: str = "", first: str = "",
-                           risks=None, hours: str = "", company: str = "", services: list | None = None) -> str:
-        return await _parts.work_on_goal(self, title=title, target=target, measure=measure, unit=unit, from_n=from_n, to_n=to_n, due=due, first=first,
+                           risks=None, hours: str = "", company: str = "", services: list | None = None, _conv: str = "") -> str:
+        return await _parts.work_on_goal(self, _conv=_conv, title=title, target=target, measure=measure, unit=unit, from_n=from_n, to_n=to_n, due=due, first=first,
                                          risks=risks, hours=hours, company=company, services=services)
 
     async def mission_tell(self, mission: str, say: str = "", action: str = "") -> str:
@@ -7867,7 +7867,7 @@ class Toolbox(usersmod.Scoped):
                     f"payload (e.g. a whole app's html), emit it as a ```html code block in "
                     f"plain text instead of a tool call, or produce a smaller version.")
         try:
-            keep = ({"_flow", "_run_id"} if name == "brief_item" else {"_flow"} if name in ("mission_db_query", "mission_db_run") else {"_conv", "_taint"} if name == "department_task" else {"_taint"} if name in ("huddle", "run_flow") else {"_place"} if name == "tidy_folder" else {"_space", "_conv"} if name == "past_chats" else {"_conv"} if name in ("goal_save", "goal_update", "project_create", "create_app", "work_plan", "show_scene", "show_big", "stage_file", "make_document", "make_deck", "make_sheet", "make_page", "create_subagent", "find_services") else {"_from"} if name == "request_capability" else {"_surface", "_conv"} if name in ("open_company", "new_company") else {"_who", "_why"} if name in ("device_get", "device_set") else {"_taint", "_space", "_files", "_files_note", "_root", "_escalate"} if name == "delegate" else {"_taint"} if name == "run_automation" else {"_rec", "_pin"} if name == "replay_recording" else {"_by", "_conv", "_space", "_taint"} if name == "save_script" else {"_sha", "_values"} if name == "run_script" else
+            keep = ({"_flow", "_run_id"} if name == "brief_item" else {"_flow"} if name in ("mission_db_query", "mission_db_run") else {"_conv", "_taint"} if name == "department_task" else {"_taint"} if name in ("huddle", "run_flow") else {"_place"} if name == "tidy_folder" else {"_space", "_conv"} if name == "past_chats" else {"_conv"} if name in ("goal_save", "goal_update", "project_create", "work_on_goal", "create_app", "work_plan", "show_scene", "show_big", "stage_file", "make_document", "make_deck", "make_sheet", "make_page", "create_subagent", "find_services") else {"_from"} if name == "request_capability" else {"_surface", "_conv"} if name in ("open_company", "new_company") else {"_who", "_why"} if name in ("device_get", "device_set") else {"_taint", "_space", "_files", "_files_note", "_root", "_escalate"} if name == "delegate" else {"_taint"} if name == "run_automation" else {"_rec", "_pin"} if name == "replay_recording" else {"_by", "_conv", "_space", "_taint"} if name == "save_script" else {"_sha", "_values"} if name == "run_script" else
                     {"_app"} if name in APP_BOUND_TOOLS else
                     {"_from", "_chain", "_root", "_run_id", "_conv", "_space", "_taint"}
                     if name == "ask_agent" else set())

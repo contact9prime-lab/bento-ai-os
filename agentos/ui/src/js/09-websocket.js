@@ -860,6 +860,7 @@ function handle(ev){
       // Missions catalogue read the new door
       if(typeof renderAccounts==='function')renderAccounts();refreshApp('jobs');
       if(ev.provider)toast(ev.ok?'✓ signed in with '+ev.provider:'signed out of '+ev.provider);break;
+    case 'github': if(typeof projGhHeard==='function')projGhHeard(); break;   // connected, renewed, or a version was kept
     case 'config': loadConfig().then(()=>{loadModels();loadBrains()}); refreshApp('policies'); refreshApp('mcp'); break;
     case 'whatsapp_link':
       // The pairing code rotates every ~20 seconds. A card left showing a stale QR
@@ -1131,6 +1132,7 @@ function handle(ev){
     case 'telegram_in':{
       toast((ev.type==='whatsapp_in'?'WhatsApp: ':'Telegram: ')+ev.text); jarvisOn(3);
       loadConvs(); if(feed&&currentConv===ev.conversation_id&&!RUNNING.has(currentConv))openConv(currentConv); break;}
+    case 'chat_news': loadConvs();if(feed&&currentConv===ev.conversation_id&&!RUNNING.has(currentConv))openConv(currentConv);break;   // a mission asks where it was asked for
     case 'whatsapp_out':
     case 'telegram_out':{
       jarvisOff();

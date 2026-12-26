@@ -109,13 +109,52 @@ def may_start(store, gid: str) -> None:
 
 def began(store, p: dict, now: float) -> None:
     """A mission took this goal on: Goals starts no more of Bento's steps, and the goal itself stays on."""
+    pm._set(store, p["id"], goal_given=1)                     # deleted later, it isn't made again
     store.db.execute("UPDATE goals SET state='active', look_why='', ended_at=0 WHERE id=?", (p["goal_id"],))
     store.db.commit()
     gm.note_change(store, p["goal_id"], "Bento works on this by itself now. Your own steps still come to you.", "change", "you")
 
 
-def mend(store) -> None:
-    """At start: goals an earlier version paused when it handed them over are on again."""
+def give_goal(cfg: dict, store, p: dict, now: float) -> dict | None:
+    """Every mission is for something the person wants, so it is in Goals too. Before, one asked for in chat was
+    only in Missions, and Goals said "What do you want to reach?" while Bento was working on it."""
+    if goal_for(store, p):                                    # one they keep may be the same thing: tying those is theirs to say
+        return None
+    pm._set(store, p["id"], goal_given=1)
+    same = next((g for g in gm.listing(store) if g["title"].lower() == p["title"].lower() and g["state"] in ("active", "paused")), None)
+    if same and mission(store, same["id"]):
+        return None
+    try:
+        g = same or gm.create(cfg, store, p["title"], target=p["target"], due=p["due"], why=p["why"], company=gm._company_name(cfg, p["company"]) if p["company"] else "none", unit=p["unit"],
+                              from_n=p["from_n"], to_n=p["to_n"], look="off", conversation_id=p["conversation_id"], who="Bento", now=now)["goal"]
+    except gm.GoalError:                                      # too many of them, or a date it won't take: the mission works all the same
+        return None
+    pm._set(store, p["id"], goal_id=g["id"])
+    if p["now_n"] is not None and g["now_n"] is None:
+        store.db.execute("UPDATE goals SET now_n=? WHERE id=?", (p["now_n"], g["id"]))
+        store.db.commit()
+    began(store, pm.get(store, p["id"]), now)
+    return g
+
+
+def again(store, p: dict, now: float) -> None:
+    """The mission goes on to another finish: its goal is open again, with that finish."""
+    g = goal_of(store, p)
+    if not g:
+        return
+    store.db.execute("UPDATE goals SET state='active', ended_at=0, title=?, target=?, due=?, to_n=?, from_n=?, now_n=? WHERE id=?",
+                     (p["title"], p["target"], p["due"], p["to_n"], p["from_n"], p["now_n"], g["id"]))
+    store.db.commit()
+    gm.note_change(store, g["id"], f"On to the next finish: {p['target'] or p['title']}" + (f", by {p['due']}" if p["due"] else "") + ".", "change", "you")
+
+
+def mend(store, cfg: dict | None = None) -> None:
+    """At start: goals an earlier version paused when it handed them over are on again, and a mission that is in
+    no goal gets its own once (never when a goal about the same thing is there: tying those is the person's)."""
+    for p in pm.listing(store):
+        if _open(p) and not p["goal_id"] and not p["goal_given"]:
+            with contextlib.suppress(Exception):
+                give_goal(cfg or {}, store, p, time.time())
     for p in pm.listing(store, "active"):
         g = goal_of(store, p)
         if g and g["state"] == "paused":

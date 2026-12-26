@@ -76,6 +76,19 @@ WAY = {"way": "Test two slow rules on a year of prices, practise the better one 
        "stops": "The account falls to 150 dollars, or a rule loses to holding three times running.", "odds": "Unlikely within a year: it needs five times the money, and a good year is closer to one tenth more."}
 
 
+ROAD = {"road": [{"title": "Find out why people join", "done_when": "We know where all 19 came from", "state": "done"}, {"title": "Fill the try-out evenings", "done_when": "Two evenings with ten people each", "state": "now"},
+                 {"title": "Turn visitors into members", "done_when": "30 on the class list", "state": "todo"}, {"title": "Keep the class full", "done_when": "40 on the list for two weeks", "state": "todo"}],
+        "learned": [{"text": "Between 30 and 40 in 100 people who try one evening join within a month.", "from": "two adult-learning boards"},
+                    {"text": "12 of the 19 on the list heard of it from a friend.", "from": "classes.csv"}, {"text": "A try-out evening costs about 40 for ten people.", "from": "costs.csv"}]}
+PLAN.update(ROAD)
+GROW = {**ROAD, "better": {"approach": "Ask every visitor to bring a friend to the next evening.", "why": "Most who joined came through a friend.", "same_direction": True}, "questions": [], "words": ""}
+ONWARD = {"words": "It took nine weeks: 40 on the list, from 19. Six try-out evenings brought 14 of them.",
+          "learned": [{"text": "Two in three new students came with a friend.", "from": "the sign-up sheets"}, {"text": "Paid ads brought nobody.", "from": "one ad, three days"},
+                      {"text": "18:30 suits people better than 18:00.", "from": "what eleven visitors said"}],
+          "aims": [{"words": "Open a second evening and fill it too", "target": "40 students on the Tuesday list", "to_n": 40, "months": 3, "due": "", "why": "Eleven people are waiting for a place."},
+                   {"words": "Keep the Thursday class full until summer", "target": "40 on the list every week", "to_n": 40, "due": "", "why": "Two or three leave each month."}]}
+
+
 def _text(c):
     return " ".join(p.get("text", "") for p in c if isinstance(p, dict)) if isinstance(c, list) else str(c or "")
 
@@ -134,6 +147,10 @@ def _reply(body):
             return json.dumps(STUDY), None
         if "WANTS TO CHANGE DIRECTION" in words:
             return json.dumps(TURN), None
+        if "STEP BACK." in words:
+            return json.dumps(GROW), None
+        if "IT IS OVER:" in words:
+            return json.dumps(ONWARD), None
         if "Write the working plan" in words:
             return json.dumps(PLAN), None
         if "JUDGE THIS STEP" in words:
@@ -224,4 +241,5 @@ async def chat(req: Request):
     return StreamingResponse(gen(), media_type="text/event-stream")
 
 
-uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]), log_level="warning")
+if __name__ == "__main__":
+    uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]), log_level="warning")

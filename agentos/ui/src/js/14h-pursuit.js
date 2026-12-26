@@ -164,27 +164,62 @@ function pursuitBox(d){
     return kHold(PURSUIT.box.el);
   }
   const a=(d.waiting||[]).find(x=>x.id===s.ask);
-  return a&&!a.first&&!['brief','turn'].includes(a.kind)?pursuitWaiting(a):null;
+  return a&&!a.first&&!['brief','turn','onward'].includes(a.kind)?pursuitWaiting(a):null;
 }
 function pursuitPage(d){
   const on=d.state==='active',open=on||d.state==='paused',s=d.status,[tone,icon]=PURSUIT_NOW[s.state]||PURSUIT_NOW.asleep;
-  const tab=PURSUIT.tab||(s.state==='studying'?'research':'thinking'),box=pursuitBox(d),counted=d.now_n!=null&&d.to_n!=null;
+  const tab=PURSUIT.tab||'thinking',box=pursuitBox(d),counted=d.now_n!=null&&d.to_n!=null,over=!open;
   const acts=[on?kBtn('Pause',()=>pursuitDo('pause','','Paused. It does nothing until you say carry on.'),{icon:'k_pause'}):d.state==='paused'?kBtn('Carry on',()=>pursuitDo('resume','','\u2713 Working again.'),{kind:'primary'}):null,
     s.state==='asleep'?kBtn('Wake it now',()=>pursuitDo('wake','','It\u2019s looking now.')):null,d.step&&d.step.id&&s.state!=='asleep'?pursuitStop(d.step.title):null,kBtn('See it BIG',()=>bigMission(d.id),{kind:'quiet'}),phoneNewsBtn(d.tells,d.title,pursuitPaint)].filter(Boolean);
+  const hand=pursuitSteps(d),asks=pursuitAsks(d,box?s.ask:'');
+  // read from the top: how it is, what it needs from you, the plan, what it found and made, what it does now. How it thinks is below
   const main=kStack(
-    kNow({back:{label:'Your missions',on:()=>jobGo('list')},tone,icon,eyebrow:[d.title,d.company].filter(Boolean).join(' \u00b7 '),title:s.title,line:s.card&&box&&d.step?'For the step \u201c'+d.step.title+'\u201d.':box?'':s.line,
+    kNow({back:{label:'Your missions',on:()=>jobGo('list')},tone,icon,eyebrow:[d.title,d.company,(d.grow||{}).round>1?'round '+d.grow.round:''].filter(Boolean).join(' \u00b7 '),title:s.title,line:s.card&&box&&d.step?'For the step \u201c'+d.step.title+'\u201d.':box?'':s.line,
       facts:[s.since&&open?kClock(s.since,s.state==='yes'||s.state==='question'?'Waiting ':'For '):'',s.also,counted?pursuitCount(d):'',d.since&&s.state==='asleep'?'New since you looked: '+d.since:''].filter(Boolean),
-      actions:[...acts,coSwitch(d.company||'')].filter(Boolean),box,track:pursuitTrack(d)}),
+      actions:[...acts,coSwitch(d.company||'')].filter(Boolean),box}),
     d.goal?d.goal.tied?null:
       kAsk({title:'Is this for your goal \u201c'+d.goal.title+'\u201d?',sub:'It would work from that plan and tick its steps there.'},[kBtn('Yes, tie them',()=>goalTie(d.goal.id,d.id),{kind:'primary'})]):null,
+    over?pursuitOnward(d):null,
     d.reach&&!(d.waiting||[]).some(a=>(a.sub||'').includes(d.reach.slice(0,80)))?kNote('This looks out of reach. '+d.reach,'warn'):null,   // its question says it already
     d.paper?kBar({},kNote('On paper. Orders are written down and nothing is spent. '+d.paper_words),!d.ready?null:kBtn('Use real money',async()=>{if(await osConfirm('Use real money?','Each order asks you first, until you allow a kind. Practice results stay marked as practice.',{confirmText:'Use real money'}))pursuitDo('real','','\u2713 It uses real money from now on. Each order asks you.')},{size:'sm'})):null,
     d.reading?kNote('It\u2019s reading what you asked it to change. It says back what it understood in a moment.'):null,
-    ...(d.step?[pursuitSteps(d),...pursuitAsks(d,box?s.ask:'')]:[...pursuitAsks(d,box?s.ask:''),pursuitSteps(d)]),
-    pursuitCourse(d),
-    kTabs([{id:'thinking',label:'What it thinks'},{id:'research',label:'Research',n:(d.study||{}).all||null},{id:'data',label:'Its data'},{id:'knows',label:'What it knows'},{id:'ran',label:'What it ran'},{id:'plan',label:'Goal and limits'}],tab,pursuitTab),
-    ({plan:pursuitPlan,research:pursuitStudy,data:pursuitData,knows:pursuitKnows,ran:pursuitRan}[tab]||pursuitThinks)(d));
+    ...asks,
+    pursuitRoad(d),
+    s.state==='studying'?hand:null,pursuitFound(d),s.state==='studying'?null:hand,
+    (d.points||[]).length>1?pursuitCourse(d):null,
+    kSec({title:'Look inside'},kTabs([{id:'thinking',label:'What it thinks'},{id:'research',label:'Research',n:(d.study||{}).all||null},{id:'data',label:'Its data'},{id:'knows',label:'What it knows'},{id:'ran',label:'What it ran'},{id:'plan',label:'Goal and limits'}],tab,pursuitTab),
+      ({plan:pursuitPlan,research:pursuitStudy,data:pursuitData,knows:pursuitKnows,ran:pursuitRan}[tab]||pursuitThinks)(d)));
   return kAside(main,pursuitSide(d,open),340);
+}
+/* its plan as stages, and the one way of going about it. Rethink reads everything again and changes it when there is a better way */
+function pursuitRoad(d,small){
+  const g=d.grow||{},open=d.state==='active'||d.state==='paused',road=g.road||[];
+  if(!road.length)return null;
+  const again=d.state==='active'&&!small?kBtn('Rethink it',()=>pursuitDo('rethink','','It\u2019s going over all of it again.'),{size:'sm',icon:'refresh'}):null;if(again)again.dataset.pursuit='rethink';
+  return kSec({title:'The plan',sub:small?'':d.approach||'',actions:[again,open?kBtn('Change direction',()=>pursuitRedirect('','','',d.id),{size:'sm',kind:'quiet'}):null].filter(Boolean)},
+    kCard({},kRoad(road.map(s=>({title:s.title,state:s.state==='todo'?'':s.state}))),(at=>at&&at.done_when?kText('Done when: '+at.done_when.charAt(0).toLowerCase()+at.done_when.slice(1).replace(/\.$/,'')+'.'):null)(road.find(s=>s.state==='now'))),
+    small?null:(g.grew||[]).length?kNote(g.grew[0].text+' \u00b7 '+jobAgo(g.grew[0].at)):null);
+}
+/* the few things worth knowing, and what there is to open: what somebody comes to this page for */
+function pursuitFound(d){
+  const g=d.grow||{},ls=g.learned||[],made=d.made||[],n=(d.study||{}).done||0;
+  if(!ls.length&&!made.length)return null;
+  return kGrid(ls.length&&made.length?300:560,ls.length?kCard({title:'What it found out',sub:n?'From '+kCount(n,'question','questions')+' it looked into, and what came of its steps.':''},kList(ls.slice(0,4).map(x=>({title:x.text,sub:x.from}))),
+      kBar({},d.study&&d.study.file?kBtn('Read all of it',()=>pursuitRead({title:'What it found out',file:d.study.file}),{size:'sm'}):null,kBtn('Every question',()=>pursuitTab('research'),{size:'sm',kind:'quiet'}))):null,
+    made.length?kCard({title:'What it made'},kList(made.map(m=>({title:m.title,sub:m.ago,on:()=>pursuitRead(m)})))):null);
+}
+/* it is over: how it went, and the next stretch one tap away, in the same mission with all it knows */
+function pursuitOnward(d){
+  const g=d.grow||{},a=(d.waiting||[]).find(x=>x.kind==='onward'),aims=(g.onward||{}).aims||[];
+  if(g.thinking_next)return kCard({title:'Looking back at the whole of it'},kText('In a minute it says what it learned and what could come next.'));
+  if(!a)return kAsk({title:'Take it further?',sub:'It looks back at what it learned and offers what to aim for next.'},[kBtn('What could come next?',()=>pursuitDo('rethink','','It\u2019s thinking about it.'),{kind:'primary'})]);
+  const say=async(yes,text)=>{if(PURSUIT.busy)return;PURSUIT.busy=true;
+    try{const r=await pursuitApi('/asks/'+encodeURIComponent(a.id),'POST',{yes,text});toast(yes?'\u2713 On it. It studies the new stretch first.':'\u2713 Finished.');if(typeof briefLoad==='function')briefLoad();await pursuitDrawn(r)}
+    catch(e){toast(e.message||String(e),{kind:'err'});refreshApp('jobs')}finally{PURSUIT.busy=false}};
+  const own=kInput({label:'Something else to aim for',placeholder:'Something else, in your own words',max:300,enter:v=>{if(v.trim()){kUsed(own);say(true,v.trim())}}});
+  const c=kSec({title:'What next?',sub:a.sub},kGrid(230,...aims.map(x=>{const b=kBtn('Go on to this',()=>say(true,x.words),{kind:'primary',size:'sm'});b.dataset.aim=x.words;return kCard({title:x.words,sub:x.why,body:x.due?'By '+pursuitDay(x.due)+'.':''},kBar({},b))})),
+    kBar({},own,kBtn('It\u2019s finished',()=>say(false),{kind:'quiet'})));
+  c.dataset.onward=d.id;return c;
 }
 /* the same few words on its goal's page: smaller, with a door to all of it */
 function pursuitNowSmall(m,acts){
@@ -208,12 +243,12 @@ function pursuitWith(part,step,draw){const v=pursuitMind(part,step);return !v?kT
 
 /* ---- the step in hand, as it happens ---- */
 function pursuitTrail(rows,keep,newest){
-  return kTrail(rows.map(r=>({who:r.who==='Bento'?'':r.who,what:r.what,detail:r.detail,came:r.going&&r.asks?'Waits for your yes.':r.came,took:r.took,since:r.going?r.at:0,state:r.going?(r.asks?'wait':'going'):r.ok?'ok':'bad'})),{keep,newest});
+  return kTrail(rows.map(r=>({who:r.who==='Bento'?'':r.who,what:r.what,detail:r.detail,came:r.going&&r.asks?'Waits for your yes.':/^\s*[{\[]/.test(r.came||'')?'':r.came,took:r.took,since:r.going?r.at:0,state:r.going?(r.asks?'wait':'going'):r.ok?'ok':'bad'})),{keep,newest});
 }
 function pursuitSteps(d){
   const s=d.step,at=d.status.state;
   const hand=s?kCard({title:s.title,eyebrow:s.id?'The step it\u2019s on':'This minute',sub:[s.expect?'It expects: '+s.expect+'.':'',s.who&&s.who!=='Bento'?s.who[0].toUpperCase()+s.who.slice(1)+' has it.':''].filter(Boolean).join(' ')},
-    s.rows.length?pursuitTrail(s.rows,7,true):kText('It has just been handed out. Each thing they do shows here.')):null;
+    s.rows.length?pursuitTrail(s.rows,3,true):kText('It has just been handed out. Each thing they do shows here.')):null;
   if(s&&s.id)return hand;
   const qs=(d.study||{}).questions||[];
   if(at==='studying'&&qs.length)return kStack(kCard({eyebrow:'Before it starts',title:'What it\u2019s finding out'},kTrail(qs.map(q=>({what:q.q,who:q.where,detail:'',
@@ -229,7 +264,9 @@ function pursuitSteps(d){
 var PURSUIT_HIT={inside:['As expected','ok'],above:['Better than expected','ok'],below:['Less than expected','warn'],unknown:['Can\u2019t be judged','']};
 function pursuitThinks(d){
   const nx=d.step&&d.next?kCard({eyebrow:d.next.yours?'Next, chosen by you':'What it means to do next',title:d.next.title,body:d.next.sub},pursuitNextActs(d)):null;
-  return kStack(nx,pursuitWith('thinking','',v=>v.thoughts.length?kThoughts(v.thoughts.map((t,i)=>{
+  // its looks, and what they changed. What it set out with is in What it knows and in Research
+  const own=l=>l.slice(0,l.map(t=>t.kind).lastIndexOf('decision')+1);
+  return kStack(nx,pursuitWith('thinking','',v=>own(v.thoughts).length?kThoughts(own(v.thoughts).map((t,i)=>{
     const h=PURSUIT_HIT[t.hit],op=PURSUIT.shut[t.id];
     return {when:t.when,title:t.kind==='decision'?t.chose+(t.times>1?', '+t.times+' times running':''):t.text,saw:!!t.saw,open:op===undefined?i<2:op,onOpen:x=>{PURSUIT.shut[t.id]=x},chip:h?kChip(h[0],h[1]):t.kind==='belief'?kChip('Changed its mind'):t.kind==='plan'?kChip('Its plan'):null,
       opts:(t.options||[]).length>1?t.options.map(o=>({title:o.title,why:o.why,on:o.picked})):[],
@@ -311,14 +348,14 @@ function pursuitStudy(d){
     s.questions.length?kThoughts(s.questions.map((q,i)=>{const k='q'+i,op=PURSUIT.shut[k];
       return {when:q.where||'',title:q.q,chip:kChip(say[q.state]||q.state,tone[q.state]||''),open:op===undefined?i<2:op,onOpen:x=>{PURSUIT.shut[k]=x},
         parts:[['What it found',q.answer],['Why it asked',q.answer?q.why:'']],more:(q.sources||[]).length?kLinks('From',q.sources.map(u=>kLink(pursuitHost(u),u))):null}})):
-      kText(d.state==='active'?'It works out what it must know first. That takes a minute or two.':'It hasn\u2019t studied anything yet.'),
+      kText(d.state==='active'?'It works out what it must know first. That takes a few minutes.':'It hasn\u2019t studied anything yet.'),
     s.file?kBar({},pursuitFile({title:'What it studied',file:s.file},'Read it as one paper')):null);
 }
 /* What waits for you: the exact thing, readable in full, and the two answers. */
 /* everything that waits is shown, but its questions come one at a time: three open at once pushed
    what it did, does and does next off the first screen */
 function pursuitAsks(d,said){
-  const every=(d.waiting||[]).filter(a=>a.id!==said),first=every.filter(a=>a.first),brief=every.find(a=>a.kind==='brief');
+  const every=(d.waiting||[]).filter(a=>a.id!==said&&a.kind!=='onward'),first=every.filter(a=>a.first),brief=every.find(a=>a.kind==='brief');
   if(first.length)return [pursuitFirst(d,first)];
   const all=every.filter(a=>a!==brief),q=all.filter(a=>a.kind==='question'),more=q.slice(1),open=PURSUIT.asks===d.id;
   const one=all.filter(a=>open||!more.includes(a)).map(a=>a.kind==='turn'?pursuitTurn(a):pursuitWaiting(a));
@@ -368,7 +405,7 @@ function pursuitBrief(d,a){
   c.dataset.brief=d.id;return c;
 }
 /* the two answers in words, wherever it is asked */
-function pursuitYesNo(kind){return {action:['Yes, do it','No'],step:['Yes, go ahead','Not this'],measure:['Yes, count that','No'],real:['Use real money','Stay on paper'],finish:['Yes, it\u2019s reached','Not yet'],unsure:['Yes, it happened','No, it didn\u2019t']}[kind]||['Yes','No']}
+function pursuitYesNo(kind){return {action:['Yes, do it','No'],step:['Yes, go ahead','Not this'],measure:['Yes, count that','No'],real:['Use real money','Stay on paper'],more:['Carry on today','Go on tomorrow'],finish:['Yes, it\u2019s reached','Not yet'],unsure:['Yes, it happened','No, it didn\u2019t']}[kind]||['Yes','No']}
 function pursuitWaiting(a){
   const say=async(yes,text)=>{
     if(PURSUIT.busy)return;PURSUIT.busy=true;
@@ -376,9 +413,9 @@ function pursuitWaiting(a){
       if(typeof briefLoad==='function')briefLoad();await pursuitDrawn(d)}
     catch(e){toast(e.message||String(e),{kind:'err'});refreshApp('jobs')}finally{PURSUIT.busy=false}};
   let c;
-  if(a.kind==='question'){
+  if(a.kind==='question'||a.kind==='onward'){
     const i=kInput({label:'Your answer',placeholder:'Your answer',enter:v=>{if(v.trim()){kUsed(i);say(true,v.trim())}}});
-    c=kAsk({title:a.title,sub:a.sub,tall:true},[...(a.choices||[]).map(x=>kBtn(x,()=>say(true,x),{size:'sm'})),i,kBtn('Answer',()=>{if(!i.value.trim())return i.focus();const v=i.value.trim();kUsed(i);say(true,v)},{kind:'primary'}),kBtn('I\u2019d rather not say',()=>say(false),{kind:'quiet'})]);
+    c=kAsk({title:a.title,sub:a.sub,tall:true},[...(a.choices||[]).map(x=>kBtn(x,()=>say(true,x),{size:'sm'})),i,kBtn('Answer',()=>{if(!i.value.trim())return i.focus();const v=i.value.trim();kUsed(i);say(true,v)},{kind:'primary'}),a.kind==='onward'?null:kBtn('I\u2019d rather not say',()=>say(false),{kind:'quiet'})]);
   }else{
     const w=pursuitYesNo(a.kind);
     const yes=kBtn(w[0],()=>say(true),{kind:'primary'});yes.dataset.ask='yes';

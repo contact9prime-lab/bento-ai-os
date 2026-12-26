@@ -106,7 +106,7 @@ async def walk(b, book, env):
     await phone.wait_for_timeout(3000)
     await phone.screenshot(path=str(OUT / "chat-phone.png"))
     v = one()
-    check(not (v.get("study") or {}).get("questions") and not v["did"] and "before it starts" in v["say"], "nobody works on it: " + v["say"])
+    check((v.get("study") or {}).get("questions") and not v["did"] and "before it starts" in v["say"], "it looked into it first, and nobody works on it yet: " + v["say"])
     check(any(x["from"] == "from the company" for x in v["clear"]["settled"]), "what the company already says isn't asked")
     await both(f"JOBS.tab='run';winRoom(openApp('jobs'),1240);pursuitOpen('{pid}')", 2600)
     await shot("asks")

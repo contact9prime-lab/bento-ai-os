@@ -323,7 +323,7 @@ def view(cfg: dict, store, p: dict, belongs=None) -> dict:
             "extensions": extensions(cfg, p),
             "team": team(cfg, store, p) if store else [],
             "departments": _departments(cfg, store, p) if store else [],
-            "removable": removable(cfg, p),
+            "removable": removable(cfg, p), "versions_off": p.get("versions") is False, "github_note": p.get("github_note") or "",
             "chat": next((c for c in p.get("chats") or [] if isinstance(c, str)), ""),
             "knowledge": knowledge(store, p) if store else {},
             **_belongs(store, p, belongs)}
@@ -405,14 +405,13 @@ def github_mcp(cfg: dict) -> str:
 
 def add_github_mcp(cfg: dict) -> str:
     """GitHub's own MCP server for the person's agents (issues, reviews, actions), signed in with
-    the token they connected GitHub with. The header is moved into the vault by the save, as every
-    MCP key is. Returns the server's name. The caller saves cfg and reloads the servers."""
-    tok = gitlink.token()
-    if not tok:
+    whatever sign-in they have now (mcp_client.GITHUB_SIGNIN), so a renewed one keeps working. Returns the server's name. The caller saves cfg and reloads the servers."""
+    from .mcp_client import GITHUB_SIGNIN
+    if not gitlink.token():
         raise ProjectError("connect GitHub first: its tools use the same sign-in")
     servers = dict(cfg.get("mcp_servers") or {})
     name = github_mcp(cfg) or ("github" if "github" not in servers else "github-official")
-    servers[name] = {"transport": "http", "url": GITHUB_MCP, "headers": {"Authorization": f"Bearer {tok}"},
+    servers[name] = {"transport": "http", "url": GITHUB_MCP, "headers": {"Authorization": GITHUB_SIGNIN},
                      "enabled": True}
     cfg["mcp_servers"] = servers
     return name
@@ -987,11 +986,16 @@ def create(cfg: dict, store, spec: dict, on_step=None, surface: str = "gui") -> 
             git(folder, "commit", "-q", "-m", f"Start {title} with Bento ({k['label']})")
             if pl["github"] == "new":
                 say("Making the GitHub repository")
-                r = gitlink.create_repo(name, private=spec.get("private", True), description=title)
-                p = update(name, repo=r["full"], branch="main")
-                git(folder, "remote", "add", "origin", gitlink.clone_url(r["full"]))
-                say("Pushing the first commit")
-                git(folder, "push", "-q", "-u", "origin", "main")
+                try:
+                    r = gitlink.create_repo(name, private=spec.get("private", True), description=title)
+                    git(folder, "remote", "add", "origin", gitlink.clone_url(r["full"]))
+                    say("Pushing the first commit")
+                    git(folder, "push", "-q", "-u", "origin", "main")
+                    p = update(name, repo=r["full"], branch="main")
+                except (gitlink.GitError, ProjectError) as e:
+                    # the project is made all the same: its versions are kept here, and one button puts it on GitHub later
+                    p = update(name, github_note=str(e)[:300])
+                    say("It stays on this computer for now. GitHub said: " + str(e)[:200])
         if pl["team"]["mode"] == "new":
             say(f"Making the company {title} and its people")
             co = _spin_up(cfg, store, kid, title, pl["brief"], surface, pl["team"]["leave_out"])

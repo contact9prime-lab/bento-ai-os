@@ -68,6 +68,49 @@ a connected service or a switch in the room is kept exactly as it was going to b
 it in full. Your yes does that exact thing, once. A no is remembered. It's on the Brief and on your phone
 too, and it is dropped after three days, because by then the world it was written for has moved.
 
+### Its page, from the top
+
+| | |
+|---|---|
+| **How it is** | In two or three words, with anything it needs from you right there. |
+| **The plan** | Three to six stages, the one it's on, and what shows that stage is done. **Rethink it** has it go over everything again. |
+| **What it found out** | The few facts that matter, and where each comes from. *Read all of it* is the whole paper. |
+| **What it made** | The drafts, lists and files, to open. |
+| **The step it's on** | Who has it and what they're doing. |
+| **How the number moves** | What it expected and what happened, once there's something to compare. |
+| **Look inside** | What it thinks, the research, its data, what it knows, what it ran, and its limits. |
+
+![A mission's page: working, its plan in five stages with the first one lit, and what it found out](screenshots/mission-plan-desk.png)
+
+### It does its homework first
+
+1. **It looks before it asks.** Up to eight questions of its own: who did this before and how, what it takes, what it
+   costs, what people search for. It searches the web and reads your files, its memory and your connected services.
+2. **It asks you only what looking can't answer**, and each question says what it found that made it ask. The questions come in the
+   chat you started it from, on its page and on your phone.
+3. **It digs again**, up to six more questions, now that it knows what you said.
+4. **It plans** the stages from what it found. If the finish looks out of reach it says why, with one to three others you can
+   tap instead.
+
+It keeps looking things up as it works, before anything it isn't sure of.
+
+### It drives, and it gets better
+
+- **It goes straight on** to the next step while there's something useful to do. It sleeps when it's waiting for the world: answers
+  to come in, a video to be seen.
+- **After every three results it steps back.** What worked, what didn't, what it still doesn't know. A better way of doing the same
+  thing it takes by itself and says so under the plan, with the reason. Another direction it asks you first. It does this too after
+  a quiet week, and whenever you press **Rethink it**.
+- **Out of today's AI, it asks.** *Carry on today* gives it as much again, for today only. Say nothing and it goes on tomorrow.
+
+### When it's over
+
+It looks back at the whole of it and offers what could come next: the next finish, a longer date, something it noticed on the
+way. One tap and the same mission goes on, with everything it learned, its people and its records. Or write your own, or say
+it's finished. Nothing starts by itself.
+
+![A mission that got there: what it learned, and three things it could do next, one tap each](screenshots/mission-what-next-desk.png)
+
 ### What it's doing now
 
 The top of its page says it in a few words, and so do your phone and the terminal:
@@ -82,7 +125,7 @@ The top of its page says it in a few words, and so do your phone and the termina
 
 ![Waiting for your yes: the calculation it wants to run, with the answers in the banner](screenshots/mission-now-yes.png)
 
-Under that are its parts:
+Under **Look inside** are its parts:
 
 - **What it thinks.** Every time it looked: what it saw, what it weighed up with the reason against each one, what it chose
   and why, what it expected and what happened. What it means to do next is on top.
@@ -131,19 +174,20 @@ agent: *"tell the pottery mission to stop the ads"*.
 |---|---|---|
 | Looks | 24 | How often it wakes up and decides |
 | Posts and messages | 2 | Each one is still asked |
-| AI tokens | 2,000,000 | Then it sleeps until tomorrow |
+| AI tokens | 2,000,000 | Then it asks whether to carry on today, or goes on tomorrow |
 | Minutes between looks | 5 | |
 
-Measured with Claude Code: getting ready and the first two steps used about 750,000 tokens, so the
-starting limit is some five steps a day. Raise or lower it under **Goal and limits**.
+Measured with Claude Code on a mission for a small video channel: looking into 13 questions used about 1.3 million tokens and
+its first step 0.9 million, so on its first day it asked to carry on after 16 minutes. Later days have no first study in them. Raise or
+lower the limit under **Goal and limits**.
 
 ### It asks before it starts
 
 "Turn my 200 dollars into 1,000" is a finish with no word on how. Two people hearing it would set off in
 different directions, so Bento settles that first, before anybody works on it:
 
-1. It reads what your company, your goal, its memory and earlier missions already say, and never asks that.
-2. It asks what's missing: at most four questions, with answers to tap, and at most two more after that. For
+1. It reads what your company, your goal, its memory and earlier missions already say, and looks into what can be found out. It never asks either.
+2. It asks what's missing: at most three questions, or four about money, with answers to tap, and at most two more after that. For
    money it always settles how much you can lose, by when, and which account. For messages, to whom. For posts,
    from which account.
 3. It waits. It uses nothing while it does.
@@ -155,7 +199,7 @@ and says what it chose. A goal that is clear already starts without a question.
 
 ### You agree on how
 
-Then it studies, and up to three of its people each propose a way from what was found and say what's weakest in
+Then it digs once more, and up to three of its people each propose a way from what was found and say what's weakest in
 the others'. What comes out is one brief:
 
 - **how** it would go about it, and the other ways it weighed
@@ -468,6 +512,9 @@ a mission, even when your brain is Claude Code. Claude Code is told to use `crea
 never to set it up itself as a cron job or launchd agent, which this OS could not see or
 stop. Gemini CLI and Codex cannot create one from a chat, so they say so and send you to
 **Describe your own**.
+
+**The next run knows the last one.** A mission that runs on a schedule starts from what it handed back the time before, so it says what
+is new and does better, rather than the same again.
 
 ## Schedules
 

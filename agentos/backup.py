@@ -92,7 +92,9 @@ SKIP_NAMES = {"__pycache__", "node_modules", ".DS_Store",
               # finished pictures of the Goals scene (goalbox.PICTURES), drawn again from the goals
               ".goalbox-pictures",
               # a picture of each app (apppic.DIR), taken again from the app
-              ".app-pictures"}
+              ".app-pictures",
+              # the working copy of the repository files and memory are kept in (gitkeep.DIR)
+              ".github-keep"}
 # the ledger's anchor names its newest row, and a copy taken mid-write would name one the copied
 # database doesn't have. A restored home starts without one (the key does travel: it verifies the
 # rows). The integrity files are this machine's own and are never moved: see PRIVATE.

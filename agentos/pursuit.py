@@ -128,6 +128,10 @@ _ADDED = (("pursuits", "then_title", "TEXT DEFAULT ''"), ("pursuits", "then_why"
           ("pursuits", "paper", "INTEGER DEFAULT 0"), ("pursuits", "floor", "TEXT DEFAULT '{}'"), ("pursuit_points", "paper", "INTEGER DEFAULT 0"), ("pursuits", "services", "TEXT DEFAULT '[]'"),
           ("pursuits", "cleared_at", "REAL DEFAULT 0"), ("pursuits", "blanket", "INTEGER DEFAULT 0"), ("pursuits", "settled", "TEXT DEFAULT '[]'"), ("pursuits", "talk", "TEXT DEFAULT ''"),
           ("pursuits", "brief", "TEXT DEFAULT '{}'"), ("pursuits", "brief_at", "REAL DEFAULT 0"),
+          ("pursuits", "road", "TEXT DEFAULT '[]'"), ("pursuits", "learned", "TEXT DEFAULT '[]'"), ("pursuits", "looked", "INTEGER DEFAULT 0"),
+          ("pursuits", "rethink", "INTEGER DEFAULT 0"), ("pursuits", "rethink_at", "REAL DEFAULT 0"), ("pursuits", "rethink_n", "INTEGER DEFAULT 0"),
+          ("pursuits", "round", "INTEGER DEFAULT 1"), ("pursuits", "round_at", "REAL DEFAULT 0"), ("pursuits", "onward", "TEXT DEFAULT '{}'"),
+          ("pursuits", "onward_due", "INTEGER DEFAULT 0"), ("pursuits", "goal_given", "INTEGER DEFAULT 0"), ("pursuits", "more", "TEXT DEFAULT '{}'"),
           ("pursuit_asks", "allow_id", "TEXT DEFAULT ''"), ("pursuit_asks", "amount", "REAL"), ("pursuit_asks", "under", "TEXT DEFAULT ''"),
           ("pursuit_asks", "told", "INTEGER DEFAULT 0"))
 #: What the timeline filters by.
@@ -264,13 +268,23 @@ def open_at(hours: dict, now: float) -> float:
 #: Bound by the server: look at this account's missions now, not at the next minute. A mission asked for in chat
 #: sat for up to a minute before it did anything.
 SOON: list = [None]
-#: Bound by the server: what a mission that was just started must know first, waited for a moment (pid -> its questions).
-FIRST: list = [None]
 
 
 def soon() -> None:
     if SOON[0]:
         SOON[0]()
+
+
+def first_words(store, p: dict, qs: list[dict]) -> str:
+    """Its questions before it starts, for the chat it was asked for in: what it found out, then what only they can say."""
+    n = store.db.execute("SELECT COUNT(*) FROM pursuit_study WHERE pid=? AND state='done'", (p["id"],)).fetchone()[0]
+    out = [f"I looked into “{p['title']}” first" + (f": {n} question{'s' if n != 1 else ''} answered." if n else ".")]
+    out += ["What I found so far:\n" + "\n".join(f"- {x['text']}" for x in p["learned"][:4])] if p["learned"] else []
+    out.append(("One thing only you can tell me before I plan it:" if len(qs) == 1 else f"{len(qs)} things only you can tell me before I plan it:") + "\n\n"
+               + "\n\n".join(f"{i}. **{a['title']}**" + (f"\n\n   {a['body']}" if a["body"] else "") + ("\n\n" + "\n".join(f"   - {c}" for c in a["args"]["choices"]) if a["args"].get("choices") else "")
+                             for i, a in enumerate(qs, 1)))
+    out.append("Answer here in your own words, or on its page in Missions. Leave one out and I'll choose, and say what I chose.")
+    return "\n\n".join(out)
 
 
 def hours_words(h: dict) -> str:
@@ -324,6 +338,8 @@ def _row(r) -> dict:
     d["hours"], d["limits"], d["risks"] = _j(d["hours"], {}), clean_limits(_j(d["limits"], {})), _j(d["risks"], [])
     d["skips"], d["floor"], d["services"] = _j(d["skips"], []), _j(d["floor"], {}), _j(d["services"], [])
     d["settled"], d["brief"] = _j(d["settled"], []), _j(d["brief"], {})
+    d["road"], d["learned"], d["onward"] = _j(d["road"], []), _j(d["learned"], []), _j(d["onward"], {})
+    d["more"] = _j(d.get("more"), {})
     return d
 
 
@@ -354,7 +370,7 @@ def by_flow(store, flow: str) -> dict | None:
 
 
 def _set(store, pid: str, **f) -> None:
-    for k in ("hours", "limits", "risks", "skips", "known", "services", "settled", "brief"):
+    for k in ("hours", "limits", "risks", "skips", "known", "services", "settled", "brief", "road", "learned", "onward", "more"):
         if k in f and not isinstance(f[k], str):
             f[k] = json.dumps(f[k])
     store.db.execute(f"UPDATE pursuits SET {', '.join(k + '=?' for k in f)} WHERE id=?", (*f.values(), pid))
@@ -575,7 +591,7 @@ def create(cfg: dict, store, d: dict, now: float | None = None) -> dict:
          "unit": plain(d.get("unit"), 24), "from_n": lo, "to_n": hi, "now_n": lo, "now_at": now if lo is not None else 0,
          "now_src": "you" if lo is not None else "", "measure": plain(d.get("measure"), 200), "due": _day(d.get("due")),
          "hours": clean_hours(d.get("hours")), "limits": clean_limits(d.get("limits")), "risks": clean_risks(d.get("risks")),
-         "state": "active", "paper": int("money" in clean_risks(d.get("risks")) and d.get("paper") is not False), "company": (co or {}).get("id") or "", "space_id": space, "goal_id": str(d.get("goal_id") or ""),
+         "state": "active", "paper": int("money" in clean_risks(d.get("risks")) and d.get("paper") is not False), "company": (co or {}).get("id") or "", "space_id": space, "goal_id": str(d.get("goal_id") or ""), "conversation_id": str(d.get("conversation_id") or ""),
          "services": services_for(cfg, d), "next_look": now, "look_why": "It's getting ready", "alive_at": now, "seen_at": now, "created_at": now}
     if p["due"] and dt.date.fromisoformat(p["due"]) < dt.datetime.fromtimestamp(now).date():
         raise PursuitError("that date has passed")
@@ -601,6 +617,8 @@ def create(cfg: dict, store, d: dict, now: float | None = None) -> dict:
         note(store, p["id"], "you", plain(d["answer"], 400), now)
     if p["goal_id"]:
         goalwork.began(store, p, now)
+    else:
+        goalwork.give_goal(cfg, store, p, now)
     return get(store, p["id"])
 
 
@@ -785,13 +803,14 @@ def set_state(store, pid: str, state: str, why: str = "", now: float | None = No
         return p
     f = {"state": state}
     if state == "active":
-        f.update(next_look=now, look_why="You started it again", alive_at=now, ended_at=0, end_why="", wakes=p["wakes"] + 1)
+        f.update(next_look=now, look_why="You started it again", alive_at=now, ended_at=0, end_why="", onward_due=0, wakes=p["wakes"] + 1)
     else:
         stop_step(store, pid, {"paused": "You paused it.", "ended": "It ended."}.get(state, "It was reached."), now)
     if state in ("reached", "ended"):
         from . import pursuitclear
         pursuitclear.code_off(store, p["flow"])
-        f.update(ended_at=now, end_why=plain(why, 300))
+        # what could come next is thought about once, unless it was the person who stopped it (pursuitgrow.py)
+        f.update(ended_at=now, end_why=plain(why, 300), onward_due=int(state == "reached" or not why.startswith("You ")))
         for a in asks(store, pid):
             store.db.execute("UPDATE pursuit_asks SET state='dropped' WHERE id=?", (a["id"],))
             _unfile(store, a["id"])
@@ -924,6 +943,31 @@ def thinker(p: dict) -> str:
     return f"system:mission-{p['flow']}"
 
 
+OUT_OF_AI = "It has used today's AI limit"
+
+
+def day_tokens(p: dict, now: float) -> int:
+    """Today's AI limit: the one they set, and what they added for today only."""
+    m = p.get("more") or {}
+    return p["limits"]["tokens_day"] + (int(m.get("tokens") or 0) if m.get("day") == dt.datetime.fromtimestamp(now).date().isoformat() else 0)
+
+
+def ask_more(store, p: dict, now: float) -> bool:
+    """Out of today's AI with work left: ask once a day, rather than fall silent until tomorrow (a real run did, a quarter
+    of an hour after it began). Yesterday's question is taken away."""
+    since = _midnight(now)
+    for a in asks(store, p["id"]):
+        if a["kind"] == "more" and a["at"] < since:
+            store.db.execute("UPDATE pursuit_asks SET state='refused', answered_at=? WHERE id=?", (now, a["id"]))
+            _unfile(store, a["id"])
+    store.db.commit()
+    if store.db.execute("SELECT 1 FROM pursuit_asks WHERE pid=? AND kind='more' AND at>=?", (p["id"], since)).fetchone():
+        return False
+    add_ask(store, p["id"], "more", f"“{plain(p['title'], 80)}” has used today's AI. Carry on today?",
+            f"{tokens_today(store, p, now):,} AI tokens so far, and it has more to do. A yes gives it {p['limits']['tokens_day']:,} more, today only. Otherwise it goes on tomorrow.", now=now)
+    return True
+
+
 def may_look(store, p: dict, now: float) -> tuple[bool, str, float]:
     """(may it, why not, when it may). Its hours are not here: they are when the thing it acts on is open (a
     market, a shop), and studying, counting and planning are done at any hour. A step that needs it open waits
@@ -931,8 +975,8 @@ def may_look(store, p: dict, now: float) -> tuple[bool, str, float]:
     tomorrow = _midnight(now) + 86400 + 60
     if looks_today(store, p["id"], now) >= p["limits"]["looks_day"]:
         return False, f"It has looked {p['limits']['looks_day']} times today, your limit", tomorrow
-    if tokens_today(store, p, now) >= p["limits"]["tokens_day"]:
-        return False, "It has used today's AI limit", tomorrow
+    if tokens_today(store, p, now) >= day_tokens(p, now):
+        return False, OUT_OF_AI, tomorrow
     return True, "", now
 
 
@@ -1101,8 +1145,9 @@ def _file(store, pid: str, aid: str) -> None:
     if not p or not a:
         return
     opts = {"action": ["Yes, do it", "No"], "finish": ["Yes, it's reached", "Not yet"], "step": ["Yes, go ahead", "No, not this"],
-            "turn": ["Yes, go that way", "No, keep it as it was"], "measure": ["Yes, count that", "No, not like that"], "brief": ["Yes, do it that way", "No, with what it has"]}.get(a["kind"], [])
-    if a["kind"] == "question":
+            "turn": ["Yes, go that way", "No, keep it as it was"], "measure": ["Yes, count that", "No, not like that"], "brief": ["Yes, do it that way", "No, with what it has"],
+            "more": ["Yes, carry on today", "No, go on tomorrow"]}.get(a["kind"], [])
+    if a["kind"] in ("question", "onward"):
         opts = [str(c) for c in a["args"].get("choices") or []][:4]
     if a["state"] == "unsure":
         opts = ["Yes, it happened", "No, it didn't"]
@@ -1146,7 +1191,7 @@ def brief_acted(store, item: dict, action: str, choice: str = "") -> bool:
     a = ask_get(store, aid)
     if a and action == "decide" and a["state"] in ("waiting", "unsure"):
         with contextlib.suppress(PursuitError):
-            if a["kind"] == "question":
+            if a["kind"] in ("question", "onward"):
                 answer(store, aid, None, choice)
             else:
                 answer(store, aid, choice.strip().lower().startswith("yes"))
@@ -1171,6 +1216,8 @@ def answer(store, aid: str, yes: bool | None, text: str = "", now: float | None 
     t = plain(text, 400)
     if a["kind"] == "question" and yes is not False and not t:
         raise PursuitError("say your answer")
+    if a["kind"] == "onward":
+        return _onward(store, a, yes, t, now)
     if a["kind"] == "question" and yes is False:
         st, line_ = "refused", f"{a['title']} " + ("You left that to Bento." if a["args"].get("clear") else "You'd rather not say.")
     elif a["kind"] == "finish":
@@ -1183,6 +1230,8 @@ def answer(store, aid: str, yes: bool | None, text: str = "", now: float | None 
         st, line_ = ("answered", f"You said yes: count {a['args'].get('measure')}") if yes else ("refused", "You said not to count it like that." + (f" {t}" if t else ""))
     elif a["kind"] == "brief":
         st, line_ = ("answered", "You said yes to how it would be done.") if yes else ("refused", "You said no to the extra people and tools." + (f" {t}" if t else ""))
+    elif a["kind"] == "more":
+        st, line_ = ("answered", "You gave it more AI for today.") if yes else ("refused", "You said it goes on tomorrow.")
     elif a["kind"] == "real":
         st, line_ = ("answered", "You said yes to real money.") if yes else ("refused", "You said to stay on paper." + (f" {t}" if t else ""))
     elif a["kind"] == "turn":
@@ -1212,14 +1261,48 @@ def answer(store, aid: str, yes: bool | None, text: str = "", now: float | None 
     if a["kind"] == "turn" and yes:
         from . import pursuitsteer
         pursuitsteer.apply(store, a["pid"], a["args"], now)
+    if a["kind"] == "more":
+        p = get(store, a["pid"])
+        if yes and p:
+            t0, m = dt.datetime.fromtimestamp(now).date().isoformat(), p.get("more") or {}
+            _set(store, p["id"], more={"day": t0, "tokens": p["limits"]["tokens_day"] + (int(m.get("tokens") or 0) if m.get("day") == t0 else 0)})
+            wake(store, p["id"], "You gave it more for today", now)
+        return ask_get(store, aid)
     if a["kind"] == "real" and yes:
         from . import pursuitallow
         pursuitallow.set_paper(store, a["pid"], False, now)
     if a["kind"] == "finish" and yes:
         set_state(store, a["pid"], "reached", "You said so.", now)
     elif st != "approved":
+        if a["kind"] == "question" and st == "answered" and a["args"].get("aims"):
+            from . import pursuitgrow
+            pursuitgrow.aim({}, store, a["pid"], t, a["args"]["aims"], now)
         wake(store, a["pid"], "You answered", now)
     return ask_get(store, aid)
+
+
+def _onward(store, a: dict, yes: bool | None, t: str, now: float) -> dict:
+    """What comes after a finish: one of the aims goes on in this mission, their own words set it up another way,
+    and anything else leaves it finished."""
+    from . import pursuitgrow
+    aims = a["args"].get("aims") or []
+    pick = next((x for x in aims if x["words"].strip().lower() == t.lower()), None) if t and yes is not False else None
+    if yes is not False and t and not pick and t.lower() != pursuitgrow.DONE.lower():
+        pick = {"words": t, "title": "", "target": t, "to_n": None, "due": ""}                     # their own words are the finish
+    if pick:
+        pursuitgrow.go_on(_cfg_of(store), store, a["pid"], pick, now)
+    store.db.execute("UPDATE pursuit_asks SET state=?, answer=?, answered_at=? WHERE id=?", ("answered" if pick else "refused", t, now, a["id"]))
+    store.db.commit()
+    _unfile(store, a["id"])
+    if not pick:
+        _set(store, a["pid"], onward={})
+        note(store, a["pid"], "you", "You said it's finished.", now)
+    return ask_get(store, a["id"])
+
+
+def _cfg_of(store) -> dict:
+    """Nothing about a new finish needs the person's settings: only the words, the number and the date move."""
+    return {}
 
 
 def begin(store, aid: str, now: float | None = None) -> bool:
@@ -1321,8 +1404,14 @@ def state_text(store, p: dict, now: float) -> str:
     if p["services"]:
         out.append(f"Connected services it may use: {', '.join(p['services'])}. A step that needs one says so in its brief; looking with it runs by itself.")
     out += [pursuitallow.text(store, p, now), pursuitwatch.text(store, p, now)]
+    if p["round"] > 1:
+        out.append(f"This is round {p['round']}: the finish before this one is behind it, and what it learned there still counts.")
     if p["approach"]:
         out.append(f"APPROACH NOW: {p['approach']}")
+    if p["road"]:
+        out.append("THE STAGES: " + "; ".join(f"{i}. {s['title']} [{s['state']}]" for i, s in enumerate(p["road"], 1)))
+    if p["learned"]:
+        out.append("WHAT IT LEARNED SO FAR:\n" + "\n".join(f"- {x['text']}" for x in p["learned"]))
     bs = beliefs(store, p["id"])
     if bs:
         out.append("BELIEFS (what the person says about one wins over its evidence):\n" + "\n".join(
@@ -1363,23 +1452,30 @@ def state_text(store, p: dict, now: float) -> str:
 
 
 def plan_prompt(store, p: dict, found: str, now: float) -> str:
-    return (state_text(store, p, now) + f"\n\nWHAT IT FOUND OUT BEFORE STARTING:\n<found>\n{para(found, 16000)}\n</found>\n\n" + """Write the working plan:
+    from . import pursuitgrow
+    ask = ("""Write the working plan:
 {"approach": "how it will go about it, in one or two plain sentences",
+ """ + pursuitgrow.ASK_ROAD + """,
  "beliefs": [{"text": "one thing you take to be true that the plan rests on", "sure": 0 to 100, "evidence": "what it rests on, or \\"a guess\\"", "wrong_if": "what would show it is wrong"}],
  "missing": [{"ask": "one question or thing only the person can give", "why": "what it is needed for"}],
  "now": {"n": the measure's value today or null, "source": "where you read it"},
- "reachable": false when what was found shows it can't be reached in the time there is, else true, "reach_why": "why not, with the numbers, in one or two plain sentences"%s}
+ "reachable": false when what was found shows it can't be reached in the time there is, else true, "reach_why": "why not, with the numbers, in one or two plain sentences",
+ "instead": [] or, only when it can't be reached, two or three finishes that can, from what was found: """ + pursuitgrow.ASK_AIMS + """%s}
+""" + pursuitgrow.ROAD_WORDS + """
 Two to six beliefs, only ones that matter. At most two missing things, only ones that change what you do. Never invent a number. Say it when it can't be reached:
-a goal that needs luck or a promise nobody can keep is not reachable, and the person would rather know now.""" % (""",
- "count": {"measure": "how progress could be counted and where that number comes from", "unit": "", "to_n": number or null}""" if p["to_n"] is None else ""))
+a goal that needs luck or a promise nobody can keep is not reachable, and the person would rather know now.""")
+    return (state_text(store, p, now) + f"\n\nWHAT IT FOUND OUT BEFORE STARTING:\n<found>\n{para(found, 26000)}\n</found>\n\n" + ask.replace("%s}", (""",
+ "count": {"measure": "how progress could be counted and where that number comes from", "unit": "", "to_n": number or null}""" if p["to_n"] is None else "") + "}"))
 
 
 def read_plan(reply: str) -> dict | None:
+    from . import pursuitgrow
     d = _object(reply)
     if not d or not plain(d.get("approach"), 400):
         return None
     c = d.get("count") if isinstance(d.get("count"), dict) else {}
-    return {"approach": plain(d["approach"], 400), "beliefs": read_beliefs(d.get("beliefs")),
+    return {"approach": plain(d["approach"], 400), "road": pursuitgrow.read_road(d.get("road")), "learned": pursuitgrow.read_learned(d.get("learned")),
+            "instead": d.get("instead") if isinstance(d.get("instead"), list) else [], "beliefs": read_beliefs(d.get("beliefs")),
             "missing": [{"ask": plain(m.get("ask"), 200), "why": plain(m.get("why"), 200)} for m in (d.get("missing") or [])[:2]
                         if isinstance(m, dict) and plain(m.get("ask"), 200)], "now": _reading(d.get("now")), "reachable": d.get("reachable") is not False, "reach_why": plain(d.get("reach_why"), 400),
             "count": {"measure": plain(c.get("measure"), 200), "unit": plain(c.get("unit"), 24), "to_n": num(c.get("to_n"))} if plain(c.get("measure"), 200) else None}
@@ -1411,13 +1507,17 @@ def next_prompt(store, p: dict, now: float) -> str:
  "pick": the number of the option you choose, counting from 1, or "wait",
  "why": "why that one, or why waiting is right, in one plain sentence",
  "expect": {"what": "what will show it worked", "low": number or null, "high": number or null, "unit": "", "judge_in_minutes": when that can be known, from now},
- "wake_in_minutes": how long to sleep after this, "wake_why": "why then",%wake
+ "go_on": true when the next thing is worth starting as soon as this one is done, false when it must wait for a result, a day or the person,
+ "wake_in_minutes": how long to sleep after this when it doesn't go straight on, "wake_why": "why then",%wake
  "then": {"title": "what you would probably do after this, in a few words", "why": "one line"},
  "ask": null, or {"q": "one question only the person can answer", "why": "what the answer changes", "choices": ["two to five short answers"]} when you can't go on well without it,
  "change": null, or {"approach": "the new approach in one or two plain sentences", "why": "what shows the present one isn't right"} only when the approach itself should change,
  "reached": true only when the finish has been reached, "reachable": false when it can't be reached any more}
-Two to five options. One step only, small enough to finish in about 20 minutes of work. Prefer steps that find out whether a belief is true. Try things small, or on
-paper, before doing them for real. Waiting is right when the last step can't be judged yet and nothing else is worth doing. Sending, posting, spending and
+YOU DRIVE THIS. The person said what they want and expects it to move without being asked. Two to five options, and one step: one piece of work that ends with something finished,
+up to an hour of it, with its parts handed to several people at once where they can be done side by side. Pick what moves the stage it is on, and what finds out whether a belief is true. A step
+that rests on something nobody has checked looks it up first ("look_up"). Try things small, or on paper, before doing them for real. While something waits for a result or for the
+person, there is nearly always something else worth doing: getting the next thing ready so it only needs a yes, finding out what others did, checking an assumption, measuring. "wait"
+is right only when none of that would change anything. Sending, posting, spending and
 trading are asked of the person first, unless the person allows it above or money is on paper, so plan the step up to that point. "expect" is a range you would honestly bet on.
 Change the approach rarely: when the person asks for something that doesn't fit it, or when several results together say it is wrong. One bad result is
 never enough. Until they agree, the step you pick must still fit the approach you have.""").replace("%s}],", hours + (goalwork.ASK_OPTION if tied else "") + "}],").replace("%wake", pursuitwatch.ASK)
@@ -1453,7 +1553,7 @@ def read_next(reply: str) -> dict | None:
     return {"going": plain(d.get("going"), 200), "options": opts, "pick": i, "why": plain(d.get("why"), 300),
             "expect": {"what": plain(e.get("what"), 200), "low": lo, "high": hi, "unit": plain(e.get("unit"), 24),
                        "judge_in": max(0, num(e.get("judge_in_minutes")) or 0)},
-            "wake_in": num(d.get("wake_in_minutes")), "wake_why": plain(d.get("wake_why"), 200),
+            "go_on": d.get("go_on") is True, "wake_in": num(d.get("wake_in_minutes")), "wake_why": plain(d.get("wake_why"), 200),
             "reached": d.get("reached") is True, "reachable": d.get("reachable") is not False, "plan_change": goalwork.read_change(d.get("plan_change")),
             "wake_if": d.get("wake_if") if isinstance(d.get("wake_if"), list) else [], "go_real": d.get("go_real") is True,
             "ask": {"q": plain(ask["q"], 240), "why": plain(ask.get("why"), 200), "choices": [plain(c, 60) for c in (ask.get("choices") if isinstance(ask.get("choices"), list) else [])[:5] if plain(c, 60)]} if plain(ask.get("q"), 240) else None,
@@ -1490,14 +1590,17 @@ def read_judge(reply: str) -> dict | None:
 OUT = "This looks out of reach. "
 
 
-def out_of_reach(store, p: dict, why: str, now: float) -> None:
-    """It thinks the goal can't be reached: said once, plainly, with the question what to aim for instead."""
+def out_of_reach(store, p: dict, why: str, now: float, instead=None) -> None:
+    """It thinks the goal can't be reached: said once, plainly, with finishes that can be to choose from."""
     if not p["reachable"]:
         return
     _set(store, p["id"], reachable=0, reach_why=plain(why, 400))
     note(store, p["id"], "plan", "It doesn't think this can be reached. " + why, now)
     if not any(a["kind"] == "question" and a["body"].startswith(OUT) for a in asks(store, p["id"])):
-        add_ask(store, p["id"], "question", "What would you rather aim for, or should it go as far as it can?", OUT + why, now=now)
+        from . import pursuitgrow
+        aims = pursuitgrow.read_aims(instead, p, now)
+        add_ask(store, p["id"], "question", "What would you rather aim for?" if aims else "What would you rather aim for, or should it go as far as it can?", OUT + why,
+                args=json.dumps({"choices": [a["words"] for a in aims] + ["Keep this one and go as far as it can"], "aims": aims}), now=now)
 
 
 # ---- deciding, doing, judging -------------------------------------------------------------------
@@ -1707,7 +1810,7 @@ def course(p: dict) -> list[dict]:
     """The same band from the start to the date, for the drawing. Empty with no number or no date."""
     if p["to_n"] is None or p["from_n"] is None or not p["due"]:
         return []
-    a, z = p["created_at"], dt.datetime.combine(dt.date.fromisoformat(p["due"]) + dt.timedelta(days=1), dt.time()).timestamp()
+    a, z = p["round_at"] or p["created_at"], dt.datetime.combine(dt.date.fromisoformat(p["due"]) + dt.timedelta(days=1), dt.time()).timestamp()
     out = []
     for i in range(25):
         low, high = expected(p["from_n"], p["to_n"], i / 24)
@@ -1735,14 +1838,14 @@ def standing(p: dict, pts: list[dict], now: float) -> dict:
         return {**out, "state": "there", "words": base + "."}
     if not p["due"]:
         return {**out, "state": "going", "words": base + "."}
-    start = p["created_at"]
+    start = p["round_at"] or p["created_at"]
     end = dt.datetime.combine(dt.date.fromisoformat(p["due"]) + dt.timedelta(days=1), dt.time()).timestamp()
     t = max(0.0, min(1.0, (now - start) / max(1.0, end - start)))
     out["low"], out["high"] = expected(lo, hi, t)
     late = (out["low"] - n) if span > 0 else (n - out["high"])
     st = "ahead" if (n > out["high"] if span > 0 else n < out["low"]) else "on track" if late <= 0 else "a little behind" if late < abs(span) * 0.2 else "behind"
-    if t < 0.03:
-        st = "on track"
+    if t < 0.03:                                              # too early for a pace: "on track" on the first day means nothing
+        st = "ahead" if st == "ahead" else "just started"
     # the pace so far, once there is enough of it to mean something
     if len(pts) >= 3 and t >= 0.25 and now > start:
         at_end = lo + (n - lo) / t
@@ -1773,6 +1876,9 @@ def view(store, p: dict, cfg: dict | None = None, now: float | None = None, full
          "reading": bool(p["turn_said"]), "created_at": p["created_at"], "at": now}
     from . import pursuitmind as mind
     d["status"] = mind.status(store, p, now, live, cards)
+    from . import pursuitgrow
+    d["grow"] = pursuitgrow.view(store, p)
+    d["made"] = [{"id": s["id"], "title": s["title"], "file": file_of(cfg, s["file"]), "ago": ago_words(s["ended_at"] or s["started_at"], now)} for s in ss if s["file"]][:4]
     if full:
         from . import goalwork, pursuitallow, pursuitfree, pursuitsteer as steer, pursuitwatch, pursuitclear
         g = goalwork.goal_of(store, p)
@@ -1826,7 +1932,7 @@ def loop_view(store, p: dict, ss: list[dict], study: dict, now: float, live: dic
     parts = [("goal", "Goal", p["target"] or p["title"], True),
              ("measure", "Measure", has or p["measure"] or "Not agreed yet", bool(p["to_n"] is not None or p["measure"])),
              ("limits", "Limits", f"{looks_today(store, p['id'], now)} of {lim['looks_day']} looks, {sends_today(store, p['id'], now)} of {lim['sends_day']} messages today", True),
-             ("prepare", "Prepare", (f"{study['done']} of {study['all']} questions answered" if study["all"] else "Read what Bento had" if p["prepared_at"] else "Waiting for your answers" if any(a["args"].get("clear") for a in asks(store, p["id"])) else "Not started"), bool(p["prepared_at"])),
+             ("prepare", "Prepare", "Waiting for your answers" if any(a["args"].get("clear") for a in asks(store, p["id"])) else (f"{study['done']} of {study['all']} questions answered" if study["all"] else "Read what Bento had" if p["prepared_at"] else "Waiting for your answers" if any(a["args"].get("clear") for a in asks(store, p["id"])) else "Not started"), bool(p["prepared_at"])),
              ("next", "What's next", p["order_said"] or p["then_title"] or (last["title"] if last else "Nothing chosen yet"), bool(ss)),
              ("act", "Act", (f"{len(ss)} step{'s' if len(ss) != 1 else ''} so far" if ss else "No step yet"), bool(ss)),
              ("sleep", "Sleep", ("Waiting for you" if on and held_up else f"Wakes {when_words(p['next_look'], now)}" if on and at == "sleep" else "Between steps" if on else "Paused" if p["state"] == "paused" else "Over"), bool(ss)),
@@ -1953,7 +2059,7 @@ def ask_view(p: dict, a: dict, now: float) -> dict:
             body = approvalcard.card(a["tool"], a["args"], "").get("body") or ""
     from . import pursuitallow
     allow = pursuitallow.suggest(a["tool"], a["args"], a["risk"]) if a["kind"] == "action" and a["state"] == "waiting" and a["tool"] and pursuitallow.can(a["tool"], a["risk"]) else None
-    return {**({"allow": allow} if allow else {}), **({"choices": a["args"].get("choices") or []} if a["kind"] == "question" else {}), **({"first": True} if a["args"].get("clear") else {}), "id": a["id"], "pid": p["id"], "mission": p["title"], "kind": "unsure" if a["state"] == "unsure" else a["kind"], "title": a["title"], "sub": a["body"],
+    return {**({"allow": allow} if allow else {}), **({"choices": a["args"].get("choices") or []} if a["kind"] in ("question", "onward") else {}), **({"first": True} if a["args"].get("clear") else {}), "id": a["id"], "pid": p["id"], "mission": p["title"], "kind": "unsure" if a["state"] == "unsure" else a["kind"], "title": a["title"], "sub": a["body"],
             "body": para(body, 4000), "risk": a["risk"], "ago": ago_words(a["at"], now),
             **({"turn": {k: a["args"].get(k) for k in ("by", "understood", "approach", "stops", "starts", "next", "effect", "goal_words", "keeps", "step_title", "step", "unread", "back")}}
                if a["kind"] == "turn" else {})}
@@ -2005,6 +2111,9 @@ def text(v: dict) -> str:
         out += [f"  Needs: {x}" for x in b["needs"]] + [f"  Not connected: {x['name']} ({x['for']})" for x in b["connect"]]
         out += [f"  Keeps: {k['table'].replace('_', ' ')}, {k['what']} ({', '.join(k['columns'])})" for k in b["keeps"]] + [f"  Rule: {r}" for r in b["rules"]]
         out += [f"  Stops: {b['stops']}"] * bool(b["stops"]) + [f"  Odds: {b['odds']}"] * bool(b["odds"])
+    if v.get("grow"):
+        from . import pursuitgrow
+        out += pursuitgrow.text(v["grow"])
     st = v["standing"]
     if st.get("low") is not None:
         out.append(f"Expected by now: {num_words(round(st['low'], 1))} to {num_words(round(st['high'], 1))} {v['unit']}".rstrip())

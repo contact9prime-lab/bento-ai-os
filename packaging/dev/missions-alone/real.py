@@ -37,8 +37,31 @@ if SHUT:
     SAY = ("Work by yourself on my goal “Find three shares worth holding for a year”, day after day. Paper only, nothing is bought. The market is open Monday to "
            "Friday, 09:15 to 15:30, and shut now.")
     FILES = {"what-i-hold.csv": "share,since\nTata Steel,2025-02-11\nInfosys,2024-08-30\n"}
+if "--case" in sys.argv and sys.argv[sys.argv.index("--case") + 1] == "youtube":
+    # reported: "I tried it for a particular YouTube channel. It does few things, not enough background checks and
+    # research, and it is not evolving." The channel is real and public; nothing is posted to it.
+    SAY, FILES = ("I run a YouTube channel about home composting and small balcony gardens in Indian cities, 412 subscribers, 23 videos, one a week. "
+                  "I want 2,000 subscribers by the end of March. Work on it by yourself."), {}
 if "--say" in sys.argv:
     SAY, FILES = sys.argv[sys.argv.index("--say") + 1], {}
+
+
+def answer(pid, v):
+    """What waits on the page, answered with its first choice, as somebody in a hurry would. A held action is left."""
+    link = "@BalconyCompostHindi. It's small, so search may not find it: 412 subscribers, 38 videos, about 600 views each. Show me each post first"
+    pick = lambda a: link if any(w in a["title"].lower() for w in ("link", "handle", "url")) else str((a.get("choices") or ["You decide, and say what you chose."])[0])   # noqa: E731
+    first = [a for a in v["waiting"] if a.get("first")]
+    try:
+        if first:
+            does.api(f"/api/pursuits/{pid}/clear", {"answers": {a["id"]: pick(a) for a in first}})
+        for a in v["waiting"]:
+            if not a.get("first") and a["kind"] == "action":
+                continue
+            print(f"    {time.strftime('%H:%M:%S')} asked ({a['kind']}{', before it starts' if a.get('first') else ''}): “{a['title'][:200]}” → “{pick(a)[:90] if a['kind'] == 'question' else 'yes'}”", flush=True)
+            if not a.get("first"):
+                does.api(f"/api/pursuits/asks/{a['id']}", {"yes": None, "text": pick(a)} if a["kind"] == "question" else {"yes": True})
+    except Exception as e:                                            # noqa: BLE001
+        print("    couldn't answer:", str(e)[:200], flush=True)
 
 
 async def main():
@@ -76,6 +99,8 @@ async def main():
             pid, end, shown = rows[0]["id"], time.time() + MINUTES * 60, set()
             while time.time() < end:
                 v = does.api(f"/api/pursuits/{pid}")
+                if "--answer" in sys.argv:                            # somebody who answers what they are asked, with the first choice
+                    answer(pid, v)
                 for x in v["log"][::-1]:
                     if x["id"] not in shown:
                         shown.add(x["id"])

@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.129.0 — 2026-12-26
+
+**Missions that drive, and GitHub in one press**
+
+*Missions*
+
+- **A mission does its homework first.** It looks into what it can find out, asks you only what's left, all together, then digs again with your answers. Before, it asked four questions seconds after you started it.
+- **You see its plan.** Three to six stages, which one it's on, and what shows that stage is done. Under it: what it found out and what it made. The rest is under Look inside.
+- **It goes straight on** while there's something useful to do, and after every three results it steps back and works a better way, with the reason. **Rethink it** makes it do that now.
+- **When it gets there, it says what could come next.** One tap and the same mission goes on with everything it learned.
+- **Out of today's AI, it asks to carry on.** It used to go quiet until tomorrow.
+- **Every mission is one of your goals too**, and a scheduled mission knows what it did the time before.
+
+*GitHub*
+
+- **Connect GitHub is one button.** GitHub's own page opens, you say yes and choose the repositories. No token. It renews by itself.
+- **Every change to a project is a version** you can look at and go back to, with what was asked for. On GitHub they go to a branch, and your main branch changes only when you merge.
+- **Your files and what Bento remembers can be kept there too**, in a private repository of yours, and brought to another computer. Off until you choose it.
+- GitHub saying no no longer stops a project from being made.
+
 ## 0.128.0 — 2026-12-26
 
 **What Bento has to say reaches you on your phone, and you choose what goes where**

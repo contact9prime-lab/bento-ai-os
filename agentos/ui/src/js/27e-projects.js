@@ -18,7 +18,7 @@
    here touches the compositor. */
 
 var PROJ={view:'list',d:null,one:null,name:'',tab:'overview',busy:'',err:'',steps:{},form:null,plan:null,planErr:'',
-  repos:null,device:null,seq:0,briefDirty:false,gh:null,add:null,kg:null,chatEl:null,chatCid:''};
+  repos:null,device:null,vers:null,keep:null,keepOpen:false,ghT:0,seq:0,briefDirty:false,gh:null,add:null,kg:null,chatEl:null,chatCid:''};
 var PROJ_ICON={app:'k_layout',web:'k_target',phone:'k_phone',server:'k_server',camera:'k_camera',megaphone:'k_megaphone',spark:'sparkles'};
 
 function projWin(){return (winsOf('projects')||[])[0]}
@@ -50,7 +50,7 @@ async function projLoad(){
   }catch(e){PROJ.err=e.message}
   projPaint();
 }
-function projOpen(name,tab){PROJ.view='one';PROJ.name=name;PROJ.one=null;PROJ.tab=tab||'overview';PROJ.briefDirty=false;projLoad()}
+function projOpen(name,tab){PROJ.view='one';PROJ.name=name;PROJ.one=null;PROJ.vers=null;PROJ.tab=tab||'overview';PROJ.briefDirty=false;projLoad()}
 function projBack(){PROJ.view='list';PROJ.name='';PROJ.briefDirty=false;projPaint()}
 
 function projPaint(){
@@ -87,8 +87,8 @@ function projList(page){
   /* GitHub is one line until somebody asks for it: a project works without it */
   const gh=d.connections.github;
   page.append(gh.connected||PROJ.gh?projGitHub():kSec({title:'Where the files live'},kList([kRow({lead:kMark('k_git','#24292f','sm'),title:'On this computer',
-    sub:'Connect GitHub and a project gets a repository there, with pull requests you can read.',
-    meta:[kBtn('Connect GitHub',()=>{PROJ.gh={step:0,way:''};projPaint()},{size:'sm'})]})])));
+    sub:'Every change is kept as a version here. Connect GitHub and they\'re kept there too, with your files and memory if you like.',
+    meta:[kBtn('Connect GitHub',()=>{PROJ.gh={};projPaint()},{size:'sm'})]})])));
 }
 /* The thing itself: its page when there is one, else its team, department by department */
 function projPic(p,small){
@@ -116,88 +116,115 @@ function projCard(p){
   return c;
 }
 
-/* Connecting GitHub is a wizard: choose how, do the few steps on GitHub with the field right
-   there, connected. Sign in with GitHub needs the machine's GitHub app (set up once by an admin,
-   walked through here); a token works anywhere. Once connected, GitHub's own MCP server can give
-   the agents its tools with the same sign-in. */
-var PROJ_GH_STEPS=['Choose how','On GitHub','Connected'];
-function projGhBase(c){return String(c.token_page||'https://github.com/settings').replace(/\/settings.*$/,'')}
+/* GitHub is one button. It opens GitHub's own pages in a tab: make this computer's app (once), say who you are, choose the
+   repositories Bento may use. This page follows by itself. With Bento's own app it is a short code instead. A token is the way
+   out for somebody who wants one, folded away. */
 function projGitHub(inWizard){
-  const d=PROJ.d,c=d.connections.github,prim=inWizard?'':'primary';
-  if(c.connected){
-    return kSec({title:'GitHub'},kList([
-      kRow({lead:kMark('k_git','#24292f','sm'),title:'Connected as '+c.login,
-        sub:c.how==='token'?'A token in your vault. New projects get a repository there.':'New projects get a repository there, and the team opens pull requests.',
-        meta:[kBtn('Disconnect',async()=>{if(!await osConfirm('Disconnect GitHub?','The token is taken out of your vault. Your repositories are left as they are.'))return;
-          await projDo('github-off',()=>projApi('/api/projects/github','DELETE'))},{size:'sm'})]}),
-      kRow({lead:kMark('k_puzzle',c.mcp?'#16a34a':'#24292f','sm'),title:'GitHub\'s own tools for your agents',
-        sub:c.mcp?'Issues, reviews and actions, through GitHub\'s MCP server ('+c.mcp+').':'Issues, pull request reviews and actions, through GitHub\'s MCP server. It uses this same sign-in.',
-        meta:[c.mcp?kChip('Set up','ok'):kBtn('Add them',projGhMcp,{size:'sm'})]})]));
-  }
-  const g=PROJ.gh=PROJ.gh||{step:0,way:''};
-  const card=kCard({mark:{icon:'k_git',tint:'#24292f'},title:'Connect GitHub',sub:'Without it a project\'s repository stays on this computer. Three short steps.'});
-  card.append(kStepper(PROJ_GH_STEPS,g.step,i=>{g.step=i;PROJ.device=null;projPaint()}));
-  const base=projGhBase(c);
-  if(g.step===0){
-    card.append(kChoices([
-      {value:'signin',title:'Sign in with GitHub',icon:'k_git',tint:'#24292f',
-        body:c.can_sign_in?'Open GitHub, type a short code, done. Nothing to copy.'
-          :d.is_admin?'This machine needs a GitHub app first. You set it up once, in about five minutes, and then everyone here can sign in.'
-          :'This machine needs a GitHub app first. Ask whoever looks after it, or use a token.'},
-      {value:'token',title:'Paste a token',icon:'keys',tint:'#6d5bd0',body:'Make a token on GitHub and paste it here. Works on any machine.'}],g.way,v=>{
-        if(v==='signin'&&!c.can_sign_in&&!d.is_admin){toast('Ask whoever looks after this machine to set up Sign in with GitHub, or paste a token.');return}
-        g.way=v;g.step=1;projPaint();if(v==='signin'&&c.can_sign_in)projSignIn()},230));
-  }else if(g.way==='signin'&&c.can_sign_in){
-    if(PROJ.device){
-      card.append(kSteps([{label:'Open GitHub\'s device page.',state:'now'},{label:'Type this code and press Continue, then Authorize.'},{label:'Come back here. It connects by itself.'}]),
-        kCode(PROJ.device.user_code,true),
-        kBar({},kBtn('Open '+PROJ.device.verification_uri.replace(/^https?:\/\//,''),null,{href:PROJ.device.verification_uri,kind:prim,out:true}),
-          kBtn('Cancel',()=>{PROJ.device=null;g.step=0;projPaint()},{kind:'quiet'})),kText('Waiting for you…'));
-    }else card.append(kBar({},kBtn('Get a code',projSignIn,{kind:prim})));
-  }else if(g.way==='signin'){
-    const inp=kInput({placeholder:'Client ID (starts with Ov23)',label:'Client ID'});inp.spellcheck=false;
-    const here=location.origin;
-    card.append(kText('Set up once for this machine. Then you and everyone else here sign in with a code.',true),
-      kSteps([
-        {label:'Open GitHub\'s Register a new OAuth app page (button below).'},
-        {label:'Application name: Bento on '+location.hostname+'. Homepage URL and Authorization callback URL: '+here+' (signing in with a code doesn\'t use the callback).'},
-        {label:'Press Register application.'},
-        {label:'On the app\'s page, tick Enable Device Flow and press Update application.'},
-        {label:'Copy the Client ID (it starts with Ov23) and paste it here. It goes into this machine\'s vault.'}]),
-      kBar({},kBtn('Open the page on GitHub',null,{href:base+'/settings/applications/new',out:true})),
-      kField('Client ID',inp),
-      kBar({end:true},kBtn('Back',()=>{g.step=0;projPaint()},{kind:'quiet',icon:'arrowLeft'}),
-        kBtn('Save and sign in',async()=>{const v=inp.value.trim();if(!v)return;
-          const r=await projDo('app',()=>projApi('/api/projects/github/app','PUT',{client_id:v}));if(r!==undefined)projSignIn()},{kind:prim||'primary'})));
-  }else{
-    const inp=kSecret('Paste the token');
-    card.append(kSteps([
-        {label:'Open GitHub\'s new fine-grained token page (button below).'},
-        {label:'Name it Bento, choose when it expires, and pick the repositories it may use. All repositories lets Bento make new ones.'},
-        {label:'Under Repository permissions, set Contents, Pull requests and Administration to Read and write. Metadata is added for you. Administration is only for making new repositories.'},
-        {label:'Press Generate token, copy it and paste it here. It goes into your vault and nothing shows it again.'}]),
-      kBar({},kBtn('Open the page on GitHub',null,{href:c.token_page,out:true})),
-      kField('Token',inp),
-      kBar({end:true},kBtn('Back',()=>{g.step=0;projPaint()},{kind:'quiet',icon:'arrowLeft'}),
-        kBtn('Check and save',async()=>{const v=inp.value.trim();if(!v)return;
-          const r=await projDo('tok',()=>projApi('/api/projects/github/token','POST',{token:v}));if(r)projGhDone(r.login)},{kind:prim||'primary'})));
-  }
+  const d=PROJ.d,c=d.connections.github;
+  if(c.connected)return projGhOn(c,d,inWizard);
+  const g=PROJ.gh=PROJ.gh||{},prim=inWizard?'':'primary',blocked=c.way==='make'&&!d.is_admin;
+  const card=kCard({mark:{icon:'k_git',tint:'#24292f'},title:g.waiting?'Finish on GitHub\'s page':'Keep every version on GitHub',
+    sub:g.waiting?'It opened in another tab. This page follows by itself.':'You choose the repositories, on GitHub\'s own page. Nothing to copy.'});
+  if(c.stopped)card.append(kNote(c.stopped,'warn'));
+  if(PROJ.device)card.append(kText('Type this code on GitHub\'s page.'),kCode(PROJ.device.user_code,true),
+    kBar({},kBtn('Open GitHub',null,{href:PROJ.device.verification_uri,kind:prim,out:true}),kBtn('Stop',()=>{PROJ.device=null;projPaint()},{kind:'quiet'})));
+  else if(g.waiting)card.append(kSteps((c.way==='make'?[{label:'Press Create GitHub App. Once for this computer.',state:'now'}]:[]).concat([{label:'Press Authorize, so GitHub knows it\'s you.',state:c.way==='make'?'':'now'},{label:'Choose the repositories, then Install.'}])),
+    kBar({},kBtn('Open GitHub again',projConnect,{}),kBtn('Stop waiting',()=>{g.waiting=false;projPaint()},{kind:'quiet'})));
+  else if(blocked)card.append(kText('Whoever looks after this computer connects GitHub first. After that it\'s one press for you.'));
+  else{const b=kBtn('Connect GitHub',projConnect,{kind:prim,icon:'k_git'});b.dataset.pj='github';card.append(kBar({},b))}
+  if(!g.waiting&&!PROJ.device)card.append(projGhToken(c,d));
   return kSec({title:'GitHub'},card);
 }
-function projGhDone(login){PROJ.gh=null;PROJ.device=null;toast('✓ Connected to GitHub'+(login?' as '+login:''))}
+function projGhToken(c,d){
+  const inp=kSecret('Paste the token'),kids=[
+    kText('Make a fine-grained token on GitHub. Give it the repositories, with Contents and Pull requests set to Read and write.'),
+    kBar({},kBtn('Open the page on GitHub',null,{href:c.token_page,out:true,size:'sm'})),kField('Token',inp),
+    kBar({},kBtn('Check and save',async()=>{const v=inp.value.trim();if(!v)return;
+      const r=await projDo('tok',()=>projApi('/api/projects/github/token','POST',{token:v}));if(r)projGhDone(r.login)},{size:'sm'}))];
+  if(d.is_admin&&c.way!=='web'){
+    const id=kInput({placeholder:'Client ID (starts with Iv)',label:'Client ID'});id.spellcheck=false;
+    kids.push(kField('Or the client ID of a GitHub app you already have, with Device Flow on',id),
+      kBar({},kBtn('Use this app',async()=>{const v=id.value.trim();if(v)await projDo('app',()=>projApi('/api/projects/github/app','PUT',{client_id:v}))},{size:'sm'})));
+  }
+  return kFold('Use a token instead',{},...kids);
+}
+/* the tab is opened at the tap, or the browser calls it a pop-up */
+function projConnect(){
+  const c=PROJ.d.connections.github;PROJ.gh=PROJ.gh||{};
+  if(c.way==='code'){const t=window.open('about:blank','_blank');return projSignIn(t)}
+  window.open('/api/projects/github/go','_blank');PROJ.gh.waiting=true;projPaint();projGhWatch(Date.now()+15*60000);
+}
+/* a tab on another screen, or a lost message: ask now and then as well */
+function projGhWatch(until){
+  clearTimeout(PROJ.ghT);
+  PROJ.ghT=setTimeout(async()=>{
+    if(!PROJ.gh||!PROJ.gh.waiting||Date.now()>until||!projBody())return;
+    await projLoad();const c=((PROJ.d||{}).connections||{}).github||{};
+    if(c.connected&&!c.pick)projGhDone(c.login);else projGhWatch(until);
+  },4000);
+}
+async function projGhHeard(){
+  const was=(((PROJ.d||{}).connections||{}).github||{}).connected;
+  if(!projBody())return;
+  await projLoad();if(PROJ.vers&&PROJ.view==='one')projVersLoad();
+  const c=((PROJ.d||{}).connections||{}).github||{};if(c.connected&&!was&&!c.pick)projGhDone(c.login);
+}
+function projGhOn(c,d,inWizard){
+  const acc=c.accounts||[],rows=[
+    kRow({lead:kMark('k_git','#24292f','sm'),title:'Connected as '+c.login,
+      sub:c.how==='app'?'It renews by itself. Bento reaches only the repositories you chose.':c.how==='token'?'With a token, kept in your vault.':'New projects get a repository there.',
+      meta:[kBtn('Disconnect',async()=>{if(!await osConfirm('Disconnect GitHub?','Bento forgets the sign-in. Your repositories are left as they are.'))return;
+        await projDo('github-off',()=>projApi('/api/projects/github','DELETE'))},{size:'sm'})]})];
+  if(c.how==='app')rows.push(kRow({lead:kMark('folder','#6d5bd0','sm'),title:c.pick?'Choose the repositories Bento may use':'Repositories',
+    sub:c.pick?'One step is left, on GitHub\'s page.':acc.map(a=>(a.all?'Every one of ':'The ones you chose of ')+a.login+'\'s').join(', ')+'.',
+    meta:[kBtn(c.pick?'Choose repositories':'Change',null,{href:c.pick||acc.length!==1?'/api/projects/github/go?more=1':acc[0].url,out:true,size:'sm',kind:c.pick?'primary':''})]}));
+  if(!inWizard)rows.push(kRow({lead:kMark('k_puzzle',c.mcp?'#16a34a':'#24292f','sm'),title:'GitHub\'s own tools for your agents',sub:'Issues, reviews and actions, with this sign-in.',
+    meta:[c.mcp?kChip('Set up','ok'):kBtn('Add them',projGhMcp,{size:'sm'})]}));
+  return kSec({title:'GitHub'},kList(rows),inWizard||c.pick?null:projKeep(d.keep||{},c));
+}
+/* Files and memory in a private repository of theirs: off until they choose it */
+function projKeep(k,c){
+  const f=PROJ.keep=PROJ.keep||{files:true,memory:true,name:'my-bento',repo:''},open=PROJ.keepOpen;
+  const gone=kFold('Bring files and memory to this computer',{},kText('From the repository another Bento of yours kept them in. What is here already stays as it is.'),(()=>{
+    const i=kInput({placeholder:c.login+'/my-bento',value:k.repo||'',label:'Repository'});
+    return kStack(kField('Repository',i),kBar({},kBtn('Bring them here',async()=>{const v=i.value.trim();if(!v)return;const r=await projDo('back',()=>projApi('/api/github/keep/back','POST',{repo:v}));
+      if(r)toast('\u2713 '+kCount(r.files,'file','files')+', '+kCount(r.memories,'memory','memories')+' and '+kCount(r.facts,'fact','facts')+' came back.')},{size:'sm'})))})());
+  if(k.on&&!open){
+    const what=[k.files?'your files':'',k.memory?'what it remembers':''].filter(Boolean).join(' and ');
+    const left=k.left_out||[];
+    return kCard({mark:{icon:'shield',tint:'#16a34a'},title:'Your files and memory are kept',sub:'Bento keeps '+what+' in '+k.repo+(k.at?', last saved '+jobAgo(k.at):'')+'.'},
+      k.error?kNote(k.error,'err'):null,
+      left.length?kFold(kCount(left.length,'file is','files are')+' left out',{},kList(left.map(x=>({title:x.file,sub:x.why})))):null,
+      kBar({},kBtn('Save now',async()=>{const r=await projDo('keep',()=>projApi('/api/github/keep/save','POST',{}));if(r)toast(r.files||r.memory||r.removed?'\u2713 Saved on GitHub':'\u2713 Everything is there already')},{size:'sm'}),
+        kBtn('See every version',null,{href:k.versions_url,out:true,size:'sm'}),kBtn('Change',()=>{PROJ.keepOpen=true;PROJ.keep={files:k.files,memory:k.memory,name:'my-bento',repo:k.repo};projPaint()},{size:'sm',kind:'quiet'}),
+        kBtn('Stop',async()=>{if(await osConfirm('Stop keeping them on GitHub?','What is in the repository stays there.'))projDo('keep',()=>projApi('/api/github/keep','PUT',{on:false}))},{size:'sm',kind:'quiet'})));
+  }
+  const name=kInput({value:f.name,label:'Name of the repository',on:v=>{f.name=v}});
+  const b=kBtn(k.on?'Save':'Start keeping them',async()=>{
+    const r=await projDo('keep',()=>projApi('/api/github/keep','PUT',{on:true,files:f.files,memory:f.memory,repo:f.repo,new:f.repo?'':f.name.trim()}));
+    if(r){PROJ.keepOpen=false;toast('\u2713 Saving them now. Every change is a version there.');projLoad()}},{kind:'primary'});b.dataset.pj='keep';
+  const mine=(PROJ.repos||[]).filter(r=>r.private);
+  return kCard({mark:{icon:'shield',tint:'#6d5bd0'},title:'Keep your files and memory there too',sub:'In a private repository of yours, as files you can read. Every change is a version you can go back to.'},
+    kCheck('My files (the workspace)',f.files,v=>{f.files=v}),kCheck('What Bento remembers',f.memory,v=>{f.memory=v}),
+    kField('Where',kSelect([{value:'',label:'A new private repository'},...mine.map(r=>({value:r.full,label:r.full}))].concat(f.repo&&!mine.some(r=>r.full===f.repo)?[{value:f.repo,label:f.repo}]:[]),f.repo,v=>{f.repo=v;projPaint()})),
+    f.repo?null:kField('Its name',name),
+    kText('GitHub can read what is in a private repository. Chats, passwords and settings never go.'),
+    kBar({},b,open?kBtn('Cancel',()=>{PROJ.keepOpen=false;projPaint()},{kind:'quiet'}):null),k.on?null:gone);
+}
+function projGhDone(login){PROJ.gh=null;PROJ.device=null;PROJ.repos=null;toast('\u2713 Connected to GitHub'+(login?' as '+login:''));projPaint();projRepos()}
 async function projGhMcp(){
   const r=await projDo('ghmcp',()=>projApi('/api/projects/github/mcp','POST',{}));
-  if(r)toast('✓ Your agents have GitHub\'s tools ('+r.name+'). Every call still goes through the gate.');
+  if(r)toast('\u2713 Your agents have GitHub\'s tools ('+r.name+'). Each call still goes through your permissions.');
 }
-async function projSignIn(){
-  try{PROJ.device=await projApi('/api/projects/github/start','POST',{})}catch(e){toast(e.message,{kind:'err'});return}
+async function projSignIn(tab){
+  try{PROJ.device=await projApi('/api/projects/github/start','POST',{});if(tab)tab.location=PROJ.device.verification_uri}catch(e){if(tab)tab.close();toast(e.message,{kind:'err'});return}
   projPaint();
   const tick=async()=>{
     if(!PROJ.device)return;
     let r;try{r=await projApi('/api/projects/github/poll','POST',{})}catch(e){r={state:'error',words:e.message}}
     if(r.state==='waiting'){setTimeout(tick,(PROJ.device.interval||5)*1000);return}
     PROJ.device=null;
-    if(r.state==='done')projGhDone(r.login);else{toast(r.words||'Sign in with GitHub stopped',{kind:'err'});if(PROJ.gh)PROJ.gh.step=0}
+    if(r.state==='done'){if(r.pick){PROJ.gh=null;toast('Signed in. Now choose the repositories.')}else projGhDone(r.login)}else toast(r.words||'Signing in to GitHub stopped',{kind:'err'});
     projLoad();
   };
   setTimeout(tick,(PROJ.device.interval||5)*1000);
@@ -415,7 +442,7 @@ function projEvent(ev){
 }
 
 /* ---- one project ------------------------------------------------------------------------ */
-var PROJ_TABS=[['overview','Overview'],['team','Team'],['knowledge','Knowledge'],['extensions','Extensions'],['missions','Missions'],['code','Code']];
+var PROJ_TABS=[['overview','Overview'],['team','Team'],['knowledge','Knowledge'],['extensions','Extensions'],['missions','Missions'],['code','Versions']];
 function projOne(page){
   const p=PROJ.one;
   if(!p||p.error){page.append(kHead({back:{label:'Projects',on:projBack},title:PROJ.name}),p?kNote(p.error,'err'):kText('loading…'));return}
@@ -584,22 +611,47 @@ async function projStartFor(g){
   PROJ.form.goalId=g.id;projPaint();
 }
 
+/* Every change its team made, newest first: what was asked for, who did it, what changed, and one press to go back */
+async function projVersLoad(){
+  const n=PROJ.name;try{const v=await projApi(projUrl(n,'/versions'));if(PROJ.name!==n)return;PROJ.vers={name:n,...v}}catch(e){PROJ.vers={name:n,versions:[],error:e.message}}
+  projPaint();
+}
+async function projVers(what,extra,said){const r=await projDo('vers',()=>projApi(projUrl(PROJ.name,'/versions'),'POST',{do:what,...extra}));if(r){if(said)toast(typeof said==='function'?said(r):said);await projVersLoad()}return r}
+async function projVersShow(v){
+  const box=kStack(kText('loading\u2026')),sh=kSheet({title:v.asked||v.title,sub:jobAgo(v.at)+(v.who?' \u00b7 '+v.who:''),wide:true,actions:[kBtn('Go back to this',()=>{sh.close();projVersBack(v)},{kind:'primary'})]},box);
+  try{const d=await projApi(projUrl(PROJ.name,'/versions/'+v.id));
+    box.replaceChildren(kList(d.files.map(f=>({title:f.file,sub:f.added==null?'A picture or another file without lines':'+'+f.added+' \u2212'+f.removed}))),d.diff?kFold('The lines',{},kCode(d.diff+(d.more?'\n\u2026':''))):kText('No lines to show.'))
+  }catch(e){box.replaceChildren(kNote(e.message,'err'))}
+}
+async function projVersBack(v){
+  if(await osConfirm('Go back to this version?','The files become what they were then. What is here now is kept as a version first, so you can come back to it.',{confirmText:'Go back'}))projVers('back',{id:v.id},r=>'\u2713 '+r.words);
+}
 function projCode(page,p){
-  const lc=p.local||{};
-  const log=(lc.log||[]).map(x=>kRow({lead:kMark('k_git',p.tint,'sm'),title:x[2]||'',sub:(x[0]||'')+(x[1]?' · '+x[1]:'')}));
-  page.append(kSec({title:'Repository',sub:'On this computer: '+p.folder+(p.here?'':' (not here)')+(lc.branch?'. Checked out: '+lc.branch:'')},
-    log.length?kList(log):kEmpty({icon:'k_git',title:'No commits yet'})));
+  const V=PROJ.vers&&PROJ.vers.name===p.name?PROJ.vers:null,gh=PROJ.d.connections.github;
+  if(!V){projVersLoad();page.append(kText('loading\u2026'));return}
+  const rows=(V.versions||[]).map((v,i)=>kRow({lead:kMark(i?'k_git':'check',i?p.tint:'#16a34a','sm'),title:v.asked||v.title,
+    sub:[v.asked?v.title:'',v.who,jobAgo(v.at),i?'':'What is here now'].filter(Boolean).join(' \u00b7 '),
+    meta:[p.repo?kChip(v.sent?'On GitHub':'Here only',v.sent?'ok':''):null,kBtn('See',()=>projVersShow(v),{size:'sm'}),i?kBtn('Go back',()=>projVersBack(v),{size:'sm',kind:'quiet'}):null].filter(Boolean)}));
+  const left=V.left_out||[];
+  page.append(kSec({title:'Every version',sub:p.versions_off?'Bento keeps one when you press Keep a version.':'Bento keeps one a moment after the files change, whoever changed them.',
+      actions:[V.waiting?kBtn('Keep a version',()=>projVers('keep',{},'\u2713 Kept'),{size:'sm'}):null,p.repo&&V.behind?kBtn('Get the latest',()=>projVers('latest',{},r=>'\u2713 '+kCount(r.changes,'change','changes')+' came in from GitHub'),{size:'sm'}):null].filter(Boolean)},
+    V.waiting?kNote(kCount(V.waiting,'file has','files have')+' changed since the last version.'):null,
+    left.length?kNote('Left out: '+left.slice(0,3).map(x=>x.file+' ('+x.why+')').join(', ')+(left.length>3?' and '+(left.length-3)+' more':'')+'.','warn'):null,
+    rows.length?kList(rows):kEmpty({icon:'k_git',title:'No versions yet'}),
+    kCheck('Keep a version after each change',!p.versions_off,v=>projVers('auto',{on:v}))));
   if(p.repo){
-    const prs=p.pulls||[];
-    const kids=[];
+    const prs=p.pulls||[],kids=[];
     if(p.github_error)kids.push(kNote(p.github_error,'err'));
+    if(V.send_error)kids.push(kNote('Not sent to GitHub: '+V.send_error,'warn'));
     kids.push(prs.length?kList(prs.map(pr=>kRow({lead:kMark('k_git','#24292f','sm'),title:'#'+pr.number+' '+pr.title,sub:pr.head,
-      meta:pr.url?[kBtn('Open',null,{href:pr.url,size:'sm',out:true})]:[]}))):kEmpty({icon:'k_git',title:'No open pull requests'}));
-    page.append(kSec({title:'Pull requests on GitHub',sub:p.repo},...kids));
-  }
+      meta:pr.url?[kBtn('Open',null,{href:pr.url,size:'sm',out:true})]:[]}))):kText('No open pull requests. Versions go on the branch '+(V.branch||'')+', and '+(V.main||'main')+' changes when you merge.'));
+    page.append(kSec({title:'On GitHub',sub:p.repo,actions:[kBtn('Open',null,{href:p.repo_url,out:true,size:'sm'}),kBtn('Get the latest',()=>projVers('latest',{},r=>r.changes?'\u2713 '+kCount(r.changes,'change','changes')+' came in':'\u2713 You have the latest'),{size:'sm'}),
+      (V.versions||[]).some(v=>!v.sent)?kBtn('Send to GitHub',()=>projVers('send',{},'\u2713 On GitHub'),{size:'sm'}):null].filter(Boolean)},...kids));
+  }else page.append(gh.connected?kSec({title:'On this computer only',sub:p.github_note||'Put it in a private repository on GitHub, with every version so far.'},
+      kBar({},kBtn('Put it on GitHub',()=>projVers('github',{},r=>'\u2713 It\u2019s at '+r.repo),{kind:'primary',icon:'k_git'}))):projGitHub(true));
   page.append(kSec({title:'What may go ahead on its own',sub:p.autonomy_words},
     kSeg((PROJ.d.autonomy||[]).map(a=>({value:a.id,label:a.id==='previews'?'Its own files, branches and pull requests':'Everything asks'})),p.autonomy,
-      v=>projDo('aut',()=>projApi(projUrl(p.name,'/autonomy'),'PUT',{autonomy:v})))));
+      v=>projDo('aut',()=>projApi(projUrl(p.name,'/autonomy'),'PUT',{autonomy:v})))),kFold('Where its files are',{},kText(p.folder)));
 }
 
 /* change what it's called on screen and its brief; the folder and the repository keep the name */

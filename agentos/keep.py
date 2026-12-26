@@ -10,7 +10,8 @@ restart does not work, however free it is. So the home is kept elsewhere:
     the one the docs walk through (10 GB free, no card, sign up with Google); Cloudflare R2,
     Tigris and any other S3-compatible service work the same way (`PROVIDERS`). The first
     cut used a secret gist on GitHub, and the owner's answer was "you can't be storing
-    memories on GitHub": a code host is not a store for somebody's memory, whatever the
+    memories on GitHub" (gitkeep.py is the opposite: files and memory a person CHOOSES to read
+    there): a code host is not a store for somebody's memory, whatever the
     sealing. Storage is the product these services sell, and its key reaches one bucket.
   * WHAT: the same sealed file a backup is (backup.py: AES-256-GCM under scrypt), sealed
     with the machine's password (AGENTOS_PASSPHRASE). The storage service holds noise.

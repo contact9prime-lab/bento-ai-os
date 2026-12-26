@@ -115,6 +115,9 @@ goal's own page, stands on its card in the list, and all of them together are th
 
 ## Or let Bento work on it by itself
 
+**Every mission is one of your goals too.** Ask for one in chat and it's here, with its number and its finish, and its plan is the mission's
+stages. Finish or let go of one, and the other follows.
+
 Some goals are mostly yours: run, study, practise. In others most of the steps are something Bento can
 do. Then the goal's page says so, shows what Bento asks before and what it may do without asking, and has
 one button: **Start**. When Bento lays out a new plan like that, **Keep it and let Bento start** does both.

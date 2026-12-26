@@ -112,7 +112,10 @@ function goalParts(g,acts){
       kBar({},...t.others.map(k=>kBtn('Show it as '+GB_THINGS[k].toLowerCase(),()=>goalSeen(g,k),{size:'sm'})),kSelect(Object.keys(GB_THINGS).map(k=>({value:k,label:GB_THINGS[k]})),t.thing,k=>goalSeen(g,k)))));
     if((g.log||[]).length)box.append(kSec({title:'What changed'},kList(g.log.slice(0,GOALS.more?40:8).map(l=>({title:l.text,sub:goalWhen(l.at)+(l.who&&l.who!=='you'?' · '+l.who:'')}))),
       g.log.length>8&&!GOALS.more?kBar({},kBtn('Show more',()=>{GOALS.more=true;goalPaint()},{kind:'quiet',size:'sm'})):null));
-  }else goalRoad(box,g,acts);
+  }else{                                                   // a mission's stages are the plan of a goal nobody broke into steps
+    if(g.mission&&!acts.length){const p=pursuitRoad(g.mission,true);if(p)box.append(p)}
+    goalRoad(box,g,acts);
+  }
   return box;
 }
 

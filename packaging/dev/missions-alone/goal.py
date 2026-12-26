@@ -27,6 +27,7 @@ sat = gm.create(cfg, store, "Open the studio on Saturdays", target="40 people in
     {"title": "Work out what a Saturday costs to run", "by": "bento"}, {"title": "Find out which weekend classes nearby sell out", "by": "bento"},
     {"title": "Ask Dana whether she can teach on Saturdays", "by": "you", "due": day(0), "detail": "She has said she'd like more hours"},
     {"title": "Write the page for the website", "by": "bento"}, {"title": "Invite the evening students", "by": "bento"}])["goal"]
+gm.remove(store, gm.find(store, "Find a second room")["id"])     # the one its mission was given, for one with a plan
 gm.create(cfg, store, "Find a second room for Mondays", target="A signed lease", due=day(60), company="Clay Room", plan=[{"title": "List rooms with a kiln", "by": "bento"}, {"title": "Visit two", "by": "you"}])
 room = gm.find(store, "Find a second room")
 draft = gm.preview(cfg, store, {"title": "Launch a spring course", "target": "Twelve people have paid", "due": day(75), "start": "", "why": "", "unit": "people", "from_n": 0, "to_n": 12, "company": "Clay Room", "plan": [
@@ -57,11 +58,11 @@ async def shoot(pw, size, ids):
             check(not m["small"], f"{size} {name}: every control is a fingertip tall {m['small'][:4] or ''}")
     await shot("goal-list", "openApp('goals');GOALS.view='list';winRoom(goalWin().el?goalWin():openApp('goals'),1240);goalLoad()", 2500)
     await shot("goal-working", f"goalOpen('{ids['tied']}')", 2500)
+    await shot("goal-bento", "GOALS.tab='bento';goalPaint()", 800)
     text = await p.inner_text("#gr")
-    check("Bento works on it" in text and "Look back" in text and "Paused" not in text.split("What Bento")[0], f"{size}: the goal's page has the loop, and the goal is on")
+    check("Bento works on it" in text and "Paused" not in text.split("What Bento")[0], f"{size}: the goal's page has its mission, and the goal is on")
     await shot("goal-works", f"[...{root}.querySelectorAll('h2')].find(x=>x.textContent=='Bento works on it').scrollIntoView();{root}.scrollTop-=14")
-    await shot("goal-road", f"[...{root}.querySelectorAll('h2')].find(x=>x.textContent==='The road there').scrollIntoView()")
-    await shot("goal-offer", f"goalOpen('{ids['sat']}')", 2300)
+    await shot("goal-offer", f"goalOpen('{ids['sat']}');GOALS.tab='bento'", 2300)
     if size == "phone":
         await shot("goal-offer-2", f"{root}.querySelector('[data-goal=start]').scrollIntoView({{block:'end'}});{root}.scrollTop+=70")
     await shot("goal-untied", f"goalOpen('{ids['roomgoal']}')", 2300)
@@ -89,7 +90,7 @@ async def use(pw, home, start, stop):
         check(bool(ok), "use: " + what)
         return ok
     t0 = time.time()
-    await p.evaluate(f"()=>goalOpen('{gid}')")
+    await p.evaluate(f"()=>{{goalOpen('{gid}');GOALS.tab='bento'}}")
     k = p.locator(".win .k").first
     await k.locator("[data-goal=start]").click()
     await until("Start on the goal's page puts Bento to work", lambda: goal()["mission"])
@@ -106,17 +107,23 @@ async def use(pw, home, start, stop):
     await k.locator("[data-ask] [data-ask=yes]").first.click()
     await until("Yes there does that exact step, once", lambda: len(sent()) == 1)
     await until("and the plan's step is ticked", lambda: step("Work out")["state"] == "done")
-    await k.get_by_role("button", name="I did it", exact=True).first.click()
+    await p.evaluate("()=>{GOALS.tab='plan';goalPaint()}")                    # your own steps are on the plan
+    if not await k.get_by_role("button", name="I did it", exact=True).count():        # something else waits first: open the step itself
+        await k.get_by_text("Ask Dana whether").last.click()
+        await p.wait_for_timeout(700)
+        await p.screenshot(path=str(OUT / "use-step-phone.png"))
+    await p.get_by_role("button", name="I did it", exact=True).last.click()
     await until("your own step, done on the goal, is heard by the mission", lambda: any("Ask Dana" in x["text"] for x in call("GET", "/api/pursuits/" + goal()["mission"]["id"])["log"] if x["kind"] == "you"))
     call("PUT", f"/api/goals/{gid}", {"to_n": 45})
     check(goal()["mission"]["to_n"] == 45, "use: a finish changed on the goal is the mission's too")
     await p.wait_for_timeout(1500)
+    await p.evaluate("()=>{GOALS.tab='bento';goalPaint()}")
     await k.get_by_role("button", name="Pause", exact=True).click()
     await until("Pause there pauses it, and the goal stays", lambda: goal()["mission"]["state"] == "paused" and goal()["state"] == "active")
     await p.wait_for_timeout(1200)
     await p.screenshot(path=str(OUT / "use-after-phone.png"))
     rid = run.IDS["roomgoal"]
-    await p.evaluate(f"()=>goalOpen('{rid}')")
+    await p.evaluate(f"()=>{{goalOpen('{rid}');GOALS.tab='bento'}}")
     await p.get_by_role("button", name="Tie them together", exact=True).click()
     await until("one that was already working is tied to its goal", lambda: (call("GET", f"/api/goals/{rid}")["mission"] or {}).get("id") == run.IDS["room"])
     check(not p.errs, f"use: no errors on the page {p.errs[:2] or ''}")

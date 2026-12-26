@@ -170,33 +170,24 @@ def _pursuit_words(a: dict) -> dict:
             "company": pursuit.plain(a.get("company"), 60)}
 
 
-async def work_on_goal(tb, **a) -> str:
+async def work_on_goal(tb, _conv: str = "", **a) -> str:
     """Start a mission that works on a goal by itself (pursuit.py). The person said yes on the card."""
     from . import goalwork, pursuit
     on = next((p for p in pursuit.listing(tb.store) if p["title"].lower() == pursuit.plain(a.get("title"), 90).lower() and goalwork._open(p)), None)
     if on:
         return f"[error] “{on['title']}” is already being worked on (mission {on['flow']}). Use mission_tell to change it."
     try:
-        p = pursuit.create(tb.cfg, tb.store, _pursuit_draft(a, tb.cfg, tb.store))
+        p = pursuit.create(tb.cfg, tb.store, {**_pursuit_draft(a, tb.cfg, tb.store), "conversation_id": _conv})
     except pursuit.PursuitError as e:
         return f"[error] {e}"
-    qs = []
-    if pursuit.FIRST[0]:
-        with contextlib.suppress(Exception):
-            qs = await pursuit.FIRST[0](p["id"])
-    else:
-        pursuit.soon()
-    if qs:
-        return (f"Kept: “{p['title']}” (mission {p['flow']}). It isn't clear enough to start yet, so nobody works on it until they answer. Ask them these now, all of them, as a short numbered list with "
-                "the choices, in your own friendly words, and nothing else about how it would be done:\n"
-                + "\n".join(f"{i}. {q['title']}" + (f" (it matters because: {q['sub']})" if q["sub"] else "") + (f" Choices: {'; '.join(q['choices'])}." if q["choices"] else "") for i, q in enumerate(qs, 1))
-                + "\nWhen they answer, call mission_tell with this mission and their words. They can also answer on its page in Missions. After that it studies, and shows them one brief: how, who, with what, "
-                "and what it keeps. New people and tools come only with their yes to that.")
+    pursuit.soon()
     hours = " It does that at any hour; only what needs the place open waits for its opening hours." if p["hours"] else ""
-    return (f"Started: “{p['title']}” (mission {p['flow']}). It studies the goal first, now, and works by itself from here.{hours} {'It works from the plan on their goal and ticks its steps there. ' if p['goal_id'] else ''}It is in Missions, with what it did, is doing "
+    return (f"Started: “{p['title']}” (mission {p['flow']}). It is looking into it right now: the thing itself, who does it well, what works and what goes wrong. In a few minutes it asks them, here in this chat and on their phone, only what looking couldn't answer; "
+            f"then it plans and works by itself.{hours} {'It works from the plan on their goal and ticks its steps there. ' if p['goal_id'] else ''}It is in Missions, with what it did, is doing "
             "and does next. "
             + ("Money starts ON PAPER: it practises, and nothing is bought or sold until they press Use real money there; after that each order asks. " if p["paper"] else "It asks them before anything is sent, posted, bought or traded. ")
-            + "Say that in two lines; don't do its first step yourself.")
+            + "Say that in two lines: that it's looking first, and that its questions come in a few minutes. Ask them nothing now, and don't do its first step yourself. When they answer its questions "
+            "in chat, call mission_tell with this mission and their words.")
 
 
 async def mission_tell(tb, mission: str, say: str = "", action: str = "") -> str:
@@ -207,6 +198,16 @@ async def mission_tell(tb, mission: str, say: str = "", action: str = "") -> str
         return "[error] no mission working by itself is called that. " + (", ".join(x["title"] for x in pursuit.listing(tb.store)) or "There are none yet.")
     pid, now, said = p["id"], time.time(), ""
     try:
+        on = next((a for a in pursuit.asks(tb.store, pid) if a["kind"] == "onward"), None)
+        if action == "rethink":
+            from . import pursuitgrow
+            pursuitgrow.ask_for(tb.store, pid, now)
+            pursuit.soon()
+            return "It goes over all of it again now. What it changes shows on its page, and it asks first if it wants another direction. Tell them that."
+        if on and (say or action in ("yes", "no")):               # it's over, and it asked what comes next
+            pursuit.answer(tb.store, on["id"], None if say and action != "no" else action == "yes", say or (on["args"]["choices"][0] if action == "yes" else ""), now)
+            pursuit.soon()
+            return "\n".join(("Passed on.", pursuit.text(pursuit.view(tb.store, pursuit.get(tb.store, pid), tb.cfg, full=True))))
         if action in ("redirect", "next") and not say:
             return "[error] say what they want, in their words"
         if action == "redirect":
@@ -649,9 +650,9 @@ SCHEMAS = [
                       services={"type": "array", "items": {"type": "string"}, "description": "connected ones to use"})},
     {"name": "mission_tell",
      "description": "Pass on what they said about a mission that works by itself. Words alone are heard next; redirect: another way "
-                    "(they confirm); knows: a fact; skip: drop the step; yes/no: what it asked about.",
+                    "(they confirm); rethink: all of it again; knows: a fact; skip: drop the step; yes/no: what it asked about.",
      "parameters": _p(mission=_s("its name", True), say=_s("their words"),
-                      action=_s("", enum=["redirect", "next", "knows", "skip", "yes", "no", "pause", "resume", "wake"]))},
+                      action=_s("", enum=["redirect", "rethink", "next", "knows", "skip", "yes", "no", "pause", "resume", "wake"]))},
     {"name": "schedule_list", "description": "The schedules set up here, each with its id, when it runs and what it does.",
      "parameters": _p()},
     {"name": "schedule_change", "description": "Change, pause, resume or remove a schedule or a reminder. "

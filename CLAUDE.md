@@ -755,6 +755,24 @@ doesn't know or the user has not clarified … more agents and more tools and pe
 - **Writing to it answers it**: before the start it answers the questions, while the brief waits it has the brief thought again (`told`).
 - **Agents call the tool, never ask in words** (step brief in `_act`): with real Claude Code an order was asked for as a Brief item, and a yes to that placed nothing. A self-working mission's people have no `brief_item`; the thinking's own `ask` is the one way to ask.
 
+**A mission drives, and grows** (`agentos/pursuitgrow.py`, `pursuits.road|learned|onward|round|more`, `pursuitstudy.ask_prompt|deep_prompt`, `Engine._rethink`, `pm.ask_more`,
+`kRoad`, `pursuitRoad`/`pursuitFound`/`pursuitOnward` in 14h, `fabric._last_time`, `bento mission rethink`; `docs/missions.md`, `tests/test_pursuit_grow.py`, live
+`packaging/dev/missions-alone/grow.py` and, real, `real.py --case youtube`). Reported after one for a video channel: "it doesn't perform enough background checks
+… missions has to be driving it … once it's done and I'm refreshing it, it's not evolving … not easy to comprehend". Ten rules:
+- **Look, then ask, then dig, then plan.** Measured with real Claude Code: the old order asked four questions 9 seconds in, before a single search, and then interrupted eight times. A
+  question to the person says what the looking couldn't settle.
+- **The plan is stages** (three to six, each with what shows it's done), written by the thinking and read field by field. The page is: how it is, the plan, what it found, what it made,
+  the step in hand. Everything else is under Look inside.
+- **It goes straight on** while a step is worth doing now. Sleeping needs a reason in the world.
+- **It steps back** after three results, seven quiet days or the person's Rethink (`grow.due`). A better way of the same thing is its own to take and is said; another direction is an ask.
+- **A finish isn't the end.** `over` asks once what could come next (ask kind `onward`); one tap is round 2 of the SAME mission, which studies again with all it knows. Nothing starts itself.
+  An `onward` card is choices: drawn as Yes and No in the banner it meant "I'm finished" either way. Only the live walk found that.
+- **Out of today's AI it asks, once a day** (`ask_more`, kind `more`). A real run went silent for the day 16 minutes in. A yes is for today only (`day_tokens`); the limit stays the person's.
+- **Every mission is a goal in Goals too** (`goal_given`), so there is one list of what somebody is after.
+- **A scheduled mission's next run starts from what it handed back** (`_last_time`), marked when that was tainted.
+- **A silent AI says why** (`executors._silent`): a security hold read as "claude-code said nothing". And never copy a file into a running harness's tree: that is what tripped the hold.
+- Research is capped in the prompt (six searches, six pages, a site that refused isn't tried again): 15 looks had used 1.3M tokens, most of it on refused pages.
+
 **It studies before it acts, at any hour, and all of it can be steered** (part A2: `agentos/pursuitstudy.py`, `pursuitsteer.py`, `pursuit_study`/
 `pursuit_plans`, `Engine.look_up`/`turns`/`stops`, `loop_view`/`kLoop`, `asides` for a running step, `pursuit.SOON`; `tests/test_pursuit_study.py`,
 `tests/test_pursuit_steer.py`, live `run.py` and `real.py [--case shut]`). Reported with a screenshot of a mission about shares asleep until the market
@@ -979,12 +997,16 @@ chose: Supabase, Netlify and the rest are MCP extensions; Git stays built in. Ei
   initCopilot pinned to the project's conversation (`data-cid`), the same thread as Chat's. It is made once per
   conversation and MOVED into each repaint (making it again replays the thread), and a repaint waits while the
   person types there (`PROJ.owed`). Beside every tab at 1000px and wider, the first tab below.
-- **Connecting GitHub is a wizard** (`PROJ_GH_STEPS`, `projGitHub`, `projects.add_github_mcp`/`github_mcp`,
-  `/api/projects/github/mcp`). Choose how, the steps on GitHub's page written out with the field, connected. The
-  machine's OAuth app is walked through for an admin. GitHub's own MCP server (`GITHUB_MCP`) takes the same
-  token as a Bearer header, which the save moves into the vault. Found doing it: `vault._secret_places` read
-  `mcp_servers` as a list, and config keeps them by name, so no MCP key had ever moved into the vault
-  (`tests/test_away.py` used the list shape). It reads both now.
+- **GitHub is one press, and nobody pastes a token** (`gitlink.next_step`/`came_back`/`manifest`/`token`, `/api/projects/github/go|back`, `projGitHub`; `tests/test_github_one_click.py`,
+  live `packaging/dev/projects/github.py` with GitHub's pages in `standin.py`). Asked for as "Claude allows the GitHub integration easily … it asks you for a token, and it's not easy for the
+  new user". `BUILTIN_APP` ships EMPTY until the owner registers one (its client id and slug are public). Without it GitHub makes this machine an app of its own from a description, once,
+  then authorize, then choose repositories, all in one tab. The state is single-use and names the account that started. The token lasts eight hours: `token()` renews it under a file lock and
+  saves before handing it out, because a refresh token works once. GitHub's MCP server takes the header mark `GITHUB_SIGNIN`, resolved at connect time. Never run against the real GitHub.
+- **Every change to a project is a version** (`projversions.py`, the Versions tab, `bento project versions`): committed on `bento/work` once its files have been quiet 45 s, whoever changed them.
+  `main` is never touched. What was asked is a LOCAL git note, never in the repository. A file with a key in it is left out and named. Going back keeps what was there first.
+- **Files and memory may be kept on GitHub, off until chosen** (`gitkeep.py`, `github_keep`). The owner asked for it, after saying the opposite about keep.py's unattended cloud copy: that one
+  stays off GitHub. Private only, checked at every save; the leak rules hold; chats, vault and settings never go; a clash arrives beside, never over; bringing back only adds.
+- An MCP server's keys are named places: `vault._secret_places` read `mcp_servers` as a list while config keeps them by name, so none had moved into the vault. It reads both.
 
 ## Blocks: each one has its own executor, and calling never lends it
 
