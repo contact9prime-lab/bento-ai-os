@@ -223,13 +223,14 @@ function buildDesktop(){
       else if(b.dataset.scene)setImmersiveScene(b.dataset.scene);    // this desktop's scene (01b)
       else if(x==='tg-play')tgOpen('play');
       else if(x==='tg-edit')tgOpen('edit');
+      else if(x==='tw-towns')twOpen('towns');
       else if(x==='scenes')deskMenu();         // every scene, the company's and this desktop's company
       else openApp(b.dataset.a)});
     ctxShow(e,m);
   });
 }
 /* On the Town, the two ways into it (24te). */
-function ctxTownHTML(){return typeof tgCanPlay==='function'&&tgCanPlay()&&of3HQ()?'<button data-x="tg-play">Play the town</button><button data-x="tg-edit">Edit the town</button><hr>':''}
+function ctxTownHTML(){return typeof tgCanPlay==='function'&&tgCanPlay()&&of3HQ()?'<button data-x="tg-play">Play the town</button><button data-x="tg-edit">Edit the town</button><button data-x="tw-towns">Towns</button><hr>':''}
 /* Right-click → the scene of THIS desktop: the main scenes as one row, and the desktop's own
    menu for the rest (deskMenu, 03). Only with the immersive look, which is what draws scenes. */
 function ctxSceneHTML(){

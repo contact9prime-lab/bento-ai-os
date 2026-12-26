@@ -176,6 +176,10 @@ What it can't do, said plainly:
 
 - **It looks every two seconds.** A connection that opens and closes in between isn't seen, and one that is
   seen may have sent something before its program is paused. It isn't a firewall, and it needs no root.
+- **Code is named by what it says.** Big sites sit on shared networks whose addresses have no name of their own. For
+  code an agent ran, Bento reads the sites written in the code (and where a few well-known libraries go), and calls the
+  address by one of them only when that site answers at it. When none matches, the card says the address has no name and
+  lists the sites the code names. A name allows nothing by itself.
 - **It reads addresses, not what is sent.** A name is shown only when the address's own reverse name looks
   back up to the same address.
 - **It is watching on `bento serve`.** A server started any other way says so on the tab.

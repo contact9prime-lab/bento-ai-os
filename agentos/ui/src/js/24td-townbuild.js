@@ -171,9 +171,10 @@ function tgPen(bag,pb,m){
 }
 var TG_LOOK={cottage:{wall:'#ecdfc9',roof:'#b8573c',k:'plaster'},cube:{wall:'#f7f4ee',roof:'#3f78b5',k:'plaster'},venetian:{wall:'#e0a27f',roof:'#b8573c',k:'plaster'},
   timber:{wall:'#b1aaa0',roof:'#6a4f45',k:'stone'},cabin:{wall:'#8b5a33',roof:'#4b5a3a',k:'wood'}};
+function tgStyle(SET){const L=TG_LOOK[SET.house]||TG_LOOK.cottage;return SET.wall||SET.roof?{wall:SET.wall||L.wall,roof:SET.roof||L.roof,k:L.k}:L}
 /* A plain building in the setting's style: walls, its roof, windows on the sides asked for. */
 function tgBlock(P,SET,w,h,d,x,z,o){
-  o=o||{};const L=TG_LOOK[SET.house]||TG_LOOK.cottage,wall=o.wall||L.wall,roof=o.roof||L.roof,rise=o.rise||Math.min(w,d)*.5;
+  o=o||{};const L=tgStyle(SET),wall=o.wall||L.wall,roof=o.roof||L.roof,rise=o.rise||Math.min(w,d)*.5;
   P.box(w,h,d,x,h/2,z,wall,ISL_K[o.k||L.k],true);P.box(w+.05,.08,d+.05,x,.04,z,islShade(wall,.72),ISL_K.stone);
   if(SET.house==='cube'&&!o.pitched){P.box(w+.06,.06,d+.06,x,h+.03,z,'#ffffff');if(o.dome){const g=new OF3.T.SphereGeometry(Math.min(w,d)*.3,18,10,0,6.284,0,1.571);g.translate(x,h+.05,z);P.raw(g,roof)}}
   else if(SET.house==='venetian'&&!o.pitched)P.hip(w+.14,d+.14,rise*.6,x,h,z,roof);
@@ -193,7 +194,7 @@ var TG_DRAW={
     tgBlock(P,c.SET,w,h,d,0,-.1,{floors:c.age>1?2:1,door:1,rise:.42,pitched:1,roof:c.accent2});
     P.box(w+.24,.06,.36,0,.03,.44,'#cfc4b0',ISL_K.stone);
     if(c.age>1)[-.5,-.17,.17,.5].forEach(x=>P.cyl(.035,.045,.62,x,.33,.46,'#efe8da',10,ISL_K.plaster)),P.box(w,.06,.24,0,.66,.42,'#efe8da');
-    const th=[0,.4,.75,1.15][c.age];P.box(.32,th,.32,0,h+.2+th/2,-.1,islShade((TG_LOOK[c.SET.house]||{}).wall||'#ecdfc9',.94),ISL_K[(TG_LOOK[c.SET.house]||{}).k||'plaster'],true);
+    const th=[0,.4,.75,1.15][c.age];P.box(.32,th,.32,0,h+.2+th/2,-.1,islShade(tgStyle(c.SET).wall||'#ecdfc9',.94),ISL_K[tgStyle(c.SET).k||'plaster'],true);
     P.cyl(.1,.1,.03,0,h+.2+th-.16,.07,'#f7f3e8',16);P.box(.012,.07,.02,0,h+.2+th-.13,.09,'#2b2b33');P.box(.05,.012,.02,.02,h+.2+th-.16,.09,'#2b2b33');
     P.hip(.42,.42,c.age>2?.5:.3,0,h+.2+th,-.1,c.accent2);P.flag(0,h+.2+th+(c.age>2?.45:.26),-.1,.34,c.accent)},
   house:(P,c)=>{
@@ -201,8 +202,8 @@ var TG_DRAW={
       const g=islGable(.62,.6,.46);P.raw(g,['#e8d9b8','#d8c49a','#e2cfae'][c.v%3]);P.box(.03,.3,.2,.33,.15,0,'#6b4a34');P.beam(-.34,0,0,-.34,.5,0,.014,'#6b4a34');P.beam(.34,0,0,.34,.5,0,.014,'#6b4a34');
       P.box(.14,.1,.14,.2,.05,.32,'#a87a4c',ISL_K.wood);return}
     const hi={cottage:3,cube:2,venetian:4,timber:3,cabin:1}[c.SET.house]||2,col=['#b8573c','#4f8fd0','#5aa878','#efb24a','#7a6fc0','#c8553d'][c.v%6];
-    const wall=c.SET.house==='venetian'?ISL_PLASTER[c.v%ISL_PLASTER.length]:['#efe2cd','#e6d2b5','#f2ebdf','#dcc3a2'][c.v%4];
-    const roof=c.SET.house==='timber'?islMix('#5b4a44',col,.35):c.SET.house==='cabin'?islMix('#3f5f3a',col,.25):col;
+    const wall=c.SET.wall?islShade(c.SET.wall,.94+(c.v%4)*.03):c.SET.house==='venetian'?ISL_PLASTER[c.v%ISL_PLASTER.length]:['#efe2cd','#e6d2b5','#f2ebdf','#dcc3a2'][c.v%4];
+    const roof=c.SET.roof?islShade(c.SET.roof,.88+(c.v%5)*.06):c.SET.house==='timber'?islMix('#5b4a44',col,.35):c.SET.house==='cabin'?islMix('#3f5f3a',col,.25):col;
     islHouse(c.SET.house,P.bag,P.panes,c.rnd,0,0,0,0,.64+(c.v%3)*.05,.54+(c.v%2)*.06,Math.min(hi,Math.max(1,c.age===1?1:c.age===2?1+c.v%2:2+c.v%2)),wall,roof,null,P.m)},
   well:P=>{P.cyl(.17,.19,.17,0,.085,0,'#a09a90',14,ISL_K.stone);P.cyl(.13,.13,.02,0,.17,0,'#3f7fa0',14);[-.15,.15].forEach(x=>P.box(.03,.42,.03,x,.21,0,'#6b4a34',ISL_K.wood));P.gable(.4,.32,.14,0,.42,0,'#8f4a38');P.box(.3,.02,.02,0,.35,0,'#6b4a34');P.cyl(.035,.03,.06,.04,.24,.02,'#8a6442',8)},
   inn:(P,c)=>{tgBlock(P,c.SET,.86,.8,.62,0,-.05,{floors:2,door:1,pitched:1});P.box(.5,.03,.2,0,.42,.35,'#8a6442',ISL_K.wood);[-.22,.22].forEach(x=>P.box(.025,.42,.025,x,.21,.43,'#6b4a34'));
@@ -211,7 +212,7 @@ var TG_DRAW={
     [[0,-.49,1.28,0],[0,.49,1.28,0],[-.64,0,0,.98],[.64,0,0,.98]].forEach(f=>{P.box(f[2]||.018,.018,f[3]||.018,f[0],.13,f[1],'#8b6a48');for(let t=-.5;t<=.51;t+=.25)P.box(.026,.17,.026,f[0]+t*f[2],.08,f[1]+t*f[3],'#7a5a3c')});
     P.box(.02,.34,.02,.34,.17,.1,'#7a5a3c');P.box(.2,.02,.02,.34,.27,.1,'#7a5a3c');P.ball(.045,.34,.37,.1,'#e2c48a');P.cone(.07,.07,.34,.43,.1,'#b98a4a',8)},
   store:(P,c)=>{tgBlock(P,c.SET,.74,.44,.52,-.05,-.05,{door:1,pitched:1,wall:'#a87a4c',k:'wood',rise:.3});for(let i=0;i<6;i++)P.beam(.24+(i%3)*.075,.04+Math.floor(i/3)*.065,.18,.24+(i%3)*.075,.04+Math.floor(i/3)*.065,.36,.034,'#8b5a33');[[-.34,.29],[-.22,.3]].forEach(q=>P.box(.11,.11,.11,q[0],.055,q[1],'#9b958b',ISL_K.stone))},
-  mill:(P,c)=>{P.cyl(.24,.32,.95,0,.475,0,(TG_LOOK[c.SET.house]||{}).wall||'#ecdfc9',18,ISL_K[(TG_LOOK[c.SET.house]||{}).k||'plaster'],true);P.cone(.29,.3,0,1.1,0,(TG_LOOK[c.SET.house]||{}).roof||'#b8573c',18,ISL_K.tile);P.door(0,.31,0);P.win(0,.62,.255,0);
+  mill:(P,c)=>{P.cyl(.24,.32,.95,0,.475,0,tgStyle(c.SET).wall||'#ecdfc9',18,ISL_K[tgStyle(c.SET).k||'plaster'],true);P.cone(.29,.3,0,1.1,0,tgStyle(c.SET).roof||'#b8573c',18,ISL_K.tile);P.door(0,.31,0);P.win(0,.62,.255,0);
     for(let k=0;k<4;k++){const a=k*Math.PI/2+.4,s=Math.sin(a),q=Math.cos(a);P.beam(0,.95,.33,s*.52,.95+q*.52,.33,.012,'#6b4a34');const g=new OF3.T.BoxGeometry(.13,.4,.01);g.rotateZ(-a);g.translate(s*.32+q*.06,.95+q*.32-s*.06,.34);P.raw(g,'#fffaf0')}
     P.ball(.04,0,.95,.35,'#6b4a34');[[.33,.2],[.36,.06]].forEach(q=>P.ball(.07,q[0],.06,q[1],'#d9c08a'))},
   dock:P=>{P.box(.42,.04,1.16,0,.02,0,'#a87a52',ISL_K.wood);for(let k=0;k<5;k++)[-.2,.2].forEach(x=>P.cyl(.022,.022,.5,x,-.14,-.5+k*.25,'#6b4a34',6));P.box(.3,.26,.28,0,.17,-.4,'#8b5a33',ISL_K.wood);P.gable(.38,.36,.14,0,.3,-.4,'#7c5446');
@@ -248,7 +249,7 @@ function tgPaint(bag,pb,it,SET,m,at){
   P.glow=(r,x,y,z)=>{const g=new OF3.T.SphereGeometry(r,10,8);g.translate(x,y,z);islAdd(pb,g,m,'#ffffff')};
   const accent=(OFFICE.view.colors||{}).teal||'#14b8a6',age=it.age===undefined?tgAge():it.age;
   const draw=TG_DRAW[it.t];if(!draw)return;
-  draw(P,{SET,age,v,rnd:of3Rand(v+3),accent,accent2:islMix('#7a4438',accent,.35),near:it.t==='wall'||it.t==='gate'?tgWallNear(it):null});
+  draw(P,{SET,age,v,rnd:of3Rand(v+3),accent,accent2:SET.roof?islMix(SET.roof,accent,.12):islMix('#7a4438',accent,.35),near:it.t==='wall'||it.t==='gate'?tgWallNear(it):null});
   // islHouse hands back where its windows go; here they are plain boxes that light with the rooms
   panes.forEach(p=>{const f=islRound(.18,.24,.016,.008),g=islRound(.12,.17,.03,.008);islAdd(bag,f,p.m.clone().multiply(new OF3.T.Matrix4().makeTranslation(0,0,-.006)),'#f6f1e8');islAdd(pb,g,p.m,'#ffffff')});
 }
@@ -263,7 +264,7 @@ function tgWallNear(it){
 function tgHeightAt(it){return it.t==='bridge'||it.t==='dock'?ISL.top-.02:ISL.top}
 /* While playing: a mesh of its own for each piece, made again when it changes. */
 function tgItemMesh(it){
-  const T=OF3.T,SET=ISL_SETS[ISL.set]||ISL_SETS.island,bag=islBag(),pb=islBag(),g=new T.Group();
+  const T=OF3.T,SET=islSet(),bag=islBag(),pb=islBag(),g=new T.Group();
   tgPaint(bag,pb,Object.assign({},it),SET,null);
   if(bag.pos.length){const m=islMesh(bag,islMat('land'));if(OF3.hq){m.castShadow=true;m.receiveShadow=true}g.add(m)}
   if(pb.pos.length)g.add(islMesh(pb,ISL.shellPane));
@@ -286,7 +287,7 @@ function tgScaffold(it){
 /* Called by islWorld once the ground is drawn: put the town's own things on it. */
 function tgWorld(S,ctx){
   if(!TG.build)return;
-  const T=OF3.T,SET=ISL_SETS[ISL.set]||ISL_SETS.island,b=ctx.box;
+  const T=OF3.T,SET=islSet(),b=ctx.box;
   const solid=ctx.obst.filter(o=>!o.tree&&!o.flat),near=(o,x,z,m)=>o.rect?Math.abs(x-o.rect.cx)<o.rect.hx+m&&Math.abs(z-o.rect.cz)<o.rect.hz+m:Math.hypot(x-o.x,z-o.z)<o.r+m*.6;
   ctx.blocked=(x,z,m)=>solid.some(o=>near(o,x,z,m===undefined?.1:m));
   const nodes=tgNodes(ctx);tgNodeMeshes(S,nodes,SET);

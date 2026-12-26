@@ -114,7 +114,7 @@ def test_the_agent_builds_it_with_set_office():
     schema = next(s for s in TOOL_SCHEMAS if (s.get("name") or s.get("function", {}).get("name")) == "set_office")
     props = (schema.get("parameters") or schema["function"]["parameters"])["properties"]
     assert props["look"]["enum"] == ["3d", "flat", "island"]
-    assert set(props["island"]["properties"]) == {"setting", "houses", "train", "trees"}
+    assert set(props["island"]["properties"]) == {"setting", "houses", "train", "trees", "look"}
     assert props["island"]["properties"]["setting"]["enum"] == list(office.SETTINGS)
     assert props["island"]["properties"]["trees"]["enum"] == list(office.TREES)
     src = (ROOT / "agentos" / "tools.py").read_text()

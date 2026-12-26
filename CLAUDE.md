@@ -4312,6 +4312,9 @@ started the other three times too, and a server ended after it connected went on
 - **An address is named by what the program is expected to reach**, when a forward lookup confirms it: its package
   runner's registry (`npx` → registry.npmjs.org), an address in its own settings, a name in a rule already written for
   it. A CDN's address has no reverse name. A name allows nothing; it is what the card and the rule say.
+- **Code is named the same way** (`netwatch.hosts_in`, `LIBRARIES`): the sites its text and scripts write, confirmed forward.
+  Unconfirmed ones ride as `mentions`: said on the card as the code's claim, never a name, never in a rule. Reported with
+  a card that showed a bare IPv6 address: "I don't see the domain".
 - **The rule names what the card says** (`offer_for`: the name when there is one). It was written for the one address
   while the words said the name, so the next start at another address of the same name asked again.
 - **With nobody at a screen an MCP program waits** (`AWAY_S`, 12 h), stopped, and the card is there when somebody
@@ -4990,6 +4993,17 @@ Asked for as "build it form of a game … becomes like AOE and whatever you leav
 - **An idle agent strolls by its own house** (`24tg-townstroll.js`, asked for as "agents are roaming around next to their house in idle mode"). Only where it is
   DRAWN changes (`p.off`, read through `of3AtOf`); `p.x`/`p.y` stay the desk, so no office logic knows. It opens no building, its tag says off duty, and any
   event brings it home within two seconds. This is the Town's exception to "idle agents sit"; the 3D and flat offices keep that rule.
+**A town is a thing you can open, dress and pass on** (`agentos/townkit.py`, `office.clean_look`, `24th-towns.js`, `37c-towns.css`, `/api/office/towns`,
+`bento office towns`, `island look`; `tests/test_townkit.py`, live run `packaging/dev/towns/run.py --part shelf|look|phone`). Asked for as "build your own
+worlds, with your agents inside … install or put in our own town … customize the worlds inside that". Seven rules:
+- **The look is laid over the setting** (`island.look`, `islSetOf`): parts from `LOOK_PARTS`, colours from `LOOK_COLORS`. No look is the setting's own row,
+  the same object. Painters read `islSet()`, never `ISL_SETS[ISL.set]`, or a dressed town is half dressed (the test checks).
+- **`save` merges the island field by field**, so taking a look away is `look: {}`; a patch without it keeps the look. `current_of` always names it.
+- **One reader for a town** (`townkit.read`), on the way out and in. It carries no department, person, house count or game beyond the age.
+- **Only pieces on the new land travel** (`a:1`): one kept against the plaza could land on somebody else's desk. What is left behind is counted and said.
+- **Opening keeps the way back whole**, look and town, and opening a second one without touching the first keeps the first way back (`_mark`).
+- **A ready-made town is measured, not eyeballed**: every piece passes the game's `tgFits`. Their names and places are Bento's own.
+- **No agent opens one.** `set_office` may dress the place; which town stands is the person's.
 Measured: script 0.56 ms a frame with 31 people and 28 buildings. A headless machine draws the full look at under one frame a second, so drive the
 controls with `--quality low` and take only the pictures in high.
 

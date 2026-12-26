@@ -46,7 +46,7 @@
    `var`, not `let`: the bundle is one script. */
 var ISL={tex:null,water:null,train:null,cars:[],curve:null,len:0,stations:{},home:0,carrier:'train',
   windows:null,panes:[],lamp:null,lights:null,hourAt:0,hourShown:-1,busySig:'',queue:[],field:null,height:null,top:.175,ctl:null,
-  shells:[],shellPane:null,spin:null,fitPts:[],set:'island'};
+  shells:[],shellPane:null,spin:null,fitPts:[],set:'island',SET:null};
 var ISL_ROOF=['#e46a4a','#d8644c','#4f8fd0','#5aa878','#efb24a','#d35f5a','#7a8fc9'];
 var ISL_TREES={few:18,some:40,lots:80};
 /* The settings the page can draw (office.py SETTINGS). Each is a palette and a set of
@@ -63,6 +63,28 @@ var ISL_SETS={
   forest:{label:'Forest',grass:['#5d8f45','#6fa152'],path:['#a8865c','#b8966a'],cliff:['#7a6248','#5e4a36'],sand:'#9c8a64',bed:'#2c4f48',
     deep:'#2a5a55',shallow:'#4f8a7a',nDeep:'#122826',nShallow:'#1f403c',foam:.35,house:'cabin',shell:'cabin',mark:'watchtower',carrier:'train',tree:'pine',stone:'#8f8a7c'},
 };
+/* The setting as this town looks: its own row, with the parts and colours the person chose laid
+   over it (office.py LOOK_PARTS, LOOK_COLORS). No look, no change: the row itself comes back.
+   A ground, a street or water is several shades in a row, so one colour makes the others. */
+function islHex(h,k,to){const n=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),t=to?[1,3,5].map(i=>parseInt(to.slice(i,i+2),16)):[0,0,0];
+  return '#'+n.map((x,i)=>Math.round(x+(t[i]-x)*k).toString(16).padStart(2,'0')).join('')}
+function islSetOf(isl){
+  const S=ISL_SETS[islSetName(isl)],k=isl&&isl.look,c={};if(!k||typeof k!=='object'||!Object.keys(k).length)return S;
+  ['ground','path','wall','roof','water','leaves'].forEach(n=>{if(/^#[0-9a-f]{6}$/.test(k[n]||''))c[n]=k[n]});
+  const o=Object.assign({},S);
+  if(ISL_SHELL_OF[k.house]){o.house=k.house;o.shell=ISL_SHELL_OF[k.house]}
+  if(ISL_MARKS.includes(k.mark))o.mark=k.mark;
+  if(ISL_LEAF.includes(k.tree))o.tree=k.tree;
+  if(c.ground){o.grass=[c.ground,islHex(c.ground,.22,'#ffffff')];const e=islHex(c.ground,.55,'#8a6a4c');o.cliff=[e,islHex(e,.22)];o.sand=islHex(c.ground,.5,'#efdcae')}
+  if(c.path){o.path=[c.path,islHex(c.path,.3,'#ffffff')];o.stone=islHex(c.path,.12)}
+  if(c.water){o.shallow=islHex(c.water,.12,'#ffffff');o.deep=islHex(c.water,.42);o.bed=islHex(c.water,.38);o.nDeep=islHex(c.water,.76);o.nShallow=islHex(c.water,.56)}
+  ['wall','roof','leaves'].forEach(n=>{if(c[n])o[n]=c[n]});
+  return o;
+}
+var ISL_SHELL_OF={cottage:'cottage',cube:'cube',venetian:'venetian',timber:'stone',cabin:'cabin'};
+var ISL_MARKS=['lighthouse','windmill','campanile','keep','watchtower'],ISL_LEAF=['round','olive','cypress','pine'];
+/* The one row everything in the picture reads: set when the town is built. */
+function islSet(){return ISL.SET||ISL_SETS[ISL.set]||ISL_SETS.island}
 function islSetName(isl){const s=isl&&isl.setting;return ISL_SETS[s]?s:'island'}
 /* The hour the town is lit for: the real one, or the one the person dragged it to. */
 function islHourSet(){try{const h=localStorage.getItem('island.hour');return h!==null&&h!==''&&isFinite(+h)}catch(e){return false}}
@@ -262,7 +284,7 @@ function islHouse(st,bag,panes,rnd,x,y0,z,rot,w,d,floors,wall,roof,room,within){
   const chim=(px,py,pz)=>{if(room&&typeof ISL_FX==='object'){const v=new T.Vector3(px,py,pz).applyMatrix4(m);ISL_FX.chims.push({room,x:v.x,y:v.y,z:v.z})}};
   const pane=(px,py,pz,face,big)=>panes.push({m:m.clone().multiply(new T.Matrix4().makeTranslation(px,py,pz)).multiply(new T.Matrix4().makeRotationY(face)).multiply(new T.Matrix4().makeScale(1,big||1,1)),room});
   if(st==='cube'){            // the islands: white cubes, flat roofs, a dome in the district's colour
-    const h=.42*floors+.06,white='#f7f4ee';
+    const h=.42*floors+.06,white=islSet().wall||'#f7f4ee';
     const g=islRound(w,h,d,.05);g.translate(0,h/2,0);islAdd(bag,g,m,white,true);
     islBox(bag,w+.04,.06,d+.04,0,h+.03,0,'#ffffff',m);
     if(rnd()<.55){const top=islRound(w*.55,.34,d*.55,.04);top.translate(-w*.18,h+.2,-d*.14);islAdd(bag,top,m,white,true)}
@@ -277,7 +299,7 @@ function islHouse(st,bag,panes,rnd,x,y0,z,rot,w,d,floors,wall,roof,room,within){
     const g=islRound(w,h,d,.025);g.translate(0,h/2,0);islAdd(bag,g,m,wall,true);
     islBox(bag,w+.06,.05,d+.06,0,h+.02,0,'#f1ebe0',m);                       // the cornice
     islBox(bag,w+.02,.035,d+.02,0,fh+.06,0,'#efe6d6',m);                      // a string course
-    const rf=islHip(w+.12,d+.12,.22);rf.translate(0,h+.04,0);islAdd(bag,rf,m,'#b8573c',0,ISL_K.tile);
+    const rf=islHip(w+.12,d+.12,.22);rf.translate(0,h+.04,0);islAdd(bag,rf,m,islSet().roof||'#b8573c',0,ISL_K.tile);
     if(rnd()<.6){const ch=new T.CylinderGeometry(.06,.035,.22,8);ch.translate(w*.25,h+.26,d*.15);islAdd(bag,ch,m,'#c9a487');chim(w*.25,h+.36,d*.15)}
     const nx=Math.max(2,Math.floor(w/.24));
     for(let f=0;f<floors;f++)for(let k=0;k<nx;k++){
@@ -287,7 +309,7 @@ function islHouse(st,bag,panes,rnd,x,y0,z,rot,w,d,floors,wall,roof,room,within){
     return;
   }
   if(st==='timber'){          // the castle town: a stone ground floor, a half-timbered upper one
-    const fh=.4,h=fh*floors+.04,beam='#4a3528',upper='#efe3c8';
+    const fh=.4,h=fh*floors+.04,beam='#4a3528',upper=islSet().wall||'#efe3c8';
     islBox(bag,w,fh,d,0,fh/2,0,'#a9a39a',m,true,ISL_K.stone);
     for(let f=1;f<floors;f++){
       islBox(bag,w+.06,fh,d+.06,0,fh*f+fh/2,0,upper,m,0,ISL_K.plaster);
@@ -304,7 +326,7 @@ function islHouse(st,bag,panes,rnd,x,y0,z,rot,w,d,floors,wall,roof,room,within){
     return;
   }
   if(st==='cabin'){           // the forest: log cabins, mossy roofs, a stone chimney
-    const h=.4*floors+.06,log='#8b5a33',dark='#6f4627';
+    const h=.4*floors+.06,log=islSet().wall||'#8b5a33',dark=islSet().wall?islShade(log,.78):'#6f4627';
     islBox(bag,w,h,d,0,h/2,0,log,m,true,ISL_K.wood);
     for(let yy=.07;yy<h-.02;yy+=.09){islBox(bag,w+.03,.022,d+.03,0,yy,0,dark,m)}
     [-1,1].forEach(sx=>[-1,1].forEach(sz=>islBox(bag,.06,h,.06,sx*w/2,h/2,sz*d/2,'#5b3a22',m)));
@@ -333,8 +355,8 @@ function islHouse(st,bag,panes,rnd,x,y0,z,rot,w,d,floors,wall,roof,room,within){
    The walls are scaled down to a low parapet and the roof lifts away as it opens. */
 var ISL_SHELL_H={cottage:1.05,cube:1,venetian:1.3,stone:1.15,cabin:.98};
 function islShell(S,q,st,col,v){
-  const T=OF3.T,U=OF3_U,r=q.r,W=r.w/U,D=r.h/U,cx=(r.x+r.w/2)/U,cz=(r.y+r.h/2)/U,H=ISL_SHELL_H[st]||1.05;
-  const wall=st==='cube'?'#f7f4ee':st==='venetian'?islMix(ISL_PLASTER[Math.abs(Math.round(q.cx*7+q.cz*3))%ISL_PLASTER.length],col,.38)
+  const T=OF3.T,U=OF3_U,r=q.r,W=r.w/U,D=r.h/U,cx=(r.x+r.w/2)/U,cz=(r.y+r.h/2)/U,H=ISL_SHELL_H[st]||1.05,SW=islSet().wall,SR=islSet().roof;
+  const wall=SW?islMix(SW,col,.12):st==='cube'?'#f7f4ee':st==='venetian'?islMix(ISL_PLASTER[Math.abs(Math.round(q.cx*7+q.cz*3))%ISL_PLASTER.length],col,.38)
     :st==='stone'?'#b8b1a6':st==='cabin'?'#8b5a33':islMix('#efe3cf',col,.16);
   const wb=islBag(),pb=islBag(),rb=islBag(),t=.1;
   // which wall faces the plaza: the door goes there
@@ -346,7 +368,7 @@ function islShell(S,q,st,col,v){
     islBox(wb,bw,H,bd,ox,H/2,oz,wall,null,true,st==='stone'?ISL_K.stone:st==='cabin'?ISL_K.wood:ISL_K.plaster);
     islBox(wb,bw+.04,.07,bd+.04,ox,H-.035,oz,st==='cabin'?'#5b3a22':st==='stone'?'#9c958a':'#f6efe2');   // cornice
     islBox(wb,bw+.03,.13,bd+.03,ox,.065,oz,islShade(wall,.8),null,0,ISL_K.stone);                                            // plinth
-    if(st==='cabin')for(let yy=.12;yy<H-.06;yy+=.1)islBox(wb,bw+.025,.022,bd+.025,ox,yy,oz,'#6f4627');
+    if(st==='cabin')for(let yy=.12;yy<H-.06;yy+=.1)islBox(wb,bw+.025,.022,bd+.025,ox,yy,oz,SW?islShade(wall,.78):'#6f4627');
     if(st==='venetian')islBox(wb,bw+.03,.035,bd+.03,ox,H*.5,oz,'#efe6d6');
     // windows along it, and a door on the side facing the plaza
     const n=Math.max(2,Math.floor(along/.55)),isDoor=f===door,mid=Math.floor(n/2),ds=-along/2+(mid+.5)*(along/n);
@@ -363,23 +385,23 @@ function islShell(S,q,st,col,v){
   });
   // the roof, in the setting's shape
   // a roof is a roofing colour first and the department's second: the name over it says whose it is
-  const dark=islShade(col,.86),clay=['#a9573b','#8f4a38','#a86a45','#6b5a55','#7c5446'][Math.abs(Math.round(q.cx*3+q.cz*5))%5],tiles=islMix(clay,col,.42);
+  const dark=islShade(col,.86),clay=['#a9573b','#8f4a38','#a86a45','#6b5a55','#7c5446'][Math.abs(Math.round(q.cx*3+q.cz*5))%5],tiles=SR?islMix(SR,col,.18):islMix(clay,col,.42);
   if(st==='cube'){
-    islBox(rb,W+.08,.07,D+.08,0,.035,0,'#ffffff');
+    islBox(rb,W+.08,.07,D+.08,0,.035,0,SW?islMix(SW,'#ffffff',.45):'#ffffff');
     islBox(rb,W+.08,.12,.06,0,.12,(D+.02)/2,'#f7f4ee');islBox(rb,W+.08,.12,.06,0,.12,-(D+.02)/2,'#f7f4ee');
     islBox(rb,.06,.12,D+.08,(W+.02)/2,.12,0,'#f7f4ee');islBox(rb,.06,.12,D+.08,-(W+.02)/2,.12,0,'#f7f4ee');
     const dm=new T.SphereGeometry(Math.min(W,D)*.27,28,14,0,Math.PI*2,0,Math.PI/2);dm.translate(W*.12,.07,-D*.08);islAdd(rb,dm,null,col);
     const cr=new T.CylinderGeometry(.015,.015,.22,6);cr.translate(W*.12,Math.min(W,D)*.27+.16,-D*.08);islAdd(rb,cr,null,'#f4f1ea');
   }else if(st==='venetian'){
-    const rf=islHip(W+.18,D+.18,.38);islAdd(rb,rf,null,'#b8573c',0,ISL_K.tile);
+    const rf=islHip(W+.18,D+.18,.38);islAdd(rb,rf,null,SR?tiles:'#b8573c',0,ISL_K.tile);
     const al=islRound(.7,.06,.5,.02);al.translate(-W*.18,.3,D*.1);islAdd(rb,al,null,'#8a6a4f');      // an altana, the roof terrace
   }else if(st==='stone'){
-    const rf=islHip(W+.2,D+.2,1.15);islAdd(rb,rf,null,islMix('#4a5160',col,.4),0,ISL_K.tile);
-    const tw=new T.CylinderGeometry(.22,.22,.65,16);tw.translate(W/2,.25,D/2);islAdd(rb,tw,null,'#b8b1a6');
+    const rf=islHip(W+.2,D+.2,1.15);islAdd(rb,rf,null,SR?tiles:islMix('#4a5160',col,.4),0,ISL_K.tile);
+    const tw=new T.CylinderGeometry(.22,.22,.65,16);tw.translate(W/2,.25,D/2);islAdd(rb,tw,null,SW?wall:'#b8b1a6');
     const tc=new T.ConeGeometry(.28,.5,16);tc.translate(W/2,.82,D/2);islAdd(rb,tc,null,dark);
   }else{
     const long=W>=D,rise=st==='cabin'?Math.min(W,D)*.5:Math.min(W,D)*.42,g=islGable((long?W:D)+.3,(long?D:W)+.3,rise);
-    if(!long)g.rotateY(Math.PI/2);islAdd(rb,g,null,st==='cabin'?islMix('#4b5a3a',col,.25):tiles,0,ISL_K.tile);
+    if(!long)g.rotateY(Math.PI/2);islAdd(rb,g,null,st==='cabin'&&!SR?islMix('#4b5a3a',col,.25):tiles,0,ISL_K.tile);
     // a ridge along the top
     {const rl=(long?W:D)+.32,rg=new T.CylinderGeometry(.035,.035,rl,8);rg.rotateZ(Math.PI/2);if(!long)rg.rotateY(Math.PI/2);rg.translate(0,rise+.015,0);islAdd(rb,rg,null,islShade(tiles,.7))}
     const ch=islRound(.16,.5,.16,.02);ch.translate(W*.28,rise*.55,-D*.18);islAdd(rb,ch,null,st==='cabin'?'#8f8a7c':'#a98672',0,ISL_K.stone);
@@ -481,7 +503,7 @@ function islLandmark(S,bag,st,x,y0,z,accent){
 }
 /* ---------------- trees ---------------- */
 function islTree(bag,kind,rnd,x,y,z,s){
-  const T=OF3.T,leaf=(c)=>'#'+new T.Color(c).offsetHSL(0,0,(rnd()-.5)*.08).getHexString();
+  const T=OF3.T,leaf=(c)=>'#'+new T.Color(islSet().leaves||c).offsetHSL(0,0,(rnd()-.5)*.08).getHexString();
   if(kind==='pine'){
     const t=new T.CylinderGeometry(.035*s,.06*s,.4*s,6);t.translate(x,y+.2*s,z);islAdd(bag,t,null,'#5e4630');
     const c=leaf(rnd()<.5?'#2f5d3a':'#3c6e45');
@@ -502,10 +524,10 @@ function islTree(bag,kind,rnd,x,y,z,s){
 /* ---------------- building the town ---------------- */
 function islWorld(S,still,L,v){
   const T=OF3.T,U=OF3_U,top=ISL.top,rnd=of3Rand(7+L.rooms.length*31),isl=(v.office&&v.office.island)||{};
-  const setName=islSetName(isl),SET=ISL_SETS[setName];
+  const setName=islSetName(isl),SET=islSetOf(isl);
   if(ISL.tex){ISL.tex.dispose();ISL.tex=null}
   Object.assign(ISL,{train:null,cars:[],curve:null,stations:{},queue:[],windows:null,panes:[],hourShown:-1,busySig:'',
-    shells:[],spin:null,fitPts:[],parts:[],houses:[],homes:null,walk:null,set:setName,carrier:SET.carrier,lamp:null});
+    shells:[],spin:null,fitPts:[],parts:[],houses:[],homes:null,walk:null,set:setName,SET,carrier:SET.carrier,lamp:null});
   Object.assign(ISL_FX,{mats:{},chims:[]});islUniforms();
   ISL.shellPane=new T.MeshStandardMaterial({color:'#2f3d52',emissive:'#ffb84d',emissiveIntensity:0,roughness:.12,metalness:.15});
   (OFFICE.papers||[]).forEach(pp=>{if(pp)pp._isl=1});   // what was in the air before the town was drawn
@@ -628,9 +650,9 @@ function islWorld(S,still,L,v){
       if(!free(x,z,SET.house==='venetian'?.66:.74))continue;
       const low=lowAt(x,z);if(low===null)continue;
       spots.push({x,z});made++;obst.push({x,z,r:.42});
-      const base=new T.Color(col),wall=SET.house==='venetian'?islMix(ISL_PLASTER[Math.floor(rnd()*ISL_PLASTER.length)],col,.22)
+      const base=new T.Color(col),wall=SET.wall?islShade(SET.wall,.93+rnd()*.12):SET.house==='venetian'?islMix(ISL_PLASTER[Math.floor(rnd()*ISL_PLASTER.length)],col,.22)
         :SET.house==='cottage'?islMix(['#efe2cd','#e6d2b5','#f2ebdf','#dcc3a2'][Math.floor(rnd()*4)],col,.14+rnd()*.2):'#'+base.clone().offsetHSL((rnd()-.5)*.04,(rnd()-.5)*.1,(rnd()-.3)*.12+.1).getHexString();
-      const roof=SET.house==='cube'?col:SET.house==='timber'?islMix('#5b4a44',col,.35):SET.house==='cabin'?islMix('#3f5f3a',col,.25):ISL_ROOF[Math.floor(rnd()*ISL_ROOF.length)];
+      const roof=SET.roof?islShade(SET.roof,.88+rnd()*.24):SET.house==='cube'?col:SET.house==='timber'?islMix('#5b4a44',col,.35):SET.house==='cabin'?islMix('#3f5f3a',col,.25):ISL_ROOF[Math.floor(rnd()*ISL_ROOF.length)];
       const rot=Math.atan2(q.cz-z,q.cx-x)+(rnd()-.5)*.4,hi=tall[SET.house]||3;
       ISL.houses.push({room:r.kind+':'+r.name,x:x+Math.sin(rot)*.62,z:z+Math.cos(rot)*.62,yaw:rot});      // its doorstep (24tg)
       islHouse(SET.house,bag,panes,rnd,x,height(x,z)-.04,z,rot,.6+rnd()*.3,.54+rnd()*.24,low?1:Math.min(hi,1+Math.floor(rnd()*(made===1?2:hi))),wall,roof,r);
@@ -884,7 +906,7 @@ var ISL_KEYS=[   // hour, sky top, horizon, sun colour, sun strength, ground bou
   [21,'#152050','#2f3b70','#9fb4ff',.6,.65,.95],[24,'#0e1a40','#24326a','#9fb4ff',.55,.62,1]];
 function islLight(){
   const T=OF3.T,Lg=ISL.lights;if(!T||!Lg||!OF3.scene)return;
-  const h=islHour(),SET=ISL_SETS[ISL.set]||ISL_SETS.island;
+  const h=islHour(),SET=islSet();
   let a=ISL_KEYS[0],b=ISL_KEYS[1];
   for(let i=0;i<ISL_KEYS.length-1;i++)if(h>=ISL_KEYS[i][0]&&h<=ISL_KEYS[i+1][0]){a=ISL_KEYS[i];b=ISL_KEYS[i+1];break}
   const k=(h-a[0])/Math.max(1e-6,b[0]-a[0]),mix=(x,y)=>new T.Color(x).lerp(new T.Color(y),k);
@@ -1018,7 +1040,7 @@ function islDesignHTML(v){
       <button class="endbtn isl-hb" data-ih="${esc(r.name)}" data-d="-1" aria-label="One house fewer in ${esc(r.name)}"${n<=0?' disabled':''}>−</button>
       <b class="isl-n" aria-label="${n} houses">${n}</b>
       <button class="endbtn isl-hb" data-ih="${esc(r.name)}" data-d="1" aria-label="One more house in ${esc(r.name)}"${n>=max?' disabled':''}>+</button></div>`}).join('');
-  const train=isl.train!==false,trees=isl.trees||'some',carrier=(ISL_SETS[cur]||ISL_SETS.island).carrier==='train'?'Railway':'Boats';
+  const train=isl.train!==false,trees=isl.trees||'some',carrier=ISL_SETS[cur].carrier==='train'?'Railway':'Boats';
   return `<div class="of-sec">Setting</div>
     <div class="of-chips isl-sets">${Object.keys(ISL_SETS).map(k=>`<button class="of-chip${cur===k?' on':''}" data-iset="${k}" aria-pressed="${cur===k}" title="${esc(sets[k]||'')}">${esc(ISL_SETS[k].label)}</button>`).join('')}</div>
     <div class="of-sec">Districts</div>
@@ -1026,6 +1048,7 @@ function islDesignHTML(v){
     <div class="of-chips"><button class="of-chip${train?' on':''}" data-itrain="1" aria-pressed="${train}">${carrier} ${train?'on':'off'}</button>
       ${(v.trees||['few','some','lots']).map(t=>`<button class="of-chip${trees===t?' on':''}" data-itrees="${t}" aria-pressed="${trees===t}">${t} trees</button>`).join('')}</div>
     <div class="mut of-row">Houses are scenery. Who works where is still the departments' people.</div>
+    <div class="of-chips"><button class="of-chip" data-tw="towns">Ready-made towns</button><button class="of-chip" data-tw="look">Change how it looks</button></div>
     ${typeof tgCanPlay==='function'&&tgCanPlay()?'<div class="of-chips"><button class="of-chip" data-tgo="play">▶ Play the town</button><button class="of-chip" data-tgo="edit">✎ Edit it freely</button></div>':''}`;
 }
 function islDesignWire(el,v){
@@ -1036,6 +1059,7 @@ function islDesignWire(el,v){
     isl.houses[name]=Math.max(0,Math.min(v.max_houses||12,officeHouses(isl,r)+(+b.dataset.d)));save()});
   el.querySelectorAll('[data-iset]').forEach(b=>b.onclick=()=>{isl.setting=b.dataset.iset;save()});
   el.querySelectorAll('[data-tgo]').forEach(b=>b.onclick=()=>{if(OFFICE.design)officeDesign(false);tgOpen(b.dataset.tgo)});
+  el.querySelectorAll('[data-tw]').forEach(b=>b.onclick=()=>{if(OFFICE.design)officeDesign(false);twOpen(b.dataset.tw)});
   const tr=el.querySelector('[data-itrain]');if(tr)tr.onclick=()=>{isl.train=isl.train===false;save()};
   el.querySelectorAll('[data-itrees]').forEach(b=>b.onclick=()=>{isl.trees=b.dataset.itrees;save()});
 }

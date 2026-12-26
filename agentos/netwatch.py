@@ -37,6 +37,7 @@ import contextvars
 import ipaddress
 import os
 import re
+import shlex
 import signal
 import socket
 import threading
@@ -164,6 +165,46 @@ def hosts_for(argv, env: dict | None = None) -> list[str]:
     for text in words + [str(v) for v in (env or {}).values()][:40]:
         for h in _HOST.findall(text[:2000]):
             h = h.lower().strip(".")
+            if h not in out:
+                out.append(h)
+    return out[:MAX_HOSTS]
+
+
+#: Libraries whose calls go to one known place, for code that never writes the address itself.
+LIBRARIES = {"yfinance": ("query1.finance.yahoo.com", "query2.finance.yahoo.com", "fc.yahoo.com"),
+             "nsepython": ("www.nseindia.com",), "nsetools": ("www.nseindia.com",), "jugaad_data": ("www.nseindia.com",),
+             "kiteconnect": ("api.kite.trade",), "openai": ("api.openai.com",),
+             "anthropic": ("api.anthropic.com",), "huggingface_hub": ("huggingface.co",), "wikipedia": ("en.wikipedia.org",)}
+_IMPORT = re.compile(r"^\s*(?:import|from)\s+([a-z_][a-z0-9_]*)", re.I | re.M)
+_CODE_HOST = re.compile(r"(?:https?|wss?)://([a-z0-9.-]+\.[a-z]{2,})", re.I)
+_SCRIPT = (".py", ".js", ".mjs", ".ts", ".sh", ".rb")
+
+
+def hosts_in(command: str, cwd: str = "") -> list[str]:
+    """The sites a command and the scripts it runs name: the addresses written in them, and where a
+    library they import always goes. Read from the code, so a claim: a lookup has to confirm one
+    before an address is called by it, and nothing is allowed by it."""
+    texts = [str(command or "")[:200_000]]
+    try:
+        words = shlex.split(texts[0])[:200]
+    except ValueError:
+        words = texts[0].split()[:200]
+    base = cwd or ""
+    for a, b in zip(words, words[1:]):
+        if a == "cd":
+            base = os.path.join(base, os.path.expanduser(b))
+            break
+    read = 0
+    for w in words:
+        p = os.path.join(base, os.path.expanduser(w))
+        if read < 3 and w.lower().endswith(_SCRIPT) and os.path.isfile(p):
+            with contextlib.suppress(OSError), open(p, errors="replace") as f:
+                texts.append(f.read(200_000))
+                read += 1
+    out: list[str] = []
+    for t in texts:
+        named = [h.lower().strip(".") for h in _CODE_HOST.findall(t)]
+        for h in named + [h for m in _IMPORT.findall(t) for h in LIBRARIES.get(m, ())]:
             if h not in out:
                 out.append(h)
     return out[:MAX_HOSTS]
@@ -491,9 +532,17 @@ def expected_name(ip: str, hosts) -> tuple[str, str]:
     """(name, domain) when the address is one that a name this program is expected to reach answers at
     right now. The other way round from `name_of`: a CDN's address has no reverse name, but the
     registry's own name lists it."""
-    for h in list(hosts or ())[:MAX_HOSTS * 2]:
-        h = str(h or "").lower().strip(".")
-        if h and "*" not in h and ip in addresses_of(h):
+    names = [h for h in (str(h or "").lower().strip(".") for h in list(hosts or ())[:MAX_HOSTS * 2]) if h and "*" not in h]
+    if len(names) > 1:
+        # all at once: the program runs on until it is named and paused, so one slow name must not
+        # be waited for after another
+        looks = [threading.Thread(target=addresses_of, args=(h,), daemon=True) for h in names]
+        for t in looks:
+            t.start()
+        for t in looks:
+            t.join(NAME_S + .5)
+    for h in names:
+        if ip in addresses_of(h):
             return h, domain_of(h)
     return "", ""
 
@@ -752,7 +801,8 @@ def _tick(root, cfg_mode) -> list[dict]:
              "conversation_id": oo.get("conversation_id") or "", "who": who_words(oo),
              "first": now, "last": now, "open": True, "state": "seen", "rule": "",
              "named_by": "expected" if expected else ("lookup" if name else ""),
-             "place": PLACE_WORDS.get(name, "")}
+             "place": PLACE_WORDS.get(name, ""),
+             "mentions": [] if name or f["where"] != "the internet" or oo["kind"] != "code" else list(oo.get("hosts") or ())[:4]}
         c["line"] = line(c)
         if oo["kind"] in QUIET:
             with _LOCK:
@@ -1010,8 +1060,9 @@ def explain_messages(c: dict) -> list[dict]:
         f"started for: {c.get('who')}",
         f"address: {c.get('ip')}" + (
             f" (one of the addresses {c.get('name')} answers at; the program is started in a way that "
-            f"fetches from there)" if c.get("name") and c.get("named_by") == "expected" else
-            f" (its reverse name, confirmed: {c.get('name')})" if c.get("name") else " (no confirmed name)"),
+            f"fetches from there, or its code names that site)" if c.get("name") and c.get("named_by") == "expected" else
+            f" (its reverse name, confirmed: {c.get('name')})" if c.get("name") else " (no confirmed name)"
+            + (f"; its code names {', '.join(c['mentions'])}, but none of them could be matched to this address" if c.get("mentions") else "")),
         f"port: {c.get('port')} {c.get('proto')}",
         f"where: {c.get('where')}",
         f"what the watcher did: {c.get('state')}",

@@ -20,22 +20,23 @@ var TG_SAVE_S=20;
 function tgCanPlay(){return !!(OF3.island&&OF3.r&&OFFICE.view&&OFFICE.view.town_table&&!document.body.classList.contains('kiosk'))}
 function tgButtons(){
   const t=OF3.ui&&OF3.ui.querySelector('.isl-time');if(!t||t.querySelector('.tg-go')||!tgCanPlay())return;
-  const b=(k,label,title)=>{const e=document.createElement('button');e.className='isl-tb tg-go';e.dataset.tg=k;e.textContent=label;e.title=title;e.onclick=ev=>{ev.stopPropagation();tgEnter(k)};return e};
+  const b=(k,label,title)=>{const e=document.createElement('button');e.className='isl-tb tg-go';e.dataset.tg=k;e.textContent=label;e.title=title;e.onclick=ev=>{ev.stopPropagation();if(k==='towns')twOpen('towns');else tgEnter(k)};return e};
   const row=document.createElement('div');row.className='tg-gos';
-  row.append(b('play','▶ Play','Play the town: gather, build and grow it. What you leave is the town.'),b('edit','✎ Edit','Edit the town: move, build and shape it freely.'));
+  row.append(b('play','▶ Play','Play the town: gather, build and grow it. What you leave is the town.'),b('edit','✎ Edit','Edit the town: move, build and shape it freely.'),b('towns','Towns','Ready-made towns, your own ones, and how this one looks'));
   t.insertBefore(row,t.firstChild);
 }
 /* From anywhere (the prompt bar, the Office's Design panel): bring the Town up, then start. */
-async function tgOpen(mode){
-  if(TG.on)return;
-  if(OFFICE.w&&!OFFICE.w.scene&&OF3.island)return tgEnter(mode);
+async function tgOpen(mode){if(!TG.on&&await tgBring('play'))tgEnter(mode)}
+/* Bring the Town up, wherever the person is; true once it stands there drawn. */
+async function tgBring(why){
+  if(OFFICE.w&&!OFFICE.w.scene&&OF3.island)return true;
   if(!(typeof immersiveSceneNow==='function'&&immersiveSceneNow()==='island')){
-    if(typeof liteScreen==='function'&&liteScreen())return toast('This is a small machine, so its own screen has no 3D Town. Open Bento from a laptop or a phone to play.',{kind:'warn'});
+    if(typeof liteScreen==='function'&&liteScreen()){toast('This is a small machine, so its own screen has no 3D Town. Open Bento from a laptop or a phone to '+(why||'see it')+'.',{kind:'warn'});return false}
     if(typeof setImmersiveScene==='function')setImmersiveScene('island')}
   if(typeof minimiseAll==='function'&&document.body.classList.contains('has-win'))minimiseAll();
   for(let i=0;i<60&&!tgCanPlay();i++)await new Promise(r=>setTimeout(r,150));
-  if(!tgCanPlay())return toast(OF3.why||'The Town needs 3D graphics, and this screen has none.',{kind:'warn'});
-  tgEnter(mode);
+  if(!tgCanPlay()){toast(OF3.why||'The Town needs 3D graphics, and this screen has none.',{kind:'warn'});return false}
+  return true;
 }
 /* ---------------- in and out ---------------- */
 function tgEnter(mode){

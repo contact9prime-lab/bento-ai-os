@@ -1974,7 +1974,8 @@ class Toolbox(usersmod.Scoped):
         proc = await asyncio.create_subprocess_exec(
             *argv, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
         from . import netwatch
-        netwatch.start("code", getattr(proc, "pid", 0), _code_name(argv[-1] if argv else ""))
+        netwatch.start("code", getattr(proc, "pid", 0), _code_name(argv[-1] if argv else ""),
+                       hosts=netwatch.hosts_in(argv[-1] if argv else ""))
         try:
             out, _ = await asyncio.wait_for(proc.communicate(), timeout=120)
         except asyncio.TimeoutError:
@@ -2062,7 +2063,8 @@ class Toolbox(usersmod.Scoped):
             )
         # what this command connects to is watched, and asked about (netwatch.py)
         from . import netwatch
-        netwatch.start("code", getattr(proc, "pid", 0), _code_name(command))
+        netwatch.start("code", getattr(proc, "pid", 0), _code_name(command),
+                       hosts=netwatch.hosts_in(command, cwd or os.path.expanduser(self.cfg.get("workspace") or "")))
         try:
             out, _ = await asyncio.wait_for(proc.communicate(), timeout=120)
         except asyncio.TimeoutError:
@@ -6880,7 +6882,9 @@ class Toolbox(usersmod.Scoped):
                         f"move one agent with agent+department, remove_department, meeting and lounge "
                         f"(yes/no), decor ({', '.join(of.DECOR)}), pet ({', '.join(of.PETS)}) "
                         f"look ({', '.join(of.LOOKS)}), and for the island look the island: "
-                        f"{of.island_text(v)}.")
+                        f"{of.island_text(v)}. Its look takes "
+                        + ", ".join(f"{k} ({'|'.join(p)})" for k, p in of.LOOK_PARTS.items())
+                        + f" and a #rrggbb colour for {', '.join(of.LOOK_COLORS)}.")
         except ValueError as e:
             return f"[error] {e}"
         cfgmod.save_config(self.cfg)
@@ -9250,15 +9254,16 @@ DESKTOP_TOOL_SCHEMAS = [
                       "enum": ["plants", "coffee", "whiteboard", "bookshelf", "arcade", "posters"]}},
             "pet": {"type": "string", "enum": ["none", "cat", "dog", "robot"]},
             "look": {"type": "string", "enum": ["3d", "flat", "island"],
-                     "description": "3d: rooms around the Brain; flat: the comic floor plan; island: a town"},
+                     "description": "3d: rooms; flat: a comic floor plan; island: a town"},
             "island": {"type": "object",
-                       "description": "For look island, the town. setting: where it stands (islands: joined by footbridges; canals: a "
-                                      "city like Venice; castle: inside walls and a moat). houses: district name → 0 to 12. A field "
-                                      "left out keeps what it was.",
+                       "description": "For look island, the town. setting: where it stands (canals: like Venice). houses: "
+                                      "district → 0 to 12. A field left out stays.",
                        "properties": {"setting": {"type": "string", "enum": ["island", "islands", "canals", "castle", "forest"]},
                                       "houses": {"type": "object", "additionalProperties": {"type": "integer"}},
                                       "train": {"type": "boolean"},
-                                      "trees": {"type": "string", "enum": ["few", "some", "lots"]}}}}},
+                                      "trees": {"type": "string", "enum": ["few", "some", "lots"]},
+                                      "look": {"type": "object", "description":
+                                               "house, mark, tree; #rrggbb ground, path, wall, roof, water, leaves. {} resets"}}}}},
     },
     {
         "name": "list_themes",

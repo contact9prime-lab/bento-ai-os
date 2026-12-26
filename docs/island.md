@@ -172,6 +172,39 @@ the same panel or in the Company panel.
 Your agent can build it too ("make it a castle and plant lots of trees"), through the same settings.
 Every change is a line in Permissions → What happened, whoever made it.
 
+## Towns: open one, make it yours, pass it on
+
+**Towns**, beside Play and Edit, has two sides.
+
+![The Towns list beside Lantern Bay](screenshots/towns-shelf.png)
+
+**Towns** is the list. Six are ready-made: Lantern Bay, Rosewall, Blossom Vale, Sunstone Wells, Frostlight
+and Copper Reach. Open one and your office stands in it at once. Your people, departments and the houses
+beside them come along, and **Put back the one before** returns exactly what you had, even after you've
+looked at a few. An opened town is yours: play it, or edit it.
+
+![Blossom Vale: farms and a mill between trees in flower](screenshots/towns-blossom.png)
+
+- **Keep this one** puts the town you're in on the list, under a name.
+- **Save as a file** makes a file you can send to somebody. **Add a town from a file** puts one on your
+  list; it isn't opened until you open it. A file holds the place, its look and what's built on the new land
+  in front. It never holds a department's name, a person, or how your game was going. Pieces you put
+  among your own departments stay behind, and Bento says how many.
+
+**How it looks** changes the town while you watch.
+
+![Changing the landmark and the roofs](screenshots/towns-look.png)
+
+- **Describe it**: "a fishing village in our brand colours". Your agent picks the parts and colours, and
+  Undo puts them back. With no AI model answering, Bento matches words it knows, such as desert, harbour,
+  snow or orchard, and says so.
+- Or pick them: the place, the houses, the landmark, the trees, and a colour for the ground, streets,
+  walls, roofs, water and leaves. Any of them goes with any place, and each has a way back to the place's own.
+
+A department's building keeps a little of its own colour, so you can still tell them apart.
+
+![Towns on a phone: the town above, the list below](screenshots/towns-phone.png)
+
 ## From a terminal
 
 ```
@@ -181,6 +214,12 @@ bento office island                        # the districts and their houses
 bento office island houses Sales 9         # grow a district (0 to 12)
 bento office island train off              # no train or boats
 bento office island trees lots             # few, some or lots
+bento office island look                   # the parts and colours, and what yours has
+bento office island look roof '#2f6f9f'    # change one (none takes it away)
+bento office towns                         # every town on the list
+bento office towns use Frostlight          # open one · towns undo goes back
+bento office towns keep "Our bay"          # put the one you're in on the list
+bento office towns export "Our bay" bay.json   # a file to send · towns add bay.json
 bento office town                          # what stands in the town you built
 bento office town undo                     # the town from before the last visit
 ```

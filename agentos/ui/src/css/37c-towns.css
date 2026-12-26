@@ -1,0 +1,36 @@
+/* The Towns sheet (24th-towns.js): beside the picture on a desktop, under it on a phone, so the
+   town being changed stays in view. The office picture's own dark glass, as the game's panels. */
+.tw{position:fixed;z-index:9000;right:12px;top:52px;bottom:84px;width:min(390px,calc(100vw - 24px));display:flex;flex-direction:column;border-radius:16px;overflow:hidden;outline:none;
+  color:#eef0ff;background:#141829;border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 44px rgba(0,0,0,.42);font:14px/1.4 var(--font,inherit);--tt:max(36px,var(--tap,36px))}
+.tw *{box-sizing:border-box}.tw [hidden]{display:none!important}
+.tw header{display:flex;align-items:center;gap:8px;padding:10px 10px 8px}
+.tw-tabs{display:flex;gap:4px;flex:1}
+.tw-tab{min-height:var(--tt);padding:0 14px;border-radius:10px;border:0;background:none;color:#c3c8e4;font:650 14.5px/1 var(--font,inherit);cursor:pointer}
+.tw-tab.on{background:rgba(255,255,255,.13);color:#fff}
+.tw-b{min-height:var(--tt);padding:0 13px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:inherit;font:600 13px/1.15 var(--font,inherit);cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;text-decoration:none;touch-action:manipulation}
+.tw-b:hover:not(:disabled){background:rgba(255,255,255,.17)}.tw-b:disabled{opacity:.55;cursor:default}
+.tw-b.pri{background:var(--acc,#6d5efc);border-color:transparent;color:var(--on-acc,#fff)}.tw-b.pri:hover:not(:disabled){filter:brightness(1.12);background:var(--acc,#6d5efc)}
+.tw-b.ic{width:var(--tt);padding:0}
+.tw :is(.tw-b,.tw-tab,input,select):focus-visible{outline:2px solid #fff;outline-offset:1px}
+.tw-said{margin:0 14px 8px;padding:9px 12px;border-radius:10px;background:rgba(255,255,255,.1)}
+.tw-body{flex:1;min-height:0;overflow:auto;padding:4px 14px 16px;overscroll-behavior:contain}
+.tw h3{margin:16px 0 8px;font-size:13px;font-weight:700;color:#c3c8e4}
+.tw-keep{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.tw :is(.tw-name,select){min-height:var(--tt);border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(8,10,22,.55);color:#fff;font:inherit;font-size:max(14px,var(--input-fs,14px));padding:0 11px;min-width:0}
+.tw-name{flex:1 1 170px}.tw-name::placeholder{color:#aab0d0}.tw select option{color:#fff;background:#171b30}
+.tw-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.tw-card{border:1px solid rgba(255,255,255,.12);border-radius:13px;overflow:hidden;background:rgba(255,255,255,.045)}
+.tw-pic{display:block;aspect-ratio:160/72}.tw-pic svg{display:block;width:100%;height:100%}
+.tw-t{padding:10px 12px 0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}.tw-t b{font-size:15.5px}.tw-t span{color:#d8dcf2}
+.tw :is(small,.tw-mut){font-size:12.5px;color:#b9bfe0}
+.tw-acts{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px 12px}
+.tw-row{display:flex;align-items:center;gap:10px;min-height:calc(var(--tt) + 8px)}.tw .tw-row label{flex:1;min-width:0;margin:0;color:#eef0ff;font-size:14px;opacity:1}.tw-row select{width:188px}
+.tw-row input[type=color]{width:56px;height:var(--tt);padding:3px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(8,10,22,.55);cursor:pointer}
+@media (max-width:760px){
+  .tw{--tt:44px;left:0;right:0;top:auto;bottom:0;width:auto;height:56dvh;border-radius:18px 18px 0 0;border-width:1px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+  .tw :is(.tw-name,select){font-size:16px}
+  body.tw-on .of3-ui{visibility:hidden}      /* half a screen of town, not half a screen of name cards */
+}
+/* its place on the right is the prompt bar's: that steps aside while the sheet is open */
+body.tw-on :is(#omnibar,#omnicards,#home,#widgets){visibility:hidden!important}

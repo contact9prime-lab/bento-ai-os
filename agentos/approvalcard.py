@@ -658,6 +658,13 @@ def meaning(name: str, args: dict, who: str, hidden: list[dict], script: dict | 
         lines.append(f"{args.get('by') or who} opened a connection to {to}{' (' + what + ')' if what else ''} "
                      f"on port {args.get('port')}, on {args.get('where') or 'the internet'}. It is paused "
                      "until you answer.")
+        if "mentions" in args:
+            # a bare address: say that it has no name, and what the code itself says
+            named = [str(h)[:120] for h in args["mentions"][:4]]
+            lines.append("That address has no site name Bento can confirm, which is common for big sites on shared networks. "
+                         + (f"The code names {_join(named)}, but Bento couldn't match the address to "
+                            f"{'it' if len(named) == 1 else 'any of them'}." if named else
+                            "The code Bento could read names no site either."))
         lines.append("A connection can carry anything the program has, so allow it only if you expect "
                      "this program to talk to that place. Ask AI what it means if you're not sure.")
     elif name == "run_python":

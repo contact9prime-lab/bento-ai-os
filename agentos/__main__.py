@@ -10876,7 +10876,62 @@ def _office_cli(args):
                 isl["trees"] = rest[1]
                 of.save(cfg, store, {"island": isl})
                 return done(f"island: trees {of.current(cfg)['island']['trees']}")
-            raise ValueError("island · island setting NAME · island houses DEPARTMENT N · island train on|off · island trees few|some|lots")
+            if what == "look":
+                # how it looks in its setting: parts and colours (office.LOOK_PARTS, LOOK_COLORS)
+                if len(rest) == 1:
+                    now = isl.get("look") or {}
+                    for k, p in of.LOOK_PARTS.items():
+                        print(f"  {k:<7} {now.get(k, 'as the setting has it'):<22} {' | '.join(p)}")
+                    for k, p in of.LOOK_COLORS.items():
+                        print(f"  {k:<7} {now.get(k, 'as the setting has it'):<22} {p}, a colour like #3fa9b5")
+                    return
+                if rest[1].lower() == "none" and len(rest) == 2:
+                    isl["look"] = {}
+                elif len(rest) == 3:
+                    isl["look"] = {**(isl.get("look") or {}), rest[1].lower(): "" if rest[2].lower() == "none" else rest[2]}
+                else:
+                    raise ValueError("island look FIELD VALUE · island look FIELD none · island look none")
+                of.save(cfg, store, {"look": "island", "island": isl})
+                now = of.current(cfg)["island"].get("look") or {}
+                return done("island: look " + (", ".join(f"{k} {x}" for k, x in now.items()) or "as the setting has it"))
+            raise ValueError("island · island look · island setting NAME · island houses DEPARTMENT N · island train on|off · island trees few|some|lots")
+        if a == "towns":
+            # the shelf (townkit.py): ready-made towns, kept ones, ones from a file
+            from . import townkit as tk
+            what, more = (rest[0].lower(), " ".join(rest[1:])) if rest else ("", "")
+            if not rest:
+                print(tk.text(cfg, store))
+                return
+            if what == "use" and more:
+                name = tk.use(cfg, store, more)["pkg"]["name"]
+                return done(f"the office stands in {name} now · bento office towns undo puts the last one back")
+            if what == "undo" and not more:
+                if not tk.undo(cfg, store):
+                    raise ValueError("there is no earlier town to go back to")
+                return done("the town from before is back. Run it again to swap them.")
+            if what == "keep" and more:
+                row, left = tk.keep(cfg, store, more)
+                said = f"{row['pkg']['name']} is on the shelf"
+            elif what == "add" and more:
+                try:
+                    row, left = tk.add(store, Path(more).expanduser().read_bytes()[:tk.MAX_BYTES + 1])
+                except OSError as e:
+                    raise ValueError(f"could not read {more}: {e.strerror}") from None
+                said = f"{row['pkg']['name']} is on the shelf · open it with: bento office towns use {row['pkg']['name']}"
+            elif what == "rm" and more:
+                said, left = f"{tk.remove(store, more)} is off the shelf", []
+            elif what == "export" and len(rest) >= 3:
+                pkg, left = tk.export(cfg, store, " ".join(rest[1:-1]))
+                out = Path(rest[-1]).expanduser()
+                if out.exists():
+                    raise ValueError(f"{out} is already there")
+                out.write_text(json.dumps(pkg, indent=1))
+                said = f"{pkg['name']} is in {out}"
+            else:
+                raise ValueError("bento office towns [use NAME | keep NAME | add FILE | export NAME|now FILE | rm NAME | undo]")
+            of.record(store, "towns: " + said)
+            print("✓ " + said + (f"\n  Left out: {', '.join(left)}." if left else ""))
+            return
         if a == "town":
             # what the Town's game and its editor built. Playing needs the picture, so a terminal
             # shows it, and can put back the town from before the last session.
@@ -15461,12 +15516,14 @@ def main():
     p_of = verb("office", help="the Office playground — its departments, who sits where, and its look")
     p_of.add_argument("action", nargs="?", default="show",
                       choices=["show", "list", "styles", "style", "name", "move", "dept-rm", "meeting",
-                               "lounge", "decor", "pet", "look", "setting", "island", "town", "design", "snap", "picture", "visit"])
+                               "lounge", "decor", "pet", "look", "setting", "island", "town", "towns", "design", "snap", "picture", "visit"])
     p_of.add_argument("args", nargs="*", help="move: AGENT [DEPARTMENT] · style: pop|loft|tower|cozy|space|garden|night"
                                               " · design: a description in words · snap: telegram|whatsapp"
                                               " · picture: FILE.png · visit: LINK"
                                               " · setting: island|islands|canals|castle|forest"
                                               " · island: setting NAME | houses DEPARTMENT N | train on|off | trees few|some|lots"
+                                              " · island look FIELD VALUE | look none"
+                                              " · towns: use NAME | keep NAME | add FILE | export NAME FILE | rm NAME | undo"
                                               " · town: what you built in the Town's game | undo")
     p_of.add_argument("--color", default="", help="move: the colour of a NEW department")
     p_of.add_argument("--user", default="", help="whose office, on a machine with users")
