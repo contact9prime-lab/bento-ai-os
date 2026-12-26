@@ -206,6 +206,12 @@ When an answer builds something in 3D, or is a blueprint, WhatsApp gets a video 
 after the pictures, as Telegram does (see [the Stage](stage.md)). `/clips off` goes back to
 pictures only, and `/clips on` brings them back.
 
+## Your goals and missions
+
+A question, today's step, a result or a failure comes here by itself, with numbers to answer by.
+The [24-hour window](#the-24-hour-window) counts for these as well: on the Cloud API they arrive only
+if you wrote in the last day. `/mute` stops them. [More](goals.md#on-telegram-and-whatsapp).
+
 ## Watching it work
 
 While a turn works, the steps come as short messages every few seconds: a hand-over to a

@@ -985,6 +985,8 @@ USER_KEYS = ("channels", "telegram", "whatsapp", "mcp_servers", "credentials", "
              # where this person's approvals are asked besides their screens (server.
              # approval_channels): their phones, so theirs
              "approvals",
+             # what their goals and missions tell them there, and what they muted (goalnews.py)
+             "phone_news",
              "desktop", "widgets", "shortcuts", "spaces",
              "agent_name", "soul", "onboarding", "setup_complete",
              "autonomy", "default_model", "brain_fallbacks", "max_steps", "workspace",

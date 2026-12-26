@@ -84,6 +84,7 @@ var PLACES=[
   ['Free talk','settings','Settings → Agents',['free talk','let them talk','agent talk','agent to agent','agents talking','talk log','open floor'],placeSettings('agent','Working together')],
   ['Executors','settings','Settings → Executors',['executor','executors','hands','folders','folder access','claude code','codex','antigravity cli','agy','sandbox','reach'],placeSettings('executors')],
   ['Channels','settings','Settings → Channels',['channel','channels','telegram','whatsapp','messaging','phone','bot'],placeSettings('channels')],
+  ['Goals and missions on your phone','settings','Settings → Channels → Goals and missions',['mute','unmute','mute goals','mute missions','goal messages','mission messages','news on my phone','quiet'],placeSettings('channels','Goals and missions')],
   ['Notifications','settings','Settings → Channels → Notifications',['notification','notifications','notify','push','push notifications','lock screen','alert','alerts','tell my phone','buzz my phone','ping me'],placeSettings('channels','Notifications')],
   ['Accounts','settings','Settings → Accounts',['account','accounts','mail','email','gmail','outlook','calendar','imap','caldav','sign in','google','microsoft'],placeSettings('accounts')],
   ['Locale','settings','Settings → Locale',['language','country','timezone','time zone','units','clock','region'],placeSettings('locale')],

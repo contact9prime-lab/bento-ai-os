@@ -947,6 +947,32 @@ def _folder_path_of(entry) -> str:
     return os.path.realpath(os.path.expanduser(str(raw)))
 
 
+def channels_news(mute: str = "", unmute: str = "", account: str = "") -> None:
+    """`bento channels news`: what this account's goals and missions tell it on its phones (goalnews.py), and
+    `--mute` / `--unmute` with all, today, questions, steps, results, problems, telegram, whatsapp or a name."""
+    from . import config as cfgmod, goalnews
+    cfg, store = _open_store(account)
+    for verb_, what in (("/mute", mute), ("/unmute", unmute)):
+        if what:
+            said, patch = goalnews.command(cfg, store, f"{verb_} {what}")
+            if not patch:
+                print("✗ " + said)
+                raise SystemExit(1)
+            cfgmod.save_config(cfg)
+            goalnews.record(store, said, "tui")
+            print("✓ " + said.replace("/unmute brings it back.", "bento channels news --unmute all brings it back."))
+            return
+    v = goalnews.view(cfg)
+    print("  Goals and missions on your phone: " + (("quiet until " + v["until_words"]) if v["until"] else "on" if v["on"] else "muted"))
+    for k in v["kinds"]:
+        print(f"    {'✓' if k['on'] and v['on'] else '✗'} {k['title']}")
+    for c in goalnews.CHANNELS:
+        print(f"    {'✓' if c not in v['off'] and v['on'] else '✗'} on {goalnews.TITLES[c]}, once it is connected")
+    for m in v["muted"]:
+        print(f"    ✗ muted: {m['title'] or m['ref']}")
+    print("\n  bento channels news --mute all|today|steps|results|problems|questions|telegram|whatsapp|NAME   --unmute the same")
+
+
 def channels_approvals(sets: list | None = None, account: str = "") -> None:
     """Where approvals are asked besides the screens: Settings → Channels → Approvals in a
     terminal. `--set telegram=off` (or on, or whatsapp=…) for this machine, or for one
@@ -14840,7 +14866,11 @@ def main():
     p_chan.add_argument("--block", default="", metavar="REF",
                         help="with `channels who`: block tg:<chat id> or wa:<number or group id>")
     p_chan.add_argument("--account", default="", metavar="NAME",
-                        help="with `channels approvals`: the account whose phones to change")
+                        help="with `channels approvals` or `news`: the account whose phones to change")
+    p_chan.add_argument("--mute", default="", metavar="WHAT",
+                        help="with `channels news`: stop goals and missions messaging you: all, today, steps, results, problems, "
+                             "questions, telegram, whatsapp, or a goal's or mission's name")
+    p_chan.add_argument("--unmute", default="", metavar="WHAT", help="with `channels news`: let them message you again")
     p_chan.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
                         help="set one of this channel's fields, e.g. --set verify_token=hunter2 "
                              "(repeatable; `agentos channels <id>` lists the fields it needs)")
@@ -15749,6 +15779,8 @@ def main():
     elif args.cmd == "channels":
         if args.channel == "approvals":
             channels_approvals(args.set, args.account)
+        elif args.channel == "news":
+            channels_news(args.mute, args.unmute, args.account)
         elif args.channel == "who":
             channels_who(args.allow, args.block)
         else:

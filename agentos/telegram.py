@@ -961,6 +961,38 @@ class TelegramBridge(usersmod.Scoped):
             return f"[error] telegram send failed: {e}"
         return "sent"
 
+    async def _close_message(self, cq: dict, line: str) -> None:
+        """The message whose button was pressed loses its buttons and says what was answered."""
+        msg = cq.get("message", {})
+        if msg:
+            try:
+                await self._api("editMessageText", chat_id=msg["chat"]["id"], message_id=msg["message_id"],
+                                text=(msg.get("text") or "")[:3900] + f"\n\n{line}")
+            except Exception:
+                pass
+
+    async def _mute_button(self, cq: dict, data: str) -> None:
+        """🔕 under a goal's or a mission's message (goalnews.py): what to mute, then that."""
+        from . import goalnews
+        parts, msg = data.split(":"), cq.get("message", {})
+        menu = goalnews.mute_menu(self.store, parts[1] if len(parts) > 1 else "")
+        chat_id = (msg.get("chat") or {}).get("id") or cq.get("from", {}).get("id")
+        if not menu:
+            await self.send("That message is too old for this button. /mute does the same.", chat_id)
+            return
+        what = parts[2] if len(parts) > 2 else ""
+        patch = {"this": {"ref": menu["ref"], "title": menu["title"], "tell": False}, "day": {"until": "morning"},
+                 "all": {"on": False}}.get(what)
+        if not patch:
+            await self.send_brief("What should stop messaging you here?", menu["rows"], chat_id)
+            return
+        from . import config as cfgmod
+        said = goalnews.change(self.cfg, patch)
+        cfgmod.save_config(self.cfg)
+        goalnews.record(self.store, said, "Telegram")
+        await self._close_message(cq, "🔕 " + said + (f" /unmute {menu['title']} undoes it." if what == "this" else " /unmute undoes it."))
+        await self.broadcast({"type": "changed", "topics": ["channels", "goals"]})
+
     async def _ask_approval(self, chat_id: int, name: str, args: dict, reason: str) -> bool:
         return await self.ask_approval(chat_id, name, args, reason)
 
@@ -1422,87 +1454,18 @@ class TelegramBridge(usersmod.Scoped):
         if data.startswith("br:"):
             # a Brief button: Done / Later / a decision — the same act() the
             # desktop and `bento brief` use; a decision starts the agent's turn
-            from . import brief as briefmod
-            parts = data.split(":", 3)
-            bid, action = parts[1], parts[2] if len(parts) > 2 else ""
-            choice = parts[3] if len(parts) > 3 else ""
-            fab = getattr(self.toolbox, "fabric", None)
-            run_id = (briefmod.parked_run(self.store.brief_get(bid) or {})
-                      if action == "decide" and fab is not None else "")
-            if run_id:
-                # a mission waiting for this answer: the same rule as the desktop's
-                # route, and the run carries on behind the poll loop
-                got = fab.answer_parked(run_id, briefmod.allows(self.store.brief_get(bid), choice))
-                if not got["ok"]:
-                    self.store.brief_set(bid, state="done")
-                    await self.send(f"✗ {got['why']}", cq.get("from", {}).get("id"))
-                    return
+            from . import phoneturn
+            parts, who = data.split(":", 3), cq.get("from", {}).get("id")
             try:
-                item = briefmod.act(self.store, bid, action, choice)
+                line = await phoneturn.brief_answer(self, parts[1], parts[2] if len(parts) > 2 else "",
+                                                    parts[3] if len(parts) > 3 else "", who)
             except ValueError as e:
-                await self.send(f"✗ {e}", cq.get("from", {}).get("id"))
+                await self.send(f"✗ {e}", who)
                 return
-            from . import goals as goalsmod
-            goal_hit = goalsmod.brief_acted(self.cfg, self.store, item, action, choice)
-            if goal_hit is not None:
-                # the goal's plan is looked at in the background when the answer calls for it
-                # (server._goals_tick); here the person hears what is next
-                g = goal_hit.get("goal") or {}
-                if g:
-                    v = goalsmod.view(self.store, g, self.cfg)
-                    if v["next"] and action in ("done", "decide"):
-                        item = {**item, "title": f"{item.get('title', '')}\nNext: {v['next']['title']}"
-                                                 + (f", {v['next']['when']}" if v["next"]["when"] else "")}
-            said = {"done": "✓ done", "later": "⏸ later"}.get(action, f"→ {choice}")
-            msg = cq.get("message", {})
-            if msg:
-                try:
-                    await self._api("editMessageText", chat_id=msg["chat"]["id"],
-                                    message_id=msg["message_id"],
-                                    text=(msg.get("text") or "")[:3900] + f"\n\n{said}: {item.get('title', '')}")
-                except Exception:
-                    pass
-            # the bridge has no scheduler of its own: the toolbox carries the one the
-            # server wired, and a bridge built without one (tests, CLI) just records
-            scheduler = getattr(self.toolbox, "scheduler", None)
-            if run_id:
-                who = cq.get("from", {}).get("id")
-
-                async def _carry_on():
-                    res = await fab.resume_parked(run_id)
-                    st = res.get("status", "")
-                    await self.send({"parked": "It carried on and stopped at another question. "
-                                               "It is in the Brief.",
-                                     "ok": "It carried on and finished."}.get(
-                                         st, f"It carried on and ended: {st}."), who)
-                    try:
-                        await self.broadcast({"type": "brief", "action": "resumed", "run_id": run_id})
-                    except Exception:
-                        pass
-                self._answer_task = asyncio.create_task(_carry_on())
-            elif action == "decide" and scheduler is not None and goal_hit is None:
-                # behind the poll loop, not in it: the answer is a whole turn, and a
-                # bot that ignores every tap for a minute reads as broken
-                who = cq.get("from", {}).get("id")
-
-                async def _answer():
-                    try:
-                        cid, text = await scheduler.run_prompt(
-                            briefmod.decide_prompt(item, choice), origin="brief",
-                            title=f"Brief · {item.get('title', '')[:40]}")
-                    except Exception as e:
-                        cid, text = "", f"could not run the answer: {e}"
-                    self.store.brief_set(bid, answer_cid=cid or "")
-                    await self.send(text or "(done)", who)
-                    try:
-                        await self.broadcast({"type": "brief", "id": bid, "action": "answered"})
-                    except Exception:
-                        pass
-                self._answer_task = asyncio.create_task(_answer())
-            try:
-                await self.broadcast({"type": "brief", "id": bid, "action": action})
-            except Exception:
-                pass
+            await self._close_message(cq, line)
+            return
+        if data.startswith("mn:"):
+            await self._mute_button(cq, data)
             return
         if not data.startswith("ap:"):
             return

@@ -166,6 +166,10 @@ that started on Telegram or WhatsApp is still asked there. A group's question go
 In a terminal: `bento channels approvals`, and `--set telegram=off` (with `--account <name>` on a
 machine with accounts).
 
+**Your goals and missions message you too**, on every connected phone: questions, today's step, what
+got done and what failed. `/news` says how it is set, `/mute` and `/unmute` change it.
+[The whole story](goals.md#on-telegram-and-whatsapp).
+
 **Letting somebody in before they write.** That toggle only exists once there is a row, and there is
 no row until somebody has messaged you — so on its own it means a colleague has to be turned away
 first and then found in a list. The **Also allow** field is the standing list, written in advance:

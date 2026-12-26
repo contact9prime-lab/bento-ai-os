@@ -10325,6 +10325,7 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 .k .k-now{--n:var(--txt);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px 18px;align-items:start;padding:18px 24px 0;border-radius:var(--k-r-hero);border:1px solid color-mix(in srgb,var(--n) 24%,var(--k-line));
   background:linear-gradient(180deg,color-mix(in srgb,var(--n) 9%,var(--k-surface)),var(--k-surface) 78%);min-width:0;overflow:clip}
 .k .k-now.busy{--n:var(--acc)}.k .k-now.you{--n:var(--warn)}.k .k-now.done{--n:var(--ok)}.k .k-now.rest{background:color-mix(in srgb,var(--txt) 3%,var(--k-surface));border-color:var(--k-line)}
+.k .k-now:not(:has(>.k-track)){padding-bottom:18px}      /* the round closes it; with none, the card does */
 .k .k-now>:is(.k-back,.k-now-b,.k-track){grid-column:1/-1}.k .k-now>.k-back{justify-self:start;margin:-4px 0 -6px -10px}
 .k .k-now-m{position:relative;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;color:color-mix(in srgb,var(--n) 82%,var(--txt));background:color-mix(in srgb,var(--n) 14%,var(--k-surface))}
 .k .k-now.you .k-now-m{background:color-mix(in srgb,var(--n) 88%,var(--txt));color:var(--bg2)}
@@ -11822,6 +11823,7 @@ var UI_ICONS={
   look:'M12 3a9 9 0 0 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.2 0-1.1.9-2 2-2h1.6A4.4 4.4 0 0 0 21 10.1C21 6.2 17 3 12 3zM7.5 12.5a1.2 1.2 0 1 0 0-.1M9.5 8.5a1.2 1.2 0 1 0 0-.1M14.5 8a1.2 1.2 0 1 0 0-.1',
   system:'M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM19.4 13.5l1.4.8-1.6 2.8-1.6-.5a6.7 6.7 0 0 1-1.6.9L15.6 19h-3.2l-.4-1.5a6.7 6.7 0 0 1-1.6-.9l-1.6.5-1.6-2.8 1.4-.8a6.9 6.9 0 0 1 0-1.8L3.2 10.5l1.6-2.8 1.6.5a6.7 6.7 0 0 1 1.6-.9L8.4 5h3.2l.4 1.5c.6.2 1.1.5 1.6.9l1.6-.5 1.6 2.8-1.4.8a6.9 6.9 0 0 1 0 1.8z',
   power:'M12 3v8M17.7 6.3a8 8 0 1 1-11.4 0',
+  bell_off:'M6 9.5a6 6 0 0 1 9.6-4.8M18 9.5c0 5 1.7 6 1.7 6H8.5M6 9.5c0 5-1.7 6-1.7 6M10.3 19.5a2 2 0 0 0 3.4 0M4 4l16 16',
   bell:'M6 9.5a6 6 0 0 1 12 0c0 5 1.7 6 1.7 6H4.3S6 14.5 6 9.5M10.3 19.5a2 2 0 0 0 3.4 0',
   sliders:'M4 7h9M17 7h3M4 17h3M11 17h9M13 4.5v5M7 14.5v5',
   search:'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20',
@@ -23256,6 +23258,7 @@ var PLACES=[
   ['Free talk','settings','Settings → Agents',['free talk','let them talk','agent talk','agent to agent','agents talking','talk log','open floor'],placeSettings('agent','Working together')],
   ['Executors','settings','Settings → Executors',['executor','executors','hands','folders','folder access','claude code','codex','antigravity cli','agy','sandbox','reach'],placeSettings('executors')],
   ['Channels','settings','Settings → Channels',['channel','channels','telegram','whatsapp','messaging','phone','bot'],placeSettings('channels')],
+  ['Goals and missions on your phone','settings','Settings → Channels → Goals and missions',['mute','unmute','mute goals','mute missions','goal messages','mission messages','news on my phone','quiet'],placeSettings('channels','Goals and missions')],
   ['Notifications','settings','Settings → Channels → Notifications',['notification','notifications','notify','push','push notifications','lock screen','alert','alerts','tell my phone','buzz my phone','ping me'],placeSettings('channels','Notifications')],
   ['Accounts','settings','Settings → Accounts',['account','accounts','mail','email','gmail','outlook','calendar','imap','caldav','sign in','google','microsoft'],placeSettings('accounts')],
   ['Locale','settings','Settings → Locale',['language','country','timezone','time zone','units','clock','region'],placeSettings('locale')],
@@ -32063,6 +32066,7 @@ async function renderChannels(){
   const own=d.channels.filter(c=>!c.builtin),built=d.channels.filter(c=>c.builtin);
   var html=`<h3 class="chsec">Authorization</h3><div class="pgroup chan" id="chan-auth"><p class="mut">checking…</p></div>`
     +`<h3 class="chsec">Approvals</h3><div class="pgroup chan" id="chan-approvals"><p class="mut">checking…</p></div>`
+    +`<h3 class="chsec">Goals and missions</h3><div class="pgroup chan" id="chan-news"><p class="mut">checking…</p></div>`
     +`<h3 class="chsec">Notifications</h3><div id="chan-push"></div>`
     +(own.length?`<h3 class="chsec">Ways to reach it</h3>`+own.map(chanCard).join(''):'')
     +(built.length?`<h3 class="chsec">Built in <span class="mut">always on</span></h3>`+built.map(chanCard).join(''):'');
@@ -32070,6 +32074,7 @@ async function renderChannels(){
   if(typeof waPanel==='function'&&document.getElementById('wa-extra'))waPanel();
   if(typeof chanAuthPaint==='function')chanAuthPaint();
   if(typeof chanApprovalsPaint==='function')chanApprovalsPaint();
+  if(typeof chanNewsPaint==='function')chanNewsPaint();
   if(typeof pushCard==='function')pushCard(document.getElementById('chan-push'));
 }
 function chanCard(c){
@@ -35362,7 +35367,7 @@ var SETSUBS={
   companies:[['About','About'],['Desktop','Its desktop'],['Working together','Working together'],['Your ways','How you want things done'],['Departments','Departments'],['Folders','Folders'],['Brief','In your Brief'],['New company','A new company']],
   network:[['Discovery','Discovery and linkage'],['Cloudflare','Cloudflare connection'],['Linked teams','Linked teams'],['Community','Community'],['Messages','Messages'],['Mapping','Team to agent mapping'],['Maps','Maps']],
   permissions:[['Autonomy','On their own'],['Ethics','Ethics'],['Security','Security'],['Other AI apps','Other AI apps'],['Ledger','The ledger']],
-  channels:[['Authorization','Authorization'],['Approvals','Approvals'],['Notifications','Notifications'],['Overview','Ways to reach it'],['Remote browser','Remote browser'],['Telegram','Telegram'],['WhatsApp','WhatsApp'],['Built in','Built in']],
+  channels:[['Authorization','Authorization'],['Approvals','Approvals'],['Goals and missions','Goals and missions'],['Notifications','Notifications'],['Overview','Ways to reach it'],['Remote browser','Remote browser'],['Telegram','Telegram'],['WhatsApp','WhatsApp'],['Built in','Built in']],
   accounts:[['Sign in','Sign in'],['Mail & calendar','Mail'],['Websites','Websites'],['Your secrets','Your secrets'],['App registration','App registration'],['Vault','Vault'],['GitHub','GitHub']],
   voice:[['Speech','Speech'],['Listening','Listening']],
   look:[['Look','Look'],['Characters','Characters'],['Office','Office'],['This screen','On this screen']],
@@ -35562,6 +35567,37 @@ async function chanApprovalsSet(ch,on){
   }catch(e){toast('could not reach the server');return}
   toast(on?'Approvals will also come to your '+(ch==='telegram'?'Telegram':'WhatsApp')+'.':'Approvals stay off '+(ch==='telegram'?'Telegram':'WhatsApp')+' unless a chat there asked.');
   chanApprovalsPaint();
+}
+
+/* ---- Settings → Channels → Goals and missions ----
+   What the person's goals and missions tell them on their phones (agentos/goalnews.py). On by default, for
+   everything, on every connected phone channel. Each switch saves at once. */
+async function chanNewsPaint(){
+  const box=document.getElementById('chan-news');if(!box)return;
+  let d=null;
+  try{d=await apiJSON('/api/channels/news')}catch(e){box.innerHTML=`<p class="mut">${esc(String(e.message||e))}</p>`;return}
+  const any=d.channels.some(c=>c.connected);
+  const row=(id,t,on,desc)=>pRow(t,pSwitch(id,on),{desc,f:'goals missions news mute phone '+t.toLowerCase()});
+  box.innerHTML=`<div class="ghint">${any?'Your goals and missions message you on your phone, and you can answer there.':'Connect Telegram or WhatsApp below, and your goals and missions message you there.'} ${pInfo('What can wait never comes at night, and what one of them did is put together in one message. A phone understands /mute, /unmute and /news too. Approval cards have their own switch above.')}</div>`
+    +row('nw-on','Message me about goals and missions',d.on,'')
+    +(d.until?pRow('Quiet until '+d.until_words,'<button class="endbtn" id="nw-until">End it now</button>',{desc:'What waits comes after that.',f:'quiet mute'}):'')
+    +(d.on?d.channels.map(c=>c.connected?row('nw-c-'+c.id,'On '+c.title,c.on,''):pRow('On '+c.title,`<span class="mut">${esc(c.why||'not connected')}</span>`,{f:'goals missions '+c.id})).join('')
+      +d.kinds.map(k=>row('nw-k-'+k.id,k.title,k.on,'')).join('')
+      +d.muted.map((m,i)=>pRow(m.title||m.ref,`<button class="endbtn" id="nw-m-${i}">Unmute</button>`,{desc:(m.ref.startsWith('goal:')?'This goal':'This mission')+' doesn\u2019t message you.',f:'muted goal mission'})).join(''):'');
+  const on=(id,ev,fn)=>{const el=document.getElementById(id);if(el)el[ev]=()=>fn(el)};
+  on('nw-on','onchange',el=>chanNewsSet({on:el.checked}));
+  on('nw-until','onclick',()=>chanNewsSet({until:''}));
+  d.channels.forEach(c=>on('nw-c-'+c.id,'onchange',el=>chanNewsSet({channel:c.id,tell:el.checked})));
+  d.kinds.forEach(k=>on('nw-k-'+k.id,'onchange',el=>chanNewsSet({kind:k.id,tell:el.checked})));
+  d.muted.forEach((m,i)=>on('nw-m-'+i,'onclick',()=>chanNewsSet({ref:m.ref,title:m.title,tell:true})));
+}
+async function chanNewsSet(patch){
+  try{
+    const r=await fetch('/api/channels/news',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(patch)});
+    const d=await r.json().catch(()=>({}));
+    toast(r.ok?d.said:'Could not change that: '+(d.message||r.status),r.ok?{}:{kind:'err'});
+  }catch(e){toast('could not reach the server')}
+  chanNewsPaint();
 }
 /* ---------------- Settings → Permissions → Ethics (agentos/ethics.py) ----------------
    Asked for as "ethics has to be built somewhere for people to enable or disable". The answer
@@ -40289,10 +40325,10 @@ function msHead(d){
   return kStack(kHead({back:{label:'All missions',on:()=>{MSTUDIO.sel='';jobGo('list')}},tint:JOB_TINT,mark:{icon:JOB_ICON[d.recipe]||(j.kind==='desk'?'team':'zap')},say:true,
       pic:(j.people||[]).length?kRooms([{name:agentName(),note:'Hands out the work',tint:JOB_ROOM_TINTS[2],people:[{src:avatarSrc('@agent'),busy:j.running}]},
         ...(d.roster||[]).slice(0,5).map((m,i)=>({name:m.name,note:m.title||m.why||'',tint:JOB_ROOM_TINTS[(i*2+1)%6],people:[{src:avatarSrc(m.name),busy:j.running}]}))]):null,
-      title:j.title||d.title||d.name,sub:d.summary,
+      title:j.title||d.title||d.name,sub:d.summary+(d.tells&&!d.tells.muted?' It also tells you on '+d.tells.to.join(' and ')+'.':''),
       facts:[j.running?kChip('Running','acc',true):d.enabled?kChip('On','ok'):kChip('Off'),j.waiting?kChip('Waiting for you','warn'):null,((d.belongs||{}).project||{}).title===j.company?null:j.company||null,...belongsBack(d.belongs),d.name].filter(Boolean),
       actions:[run,sw,kBtn('Edit',()=>jobEdit(d.name),{title:'Change what it is told, its team and when it starts'}),
-        kBtn('X-ray',()=>stageXray({mission:d.name},'X-ray \u00b7 '+(j.title||d.title||d.name)),{title:'What runs where, drawn on the Stage'})].filter(Boolean)}),
+        kBtn('X-ray',()=>stageXray({mission:d.name},'X-ray \u00b7 '+(j.title||d.title||d.name)),{title:'What runs where, drawn on the Stage'}),phoneNewsBtn(d.tells,j.title||d.title||d.name,msRepaint)].filter(Boolean)}),
     j.waiting?kStack(kNote('It stopped to ask you something. Answer in the Brief and it carries on.','warn'),kBar({},kBtn('Open the Brief',()=>openApp('brief')))):null,
     dr&&(dr.notes||(dr.warnings||[]).length||(dr.agents_created||[]).length)?kCard({mark:{icon:'sparkles',tint:JOB_TINT},title:'Drafted for you',sub:'It holds nothing until you turn it on.'},
       kLines([dr.notes?'It assumed: '+dr.notes:'',...(dr.warnings||[]),(dr.agents_created||[]).length?'Agents made for it: '+dr.agents_created.join(', '):''])):null);
@@ -41203,7 +41239,7 @@ function pursuitPage(d){
   const on=d.state==='active',open=on||d.state==='paused',s=d.status,[tone,icon]=PURSUIT_NOW[s.state]||PURSUIT_NOW.asleep;
   const tab=PURSUIT.tab||(s.state==='studying'?'research':'thinking'),box=pursuitBox(d),counted=d.now_n!=null&&d.to_n!=null;
   const acts=[on?kBtn('Pause',()=>pursuitDo('pause','','Paused. It does nothing until you say carry on.'),{icon:'k_pause'}):d.state==='paused'?kBtn('Carry on',()=>pursuitDo('resume','','\u2713 Working again.'),{kind:'primary'}):null,
-    s.state==='asleep'?kBtn('Wake it now',()=>pursuitDo('wake','','It\u2019s looking now.')):null,d.step&&d.step.id&&s.state!=='asleep'?pursuitStop(d.step.title):null,kBtn('See it BIG',()=>bigMission(d.id),{kind:'quiet'})].filter(Boolean);
+    s.state==='asleep'?kBtn('Wake it now',()=>pursuitDo('wake','','It\u2019s looking now.')):null,d.step&&d.step.id&&s.state!=='asleep'?pursuitStop(d.step.title):null,kBtn('See it BIG',()=>bigMission(d.id),{kind:'quiet'}),phoneNewsBtn(d.tells,d.title,pursuitPaint)].filter(Boolean);
   const main=kStack(
     kNow({back:{label:'Your missions',on:()=>jobGo('list')},tone,icon,eyebrow:[d.title,d.company].filter(Boolean).join(' \u00b7 '),title:s.title,line:s.card&&box&&d.step?'For the step \u201c'+d.step.title+'\u201d.':box?'':s.line,
       facts:[s.since&&open?kClock(s.since,s.state==='yes'||s.state==='question'?'Waiting ':'For '):'',s.also,counted?pursuitCount(d):'',d.since&&s.state==='asleep'?'New since you looked: '+d.since:''].filter(Boolean),
@@ -67888,7 +67924,7 @@ function goalOne(page){
   const how=g.to_n!=null&&g.progress_words||'';        // what somebody wants to know first is how far they are
   main.append(kHead({strip:true,back:{label:'Goals',on:goalBack},eyebrow:how?g.title:'',title:how?how.charAt(0).toUpperCase()+how.slice(1)+(/[.!?]$/.test(how)?'':'.'):g.title,sub:how?'':g.target,tint:t,pic:gbPic('goal:'+g.id),
     facts:[kChip(st.words,st.tone),g.left,g.due_words,g.company_name].filter(Boolean),
-    actions:[kBtn('Edit',()=>goalEditSheet(g),{icon:'k_edit',kind:'quiet',size:'sm'}),coSwitch(g.company_name||'')].filter(Boolean)}));
+    actions:[kBtn('Edit',()=>goalEditSheet(g),{icon:'k_edit',kind:'quiet',size:'sm'}),phoneNewsBtn(g.tells,g.title,goalPaint),coSwitch(g.company_name||'')].filter(Boolean)}));
   if(g.busy)main.append(kNote('Bento is working on this now: '+g.busy,'ok'));
   if(g.state==='paused')main.append(kNote('Paused. Nothing comes to you until it is active again.',''),kBar({},kBtn('Carry on',()=>goalPut(g,{state:'active'}),{kind:'primary'})));
   if(st.state==='date')main.append(kCard({title:'Did you get there?',sub:'The finish date has passed.'},kBar({},kBtn('Yes, reached',()=>goalPut(g,{state:'reached'}),{kind:'primary',icon:'check'}),
@@ -68255,6 +68291,27 @@ function goalPlanShort(page,d){
     mine?'First for you'+(mine.when?', '+mine.when:'')+': '+mine.title:'',bento?'Bento starts with: '+bento.title:'',d.due_words?'By '+d.due_words:''])));
   if(f&&f.verdict!=='can'&&f.verdict!=='you'&&!d.fit_did)page.append(goalFitCard(f,do_=>{d.fit_do=do_;d.fit_did=true;if(do_==='alone'){d.company='none';d.company_name=''}goalPaint()},''));
   else if(f)page.append(kNote({add:f.missing.map(m=>m.title).join(', ')+' joins '+f.company_name+' when you keep it.',new:f.name+' is made when you keep it.',keep:f.company_name+' does it as it is.',alone:'You and Bento do this one.'}[d.fit_do]||[f.say,f.why].filter(Boolean).join(' '),'ok'));
+}
+/* What a goal or a mission tells the person on their phone (agentos/goalnews.py), muted from its own page.
+   Asked for as "anything to do with the mission goals are also triggered via the channels … and a setting to
+   mute that". `tells` comes with the page's own data and is missing when no phone is connected, so there is
+   never a button that changes nothing. Everything else about it is Settings, Channels, Goals and missions.
+   GUI and SUI draw this; the phone has /mute; the TUI is `bento channels news`. */
+function phoneNewsBtn(t,title,after){
+  if(!t)return null;
+  const to=t.to.join(' and '),b=kBtn(t.muted?'Muted':'',async()=>{
+    b.disabled=true;
+    try{
+      const r=await fetch('/api/channels/news',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref:t.ref,title,tell:t.muted})});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(d.message||'That couldn\u2019t be changed.');
+      t.muted=!t.muted;toast(d.said);
+    }catch(e){toast(String(e.message||e),{kind:'err'})}
+    if(after)after();
+  },{icon:t.muted?'bell_off':'bell',kind:'quiet',size:'sm',title:t.muted?'Doesn\u2019t message you on '+to+'. Press to unmute':'Messages you on '+to+'. Press to mute'});
+  b.setAttribute('aria-label',(t.muted?'Unmute \u201c':'Mute \u201c')+title+'\u201d on your phone');
+  b.dataset.news=t.muted?'muted':'on';
+  return b;
 }
 /* ================= terminal app ================= */
 let xtermLoading=null;

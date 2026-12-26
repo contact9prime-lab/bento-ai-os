@@ -829,6 +829,21 @@ the mission". Measured with `inside.py`: three cards for three calculations befo
 - Every agent hears which scripts there are (`note`), in both leads' context and a specialist's.
 - Both yeses are in Permissions with the rest (`/api/approvals` reads `script:` and `mission:` refs).
 
+**Goals' and missions' news goes to Telegram and WhatsApp by default** (`agentos/goalnews.py`, `server._news_phones`,
+`phoneturn.brief_answer`, `phone_news` USER_KEY, `/api/channels/news`, `chanNewsPaint` in 11m, `27i-phonenews.js`, `/news|/mute|/unmute`,
+`bento channels news`; `docs/goals.md#on-telegram-and-whatsapp`, `tests/test_goalnews.py`, live `packaging/dev/goal-news/run.py`). Asked for as
+"anything to do with the mission goals are also triggered via the channels … by default, and a setting to mute that". Nine rules:
+- **No feature sends its own message.** `news()` reads the records (Brief items, `fabric_runs`, `pursuit_log`); a new kind of news is a record there.
+- **Claimed before it is sent** (`phone_news` table, one row per piece and channel), tried again at most `TRIES` times when it didn't arrive.
+- **A run somebody waited for isn't told** (`WITH_YOU`), nor one whose own sink is that channel. A desk run over `LONG_S` is.
+- **A mission's items come with its run, as one message.** A parked question comes at once.
+- **The scheduled Brief and this never say the same thing** (`_brief_soon`, `told`), on Telegram only: the Brief doesn't go to WhatsApp.
+- **Muted things are written off, a quiet night or `/mute today` holds them.** Unmuting never floods.
+- **The newest thing asked owns the number on WhatsApp**: while an approval waits, a message offers no numbers, or a "1" for a run would be a yes to a command.
+- **The agent that reads the reply is told what was just said** (`heard`, in front of the message, never stored). Words of a mission that read
+  outside content are left out of it: it is pointed at mission_status.
+- **Only the person mutes.** No tool, not in CONFIG_SAFE_KEYS, each change a `phone_news.write` ledger row. Approval cards are another switch.
+
 ## Home, work you can watch, and what's next
 
 `agentos/home.py` (what waits, `/api/home`), `works.py` (live and finished work, `/api/work`, `work_plan`), `nextup.py` (`/api/next`),

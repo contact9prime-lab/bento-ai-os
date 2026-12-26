@@ -82,3 +82,34 @@ async function chanApprovalsSet(ch,on){
   toast(on?'Approvals will also come to your '+(ch==='telegram'?'Telegram':'WhatsApp')+'.':'Approvals stay off '+(ch==='telegram'?'Telegram':'WhatsApp')+' unless a chat there asked.');
   chanApprovalsPaint();
 }
+
+/* ---- Settings → Channels → Goals and missions ----
+   What the person's goals and missions tell them on their phones (agentos/goalnews.py). On by default, for
+   everything, on every connected phone channel. Each switch saves at once. */
+async function chanNewsPaint(){
+  const box=document.getElementById('chan-news');if(!box)return;
+  let d=null;
+  try{d=await apiJSON('/api/channels/news')}catch(e){box.innerHTML=`<p class="mut">${esc(String(e.message||e))}</p>`;return}
+  const any=d.channels.some(c=>c.connected);
+  const row=(id,t,on,desc)=>pRow(t,pSwitch(id,on),{desc,f:'goals missions news mute phone '+t.toLowerCase()});
+  box.innerHTML=`<div class="ghint">${any?'Your goals and missions message you on your phone, and you can answer there.':'Connect Telegram or WhatsApp below, and your goals and missions message you there.'} ${pInfo('What can wait never comes at night, and what one of them did is put together in one message. A phone understands /mute, /unmute and /news too. Approval cards have their own switch above.')}</div>`
+    +row('nw-on','Message me about goals and missions',d.on,'')
+    +(d.until?pRow('Quiet until '+d.until_words,'<button class="endbtn" id="nw-until">End it now</button>',{desc:'What waits comes after that.',f:'quiet mute'}):'')
+    +(d.on?d.channels.map(c=>c.connected?row('nw-c-'+c.id,'On '+c.title,c.on,''):pRow('On '+c.title,`<span class="mut">${esc(c.why||'not connected')}</span>`,{f:'goals missions '+c.id})).join('')
+      +d.kinds.map(k=>row('nw-k-'+k.id,k.title,k.on,'')).join('')
+      +d.muted.map((m,i)=>pRow(m.title||m.ref,`<button class="endbtn" id="nw-m-${i}">Unmute</button>`,{desc:(m.ref.startsWith('goal:')?'This goal':'This mission')+' doesn\u2019t message you.',f:'muted goal mission'})).join(''):'');
+  const on=(id,ev,fn)=>{const el=document.getElementById(id);if(el)el[ev]=()=>fn(el)};
+  on('nw-on','onchange',el=>chanNewsSet({on:el.checked}));
+  on('nw-until','onclick',()=>chanNewsSet({until:''}));
+  d.channels.forEach(c=>on('nw-c-'+c.id,'onchange',el=>chanNewsSet({channel:c.id,tell:el.checked})));
+  d.kinds.forEach(k=>on('nw-k-'+k.id,'onchange',el=>chanNewsSet({kind:k.id,tell:el.checked})));
+  d.muted.forEach((m,i)=>on('nw-m-'+i,'onclick',()=>chanNewsSet({ref:m.ref,title:m.title,tell:true})));
+}
+async function chanNewsSet(patch){
+  try{
+    const r=await fetch('/api/channels/news',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(patch)});
+    const d=await r.json().catch(()=>({}));
+    toast(r.ok?d.said:'Could not change that: '+(d.message||r.status),r.ok?{}:{kind:'err'});
+  }catch(e){toast('could not reach the server')}
+  chanNewsPaint();
+}

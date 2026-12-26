@@ -93,6 +93,9 @@ async def answer(store, cfg: dict, toolbox, *, cid: str, text: str, surface: str
         # available, the next one on the person's list (fallback.py), as at the desk.
         engine, model, exec_model = execmod.resolve_engine(cfg), cfg.get("default_model") or "", ""
         tried: list = []
+        # a question or a step this phone was just sent (goalnews.py) isn't in the conversation
+        from . import goalnews as _news
+        told = _news.heard(store, cid, surface)
         while True:
             errors: list = []
 
@@ -101,10 +104,12 @@ async def answer(store, cfg: dict, toolbox, *, cid: str, text: str, surface: str
                     _errors.append(str(ev.get("message") or ""))
                 await emit(ev)
             said = (_twin.opinion_note(cfg, "mcp__bento__" if engine != "aria" else "") + text) if both else text
+            if engine != "aria":
+                said = told + said
             out = await (_on_cli(store, cfg, toolbox, engine, exec_model, cid, said, surface, sink,
                                  approver, prior, images, on_run, steerable) if engine != "aria"
                          else _built_in(store, cfg, toolbox, model, cid, said, surface, sink, approver,
-                                        note, images, errors))
+                                        told + note, images, errors))
             nxt = fb.after(cfg, tried, engine, model, errors, out["said"])
             if not nxt:
                 break
@@ -123,6 +128,71 @@ async def answer(store, cfg: dict, toolbox, *, cid: str, text: str, surface: str
         return {"reply": out["said"] or NO_TEXT, "steps": out["steps"], "meta": out["meta"]}
     finally:
         _k.turn_ended()
+
+
+async def brief_answer(bridge, bid: str, action: str, choice: str = "", who=None) -> str:
+    """A Brief item answered from a phone, by a button or a number: what the desktop's own buttons do, and one
+    line saying what happened. Raises ValueError with the reason when it can't be answered any more. `who` is
+    where a longer answer goes. Telegram's buttons and WhatsApp's numbers both end here."""
+    import asyncio
+
+    from . import brief as briefmod
+    from . import goals as goalsmod
+    store, fab = bridge.store, getattr(bridge.toolbox, "fabric", None)
+    before = store.brief_get(bid) or {}
+    if before and before["state"] not in ("open", "later"):
+        # another phone or the desk was first: a second tap must not answer it again
+        raise ValueError(f"That was already answered{': ' + before['decision'] if before.get('decision') else ''}.")
+    run_id = briefmod.parked_run(before) if action == "decide" and fab is not None else ""
+    if run_id:
+        # a mission waiting for this answer: the same rule as the desktop's route, and the run
+        # carries on behind the poll loop
+        got = fab.answer_parked(run_id, briefmod.allows(before, choice))
+        if not got["ok"]:
+            store.brief_set(bid, state="done")
+            raise ValueError(got["why"])
+    item = briefmod.act(store, bid, action, choice)
+    title, more = item.get("title", ""), ""
+    goal_hit = goalsmod.brief_acted(bridge.cfg, store, item, action, choice)
+    if goal_hit is not None and goal_hit.get("goal"):
+        # the goal's plan is looked at in the background when the answer calls for it
+        # (server._goals_tick); here the person hears what is next
+        v = goalsmod.view(store, goal_hit["goal"], bridge.cfg)
+        if v["next"] and action in ("done", "decide"):
+            more = f"\nNext: {v['next']['title']}" + (f", {v['next']['when']}" if v["next"]["when"] else "")
+
+    async def hear(ev):
+        try:
+            await bridge.broadcast(ev)
+        except Exception:
+            pass
+    # the bridge has no scheduler of its own: the toolbox carries the one the server wired, and
+    # a bridge built without one (tests, CLI) just records
+    scheduler = getattr(bridge.toolbox, "scheduler", None)
+    if run_id:
+        async def _carry_on():
+            res = await fab.resume_parked(run_id)
+            st = res.get("status", "")
+            await bridge.send({"parked": "It carried on and stopped at another question. It is in the Brief.",
+                               "ok": "It carried on and finished."}.get(st, f"It carried on and ended: {st}."), who)
+            await hear({"type": "brief", "action": "resumed", "run_id": run_id})
+        bridge._answer_task = asyncio.create_task(_carry_on())
+    elif action == "decide" and scheduler is not None and goal_hit is None:
+        # behind the poll loop, not in it: the answer is a whole turn, and a bot that ignores
+        # every tap for a minute reads as broken
+        async def _reply():
+            try:
+                cid, text = await scheduler.run_prompt(briefmod.decide_prompt(item, choice), origin="brief",
+                                                       title=f"Brief · {title[:40]}")
+            except Exception as e:
+                cid, text = "", f"could not run the answer: {e}"
+            store.brief_set(bid, answer_cid=cid or "")
+            await bridge.send(text or "(done)", who)
+            await hear({"type": "brief", "id": bid, "action": "answered"})
+        bridge._answer_task = asyncio.create_task(_reply())
+    await hear({"type": "brief", "id": bid, "action": action})
+    said = {"done": "✓ done", "later": "⏸ later"}.get(action, f"→ {choice}")
+    return f"{said}: {title}{more}"
 
 
 async def _on_cli(store, cfg, toolbox, engine, exec_model, cid, text, surface, sink, approver,

@@ -22,6 +22,7 @@ KIT_APPS = {
     "27e-projects.js": "pj-",
     "17b-kg.js": "kg-",
     # Missions: its list and catalogue, one mission, flows, history, shortcuts and hot corners
+    "27i-phonenews.js": "nw-",
     "14a-jobs.js": "job-tabs",
     "14c-history.js": "job-h",
     "14d-missionstudio.js": "ms-",

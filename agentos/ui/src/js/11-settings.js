@@ -1498,6 +1498,7 @@ async function renderChannels(){
   const own=d.channels.filter(c=>!c.builtin),built=d.channels.filter(c=>c.builtin);
   var html=`<h3 class="chsec">Authorization</h3><div class="pgroup chan" id="chan-auth"><p class="mut">checking…</p></div>`
     +`<h3 class="chsec">Approvals</h3><div class="pgroup chan" id="chan-approvals"><p class="mut">checking…</p></div>`
+    +`<h3 class="chsec">Goals and missions</h3><div class="pgroup chan" id="chan-news"><p class="mut">checking…</p></div>`
     +`<h3 class="chsec">Notifications</h3><div id="chan-push"></div>`
     +(own.length?`<h3 class="chsec">Ways to reach it</h3>`+own.map(chanCard).join(''):'')
     +(built.length?`<h3 class="chsec">Built in <span class="mut">always on</span></h3>`+built.map(chanCard).join(''):'');
@@ -1505,6 +1506,7 @@ async function renderChannels(){
   if(typeof waPanel==='function'&&document.getElementById('wa-extra'))waPanel();
   if(typeof chanAuthPaint==='function')chanAuthPaint();
   if(typeof chanApprovalsPaint==='function')chanApprovalsPaint();
+  if(typeof chanNewsPaint==='function')chanNewsPaint();
   if(typeof pushCard==='function')pushCard(document.getElementById('chan-push'));
 }
 function chanCard(c){

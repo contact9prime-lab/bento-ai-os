@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.128.0 — 2026-12-26
+
+**Your goals and missions reach you on your phone**
+
+- **Everything they have to say comes to Telegram and WhatsApp by itself**: a question, today's step, what Bento did, a goal or mission reached, a scheduled mission's result, and what failed. Before, only the questions of a mission that works by itself did. A scheduled mission told only the desktop.
+- **Answer from there.** A button on Telegram, a number on WhatsApp, or your own words. Your agent knows what it just told you.
+- **It doesn't nag.** Each thing once, never twice with your Brief, two hours of work in one message, and nothing that can wait at night.
+- **Mute it**: all of it, until the morning, one kind, one phone, or one goal or mission. `/mute` on the phone, a button under each message, the bell on its page, Settings → Channels → Goals and missions, or `bento channels news`.
+- Approval cards are separate, and keep coming.
+
 ## 0.127.0 — 2026-12-26
 
 **For somebody opening Bento for the first time**

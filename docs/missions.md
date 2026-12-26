@@ -104,8 +104,9 @@ found and thinks, and says when its record doesn't tell. Asking changes nothing;
 The same question works everywhere else: ask your agent in Chat, on Telegram or WhatsApp, ask from
 [another AI app you connected](integrations.md), or `bento mission ask pottery "why not 26?"`.
 
-What the mission asks **you** comes to your phone too, with its answers as buttons on Telegram. A question that can wait doesn't
-come at night, between 22:00 and 8:00.
+What the mission asks **you** comes to your phone too, with its answers as buttons on Telegram and numbers on WhatsApp. So do
+what it did, and its end. A question that can wait doesn't come at night, between 22:00 and 8:00. The bell on its page,
+or `/mute` with its name, [stops that](goals.md#on-telegram-and-whatsapp).
 
 **Steer it**, at any time:
 
@@ -659,6 +660,10 @@ you, a decision with its choices, an FYI, or a thing done for you — then save
 the long form as a report. The Brief is one living page a day with hands on
 every item, and a decision made there comes back to the agent as its next
 turn. It is its own guide: [brief.md](brief.md).
+
+A mission that ran by itself also tells you on Telegram and WhatsApp when they're connected: its
+result, what in it waits for you, or why it failed. One you ran from a chat answers in that chat.
+[How to mute it](goals.md#on-telegram-and-whatsapp).
 
 ## What is deliberately not here
 

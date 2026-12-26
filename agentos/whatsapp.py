@@ -731,6 +731,26 @@ class WhatsAppBridge(usersmod.Scoped):
                                {"wa_id": wa_id, "conversation_id": res["cid"]})
             await self.send(res["say"], wa_id)
             return
+        if wa_id == (self._c().get("owner_wa_id") or ""):
+            # what the person's goals and missions tell them here (goalnews.py): the setting, and a number
+            # that answers the message just sent
+            from . import goalnews
+            got = goalnews.command(self.cfg, self.store, text)
+            if got:
+                if got[1]:
+                    cfgmod.save_config(self.cfg)
+                    goalnews.record(self.store, got[0], "WhatsApp")
+                await self.send(got[0], wa_id)
+                return
+            pick = goalnews.by_number(self.store, "whatsapp", wa_id, text)
+            if pick:
+                from . import phoneturn
+                try:
+                    said = await phoneturn.brief_answer(self, pick["item"], pick["action"], pick["choice"], wa_id)
+                except ValueError as e:
+                    said = f"✗ {e}"
+                await self.send(said, wa_id)
+                return
         if low.startswith("/office"):
             out = await self.send_office(wa_id)
             if out.startswith("[error]"):
