@@ -34,6 +34,7 @@ import base64
 import json
 import math
 import os
+import threading
 import time
 from pathlib import Path
 
@@ -68,14 +69,21 @@ def _vault():
     return vault
 
 
+_MAKING = threading.Lock()
+
+
+def _mech(home: Path | None) -> str:
+    """Where the service key is kept, or '' when none was ever made."""
+    try:
+        return json.loads(_meta_path(home).read_text()).get("key") or ""
+    except Exception:
+        return ""
+
+
 def _load(create: bool, home: Path | None = None) -> bytes:
     """The service key, or b'' when there is none (and create is False) or it can't be found.
     `home` is another machine home than this process's (dbcrypt: a database's key is its home's)."""
-    try:
-        meta = json.loads(_meta_path(home).read_text())
-    except Exception:
-        meta = {}
-    mech = meta.get("key") or ""
+    mech = _mech(home)
     v = _vault()
     if mech == "keyring":
         k = v._keyring_get(SCOPE)
@@ -87,6 +95,16 @@ def _load(create: bool, home: Path | None = None) -> bytes:
             return b""
     if not create:
         return b""
+    with _MAKING:
+        if _mech(home):                   # another thread made it while this one waited
+            return _load(False, home)
+        return _make(home)
+
+
+def _make(home: Path | None) -> bytes:
+    """A new service key, kept. Only under _MAKING: two threads opening two new databases at once each
+    made one, and a database locked with the one that lost could never be opened again."""
+    v = _vault()
     key = os.urandom(32)
     kb = base64.b64encode(key).decode()
     (Path(home) if home else _home()).mkdir(parents=True, exist_ok=True)
@@ -95,14 +113,19 @@ def _load(create: bool, home: Path | None = None) -> bytes:
     if home is None and v._keyring_tool() and v._keyring_set(SCOPE, kb):
         mech = "keyring"
     else:
-        fd = os.open(_key_path(home), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "w") as f:
-            f.write(kb)
+        _whole(_key_path(home), kb)
         mech = "file"
-    fd = os.open(_meta_path(home), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as f:
-        json.dump({"key": mech, "at": time.time()}, f)
+    _whole(_meta_path(home), json.dumps({"key": mech, "at": time.time()}))
     return key
+
+
+def _whole(path: Path, text: str) -> None:
+    """Written beside and moved in, so nobody ever reads half of it."""
+    tmp = path.with_name(path.name + ".new")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        f.write(text)
+    os.replace(tmp, path)
 
 
 def _aad(uid: str, what: str) -> bytes:
