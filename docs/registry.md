@@ -577,3 +577,11 @@ claims again on its side.
 
 Getting a dataset shows the claims as the publisher's words, a few rows, the disclaimer and
 Bento's terms, and asks you to accept its licence before it is added to Train.
+
+## Towns and looks
+
+A town, or only its look, can be published and installed like anything else. In the Town press **Towns**, then
+**Find more in the registry**. Installing one puts it on your Towns list; the town you are in stays as it is until
+you open it. A look keeps everything you built. Neither carries a department, a person or any work.
+
+![The registry filtered to towns, opened from the Towns list, each to look at and add to your list](screenshots/towns-registry.png)

@@ -6944,6 +6944,42 @@ body.has-win .tg.full,body.deck-full .tg.full{display:none}
 }
 /* its place on the right is the prompt bar's: that steps aside while the sheet is open */
 body.tw-on :is(#omnibar,#omnicards,#home,#widgets){visibility:hidden!important}
+/* The tour's card (24ti-towntour.js): under the picture's middle, above the dock, in the Towns
+   sheet's own dark glass and buttons (.tw-b). */
+.tt{position:fixed;z-index:9000;left:50%;bottom:92px;transform:translateX(-50%);width:min(560px,calc(100vw - 24px));max-height:min(44dvh,320px);display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:16px;outline:none;
+  color:#eef0ff;background:#141829;border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 44px rgba(0,0,0,.42);font:14.5px/1.45 var(--font,inherit);--tt:max(36px,var(--tap,36px))}
+.tt *{box-sizing:border-box}
+.tt header .tw-b{min-width:44px}.tt header{display:flex;align-items:center;gap:10px}.tt-h{flex:1;min-width:0;font-size:17px;line-height:1.25;overflow-wrap:anywhere}
+.tt small{font-size:12.5px;color:#b9bfe0;white-space:nowrap}
+.tt-say{flex:1;min-height:0;overflow:auto;display:grid;gap:4px;align-content:start}
+.tt-say p{margin:0;overflow-wrap:anywhere}.tt-say p.you{color:#ffd58a}
+.tt-acts{display:flex;flex-wrap:wrap;gap:8px}.tt-acts [data-k=next]{margin-left:auto}
+.tt .tw-b[aria-pressed=true]{background:#eef0ff;color:#141829}
+.tt .tw-b:focus-visible{outline:2px solid #fff;outline-offset:1px}
+body.tt-on :is(#omnibar,#omnicards,#home,#widgets,.of3-zoom,.isl-time){visibility:hidden!important}
+@media (max-width:760px){
+  .tt{--tt:44px;left:0;right:0;bottom:0;width:auto;transform:none;max-height:50dvh;border-radius:18px 18px 0 0;border-width:1px 0 0;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+  .tt-acts .tw-b{flex:1 1 auto;padding:0 10px}.tt-acts [data-k=next]{margin-left:0}
+}
+/* A quiet town (24tk-townquiet.js): names put away, and one button for the rest on a small screen. */
+.of3-ui.quiet :is(.of3-card:not(.wait),.of3-brain,.of3-files,.of3-say,.of3-meet,.of3-badge){display:none!important}
+.of3-ui.quiet:not(.focused) .of3-tag{display:none}
+.of3-ui.small .of3-files,.of3-ui.small .of3-brain span{display:none!important}
+.of3-ui.small .of3-card.wait .of3-w{display:inline}
+.of3-ui>.tq-more{position:absolute;left:auto;right:16px;top:auto;bottom:12px;transform:none;will-change:auto;width:48px;height:48px;border-radius:50%;
+  border:1px solid var(--o3ln);background:var(--o3bg);color:#eef0ff;font:700 20px/1 var(--font,inherit);display:grid;place-items:center;
+  cursor:pointer;pointer-events:auto;z-index:3;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.of3-ui.hq>.tq-more{bottom:110px}
+.of3-ui>.tq-more:focus-visible{outline:2px solid var(--acc,#8b5cf6);outline-offset:2px}
+.of3-ui.small:not(.tq-open)>:is(.of3-zoom,.isl-time){display:none}
+.of3-ui.small>.isl-time{right:72px}
+.of3-ui.small .tg-gos{flex-wrap:wrap}
+#office-scene:not(.hq) .tq-more,body.tt-on .tq-more,body.tw-on .tq-more{display:none}
+/* inside a room its list is the way out, so nothing sits over it, and it stands clear of the dock */
+.of3-ui.small.focused>.tq-more{display:none}
+.of3-ui.hq.small>.of3-roster{bottom:104px}
+/* the ask bar is read over a dusk sky here too, as on a wide screen */
+@media (max-width:900px){body.immersive.imm-hq:not(.has-win):not(.deck-full) #omnibar{background:color-mix(in srgb,var(--bg2) 95%,transparent);border-color:color-mix(in srgb,var(--txt) 16%,transparent)}}
 /* ================= a small machine's own screen =================
    body.lite-screen is set by 01b-immersive.js (liteScreen) on a Pi's own screen and never for
    a phone or laptop looking at it. A decoration that animates forever makes the compositor
@@ -8911,6 +8947,7 @@ body.mb-rail #ccpop,body.mb-rail #netpop,body.mb-rail #notifpanel,body.mb-rail #
 .reg-scene-strip .rs-lamp{bottom:30%;left:22%;width:14px;height:20px;border-radius:5px;background:var(--acc2);box-shadow:0 0 18px 4px color-mix(in srgb,var(--acc2) 70%,transparent)}
 .reg-scene-strip .rs-lamp.b{left:50%;bottom:38%}
 .reg-scene-strip .rs-lamp.c{left:76%;bottom:32%}
+.reg-town-pic{border-radius:10px;overflow:hidden;max-width:460px}
 .reg-scene-t{display:grid;gap:3px}
 .reg-scene-t>b{font-size:var(--fs-lg,17px)}
 .reg-scene-w{margin:0;padding-left:20px;display:grid;gap:3px;font-size:var(--fs-sm,13px)}
@@ -23410,6 +23447,7 @@ var PLACES=[
   ['Play the town','office','Town → Play',['play the town','play town','town game','game','games','fun','strategy','build a town','city builder','raid','raiders'],()=>tgOpen('play')],
   ['Edit the town','office','Town → Edit',['edit the town','edit town','town editor','move houses','move a department','place a house','paths','pond','land','trees'],()=>tgOpen('edit')],
   ['Towns','office','Town → Towns',['towns','ready-made towns','change town','another town','install a town','add a town','my towns','new world','build a world'],()=>twOpen('towns')],
+  ['Tour of the town','office','Town → Tour',['take the tour','tour','take a tour','office tour','town tour','show me around','what is everybody doing','what is happening in the office'],()=>ttOpen()],
   ['How the town looks','office','Town → Towns → How it looks',['customise the town','customize the town','town colours','town colors','roof colour','landmark','make the town mine'],()=>twOpen('look')],
   ['Company','office','Office → Company',['company','departments','department','org','organisation','organization','startup','business','hr','finance','sales','marketing','admin','supply','operations'],placeCompany()],
   ['History','jobs','Missions → History',['run','runs','run history','history','what ran','last run','scheduled runs','schedule runs','did it run'],placeMissions('history')],
@@ -24024,13 +24062,14 @@ function buildDesktop(){
       else if(x==='tg-play')tgOpen('play');
       else if(x==='tg-edit')tgOpen('edit');
       else if(x==='tw-towns')twOpen('towns');
+      else if(x==='tt-tour')ttOpen();
       else if(x==='scenes')deskMenu();         // every scene, the company's and this desktop's company
       else openApp(b.dataset.a)});
     ctxShow(e,m);
   });
 }
 /* On the Town, the two ways into it (24te). */
-function ctxTownHTML(){return typeof tgCanPlay==='function'&&tgCanPlay()&&of3HQ()?'<button data-x="tg-play">Play the town</button><button data-x="tg-edit">Edit the town</button><button data-x="tw-towns">Towns</button><hr>':''}
+function ctxTownHTML(){return typeof tgCanPlay==='function'&&tgCanPlay()&&of3HQ()?'<button data-x="tg-play">Play the town</button><button data-x="tg-edit">Edit the town</button><button data-x="tw-towns">Towns</button><button data-x="tt-tour">Take the tour</button><hr>':''}
 /* Right-click → the scene of THIS desktop: the main scenes as one row, and the desktop's own
    menu for the rest (deskMenu, 03). Only with the immersive look, which is what draws scenes. */
 function ctxSceneHTML(){
@@ -48206,7 +48245,7 @@ function officeFrame(now){
   // software-rendered screen.
   // The island's sea is the one thing that moves at rest, so on a machine with a real GPU it
   // ripples at 12 a second, like the World's water. Software rendering keeps 6.
-  const sea=OF3.island&&OF3.hq&&OF3.cv&&OF3.cv.isConnected;
+  const sea=OF3.island&&(OF3.hq||OF3.live&&!O.static)&&OF3.cv&&OF3.cv.isConnected;
   const play=typeof TG==='object'&&TG.on,out=OF3.island&&OF3.hq&&OF3.view&&OF3.ch/OF3.view.h>125&&islStrolling();      // close enough to see a step
   const light=officeLight(),every=work?(light?1/8:1/30):decor?(light?1/4:1/30):(light?2:sea?1/15:1/6);
   // 1/75, not 1/60: a 60 Hz screen's frames are never exactly on time, and one judged early is skipped
@@ -51986,6 +52025,7 @@ async function of3Ensure(){
     OF3.r.outputColorSpace=T.SRGBColorSpace;OF3.r.toneMapping=T.ACESFilmicToneMapping;OF3.r.toneMappingExposure=1.05;
     // the kiosk is a small machine's own screen (a Pi): no shadows there either
     OF3.hq=!document.body.classList.contains('kiosk')&&typeof worldQuality==='function'?worldQuality(OF3.r):false;
+    OF3.live=tqLive(OF3.r);
     if(OF3.hq){OF3.r.shadowMap.enabled=true;OF3.r.shadowMap.type=T.PCFSoftShadowMap}
     of3Input(cv);of3Controls();
     of3Size();of3Build();
@@ -52001,7 +52041,7 @@ async function of3Ensure(){
 function of3Size(){
   if(!OF3.r)return;
   const O=OFFICE,cw=O.cw,ch=O.ch;
-  OF3.r.setPixelRatio(Math.min(devicePixelRatio||1,OF3.hq?1.5:1));
+  OF3.r.setPixelRatio(Math.min(devicePixelRatio||1,OF3.hq||OF3.live?1.5:1));
   OF3.r.setSize(cw,ch,false);OF3.cv.style.width=cw+'px';OF3.cv.style.height=ch+'px';
   OF3.cw=cw;OF3.ch=ch;OF3.dirty=true;
   of3Where();
@@ -52108,6 +52148,7 @@ function of3BuildNow(){
   // the island (24t-island.js): land, sea, houses, the railway and its own light by the hour
   if(island){islWorld(S,still,L,v);L.rooms.forEach((r,i)=>of3Room(still,r,i,v));if(typeof wlBake==='function')wlBake(T,still);of3Fit();return}
   if(typeof islControlsOff==='function')islControlsOff();
+  OF3.r.toneMappingExposure=1.05;
   S.add(new T.HemisphereLight(0xcfd8ff,0x1a1b30,1.25));
   const sun=new T.DirectionalLight(0xfff1dc,1.55);
   const span=(L.R+300)/OF3_U;
@@ -52513,24 +52554,26 @@ function of3BoardPaint(){
 }
 
 /* ---------------- the camera: the whole ring, or one room ---------------- */
-function of3Basis(){
-  const T=OF3.T,d=new T.Vector3(...OF3_DIR).normalize();
+/* `h` is how much is in the picture: a grand town (24tj) is seen from low down when all of it is. */
+function of3Basis(h){
+  const T=OF3.T,d=new T.Vector3(...(typeof grDir==='function'?grDir(h):OF3_DIR)).normalize();
   const right=new T.Vector3(d.z,0,-d.x).normalize(),up=new T.Vector3().crossVectors(d,right).normalize();
   return {d,right,up};
 }
 /* The point on the floor that, looked at, moves the picture by (sx, sy) world units on
    screen. Orthographic, so a pan is exactly this. */
-function of3Ground(sx,sy){
-  const b=of3Basis(),a=b.right.x,c=b.right.z,e=b.up.x,f=b.up.z,det=a*f-c*e||1;
+function of3Ground(sx,sy,at){
+  const b=at||of3Basis(),a=b.right.x,c=b.right.z,e=b.up.x,f=b.up.z,det=a*f-c*e||1;
   return {x:(sx*f-c*sy)/det,z:(a*sy-sx*e)/det};
 }
 function of3Frame(view){
-  const T=OF3.T,asp=OF3.cw/Math.max(1,OF3.ch),b=of3Basis();
-  if(!OF3.cam)OF3.cam=new T.OrthographicCamera(-1,1,1,-1,.1,400);
-  const c=OF3.cam,h=view.h;
-  c.left=-h*asp;c.right=h*asp;c.top=h;c.bottom=-h;
-  const t=new T.Vector3(view.x,0,view.z);
-  c.position.copy(t).addScaledVector(b.d,80);c.lookAt(t);c.updateProjectionMatrix();c.updateMatrixWorld();
+  const T=OF3.T,asp=OF3.cw/Math.max(1,OF3.ch),h=view.h,b=of3Basis(h),t=new T.Vector3(view.x,0,view.z);
+  if(typeof grOn==='function'&&grOn())grFrame(t,h,asp,b);
+  else{
+    if(!OF3.cam||!OF3.cam.isOrthographicCamera)OF3.cam=new T.OrthographicCamera(-1,1,1,-1,.1,400);
+    const o=OF3.cam;o.left=-h*asp;o.right=h*asp;o.top=h;o.bottom=-h;o.position.copy(t).addScaledVector(b.d,80);o.lookAt(t);
+  }
+  const c=OF3.cam;c.updateProjectionMatrix();c.updateMatrixWorld();
   OF3.view={x:view.x,z:view.z,h};OF3.dirty=true;
 }
 /* What covers the picture, in pixels: in Office HQ the dock below, and the prompt bar
@@ -52555,6 +52598,9 @@ function of3Pads(){
   // the Towns sheet (24th): beside the picture, or under it on a phone
   const tw=typeof TW==='object'&&TW.el?TW.el.getBoundingClientRect():null;
   if(tw)return tw.width>innerWidth*.9?{t:52,b:Math.max(0,box.bottom-tw.top+6),l:0,r:0}:{t:40,b,l:0,r:Math.max(0,box.right-tw.left+12)};
+  // the tour's card (24ti): under the picture
+  const tt=typeof TT==='object'&&TT.el?TT.el.getBoundingClientRect():null;
+  if(tt)return {t:52,b:Math.max(0,box.bottom-tt.top+8),l:0,r:0};
   if(of3Docked()){const left=innerWidth-OF3_COL.right-Math.min(OF3_COL.max,innerWidth*OF3_COL.vw);
     return {t:24,b,l:0,r:Math.max(0,box.right-left+16)}}
   if(r&&!of3BarAway())OF3.barT=Math.max(0,r.bottom-top+18);
@@ -52562,9 +52608,9 @@ function of3Pads(){
 }
 /* The whole office in the window, with room above each room for its card. */
 function of3FitView(){
-  const L=OFFICE.L,b=of3Basis(),asp=OF3.cw/Math.max(1,OF3.ch);
+  const L=OFFICE.L,b=of3Basis(1e9),asp=OF3.cw/Math.max(1,OF3.ch),all=[];
   let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
-  const see=(x,y,z)=>{const sx=x*b.right.x+z*b.right.z,sy=x*b.up.x+y*b.up.y+z*b.up.z;
+  const see=(x,y,z)=>{all.push([x,y,z]);const sx=x*b.right.x+z*b.right.z,sy=x*b.up.x+y*b.up.y+z*b.up.z;
     x0=Math.min(x0,sx);x1=Math.max(x1,sx);y0=Math.min(y0,sy);y1=Math.max(y1,sy)};
   L.rooms.forEach(r=>[[r.x,r.y],[r.x+r.w,r.y],[r.x,r.y+r.h],[r.x+r.w,r.y+r.h]].forEach(q=>{
     see(q[0]/OF3_U,-.1,q[1]/OF3_U);see(q[0]/OF3_U,OF3_SLAB+OF3_WALL+.75,q[1]/OF3_U)}));
@@ -52577,6 +52623,7 @@ function of3FitView(){
   const more=OF3.island&&typeof tgFitPts==='function'?tgFitPts():[];
   if(more.length){const b0=[x0,x1,y0,y1],size=b=>Math.max((b[3]-b[2])/2,(b[1]-b[0])/2/asp);more.forEach(p=>see(p[0],p[1],p[2]));
     const s0=size(b0),s1=size([x0,x1,y0,y1]),k=s1>s0*1.5?(s0*.5)/(s1-s0):1,mix=(a,b)=>a+(b-a)*k;[x0,x1,y0,y1]=[mix(b0[0],x0),mix(b0[1],x1),mix(b0[2],y0),mix(b0[3],y1)]}
+  if(typeof grOn==='function'&&grOn())return grFit(all,of3Pads());
   y1+=(y1-y0)*.05;      // the top rooms' cards stand above their walls
   const mx=(x1-x0)*.06;x0-=mx;x1+=mx;   // and the side rooms' cards stick out past them
   const pad=of3Pads(),fh=Math.max(.3,(OF3.ch-pad.t-pad.b)/Math.max(1,OF3.ch));
@@ -52591,7 +52638,7 @@ function of3FitView(){
    conversation docked on the right, the list goes on the left. */
 function of3RoomView(name,bare){
   const r=OFFICE.L.rooms.find(q=>q.name===name);if(!r)return OF3.fit;
-  const b=of3Basis(),cw=OF3.cw,ch=OF3.ch,asp=cw/Math.max(1,ch);
+  const b=of3Basis(0),cw=OF3.cw,ch=OF3.ch,asp=cw/Math.max(1,ch);
   let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   [[r.x,r.y],[r.x+r.w,r.y],[r.x,r.y+r.h],[r.x+r.w,r.y+r.h]].forEach(q=>[0,OF3_SLAB+OF3_WALL+.25].forEach(h=>{
     const x=q[0]/OF3_U,z=q[1]/OF3_U,sx=x*b.right.x+z*b.right.z,sy=x*b.up.x+h*b.up.y+z*b.up.z;
@@ -52601,9 +52648,9 @@ function of3RoomView(name,bare){
   const pad=of3Pads(),phone=cw<=640,list=phone||bare?0:Math.min(280,cw*.3),under=(phone&&!bare?ch*.46:0)+pad.b,over=pad.t;
   const L=pad.l+(of3Docked()?list:0),R=pad.r+(of3Docked()?0:list);
   const fw=Math.max(.25,(cw-L-R-24)/cw),fh=Math.max(.25,(ch-under-over-16)/ch);
-  const h=Math.max((y1-y0)/2/fh,(x1-x0)/2/(asp*fw))*(bare?1.3:1.08);
+  const h=Math.max((y1-y0)/2/fh,(x1-x0)/2/(asp*fw))*(bare?1.3:1.08)*(typeof grOn==='function'&&grOn()?1.14:1);
   const k=2*h/ch;   // world units per pixel
-  const g=of3Ground((x0+x1)/2+(R-L)/2*k,(y0+y1)/2-(under-over)/2*k);
+  const g=of3Ground((x0+x1)/2+(R-L)/2*k,(y0+y1)/2-(under-over)/2*k,b);
   return {x:g.x,z:g.z,h};
 }
 function of3PadSig(){const p=of3Pads();return [p.t,p.b,p.l,p.r].map(Math.round).join(',')}
@@ -52696,6 +52743,8 @@ function of3Tap(e){
   const O=OFFICE;if(!OF3.cam||!O.L)return;
   // the tap in the picture's own pixels, however the canvas is stretched on screen
   const r=OF3.cv.getBoundingClientRect(),x=(e.clientX-r.left)*OF3.cw/Math.max(1,r.width),y=(e.clientY-r.top)*OF3.ch/Math.max(1,r.height);
+  // a building with its roof on is what you see there, not who sits inside it
+  const shut=OF3.island&&tqBuildingAt(x,y);if(shut)return of3Focus(OF3.focus===shut?null:shut);
   // a person first (their head and body), then the files, the Brain, and the room itself
   let best=null,bd=1e9;
   Object.values(O.people).forEach(p=>{if(!of3Shown(p))return;
@@ -53026,7 +53075,7 @@ function of3Place(e,x,y,dx,dy,anchor){
 function of3Overlay(now){
   const O=OFFICE;if(!OF3.ui)return;
   Object.values(OF3.el).forEach(e=>e._seen=0);
-  of3Where();
+  of3Where();tqSync();
   of3Cards();
   const b=of3Project(new OF3.T.Vector3(0,1.55,0)),br=O.view.brain||{};
   of3Place(of3Door(of3El('brain','of3-brain',`<b>THE BRAIN</b><span>${br.on?'on '+esc(br.on):`${(br.memories||0).toLocaleString()} ${br.memories===1?'memory':'memories'} · ${(br.facts||0).toLocaleString()} facts`}</span>`),'Open memory and knowledge',of3BrainOpen),b.x,b.y);
@@ -53098,10 +53147,11 @@ function of3Cards(force){
         `${x.ms.length} ${x.ms.length===1?'agent':'agents'}${x.run?` · <em>${x.run} running</em>`:''}`;
       const faces=x.ms.slice(0,3).map(m=>typeof avatarImg==='function'?avatarImg(m,'of3-face'):'').join('')+(x.ms.length>3?`<span class="of3-more">+${x.ms.length-3}</span>`:'');
       const tip=`${r.name}: ${x.ms.length} ${x.ms.length===1?'agent':'agents'}, ${x.run} working${x.wait?`, ${x.wait} waiting for you`:''}${x.held?`, ${x.held} held at sign-off`:''}${x.up?`. Reports to ${x.up}`:''}. Tap to look inside.`;
-      const e=of3El('card:'+i,'of3-card'+(x.run?' busy':'')+(OF3.focus===r.name?' on':''),
+      const e=of3El('card:'+i,'of3-card'+(x.run?' busy':'')+(x.wait||x.held?' wait':'')+(OF3.focus===r.name?' on':''),
         `<i style="background:${col}"></i><b>${esc(r.name)}</b><span class="of3-k">${x.run?'<span class="of3-dot"></span>':''}${kind}</span>`
         +(faces?`<span class="of3-faces">${faces}</span>`:'')
         +(x.wait?`<span class="of3-w">⚠ ${x.wait}</span>`:'')+(x.held?`<span class="of3-w">↩ ${x.held}</span>`:'')+(x.flag?`<span class="of3-w fl">⚑ ${x.flag}</span>`:''));
+      e.className='of3-card'+(x.run?' busy':'')+(x.wait||x.held?' wait':'')+(OF3.focus===r.name?' on':'');   // of3El names it only once
       e.title=tip;e.setAttribute('role','button');e.setAttribute('aria-label',tip);e.tabIndex=0;
       e.onclick=()=>of3Focus(OF3.focus===r.name?null:r.name);
       e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();e.onclick()}};
@@ -56125,7 +56175,7 @@ function zmPhysical(v){
    set; a terminal shows the plan, not the picture.
    `var`, not `let`: the bundle is one script. */
 var ISL={tex:null,water:null,train:null,cars:[],curve:null,len:0,stations:{},home:0,carrier:'train',
-  windows:null,panes:[],lamp:null,lights:null,hourAt:0,hourShown:-1,busySig:'',queue:[],field:null,height:null,top:.175,ctl:null,
+  windows:null,panes:[],lamp:null,lights:null,hourAt:0,hourShown:-1,busySig:'',queue:[],field:null,height:null,top:.175,sea:-.22,ctl:null,
   shells:[],shellPane:null,spin:null,fitPts:[],set:'island',SET:null};
 var ISL_ROOF=['#e46a4a','#d8644c','#4f8fd0','#5aa878','#efb24a','#d35f5a','#7a8fc9'];
 var ISL_TREES={few:18,some:40,lots:80};
@@ -56142,6 +56192,10 @@ var ISL_SETS={
     deep:'#2f5f58',shallow:'#5d9488',nDeep:'#14302e',nShallow:'#264c48',foam:.3,house:'timber',shell:'stone',mark:'keep',carrier:'train',tree:'round',stone:'#a8a196'},
   forest:{label:'Forest',grass:['#5d8f45','#6fa152'],path:['#a8865c','#b8966a'],cliff:['#7a6248','#5e4a36'],sand:'#9c8a64',bed:'#2c4f48',
     deep:'#2a5a55',shallow:'#4f8a7a',nDeep:'#122826',nShallow:'#1f403c',foam:.35,house:'cabin',shell:'cabin',mark:'watchtower',carrier:'train',tree:'pine',stone:'#8f8a7c'},
+  // drawn by 24tj-towngrand.js: its own camera, sky and buildings, and an evening of its own
+  citadel:{label:'Citadel',grass:['#6f8f6a','#86a47a'],path:['#a08c98','#b7a2a8'],cliff:['#8b8096','#5d5470'],sand:'#6d6274',bed:'#24405a',
+    deep:'#1f4a6a',shallow:'#4b8a9a',nDeep:'#1c2456',nShallow:'#4a4a86',foam:.12,house:'gothic',shell:'gothic',mark:'ember',carrier:'train',tree:'pine',stone:'#d9c4bc',
+    wall:'#c9a29b',roof:'#2f7f86',leaves:'#2f6450',grand:1,own:{hour:20.5,weather:'snow'}},
 };
 /* The setting as this town looks: its own row, with the parts and colours the person chose laid
    over it (office.py LOOK_PARTS, LOOK_COLORS). No look, no change: the row itself comes back.
@@ -56161,8 +56215,8 @@ function islSetOf(isl){
   ['wall','roof','leaves'].forEach(n=>{if(c[n])o[n]=c[n]});
   return o;
 }
-var ISL_SHELL_OF={cottage:'cottage',cube:'cube',venetian:'venetian',timber:'stone',cabin:'cabin'};
-var ISL_MARKS=['lighthouse','windmill','campanile','keep','watchtower'],ISL_LEAF=['round','olive','cypress','pine'];
+var ISL_SHELL_OF={cottage:'cottage',cube:'cube',venetian:'venetian',timber:'stone',cabin:'cabin',gothic:'gothic'};
+var ISL_MARKS=['lighthouse','windmill','campanile','keep','watchtower','ember'],ISL_LEAF=['round','olive','cypress','pine'];
 /* The one row everything in the picture reads: set when the town is built. */
 function islSet(){return ISL.SET||ISL_SETS[ISL.set]||ISL_SETS.island}
 function islSetName(isl){const s=isl&&isl.setting;return ISL_SETS[s]?s:'island'}
@@ -56171,6 +56225,7 @@ function islHourSet(){try{const h=localStorage.getItem('island.hour');return h!=
 function islHour(){
   if(typeof TG==='object'&&TG&&TG.on&&TG.mode==='play'&&TG.G)return TG.G.clock;      // a day in the game is four minutes
   try{const h=localStorage.getItem('island.hour');if(h!==null&&h!==''&&isFinite(+h))return ((+h%24)+24)%24}catch(e){}
+  const own=typeof grOwn==='function'?grOwn('hour'):undefined;if(own!==undefined)return own;
   const d=new Date();return d.getHours()+d.getMinutes()/60;
 }
 function islSetHour(h){
@@ -56279,6 +56334,7 @@ function islDist0(sh,x,z){
     if(sh.side)sh.side.forEach(c=>{d=Math.max(d,.22-islLine(c,x,z,false))});
     return d;
   }
+  if(s==='citadel'&&sh.wallR)return grDist(sh,x,z,n);
   if(s==='castle'&&sh.wallR){
     const a=Math.atan2(z,x),w=islWallAt(sh,a),r=Math.hypot(x,z);
     return Math.min(r-(w+.42),Math.max(w+1.28-r,r-(w+6.5)+n*2));
@@ -56322,6 +56378,7 @@ function islAdd(bag,g,m,hex,ao,kind){
   if(geo!==g)g.dispose();
 }
 function islMesh(bag,mat){
+  if(typeof grFrost==='function')grFrost(bag);
   const T=OF3.T,cat=a=>{let n=0;a.forEach(x=>n+=x.length);const o=new Float32Array(n);let k=0;a.forEach(x=>{o.set(x,k);k+=x.length});return o};
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.BufferAttribute(cat(bag.pos),3));
@@ -56363,6 +56420,7 @@ function islHouse(st,bag,panes,rnd,x,y0,z,rot,w,d,floors,wall,roof,room,within){
   // where a chimney ends, so it can smoke while this district is at work (24tb)
   const chim=(px,py,pz)=>{if(room&&typeof ISL_FX==='object'){const v=new T.Vector3(px,py,pz).applyMatrix4(m);ISL_FX.chims.push({room,x:v.x,y:v.y,z:v.z})}};
   const pane=(px,py,pz,face,big)=>panes.push({m:m.clone().multiply(new T.Matrix4().makeTranslation(px,py,pz)).multiply(new T.Matrix4().makeRotationY(face)).multiply(new T.Matrix4().makeScale(1,big||1,1)),room});
+  if(st==='gothic')return grHouse(bag,panes,rnd,m,w,d,floors,wall,roof,pane,chim);
   if(st==='cube'){            // the islands: white cubes, flat roofs, a dome in the district's colour
     const h=.42*floors+.06,white=islSet().wall||'#f7f4ee';
     const g=islRound(w,h,d,.05);g.translate(0,h/2,0);islAdd(bag,g,m,white,true);
@@ -56530,6 +56588,7 @@ function islShells(now,dt){
 function islShellsMoving(){const now=performance.now();return ISL.shells.some(s=>s.t!==(now-s.last<3500?1:0))}
 /* ---------------- your agent's landmark, in the setting's style ---------------- */
 function islLandmark(S,bag,st,x,y0,z,accent){
+  if(st==='ember')return grEmber(S,bag,x,y0,z,.82,true);
   const T=OF3.T,lamp=(r,h,y)=>{const m=new T.Mesh(new T.CylinderGeometry(r,r,h,16),new T.MeshStandardMaterial({color:'#fff6d8',emissive:'#ffd36b',emissiveIntensity:.3,roughness:.2}));
     m.position.set(x,y,z);m.userData.keep=1;S.add(m);ISL.lamp=m};
   if(st==='windmill'){        // the islands: a white windmill, its sails turning in the breeze
@@ -56583,6 +56642,7 @@ function islLandmark(S,bag,st,x,y0,z,accent){
 }
 /* ---------------- trees ---------------- */
 function islTree(bag,kind,rnd,x,y,z,s){
+  if(kind==='pine'&&islSet().grand)return grFir(bag,rnd,x,y,z,s);
   const T=OF3.T,leaf=(c)=>'#'+new T.Color(islSet().leaves||c).offsetHSL(0,0,(rnd()-.5)*.08).getHexString();
   if(kind==='pine'){
     const t=new T.CylinderGeometry(.035*s,.06*s,.4*s,6);t.translate(x,y+.2*s,z);islAdd(bag,t,null,'#5e4630');
@@ -56608,7 +56668,7 @@ function islWorld(S,still,L,v){
   if(ISL.tex){ISL.tex.dispose();ISL.tex=null}
   Object.assign(ISL,{train:null,cars:[],curve:null,stations:{},queue:[],windows:null,panes:[],hourShown:-1,busySig:'',
     shells:[],spin:null,fitPts:[],parts:[],houses:[],homes:null,walk:null,set:setName,SET,carrier:SET.carrier,lamp:null});
-  Object.assign(ISL_FX,{mats:{},chims:[]});islUniforms();
+  Object.assign(ISL_FX,{mats:{},chims:[]});islUniforms();if(typeof grBegin==='function')grBegin();
   ISL.shellPane=new T.MeshStandardMaterial({color:'#2f3d52',emissive:'#ffb84d',emissiveIntensity:0,roughness:.12,metalness:.15});
   (OFFICE.papers||[]).forEach(pp=>{if(pp)pp._isl=1});   // what was in the air before the town was drawn
   const sh=islShapes(L,setName);ISL.sh=sh;
@@ -56625,12 +56685,13 @@ function islWorld(S,still,L,v){
       let r0=0,bd=1e9;line.forEach(p=>{const pa=Math.atan2(p[1],p[0]),dd=Math.abs(((pa-g.mid+Math.PI*3)%(Math.PI*2))-Math.PI);if(dd<bd){bd=dd;r0=Math.hypot(p[0],p[1])}});
       return [[ca*r0,sa*r0],[ca*(sh.rmax+3),sa*(sh.rmax+3)]]});
   }
-  if(setName==='castle'){
+  if(setName==='castle'||setName==='citadel'){
     // the wall goes round the whole town, districts and all: out to where the land would end
     const M=line.length,r=line.map((p,i)=>{const a=i/M*Math.PI*2;let rr=Math.hypot(p[0],p[1]);
       while(rr<40&&islCore(sh,Math.cos(a)*rr,Math.sin(a)*rr)<.15)rr+=.08;return rr});
     let w=r.slice();for(let pass=0;pass<4;pass++)w=w.map((x,i)=>Math.max(r[i],(w[(i+M-1)%M]+x*2+w[(i+1)%M])/4));
     sh.wallR=w.map(x=>x+.25);
+    if(setName==='citadel')grLand(sh);
   }
   if(setName==='forest'){
     // a river behind the town (the top of the screen), winding, never into it
@@ -56641,7 +56702,7 @@ function islWorld(S,still,L,v){
   }
   if(typeof tgBegin==='function')tgBegin(sh,setName,line);      // a town somebody built, if there is one
   const dist=(x,z)=>islDist(sh,x,z);
-  const height=(x,z)=>{const d=dist(x,z),k=islSmooth(-.05,.55,d);return top-(top+1.5)*Math.pow(k,.8)};
+  const height=(x,z)=>{const d=dist(x,z);if(sh.crag)return grHeight(sh,x,z,d,top);const k=islSmooth(-.05,.55,d);return top-(top+1.5)*Math.pow(k,.8)};
   ISL.height=height;
   const bag=islBag(),obst=[];
   // extent of the town (what the camera frames) and of the ground (what is drawn)
@@ -56651,6 +56712,7 @@ function islWorld(S,still,L,v){
   ISL.ext={x0,x1,z0,z1};
   const grow=setName==='forest'?26:setName==='castle'?7:setName==='canals'?2:0;
   let gx0=x0-grow,gx1=x1+grow,gz0=z0-grow,gz1=z1+grow;
+  if(sh.crag){const m=sh.crag.r+2;gx0=Math.min(gx0,sh.crag.x-m)-1.5;gx1=Math.max(gx1,sh.crag.x+m)+1.5;gz0=Math.min(gz0,sh.crag.z-m)-1.5;gz1=Math.max(gz1,sh.crag.z+m)+1.5}
   const onPath=(x,z)=>Math.hypot(x,z)<sh.plaza-.25||sh.rooms.some(q=>islSeg(x,z,0,0,q.cx,q.cz)<.42)
     ||Math.abs(Math.hypot(x,z)-OF3_RING/U)<.3||(!!sh.lead&&islSeg(x,z,sh.lh.x,sh.lh.z,sh.lead.cx,sh.lead.cz)<.32);
   const onWaterLine=(x,z,m)=>(sh.canal&&islLine(sh.canal,x,z,true)<m)||(sh.side&&sh.side.some(c=>islLine(c,x,z,false)<m-.1))||(sh.river&&islLine(sh.river,x,z,false)<m+.2);
@@ -56701,9 +56763,9 @@ function islWorld(S,still,L,v){
   }
   const offRail=(x,z,m)=>!rail.some(p=>Math.hypot(p.x-x,p.z-z)<m)&&!onWaterLine(x,z,m+.1);
   // ---- each room's building ----
-  sh.rooms.forEach(q=>{islShell(S,q,SET.shell,v.colors[q.r.color]||'#94a3b8',v);obst.push({rect:q})});
+  sh.rooms.forEach((q,i)=>{const col=v.colors[q.r.color]||'#94a3b8';if(SET.shell==='gothic')grShell(S,q,Math.max(0,sh.rooms.filter(o=>o.r.kind==='dept').indexOf(q)),col);else islShell(S,q,SET.shell,col,v);obst.push({rect:q})});
   // ---- the houses: each department's district, behind its room as the camera sees it ----
-  const b=of3Basis(),scr=(x,z)=>({sx:x*b.right.x+z*b.right.z,sy:x*b.up.x+z*b.up.z});
+  const b=of3Basis(1e9),scr=(x,z)=>({sx:x*b.right.x+z*b.right.z,sy:x*b.up.x+z*b.up.z});
   const panes=[];
   const roomBox=q=>{const cs=[[q.cx-q.hx,q.cz-q.hz],[q.cx+q.hx,q.cz-q.hz],[q.cx-q.hx,q.cz+q.hz],[q.cx+q.hx,q.cz+q.hz]].map(c=>scr(c[0],c[1]));
     return {x0:Math.min(...cs.map(c=>c.sx)),x1:Math.max(...cs.map(c=>c.sx)),y0:Math.min(...cs.map(c=>c.sy)),y1:Math.max(...cs.map(c=>c.sy))}};
@@ -56720,7 +56782,7 @@ function islWorld(S,still,L,v){
   // never in front of a room as the camera looks: its people would be behind a house
   const lowAt=(x,z)=>{const s=scr(x,z);let low=false;
     for(const bx of boxes){if(s.sx>bx.x0-.5&&s.sx<bx.x1+.5&&s.sy<bx.y1+.2){if(s.sy>bx.y0-1.1)return null;low=true}}return low};
-  const tall={cottage:3,cube:2,venetian:4,timber:3,cabin:1};
+  const tall={cottage:3,cube:2,venetian:4,timber:3,cabin:1,gothic:3};
   sh.rooms.forEach(q=>{
     const r=q.r,col=v.colors[r.color]||'#94a3b8';
     const want=r.kind==='dept'?officeHouses(isl,r):r.kind==='lead'?3:r.kind==='floor'?3:2;
@@ -56807,11 +56869,13 @@ function islWorld(S,still,L,v){
     const bm=islM(Math.cos(gate)*(gw+.86),top-.05,Math.sin(gate)*(gw+.86),-gate);
     islBox(bag,1.1,.06,.5,0,0,0,'#8a6a4f',bm);
   }
+  if(setName==='citadel'){grPlace(S,bag,sh,top);grFirs(bag,rnd,free,top,obst,spots,lowAt)}
   // ---- street lamps round the plaza and along each street; halos come on at dusk ----
   ISL.halos=[];
   {
     const at=[];for(let i=0;i<10;i++){const a=i/10*Math.PI*2+.31;at.push([Math.cos(a)*(sh.plaza-.1),Math.sin(a)*(sh.plaza-.1)])}
     sh.rooms.forEach(q=>{const l=Math.hypot(q.cx,q.cz)||1;[.55,.78].forEach(f=>at.push([q.cx*f+(-q.cz/l)*.5,q.cz*f+(q.cx/l)*.5]))});
+    if(SET.grand)grBulbs(S,at.slice(0,10),top);
     const lamps=at.filter(p=>height(p[0],p[1])>top-.02);
     const head=new T.InstancedMesh(new T.SphereGeometry(.045,12,8),new T.MeshBasicMaterial({color:'#fff1c9',toneMapped:false}),Math.max(1,lamps.length));
     lamps.forEach((p,i)=>{const pole=new T.CylinderGeometry(.018,.025,.62,8);pole.translate(p[0],top+.31,p[1]);islAdd(bag,pole,null,'#3a3f4a');
@@ -56822,18 +56886,18 @@ function islWorld(S,still,L,v){
   }
   // ---- trees, where nothing else is ----
   {
-    const base=ISL_TREES[isl.trees]||ISL_TREES.some,n=setName==='forest'?base*(OF3.hq?9:6):setName==='castle'?Math.round(base*1.6):setName==='canals'?Math.round(base*.25):base;
-    const tx0=setName==='forest'||setName==='castle'?gx0+1:x0,tx1=setName==='forest'||setName==='castle'?gx1-1:x1,
-      tz0=setName==='forest'||setName==='castle'?gz0+1:z0,tz1=setName==='forest'||setName==='castle'?gz1-1:z1;
+    const base=ISL_TREES[isl.trees]||ISL_TREES.some,n=setName==='citadel'?Math.round(base*1.5):setName==='forest'?base*(OF3.hq?9:6):setName==='castle'?Math.round(base*1.6):setName==='canals'?Math.round(base*.25):base;
+    const wide=setName==='forest'||setName==='castle'||setName==='citadel',tx0=wide?gx0+1:x0,tx1=wide?gx1-1:x1,tz0=wide?gz0+1:z0,tz1=wide?gz1-1:z1;
     for(let i=0,k=0;i<n*14&&k<n;i++){
       const x=tx0+rnd()*(tx1-tx0),z=tz0+rnd()*(tz1-tz0);
       if(dist(x,z)>-.3||height(x,z)<top-.01||onPath(x,z)||Math.hypot(x,z)<sh.hub)continue;
       if(sh.rooms.some(o=>Math.abs(x-o.cx)<o.hx+.35&&Math.abs(z-o.cz)<o.hz+.35))continue;
       if(spots.some(s=>Math.hypot(s.x-x,s.z-z)<.55)||!offRail(x,z,.35)||Math.hypot(x-sh.lh.x,z-sh.lh.z)<.75)continue;
       if(sh.wallR){const w=islWallAt(sh,Math.atan2(z,x)),r=Math.hypot(x,z);if(Math.abs(r-w)<.5)continue}
+      if(sh.crag){const r=Math.hypot(x-sh.crag.x,z-sh.crag.z);if(r<sh.crag.r*.78||Math.abs(height(x,z)-top)>.1&&r>sh.crag.r)continue}
       // a forest thickens away from the town; a castle's meadow is open near the moat
       if(setName==='forest'&&rnd()>Math.min(1,.25+Math.max(0,Math.hypot(x,z)-sh.rmax+1)*.22))continue;
-      const s=.45+rnd()*.4;if(islPart(bag,x,z,.2,()=>islTree(bag,SET.tree,rnd,x,top,z,setName==='forest'?s*1.7:s*1.12)))obst.push({x,z,r:.22,tree:1});k++;
+      const s=.45+rnd()*.4;if(islPart(bag,x,z,.2,()=>islTree(bag,SET.tree,rnd,x,Math.max(top,height(x,z)),z,setName==='forest'?s*1.7:s*1.12)))obst.push({x,z,r:.22,tree:1});k++;
     }
   }
   // ---- rocks, hedges, fields, the market (24tb) ----
@@ -56871,6 +56935,7 @@ function islWorld(S,still,L,v){
         if(far){const rr=Math.hypot(x,z)-sh.rmax;if(rr>0)tmp.multiplyScalar(Math.max(.62,1-rr*.035))}
         tmp.multiplyScalar(ao(x,z));
       }
+      else if(sh.crag)tmp.copy(cliff2).lerp(cliff,islNoise(x*2.3,z*2.3+y)).multiplyScalar(y<ISL.sea-.1?.5:1);
       else if(y>-.05)tmp.copy(cliff2).lerp(cliff,(y+.05)/(top+.05)).lerp(C(setName==='canals'?'#9a5540':'#b88e66'),(islNoise(x*3,y*6)-.5)*.6+.2);
       else if(y>-.32)tmp.copy(sand);
       else tmp.copy(bed).lerp(sand,Math.max(0,(y+.8)/.5));
@@ -56903,9 +56968,10 @@ function islWorld(S,still,L,v){
   S.add(land);
   ISL.walk={dist,offRail,solid:obst.filter(o=>!o.tree&&!o.flat)};      // where somebody off duty may stroll
   if(built)tgWorld(S,{sh,dist,obst,onPath,offRail,lowAt,box:{x0:gx0,x1:gx1,z0:gz0,z1:gz1}});
+  if(SET.grand)grEnd(S,sh,top);
   // the windows: a white frame and a pane, two instanced meshes
   if(panes.length){
-    const fg=islRound(.18,.24,.016,.008),pg=islRound(.12,.17,.03,.008);
+    const gothic=SET.house==='gothic',fg=gothic?grArch(.17,.3,.02):islRound(.18,.24,.016,.008),pg=gothic?grArch(.11,.23,.03):islRound(.12,.17,.03,.008);if(gothic){fg.translate(0,-.14,0);pg.translate(0,-.115,0)}
     const frames=new T.InstancedMesh(fg,of3Mat('isl-frame',{color:'#f6f1e8',roughness:.6}),panes.length);
     const glass=new T.InstancedMesh(pg,new T.MeshBasicMaterial({color:'#ffffff',toneMapped:false}),panes.length);
     panes.forEach((pp,i)=>{frames.setMatrixAt(i,pp.m.clone().multiply(new T.Matrix4().makeTranslation(0,0,-.006)));glass.setMatrixAt(i,pp.m);glass.setColorAt(i,new T.Color('#33435a'))});
@@ -56942,14 +57008,15 @@ function islWorld(S,still,L,v){
     const tex=new T.DataTexture(data,N,N);tex.magFilter=tex.minFilter=T.LinearFilter;tex.needsUpdate=true;ISL.tex=tex;
     const fx=ISL_FX.u,u={uField:{value:tex},uBox:{value:new T.Vector4(cx,cz,W,D)},uTime:{value:0},uDeep:{value:new T.Color(SET.deep)},
       uShallow:{value:new T.Color(SET.shallow)},uSand:{value:new T.Color(SET.sand)},uSky:{value:new T.Color('#cfe6fb')},uSun:{value:new T.Vector3(.4,.8,.3)},
-      uSunCol:{value:new T.Color('#fff2d6')},uNight:{value:0},uFoam:{value:SET.foam},uRain:{value:0},uNz:fx.uNz,uCover:fx.uCover,uDay:fx.uDay,uWind:fx.uWind,uMist:fx.uMist,uMistCol:fx.uMistCol};
+      uSunCol:{value:new T.Color('#fff2d6')},uNight:{value:0},uFoam:{value:SET.foam},uRain:{value:0},uNz:fx.uNz,uCover:fx.uCover,uDay:fx.uDay,uWind:fx.uWind,uMist:fx.uMist,uMistCol:fx.uMistCol,uFogD:{value:0},uFogC:{value:new T.Color('#8a5a86')}};
+    if(SET.grand)GR.fog=u;
     const mat=new T.ShaderMaterial({uniforms:u,vertexShader:ISL_WATER_V,fragmentShader:OF3.hq?islWaterF():islWaterLite()});
-    const sea=new T.Mesh(new T.PlaneGeometry(400,400),mat);sea.rotation.x=-Math.PI/2;sea.position.y=-.22;sea.userData.keep=1;S.add(sea);
+    const sea=new T.Mesh(new T.PlaneGeometry(400,400),mat);sea.rotation.x=-Math.PI/2;sea.position.y=ISL.sea;sea.userData.keep=1;S.add(sea);
     ISL.water=u;
   }
   // ---- light: a sky, a sun and the bounce from the ground, all set by the hour (islLight) ----
   const hemi=new T.HemisphereLight(0xdff1ff,setName==='forest'?0x56603e:0x8a7a62,1.0),sun=new T.DirectionalLight(0xfff2d6,2.2);
-  const span=((L.R+300)/U+(setName==='castle'?1.5:0))*(built?1.42:1),off=built?[TG_F[0]*3.2,TG_F[1]*3.2]:[0,0];
+  const span=((L.R+300)/U+(setName==='castle'?1.5:setName==='citadel'?6:0))*(built?1.42:1),off=built?[TG_F[0]*3.2,TG_F[1]*3.2]:[0,0];
   if(OF3.hq){sun.castShadow=true;const c=sun.shadow.camera;c.left=c.bottom=-span*1.5;c.right=c.top=span*1.5;c.near=.5;c.far=span*5;
     sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;sun.shadow.normalBias=.02}
   if(OF3.hq)sun.shadow.radius=2.2;
@@ -56986,9 +57053,9 @@ var ISL_KEYS=[   // hour, sky top, horizon, sun colour, sun strength, ground bou
   [21,'#152050','#2f3b70','#9fb4ff',.6,.65,.95],[24,'#0e1a40','#24326a','#9fb4ff',.55,.62,1]];
 function islLight(){
   const T=OF3.T,Lg=ISL.lights;if(!T||!Lg||!OF3.scene)return;
-  const h=islHour(),SET=islSet();
-  let a=ISL_KEYS[0],b=ISL_KEYS[1];
-  for(let i=0;i<ISL_KEYS.length-1;i++)if(h>=ISL_KEYS[i][0]&&h<=ISL_KEYS[i+1][0]){a=ISL_KEYS[i];b=ISL_KEYS[i+1];break}
+  const h=islHour(),SET=islSet(),K=SET.grand?GR_KEYS:ISL_KEYS;
+  let a=K[0],b=K[1];
+  for(let i=0;i<K.length-1;i++)if(h>=K[i][0]&&h<=K[i+1][0]){a=K[i];b=K[i+1];break}
   const k=(h-a[0])/Math.max(1e-6,b[0]-a[0]),mix=(x,y)=>new T.Color(x).lerp(new T.Color(y),k);
   const top=mix(a[1],b[1]),hor=mix(a[2],b[2]),sunC=mix(a[3],b[3]),night=a[6]+(b[6]-a[6])*k;
   ISL.night=night;
@@ -57006,6 +57073,7 @@ function islLight(){
   if(ISL.water){const u=ISL.water;u.uSky.value.copy(hor);u.uSunCol.value.copy(sunC);u.uNight.value=night;
     u.uSun.value.copy(sunAt).normalize();
     u.uDeep.value.set(SET.deep).lerp(new T.Color(SET.nDeep),night);u.uShallow.value.set(SET.shallow).lerp(new T.Color(SET.nShallow),night)}
+  if(SET.grand)grLight(night,top,hor);
   if(ISL.lamp)ISL.lamp.material.emissiveIntensity=.3+night*3;
   if(ISL.shellPane)ISL.shellPane.emissiveIntensity=Math.max(0,night-.15)*1.4;
   (ISL.halos||[]).forEach(h=>h.material.opacity=Math.max(0,night-.25)*.9);
@@ -57094,7 +57162,7 @@ function islControls(){
 function islControlsPaint(){
   const t=OF3.ui&&OF3.ui.querySelector('.isl-time');if(!t)return;
   const h=islHour(),hh=Math.floor(h),mm=Math.round((h-hh)*60)%60;
-  t.querySelector('[data-isl="open"]').textContent=(h>=6.5&&h<19?'☀ ':'☾ ')+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+(islHourSet()?' · not the real time':'');
+  t.querySelector('[data-isl="open"]').textContent=(h>=6.5&&h<19?'☀ ':'☾ ')+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+(islHourSet()?' · not the real time':typeof grOwn==='function'&&grOwn('hour')!==undefined?' · always dusk here':'');
   const r=t.querySelector('input');if(r&&document.activeElement!==r)r.value=h;
   t.querySelector('.isl-live').hidden=!islHourSet();
   const x=t.querySelector('select');if(x){let w='auto';try{w=localStorage.getItem('island.weather')||'auto'}catch(e){}x.value=ISL_WX[w]?w:'auto'}
@@ -57172,6 +57240,7 @@ function islWeather(){
   let w='auto';try{w=localStorage.getItem('island.weather')||'auto'}catch(e){}
   if(!ISL_WX[w])w='auto';
   if(w!=='auto')return w;
+  const own=typeof grOwn==='function'?grOwn('weather'):undefined;if(own)return own;
   const d=new Date(),h=islHour(),r=islHash(d.getFullYear()*372+d.getMonth()*31+d.getDate(),Math.floor(h/4));
   return r<.12&&h>4.5&&h<9.5?'mist':r>.68?'cloudy':'clear';
 }
@@ -57199,7 +57268,7 @@ function islUniforms(){
   const n=256,d=new Uint16Array(n*n);let q=7;for(let i=0;i<d.length;i++){q=(q+0x6D2B79F5)|0;let r=Math.imul(q^(q>>>15),1|q);r=(r+Math.imul(r^(r>>>7),61|r))^r;d[i]=T.DataUtils.toHalfFloat(((r^(r>>>14))>>>0)/4294967296)}
   const nz=new T.DataTexture(d,n,n,T.RedFormat,T.HalfFloatType);nz.wrapS=nz.wrapT=T.RepeatWrapping;nz.magFilter=nz.minFilter=T.LinearFilter;nz.needsUpdate=true;
   if(ISL_FX.nz)ISL_FX.nz.dispose();ISL_FX.nz=nz;
-  return ISL_FX.u={uNz:{value:nz},uT:{value:0},uCover:{value:.3},uSnow:{value:0},uWet:{value:0},uDay:{value:1},uWind:{value:.5},uMist:{value:0},uMistCol:{value:new T.Color('#cfe0ea')}};
+  return ISL_FX.u={uNz:{value:nz},uT:{value:0},uCover:{value:.3},uSnow:{value:0},uSea:{value:0},uWet:{value:0},uDay:{value:1},uWind:{value:.5},uMist:{value:0},uMistCol:{value:new T.Color('#cfe0ea')}};
 }
 /* ---------------- what things are made of ----------------
    Works on object positions, so a roof that lifts keeps its tiles. */
@@ -57214,7 +57283,7 @@ function islSurface(mat){
         if(aK>3.5&&aK<4.5){float sw=uT*(1.1+uWind)+position.x*1.9+position.z*1.3;
           transformed.xz+=vec2(sin(sw),cos(sw*.8))*.03*uWind*clamp((position.y-.25)*1.6,0.,1.);}
         vWo=(modelMatrix*vec4(transformed,1.)).xyz;`);
-    s.fragmentShader='varying float vK;varying vec3 vP,vNo,vWo;uniform float uT,uCover,uSnow,uWet,uDay,uMist;uniform vec3 uMistCol;\n'+ISL_GLSL+s.fragmentShader
+    s.fragmentShader='varying float vK;varying vec3 vP,vNo,vWo;uniform float uT,uCover,uSnow,uSea,uWet,uDay,uMist;uniform vec3 uMistCol;\n'+ISL_GLSL+s.fragmentShader
       .replace('#include <color_fragment>',`#include <color_fragment>
         float bh=0.,rgh=0.,k=floor(vK+.5);vec3 N0=normalize(vNo);vec3 cc=diffuseColor.rgb;
         vec2 tn=normalize(vec2(-N0.z,N0.x)+1e-4);float al=dot(vP.xz,tn);
@@ -57232,8 +57301,8 @@ function islSurface(mat){
           float joint=smoothstep(.02,.13,d2-d1);pave=cc*(.78+.34*id)*(.62+.42*joint)*(.9+.2*n2);bh+=(1.-gr)*up*joint*.018;
           `:''}
           float st=iF(vec2(al*1.6,vP.y*7.+al*.35)),cr=iF(vec2(al*4.6,vP.y*3.2));
-          rock=cc*(.62+.68*st);rock=mix(rock,rock*.55,smoothstep(.56,.72,cr));rock=mix(rock,vec3(.2,.27,.11),smoothstep(-.16,.12,vP.y)*smoothstep(.5,.66,cr)*.55);
-          rock*=mix(.5,1.,smoothstep(-.3,-.02,vP.y));bh+=(1.-up)*(st*.05+cr*.03);
+          rock=cc*(.62+.68*st);rock=mix(rock,rock*.55,smoothstep(.56,.72,cr));rock=mix(rock,vec3(.2,.27,.11),smoothstep(-.16,.12,vP.y-uSea)*smoothstep(1.3,.3,vP.y-uSea)*smoothstep(.5,.66,cr)*.55);
+          rock*=mix(.5,1.,smoothstep(-.3,-.02,vP.y-uSea));bh+=(1.-up)*(st*.05+cr*.03);
           cc=mix(rock,mix(pave,grass,gr),up);rgh=up*(1.-gr)*-.08;
         }else if(k==2.){
           float sl=vP.y/max(.25,sqrt(1.-N0.y*N0.y));
@@ -57253,13 +57322,13 @@ function islSurface(mat){
           float r=vP.y*7.5,ri=floor(r),rf=fract(r),c=al*4.2+iH(vec2(ri,2.))*.9,ci=floor(c),cf=fract(c);
           if(abs(N0.y)>.7){r=vP.z*4.;ri=floor(r);rf=fract(r);c=vP.x*4.+iH(vec2(ri,5.));ci=floor(c);cf=fract(c);}
           float jo=smoothstep(0.,.13,min(rf,1.-rf))*smoothstep(0.,.07,min(cf,1.-cf));
-          cc*=(.74+.4*iH(vec2(ci,ri)))*(.6+.42*jo)*(.86+.26*iF(vec2(al,vP.y)*6.));bh+=jo*.016;
+          float cm=step(1.,-uSea);cc*=mix(.74+.4*iH(vec2(ci,ri)),.88+.2*iH(vec2(ci,ri)),cm)*(mix(.6,.8,cm)+mix(.42,.21,cm)*jo)*(.86+.26*iF(vec2(al,vP.y)*6.));bh+=jo*.016;
         }else if(k==6.){
           float g=iN(vec2(al*2.+vP.y*30.,vP.y*4.+al*1.2));cc*=.72+.5*g;bh+=g*.006;
         }else if(k==7.){cc*=.6+.75*iN(vP.xz*17.);bh+=iN(vP.xz*17.)*.05;}
         else{cc*=.92+.14*iN(vP.xz*9.+vP.y*7.);}
         // rain darkens and shines, snow lies on whatever faces up
-        cc*=1.-.3*uWet;float sn=uSnow*smoothstep(.42,.74,N0.y+.22*iF(vWo.xz*3.1)-.1)*step(-.18,vP.y);cc=mix(cc,vec3(.86,.9,.96),sn*(k==2.||k==6.?.66:.94));bh*=1.-sn*.8;
+        cc*=1.-.3*uWet;float sn=uSnow*smoothstep(.42,.74,N0.y+.22*iF(vWo.xz*3.1)-.1)*step(-.18,vP.y-uSea);if(k==1.)sn*=mix(.34,1.,max(smoothstep(-.07,.06,diffuseColor.g-diffuseColor.r),step(1.,-uSea)*(1.-smoothstep(-.05,.1,vP.y))));cc=mix(cc,vec3(.86,.9,.96),sn*(k==2.||k==6.?.66:.94));bh*=1.-sn*.8;
         diffuseColor.rgb=cc;`)
       .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
         roughnessFactor=clamp(roughnessFactor+rgh-uWet*.42*smoothstep(.2,.9,N0.y)*(1.-sn)+sn*.1,.12,1.);`)
@@ -57281,7 +57350,7 @@ function islMat(key,o){
 
 /* ---------------- the water ---------------- */
 var ISL_WATER_V='varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.0);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}';
-function islWaterF(){return `uniform sampler2D uField;uniform vec4 uBox;uniform float uTime,uNight,uFoam,uCover,uDay,uWind,uRain,uMist;uniform vec3 uDeep,uShallow,uSky,uSun,uSunCol,uMistCol,uSand;varying vec3 vW;
+function islWaterF(){return `uniform sampler2D uField;uniform vec4 uBox;uniform float uTime,uNight,uFoam,uCover,uDay,uWind,uRain,uMist,uFogD;uniform vec3 uDeep,uShallow,uSky,uSun,uSunCol,uMistCol,uSand,uFogC;varying vec3 vW;
   ${ISL_GLSL}
   float wv(vec2 p,float t){float a=0.;
     a+=iN(p*.62+vec2(t*.21,t*.13))*.9;a+=iN(p*1.35+vec2(-t*.24,t*.19))*.5;a+=iN(p*2.9+vec2(t*.4,-t*.27))*.26;a+=iN(p*6.1-vec2(t*.5,t*.42))*.13;return a;}
@@ -57320,12 +57389,13 @@ function islWaterF(){return `uniform sampler2D uField;uniform vec4 uBox;uniform 
     if(uRain>.01){vec2 g=p*2.6,gi=floor(g),gf=fract(g)-.5;float s=iH(gi),a=fract(uTime*.9+s*7.);float r=length(gf-(vec2(iH(gi+3.),iH(gi+9.))-.5)*.5);
       c+=vec3(.75,.85,.95)*smoothstep(.035,.0,abs(r-a*.32))*(1.-a)*.4*uRain*step(.35,s);}
     c=mix(c,uMistCol,uMist*(.3+.45*iF(p*.16+uTime*.03)));
+    float fg=uFogD*length(cameraPosition-vW);c=mix(c,uFogC,1.-exp(-fg*fg));
     gl_FragColor=vec4(c,1.);
     #include <colorspace_fragment>
   }`}
 
 /* software drawing and small screens: the first town's water, two noise reads a pixel */
-function islWaterLite(){return `uniform sampler2D uField;uniform vec4 uBox;uniform float uTime,uNight,uFoam;uniform vec3 uDeep,uShallow,uSky,uSun,uSunCol;varying vec3 vW;
+function islWaterLite(){return `uniform sampler2D uField;uniform vec4 uBox;uniform float uTime,uNight,uFoam,uFogD;uniform vec3 uDeep,uShallow,uSky,uSun,uSunCol,uFogC;varying vec3 vW;
         float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
         float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
         void main(){
@@ -57345,7 +57415,7 @@ function islWaterLite(){return `uniform sampler2D uField;uniform vec4 uBox;unifo
           float foam=smoothstep(.55,.2,d)*(1.0-smoothstep(.2,.05,d));
           foam*=.6+.4*sin(uTime*1.6+d*28.0);
           c=mix(c,vec3(1.0),foam*uFoam);
-          gl_FragColor=vec4(c,1.0);
+          float fg=uFogD*length(cameraPosition-vW);c=mix(c,uFogC,1.-exp(-fg*fg));gl_FragColor=vec4(c,1.0);
           #include <colorspace_fragment>
         }`}
 
@@ -57437,7 +57507,7 @@ function islAir(S,L,sh){
   // smoke and steam: a small pool of soft puffs
   for(let i=0;i<(OF3.hq?26:10);i++){const s=new T.Sprite(new T.SpriteMaterial({map:of3Glow(),color:0xe9edf2,transparent:true,opacity:0,depthWrite:false}));
     s.visible=false;s.userData={keep:1,t:1};S.add(s);F.puffs.push(s)}
-  if(!OF3.hq)return;
+  if(!OF3.hq&&!OF3.live)return;
   // gulls: a flock that crosses the water, wings beating in the shader
   {const n=9,pos=[],bird=[],wing=[];
    for(let i=0;i<n;i++)[[0,0,.07, 0],[0,0,-.07, 0],[.15,0,-.03, 1],[0,0,.07, 0],[-.15,0,-.03, 1],[0,0,-.07, 0]].forEach(v=>{pos.push(v[0],v[1],v[2]);bird.push(i);wing.push(v[3])});
@@ -57452,13 +57522,13 @@ function islAir(S,L,sh){
    const b=new T.Mesh(g,m);b.frustumCulled=false;b.userData.keep=1;S.add(b);F.gulls=b}
   // rain and snow: only in the picture while it rains or snows
   const box=L.R/OF3_U*2.6+10;
-  {const n=1500,p=new Float32Array(n*6),e=new Float32Array(n*2);for(let i=0;i<n;i++){const x=(islHash(i,1)-.5)*box,y=islHash(i,2)*12,z=(islHash(i,3)-.5)*box;p.set([x,y,z,x,y,z],i*6);e[i*2+1]=1}
+  {const n=OF3.hq?1500:500,p=new Float32Array(n*6),e=new Float32Array(n*2);for(let i=0;i<n;i++){const x=(islHash(i,1)-.5)*box,y=islHash(i,2)*12,z=(islHash(i,3)-.5)*box;p.set([x,y,z,x,y,z],i*6);e[i*2+1]=1}
    const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('aE',new T.BufferAttribute(e,1));
    const m=new T.ShaderMaterial({uniforms:{uT:u.uT,uA:{value:0}},transparent:true,depthWrite:false,
      vertexShader:'attribute float aE;uniform float uT;void main(){vec3 p=position;p.y=mod(p.y-uT*9.,12.);p.y+=aE*.42;p.x+=p.y*.12;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
      fragmentShader:'uniform float uA;void main(){gl_FragColor=vec4(.82,.89,.96,.34*uA);}'});
    const l=new T.LineSegments(g,m);l.frustumCulled=false;l.visible=false;l.userData.keep=1;S.add(l);F.drops=l}
-  {const n=1700,p=new Float32Array(n*3);for(let i=0;i<n;i++)p.set([(islHash(i,4)-.5)*box,islHash(i,5)*12,(islHash(i,6)-.5)*box],i*3);
+  {const n=OF3.hq?1700:600,p=new Float32Array(n*3);for(let i=0;i<n;i++)p.set([(islHash(i,4)-.5)*box,islHash(i,5)*12,(islHash(i,6)-.5)*box],i*3);
    const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));
    const m=new T.ShaderMaterial({uniforms:{uT:u.uT,uA:{value:0}},transparent:true,depthWrite:false,
      vertexShader:'uniform float uT;varying float vS;void main(){vec3 p=position;float s=fract(position.x*7.3+position.z*3.1);p.y=mod(p.y-uT*(.5+s*.5),12.);p.x+=sin(uT*.8+s*20.)*.3;p.z+=cos(uT*.6+s*31.)*.3;vS=s;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);gl_PointSize=2.+s*3.;}',
@@ -57924,8 +57994,8 @@ function tgWildAt(sh,set,line,age){
   see(sh.lh.x,sh.lh.z,1);
   if(set==='island'||set==='islands')line.forEach(p=>see(p[0],p[1],.5));
   if(set==='canals')near=Math.max(near,sh.rmax+1.4);
-  if(set==='castle'&&sh.wallR)near=Math.max(near,islWallAt(sh,Math.PI/4)+.4);
-  const gap={island:-.5,islands:1.25,canals:-.8,castle:1.25,forest:.4}[set]||0,q0=near+gap;
+  if((set==='castle'||set==='citadel')&&sh.wallR)near=Math.max(near,islWallAt(sh,Math.PI/4)+.4);
+  const gap={island:-.5,islands:1.25,canals:-.8,castle:1.25,citadel:1.6,forest:.4}[set]||0,q0=near+gap;
   return {q0,a,b,o:[TG_F[0]*(q0+TG_LAND[0][1]),TG_F[1]*(q0+TG_LAND[0][1])]};
 }
 function tgWildDist(w,x,z){
@@ -57937,6 +58007,7 @@ function tgDist(sh,x,z,d){
   const w=sh.wild,n=w?(islNoise(x*.45+9,z*.45)-.5)*.5+(islNoise(x*1.4,z*1.4)-.5)*.12:0;
   if(w){d=Math.min(d,tgWildDist(w,x,z)+n);
     // the island's new land is one with the old: a broad neck, not two shores that touch
+    if(sh.set==='citadel')d=Math.min(d,islSeg(x,z,TG_F[0]*2,TG_F[1]*2,TG_F[0]*(w.q0+1.5),TG_F[1]*(w.q0+1.5))-1.5+n);
     if(sh.set==='island')d=Math.min(d,islSeg(x,z,0,0,TG_F[0]*(w.q0+1.5),TG_F[1]*(w.q0+1.5))-2.2+n)}
   if(sh.dabs)for(const b of sh.dabs){const e=Math.hypot(x-b[0],z-b[1])-b[2];
     if(b[4]>0)d=Math.min(d,e+n*.25);else if(e<.4)d=Math.max(d,Math.min(-e,islCore(sh,x,z)-.45))}
@@ -58057,7 +58128,7 @@ function tgPen(bag,pb,m){
   return P;
 }
 var TG_LOOK={cottage:{wall:'#ecdfc9',roof:'#b8573c',k:'plaster'},cube:{wall:'#f7f4ee',roof:'#3f78b5',k:'plaster'},venetian:{wall:'#e0a27f',roof:'#b8573c',k:'plaster'},
-  timber:{wall:'#b1aaa0',roof:'#6a4f45',k:'stone'},cabin:{wall:'#8b5a33',roof:'#4b5a3a',k:'wood'}};
+  timber:{wall:'#b1aaa0',roof:'#6a4f45',k:'stone'},cabin:{wall:'#8b5a33',roof:'#4b5a3a',k:'wood'},gothic:{wall:'#b98c8c',roof:'#2f7f86',k:'stone'}};
 function tgStyle(SET){const L=TG_LOOK[SET.house]||TG_LOOK.cottage;return SET.wall||SET.roof?{wall:SET.wall||L.wall,roof:SET.roof||L.roof,k:L.k}:L}
 /* A plain building in the setting's style: walls, its roof, windows on the sides asked for. */
 function tgBlock(P,SET,w,h,d,x,z,o){
@@ -58088,7 +58159,7 @@ var TG_DRAW={
     if(c.age===0){       // a tent, until there is a village
       const g=islGable(.62,.6,.46);P.raw(g,['#e8d9b8','#d8c49a','#e2cfae'][c.v%3]);P.box(.03,.3,.2,.33,.15,0,'#6b4a34');P.beam(-.34,0,0,-.34,.5,0,.014,'#6b4a34');P.beam(.34,0,0,.34,.5,0,.014,'#6b4a34');
       P.box(.14,.1,.14,.2,.05,.32,'#a87a4c',ISL_K.wood);return}
-    const hi={cottage:3,cube:2,venetian:4,timber:3,cabin:1}[c.SET.house]||2,col=['#b8573c','#4f8fd0','#5aa878','#efb24a','#7a6fc0','#c8553d'][c.v%6];
+    const hi={cottage:3,cube:2,venetian:4,timber:3,cabin:1,gothic:3}[c.SET.house]||2,col=['#b8573c','#4f8fd0','#5aa878','#efb24a','#7a6fc0','#c8553d'][c.v%6];
     const wall=c.SET.wall?islShade(c.SET.wall,.94+(c.v%4)*.03):c.SET.house==='venetian'?ISL_PLASTER[c.v%ISL_PLASTER.length]:['#efe2cd','#e6d2b5','#f2ebdf','#dcc3a2'][c.v%4];
     const roof=c.SET.roof?islShade(c.SET.roof,.88+(c.v%5)*.06):c.SET.house==='timber'?islMix('#5b4a44',col,.35):c.SET.house==='cabin'?islMix('#3f5f3a',col,.25):col;
     islHouse(c.SET.house,P.bag,P.panes,c.rnd,0,0,0,0,.64+(c.v%3)*.05,.54+(c.v%2)*.06,Math.min(hi,Math.max(1,c.age===1?1:c.age===2?1+c.v%2:2+c.v%2)),wall,roof,null,P.m)},
@@ -58248,9 +58319,9 @@ var TG_SAVE_S=20;
 function tgCanPlay(){return !!(OF3.island&&OF3.r&&OFFICE.view&&OFFICE.view.town_table&&!document.body.classList.contains('kiosk'))}
 function tgButtons(){
   const t=OF3.ui&&OF3.ui.querySelector('.isl-time');if(!t||t.querySelector('.tg-go')||!tgCanPlay())return;
-  const b=(k,label,title)=>{const e=document.createElement('button');e.className='isl-tb tg-go';e.dataset.tg=k;e.textContent=label;e.title=title;e.onclick=ev=>{ev.stopPropagation();if(k==='towns')twOpen('towns');else tgEnter(k)};return e};
+  const b=(k,label,title)=>{const e=document.createElement('button');e.className='isl-tb tg-go';e.dataset.tg=k;e.textContent=label;e.title=title;e.onclick=ev=>{ev.stopPropagation();if(k==='towns')twOpen('towns');else if(k==='tour')ttOpen();else tgEnter(k)};return e};
   const row=document.createElement('div');row.className='tg-gos';
-  row.append(b('play','▶ Play','Play the town: gather, build and grow it. What you leave is the town.'),b('edit','✎ Edit','Edit the town: move, build and shape it freely.'),b('towns','Towns','Ready-made towns, your own ones, and how this one looks'));
+  row.append(b('play','▶ Play','Play the town: gather, build and grow it. What you leave is the town.'),b('edit','✎ Edit','Edit the town: move, build and shape it freely.'),b('towns','Towns','Ready-made towns, your own ones, and how this one looks'),b('tour','Tour','Walk the town and hear what everybody is doing right now'));
   t.insertBefore(row,t.firstChild);
 }
 /* From anywhere (the prompt bar, the Office's Design panel): bring the Town up, then start. */
@@ -59021,15 +59092,15 @@ async function twDo(fn){
 function twJSON(url,method,body){return apiJSON(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})})}
 function twShow(v){if(v.shelf)TW.shelf=v.shelf;OFFICE.view=v;officeLayout();if(OFFICE.design)officeDesignPaint()}
 /* ---------------- the shelf ---------------- */
-async function twUse(t){
-  if(TW.shelf&&TW.shelf.unkept){
+async function twUse(t,look){
+  if(!look&&!t.skin&&TW.shelf&&TW.shelf.unkept){
     const a=await osDialog({icon:'⌂',title:'Open '+t.name+'?',message:'What you built here is not kept under a name. You can put it back until you build on in another town.',confirmText:'Open it',altText:'Keep mine first'});
     if(!a)return;if(a==='alt'){TW.said='Give your town a name first.';twPaint();const i=TW.el&&TW.el.querySelector('.tw-name');if(i)i.focus();return}}
-  twDo(async()=>{const v=await twJSON('/api/office/towns/'+encodeURIComponent(t.id)+'/open','POST');twShow(v);TW.said='You are in '+t.name+'.';TW.undo=true});
+  twDo(async()=>{const v=await twJSON('/api/office/towns/'+encodeURIComponent(t.id)+'/open','POST',{look:!!look});twShow(v);TW.said=look||t.skin?'Your town looks like '+t.name+' now. What you built is still here.':'You are in '+t.name+'.';TW.undo=true});
 }
 function twUndo(){twDo(async()=>{twShow(await twJSON('/api/office/towns/undo','POST'));TW.said='The town from before is back.';TW.undo=false})}
-function twKeep(name){if(!name.trim()){TW.said='Give your town a name first.';return twPaint()}
-  twDo(async()=>{const d=await twJSON('/api/office/towns','POST',{name});TW.shelf=d;TW.said=d.name+' is kept.'+twLeft(d.left)})}
+function twKeep(name,look){if(!name.trim()){TW.said='Give your town a name first.';return twPaint()}
+  twDo(async()=>{const d=await twJSON('/api/office/towns','POST',{name,look:!!look});TW.shelf=d;TW.said=d.name+' is kept.'+twLeft(d.left)})}
 function twLeft(l){return l&&l.length?' Left out: '+l.join(', ')+'.':''}
 function twFile(f){if(!f)return;
   twDo(async()=>{if(f.size>400000)throw Error('That file is too big to be a town.');let o;try{o=JSON.parse(await f.text())}catch(e){throw Error("That isn't a town file.")}
@@ -59039,32 +59110,34 @@ async function twRemove(t){
   twDo(async()=>{TW.shelf=await twJSON('/api/office/towns/'+encodeURIComponent(t.id),'DELETE');TW.said=t.name+' is removed.'})}
 /* A town as a small picture: its own sky, water, ground, houses and landmark. */
 function twPic(place){
-  const S=islSetOf(place),st=S.house,wall=S.wall||{cottage:'#efe2cd',cube:'#f7f4ee',venetian:'#e0a27f',timber:'#efe3c8',cabin:'#8b5a33'}[st],
-    roof=S.roof||{cottage:'#d8644c',cube:'#4f8fd0',venetian:'#b8573c',timber:'#5b4a44',cabin:'#3f5f3a'}[st],leaf=S.leaves||{round:'#5b8f45',olive:'#8a9a5b',cypress:'#3f6b45',pine:'#2f5d3a'}[S.tree],dk=c=>islHex(c,.16);
+  const S=islSetOf(place),st=S.house,wall=S.wall||{cottage:'#efe2cd',cube:'#f7f4ee',venetian:'#e0a27f',timber:'#efe3c8',cabin:'#8b5a33',gothic:'#b98c8c'}[st],
+    roof=S.roof||{cottage:'#d8644c',cube:'#4f8fd0',venetian:'#b8573c',timber:'#5b4a44',cabin:'#3f5f3a',gothic:'#2f7f86'}[st],leaf=S.leaves||{round:'#5b8f45',olive:'#8a9a5b',cypress:'#3f6b45',pine:'#2f5d3a'}[S.tree],dk=c=>islHex(c,.16);
   const house=(x,y,w,h)=>{const r=st==='cube'?`<path d="M${x+w*.2} ${y-h}a${w*.3} ${w*.3} 0 0 1 ${w*.6} 0z" fill="${roof}"/>`:`<path d="M${x-3} ${y-h}L${x+w/2} ${y-h-(st==='venetian'?6:12)}L${x+w+3} ${y-h}z" fill="${roof}"/>`;
     return `<rect x="${x}" y="${y-h}" width="${w}" height="${h}" fill="${wall}"/><rect x="${x+w*.68}" y="${y-h}" width="${w*.32}" height="${h}" fill="${dk(wall)}"/>${r}<rect x="${x+w*.22}" y="${y-h*.62}" width="4" height="6" fill="#33455c"/>`};
   const tree=(x,y,s)=>S.tree==='pine'?`<path d="M${x-7*s} ${y}L${x} ${y-22*s}L${x+7*s} ${y}z" fill="${leaf}"/>`:S.tree==='cypress'?`<ellipse cx="${x}" cy="${y-10*s}" rx="${3.5*s}" ry="${11*s}" fill="${leaf}"/>`
     :`<path d="M${x} ${y}v-8" stroke="#6b5038" stroke-width="2"/><circle cx="${x}" cy="${y-12*s}" r="${7*s}" fill="${leaf}"/>`;
   const mk={lighthouse:`<path d="M96 40L98 12h8l2 28z" fill="#f6f1e8"/><path d="M97 30h10l.5 6h-11z" fill="#d8644c"/><rect x="99" y="7" width="6" height="5" fill="#ffd36b"/>`,windmill:`<path d="M96 40L98 17h8l2 23z" fill="#f7f4ee"/><path d="M91 9L113 27M113 9L91 27" stroke="#6b4a34" stroke-width="2.4"/>`,
-    campanile:`<rect x="98" y="13" width="9" height="27" fill="#b5654e"/><path d="M96 13L102.500 1L109 13z" fill="#5f8f7a"/>`,keep:`<path d="M94 40V13h4v3h3v-3h4v3h3v-3h4v27z" fill="#a9a196"/>`,watchtower:`<path d="M97 40l2-18h8l2 18M98 32h10" stroke="#6f4627" stroke-width="2" fill="none"/><path d="M94 20h18v-7H94z" fill="#8b5a33"/><path d="M92 13L103 4L114 13z" fill="#3f5f3a"/>`}[S.mark];
+    campanile:`<rect x="98" y="13" width="9" height="27" fill="#b5654e"/><path d="M96 13L102.500 1L109 13z" fill="#5f8f7a"/>`,keep:`<path d="M94 40V13h4v3h3v-3h4v3h3v-3h4v27z" fill="#a9a196"/>`,watchtower:`<path d="M97 40l2-18h8l2 18M98 32h10" stroke="#6f4627" stroke-width="2" fill="none"/><path d="M94 20h18v-7H94z" fill="#8b5a33"/><path d="M92 13L103 4L114 13z" fill="#3f5f3a"/>`,ember:`<path d="M97 40V14h9v26z" fill="${wall}"/><path d="M94 14h15v-3H94z" fill="#e3cabd"/><circle cx="101.500" cy="8" r="3" fill="#ff9a3c"/><path d="M96 6L101.500 -7L107 6z" fill="${roof}"/>`}[S.mark];
   const wallR=S.mark==='keep'&&islSetName(place)==='castle'?`<path d="M22 60q58 18 118 0v7q-60 18-118 0z" fill="#a9a196"/>`:'';
-  return `<svg viewBox="0 0 160 72" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="160" height="84" fill="#cfe4f5"/><rect y="38" width="160" height="46" fill="${S.shallow}"/><rect y="66" width="160" height="18" fill="${S.deep}" opacity=".55"/>`
+  return `<svg viewBox="0 0 160 72" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="160" height="84" fill="${S.grand?'#6d568f':'#cfe4f5'}"/><rect y="38" width="160" height="46" fill="${S.shallow}"/><rect y="66" width="160" height="18" fill="${S.deep}" opacity=".55"/>`
     +`<ellipse cx="80" cy="56" rx="70" ry="19" fill="${S.cliff[0]}"/><ellipse cx="80" cy="51" rx="70" ry="18" fill="${S.grass[0]}"/><ellipse cx="80" cy="54" rx="26" ry="7" fill="${S.path[0]}"/>${mk}${tree(26,50,.9)}${tree(135,49,1)}${tree(121,44,.7)}${house(38,50,17,15)}${house(114,57,18,16)}${house(60,46,14,12)}${tree(100,63,.7)}${house(28,61,17,14)}${wallR}</svg>`;
 }
 function twCard(t){
   const pic=tgE('span','tw-pic');pic.innerHTML=twPic(t.place);      // our own shapes, checked colours, no words
-  const what=t.pieces?t.age+' · '+t.pieces+' pieces':'Nothing built yet',mine=t.from!=='bento';
-  return tgE('li','tw-card',[pic,tgE('div','tw-t',[tgE('b','',t.name),t.blurb&&tgE('span','',t.blurb),tgE('small','',(ISL_SETS[t.place.setting]||{}).label+' · '+what+(t.from==='file'?' · from a file':''))]),
-    tgE('div','tw-acts',[tgE('button','tw-b pri','Open',{type:'button',disabled:TW.busy,'aria-label':'Open '+t.name,onclick:()=>twUse(t)}),
+  const what=t.skin?'A look: keeps what you built':t.age+' · '+t.pieces+' pieces',mine=t.from!=='bento';
+  return tgE('li','tw-card',[pic,tgE('div','tw-t',[tgE('b','',t.name),t.blurb&&tgE('span','',t.blurb),tgE('small','',(ISL_SETS[t.place.setting]||{}).label+' · '+what+({file:' · from a file',registry:' · from the registry'}[t.from]||''))]),
+    tgE('div','tw-acts',[tgE('button','tw-b pri',t.skin?'Wear it':'Open',{type:'button',disabled:TW.busy,'aria-label':(t.skin?'Wear ':'Open ')+t.name,onclick:()=>twUse(t)}),
+      !t.skin&&tgE('button','tw-b','Just its look',{type:'button',disabled:TW.busy,title:'Changes how your town looks and keeps what you built','aria-label':'Just the look of '+t.name,onclick:()=>twUse(t,true)}),
       tgE('a','tw-b','Save as a file',{href:'/api/office/towns/'+encodeURIComponent(t.id)+'/file',download:'','aria-label':'Save '+t.name+' as a file'}),
+      t.from==='mine'&&tgE('button','tw-b','Publish',{type:'button','aria-label':'Publish '+t.name+' to the registry',onclick:()=>{twClose();regPublishFrom('town',t.id)}}),
       mine&&tgE('button','tw-b','Remove',{type:'button',disabled:TW.busy,'aria-label':'Remove '+t.name,onclick:()=>twRemove(t)})])],{'data-town':t.id});
 }
 function twTowns(){
   const s=TW.shelf;if(!s)return [tgE('p','tw-mut','Reading the towns…')];
   const mine=s.towns.filter(t=>t.from!=='bento'),pick=tgE('input','',null,{type:'file',accept:'.json,application/json',hidden:true,onchange:e=>twFile(e.target.files[0])});
   const name=tgE('input','tw-name',null,{maxlength:'40',placeholder:'Name this town','aria-label':'A name for this town',onkeydown:e=>{if(e.key==='Enter')twKeep(name.value)}});
-  return [tgE('div','tw-keep',[name,tgE('button','tw-b','Keep this one',{type:'button',disabled:TW.busy,onclick:()=>twKeep(name.value)})]),
-    tgE('div','tw-keep',[tgE('button','tw-b',[ 'Add a town from a file'],{type:'button',disabled:TW.busy,onclick:()=>pick.click()}),pick,s.undo&&tgE('button','tw-b','Put back the one before',{type:'button',disabled:TW.busy,onclick:twUndo})]),
+  return [tgE('div','tw-keep',[name,tgE('button','tw-b','Keep this one',{type:'button',disabled:TW.busy,onclick:()=>twKeep(name.value)}),tgE('button','tw-b','Keep only its look',{type:'button',disabled:TW.busy,title:'A skin: the place, parts and colours, without what is built',onclick:()=>twKeep(name.value,true)})]),
+    tgE('div','tw-keep',[tgE('button','tw-b',[ 'Add a town from a file'],{type:'button',disabled:TW.busy,onclick:()=>pick.click()}),pick,tgE('button','tw-b','Find more in the registry',{type:'button',onclick:()=>{twClose();regTownBrowse()}}),s.undo&&tgE('button','tw-b','Put back the one before',{type:'button',disabled:TW.busy,onclick:twUndo})]),
     ...(mine.length?[tgE('h3','','Yours'),tgE('ul','tw-list',mine.map(twCard))]:[]),tgE('h3','','Ready-made'),tgE('ul','tw-list',s.towns.filter(t=>t.from==='bento').map(twCard)),
     tgE('p','tw-mut','Your people, departments and their houses come along to any of them.')];
 }
@@ -59104,6 +59177,584 @@ function twPaint(){
     tgE('p','tw-said',TW.busy&&!TW.said?'One moment…':TW.said,{'aria-live':'polite',hidden:!(TW.said||TW.busy)}),body);
   if(same){body.scrollTop=y;const i=e.querySelector('.tw-name');if(i&&typed&&!/ is kept\.| is here\./.test(TW.said))i.value=typed}
   if(held){const n=[...e.querySelectorAll('button,select,input,a')].find(x=>(x.id||x.getAttribute('aria-label')||x.textContent)===held&&!x.disabled);(n||e).focus({preventScroll:true})}
+}
+/* The tour: the camera walks the Town, room by room, and says what is happening in each.
+
+   Asked for as "people should be able to take the tour of what's happening". What is said comes
+   from /api/office/tour (agentos/towntour.py): the runs, approvals and schedules the board counts,
+   so the tour is never a script. It is asked again at every stop, so a stop says what is true when
+   you reach it. The rooms with something on come first.
+
+   It moves on by itself, and Pause, Back and Next are always there; with reduced motion it waits
+   for Next. Reading aloud is off until pressed, because the tour names your work. It changes
+   nothing: "Look inside" opens the room the way a tap does. Every word is set as text.
+
+   Faces: this, in the Town; "take the tour" in the prompt bar or by voice (05b-places.js);
+   `bento office tour` in a terminal. */
+var TT={el:null,stops:[],i:0,on:false,play:false,loud:false,timer:0,n:0,back:null};
+async function ttOpen(){
+  if(TG.on||TT.on||!await tgBring('take the tour'))return;
+  if(TW.el)twClose();
+  let d;try{d=await apiJSON('/api/office/tour')}catch(e){toast('The tour could not start: '+(e.message||e),{kind:'err'});return}
+  if(TT.on||TG.on)return;
+  TT.on=true;TT.stops=d.stops||[];TT.i=0;TT.play=!OFFICE.static;TT.loud=false;TT.back=document.activeElement;
+  const e=TT.el=tgE('section','tt',null,{role:'dialog','aria-label':'Tour of the town',tabindex:'-1'});
+  e.onkeydown=ev=>{const k={Escape:ttClose,ArrowRight:()=>ttGo(1),ArrowLeft:()=>ttGo(-1)}[ev.key];if(k){ev.preventDefault();ev.stopPropagation();k()}};
+  document.body.append(e);document.body.classList.add('tt-on');tourPaint();e.focus();ttStand();
+}
+function ttClose(){
+  if(!TT.on)return;TT.on=false;TT.n++;clearTimeout(TT.timer);if(TT.loud)speechStop();TT.loud=false;
+  TT.el.remove();TT.el=null;document.body.classList.remove('tt-on');OF3.padSig=of3PadSig();OF3.fit=of3FitView();of3Focus(null);
+  if(TT.back&&TT.back.isConnected)TT.back.focus();
+}
+/* To another stop, with what is true there now. The order stays the one the tour began with. */
+async function ttGo(d){
+  const to=TT.i+d;if(!TT.on||to<0)return;if(to>=TT.stops.length)return ttClose();
+  clearTimeout(TT.timer);if(TT.loud)speechStop();TT.i=to;const n=++TT.n;ttStand();
+  try{const now=await apiJSON('/api/office/tour');if(!TT.on||n!==TT.n)return;
+    TT.stops=TT.stops.map(s=>(now.stops||[]).find(x=>x.room===s.room&&x.kind===s.kind)||s)}catch(e){}
+  if(TT.on&&n===TT.n){tourPaint();ttTime()}
+}
+function ttStand(){
+  const s=TT.stops[TT.i];if(!s)return ttClose();
+  tourPaint();
+  OF3.focus=null;OF3.userMoved=true;OF3.follow=s.room||'';OF3.padSig=of3PadSig();OF3.fit=of3FitView();
+  of3Go(s.room?of3RoomView(s.room,true):OF3.fit,1100);ttTime();
+}
+/* Somebody answering a chat right now is work the rows don't hold yet: the page sees it. */
+function ttSay(s){
+  const busy=s.people.filter(m=>{const p=OFFICE.people[m];return p&&p.busy}).map(officeName);
+  return busy.length&&!s.running?[...s.say.filter(x=>x!=='Nothing is running here right now.'),busy.join(' and ')+(busy.length>1?' are':' is')+' busy in a chat right now.']:s.say;
+}
+/* Long enough to read it, or until it has been read out. */
+function ttTime(){
+  clearTimeout(TT.timer);const s=TT.stops[TT.i];if(!s||!TT.on)return;
+  const text=[s.title+'.',...ttSay(s)].join(' '),n=TT.n;
+  if(TT.loud){speechStop();speakAs('@agent',text,()=>{if(TT.on&&TT.loud&&n===TT.n&&TT.play)TT.timer=setTimeout(()=>ttGo(1),500)});return}
+  if(TT.play)TT.timer=setTimeout(()=>ttGo(1),2600+text.split(/\s+/).length*300);
+}
+function ttPlay(){TT.play=!TT.play;if(!TT.play){clearTimeout(TT.timer);if(TT.loud)speechStop()}tourPaint();if(TT.play)ttTime()}
+function ttLoud(){TT.loud=!TT.loud;if(!TT.loud)speechStop();tourPaint();ttTime()}
+function ttInside(){const s=TT.stops[TT.i];ttClose();if(s&&s.room)of3Focus(s.room)}
+function tourPaint(){
+  const e=TT.el,s=TT.stops[TT.i];if(!e||!s)return;
+  const held=document.activeElement&&e.contains(document.activeElement)?document.activeElement.dataset.k:'',last=TT.i===TT.stops.length-1;
+  const b=(k,label,fn,o)=>tgE('button','tw-b'+(k==='next'?' pri':''),label,Object.assign({type:'button','data-k':k,onclick:fn},o||{}));
+  e.replaceChildren(tgE('header','',[tgE('b','tt-h',s.title),tgE('small','',`${TT.i+1} of ${TT.stops.length}`),b('close','✕',ttClose,{'aria-label':'End the tour'})]),
+    tgE('div','tt-say',ttSay(s).map(x=>tgE('p',/^Waiting for you|for your answer/.test(x)&&s.waiting?'you':'',x)),{'aria-live':'polite'}),
+    tgE('div','tt-acts',[b('back','Back',()=>ttGo(-1),{disabled:!TT.i}),b('play',TT.play?'Pause':'Play',ttPlay),b('loud','Read aloud',ttLoud,{'aria-pressed':String(TT.loud)}),
+      s.room&&s.people.length&&b('in','Look inside',ttInside),b('next',last?'Finish':'Next',()=>ttGo(1))].filter(Boolean)));
+  if(held){const n=e.querySelector(`[data-k="${held}"]:not(:disabled)`);(n||e).focus({preventScroll:true})}
+}
+/* ================= The grand town: a castle school on a lake, on a winter evening =================
+   Asked for after the first towns as "it needs to look good like the one you built … this is just
+   still the same". The older settings are small houses on a flat plan, looked at from above. This is
+   the setting `citadel` (ISL_SETS, office.py SETTINGS) and what makes it a place:
+
+   - **You stand in front of it.** A real perspective camera, low over the lake while the whole town is
+     in the picture, rising to the Office's usual view as you go into a room (grDir, grFrame, grFit).
+     Playing and editing keep the usual view, so a tap still lands where it looks like it does.
+   - **Stone, spires and lit windows.** One small kit (grTower, grHall, grWindow) builds the rooms, the
+     houses, the walls, the bridge and the old castle behind. Every department has its own building
+     (GR_FORMS), with its colour on the banners and in the roof.
+   - **A sky, a lake and mountains.** A sky dome by the hour (stars, moon, northern lights), fog that
+     the far shore stands in, water that carries the lamps.
+   - **Its own evening.** Nobody picked an hour, so it is a snowy dusk here; the clock says it isn't the
+     real time, and the person's own hour or weather wins (islHour, islWeather).
+
+   What means something still does: a building opens because somebody in it works, a district's
+   windows light while its people are at work by day, the train runs because work was handed over. The
+   castle on the crag, the lanterns, the bridge and the far shore are scenery.
+
+   Cost: walls and roofs join the town's one mesh; every lamp is one set of points; windows are
+   instanced. Drawn in software or on a small screen (OF3.hq false) the snow is in the colours, there
+   are fewer firs and no light on the ground. GUI and SUI: this. TUI: `bento office setting citadel`. */
+var GR={glow:[],pools:[],panes:[],sky:null,pts:null,win:null,pool:null,tex:{},fog:null};
+var GR_FOV=44,GR_LOW=.45,GR_SKY=.3;             // how wide the picture is, and how low you stand (OF3_DIR's middle number)
+var GR_PALE='#e3cabd',GR_GOLD='#e9b04a',GR_IRON='#2b2533';
+/* The hour here: dusk is rose over violet, night never goes black (same columns as ISL_KEYS). */
+var GR_KEYS=[[0,'#0f1440','#3b3270','#b9bcff',1.2,1.0,1],[5,'#1b2050','#a06a86','#d8b8e8',1.2,1.0,.8],
+  [7.5,'#6f86d0','#ffd2bc','#ffe0c8',1.9,.95,.12],[12,'#5f95dc','#dbe8f8','#fff3e0',2.4,1.1,0],
+  [16,'#6d7cc4','#ffcaa6','#ffcf9a',2.1,.95,.12],[18.4,'#2b2768','#e2908a','#ffc6bc',1.5,.8,.78],
+  [20,'#0f1240','#8a4f86','#c3b8ff',1.2,.6,.96],[24,'#0f1440','#3b3270','#b9bcff',1.2,1.0,1]];
+function grOn(){return !!(OF3.island&&ISL.SET&&ISL.SET.grand)}
+/* The hour and weather the place has of its own, when nobody chose one. */
+function grOwn(k){
+  if(!OF3.island||!OFFICE.view||typeof islSetName!=='function')return undefined;
+  const S=ISL_SETS[islSetName((OFFICE.view.office||{}).island)];return S&&S.own?S.own[k]:undefined;
+}
+
+/* ---------------- the camera ---------------- */
+function grDir(h){
+  if(!grOn()||(typeof TG==='object'&&TG&&TG.on)){GR.low=0;return OF3_DIR}
+  const full=OF3.fit?OF3.fit.h:10,x=h===undefined?(OF3.view?OF3.view.h:full):h,k=GR.fitting?1:islSmooth(full*.36,full*.86,x);
+  GR.low=k;
+  return [1,OF3_DIR[1]+(GR_LOW-OF3_DIR[1])*k,1];
+}
+function grFrame(t,h,asp,b){
+  const T=OF3.T,D=h/Math.tan(GR_FOV*Math.PI/360);
+  if(!OF3.cam||!OF3.cam.isPerspectiveCamera)OF3.cam=new T.PerspectiveCamera(GR_FOV,asp,.5,900);
+  const c=OF3.cam;c.fov=GR_FOV;c.aspect=asp;c.near=Math.max(.4,D*.05);c.far=D+600;
+  c.position.copy(t).addScaledVector(b.d,D);c.lookAt(t);
+  // the picture's window is moved up, not tilted: walls stay upright and there is a sky over them
+  if(GR.low>.001)c.setViewOffset(OF3.cw,OF3.ch,0,-OF3.ch/2*GR_SKY*GR.low,OF3.cw,OF3.ch);else if(c.view)c.clearViewOffset();
+  if(GR.pts)GR.pts.uS.value=OF3.ch*OF3.r.getPixelRatio()/(2*Math.tan(GR_FOV*Math.PI/360));
+  if(GR.sky)GR.sky.position.copy(c.position);
+  // the far shore stays in the mist however far back a tall phone has to stand
+  if(OF3.scene&&OF3.scene.fog){OF3.scene.fog.density=.0098*Math.min(1,30/D);if(GR.fog)GR.fog.uFogD.value=OF3.scene.fog.density}
+}
+/* Everything in the picture, found by looking: what is near is larger, so it is tried and corrected. */
+function grFit(pts,pad){
+  const T=OF3.T,cw=Math.max(1,OF3.cw),ch=Math.max(1,OF3.ch),was=OF3.view,p=new T.Vector3(),q=1/Math.SQRT2;
+  // the bar and what waits sit over the sky at the side: they don't push a whole town aside, a sheet does
+  const slim=cw<=640,side=typeof TW==='object'&&TW&&TW.el?pad.r:Math.min(pad.r,cw*.05);
+  const L=-1+2*(pad.l+cw*.012)/cw,R=1-2*(side+cw*.012)/cw,U=1-2*((slim?Math.min(pad.t,ch*.3):pad.t)+ch*.07)/ch,B=-1+2*(pad.b+6)/ch;
+  // u goes right along the picture, w goes away from you, s is the size
+  const at=v=>({x:(v[0]-v[1])*q,z:(-v[0]-v[1])*q,h:Math.exp(v[2])});
+  const miss=v=>{of3Frame(at(v));let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+    pts.forEach(o=>{p.set(o[0],o[1],o[2]).project(OF3.cam);x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)});
+    return [(x0+x1-L-R)/2,(y0+y1-U-B)/2,Math.log(Math.max((x1-x0)/Math.max(.3,R-L)/(slim?1.18:1),(y1-y0)/Math.max(.3,U-B)))]};
+  let v=[0,4,Math.log(20)];GR.fitting=1;
+  try{for(let i=0;i<16;i++){
+    const m=miss(v);if(Math.max(...m.map(Math.abs))<.002)break;
+    const e=[.05,.05,.01],J=e.map((d,k)=>{const n=v.slice();n[k]+=d;return miss(n).map((x,j)=>(x-m[j])/d)});
+    const det=(a,b,c)=>a[0]*(b[1]*c[2]-b[2]*c[1])-b[0]*(a[1]*c[2]-a[2]*c[1])+c[0]*(a[1]*b[2]-a[2]*b[1]),D=det(J[0],J[1],J[2]);
+    if(Math.abs(D)<1e-9)break;
+    const s=[det(m,J[1],J[2])/D,det(J[0],m,J[2])/D,det(J[0],J[1],m)/D],k=Math.min(1,6/Math.max(1e-6,Math.abs(s[0]),Math.abs(s[1])),.35/Math.max(1e-6,Math.abs(s[2])));
+    v=v.map((x,j)=>x-s[j]*k);v[2]=Math.max(Math.log(4),Math.min(Math.log(70),v[2]));
+  }}finally{GR.fitting=0}
+  OF3.view=was;if(was)of3Frame(was);
+  return at(v);
+}
+
+/* ---------------- pictures drawn once: a leaded window ---------------- */
+function grWinTex(){
+  if(GR.tex.win)return GR.tex.win;
+  const c=document.createElement('canvas');c.width=64;c.height=128;const g=c.getContext('2d'),q=g.createLinearGradient(0,0,0,128);
+  q.addColorStop(0,'#f08a3c');q.addColorStop(.55,'#ffbf66');q.addColorStop(1,'#ffe6a8');g.fillStyle=q;g.fillRect(0,0,64,128);
+  g.strokeStyle='#5a2c18';g.lineWidth=2;for(let i=-5;i<9;i++){g.beginPath();g.moveTo(i*16,0);g.lineTo(i*16+64,128);g.moveTo(i*16+64,0);g.lineTo(i*16,128);g.stroke()}
+  g.lineWidth=4;g.strokeStyle='#4a2418';g.beginPath();g.moveTo(32,0);g.lineTo(32,128);g.moveTo(0,70);g.lineTo(64,70);g.stroke();
+  const t=new OF3.T.CanvasTexture(c);t.colorSpace=OF3.T.SRGBColorSpace;t.userData.shared=1;return GR.tex.win=t;
+}
+/* a pointed arch, w by h, standing on y=0; `d` deep, or flat with its own picture coordinates */
+function grArchShape(w,h){const s=new OF3.T.Shape(),k=Math.max(h-w*.95,h*.35);s.moveTo(-w/2,0);s.lineTo(-w/2,k);s.quadraticCurveTo(-w*.47,h-w*.28,0,h);s.quadraticCurveTo(w*.47,h-w*.28,w/2,k);s.lineTo(w/2,0);s.lineTo(-w/2,0);return s}
+function grArch(w,h,d){const g=new OF3.T.ExtrudeGeometry(grArchShape(w,h),{depth:d,bevelEnabled:false,curveSegments:4});g.translate(0,0,-d/2);return g}
+function grPaneGeo(){const g=new OF3.T.ShapeGeometry(grArchShape(1,2.2),5),p=g.attributes.position,u=g.attributes.uv;
+  for(let i=0;i<p.count;i++){u.setXY(i,p.getX(i)+.5,p.getY(i)/2.2);p.setY(i,p.getY(i)/2.2)}return g}
+/* a list of windows as one instanced mesh; {m,w,h,c} */
+function grPanes(list){
+  const T=OF3.T,im=new T.InstancedMesh(grPaneGeo(),GR.win,Math.max(1,list.length)),c=new T.Color();
+  list.forEach((p,i)=>{im.setMatrixAt(i,p.m.clone().multiply(new T.Matrix4().makeScale(p.w,p.h,1)));im.setColorAt(i,c.set(p.c||'#ffffff'))});
+  im.count=list.length;im.userData.keep=1;im.frustumCulled=false;return im;
+}
+function grAt(m,x,y,z,ry){const q=islM(x,y,z,ry||0);return m?m.clone().multiply(q):q}
+function grGlow(m,x,y,z,s,c,f,rise){const v=new OF3.T.Vector3(x,y,z);if(m)v.applyMatrix4(m);GR.glow.push([v.x,v.y,v.z,s,new OF3.T.Color(c||'#ffb060'),f===undefined?.12:f,rise||0])}
+function grPool(x,y,z,r,k){GR.pools.push([x,y,z,r,k||1])}
+
+/* ---------------- the kit ---------------- */
+var GR_WARM=['#ffffff','#ffeccc','#ffdcae','#ffffff','#ffcf98','#6d5058'];
+function grWindow(bag,pl,m,x,y,z,ry,w,h,c){
+  const q=grAt(m,x,y,z,ry);
+  islAdd(bag,grArch(w+w*.42,h+w*.34,.05),q.clone().multiply(islM(0,-.02,0,0)),GR_PALE,0,ISL_K.plaster);
+  islBox(bag,w*1.75,.035,.1,0,-.03,.02,GR_PALE,q);
+  pl.push({m:q.clone().multiply(new OF3.T.Matrix4().makeTranslation(0,0,.033)),w,h,c:c||GR_WARM[Math.floor(islHash(x*7.3+y,z*5.1+ry)*GR_WARM.length)]});
+}
+/* A spire that flares at the eaves, with its gold tip. */
+function grSpire(bag,m,x,y,z,r,h,col){
+  const T=OF3.T,p=[],n=OF3.hq?14:7;for(let i=0;i<=n;i++){const t=i/n,k=1-t;p.push(new T.Vector2(Math.max(.004,r*1.24*(.5*k+.5*k*k*k+.34*Math.sin(Math.PI*t)*k*k)),h*t))}
+  const g=new T.LatheGeometry(p,OF3.hq?18:9);g.translate(x,y,z);islAdd(bag,g,m,col,0,ISL_K.tile);
+  const b=new T.SphereGeometry(Math.max(.022,r*.1),8,6);b.translate(x,y+h,z);islAdd(bag,b,m,GR_GOLD);
+  const s=new T.ConeGeometry(Math.max(.01,r*.045),h*.2,5);s.translate(x,y+h*1.1,z);islAdd(bag,s,m,GR_GOLD);
+}
+function grTower(bag,pl,m,x,y,z,r,h,rh,o){
+  o=o||{};const T=OF3.T,n=OF3.hq?20:10,cyl=(a,b,hh,yy,c,k)=>{const g=new T.CylinderGeometry(a,b,hh,n);g.translate(x,yy,z);islAdd(bag,g,m,c,0,k===undefined?ISL_K.stone:k)};
+  cyl(r,r*1.07,h,y+h/2,o.wall||islSet().wall);cyl(r*1.09,r*1.09,r*.14,y+h*.58,GR_PALE,ISL_K.plaster);
+  cyl(r*1.2,r,r*.34,y+h,GR_PALE,ISL_K.plaster);
+  if(rh)grSpire(bag,m,x,y+h+r*.16,z,r,rh,o.roof||islSet().roof);
+  else for(let k=0;k<10;k++){const a=k/10*6.283,g=new T.BoxGeometry(r*.3,r*.34,r*.2);g.rotateY(-a+1.571);g.translate(x+Math.cos(a)*r*1.1,y+h+r*.32,z+Math.sin(a)*r*1.1);islAdd(bag,g,m,GR_PALE,0,ISL_K.stone)}
+  const w=o.w||Math.max(.07,r*.3),wh=w*2.4,step=o.step||Math.max(wh*1.9,.62),nw=o.n===undefined?(OF3.hq?5:3):o.n;
+  for(let f=o.from||wh*.9;nw&&f<h-wh*1.2;f+=step)for(let i=0;i<nw;i++){const a=i/nw*6.283+f*1.3+(o.a||0);grWindow(bag,pl,m,x+Math.sin(a)*r*1.03,y+f,z+Math.cos(a)*r*1.03,a,w,wh)}
+}
+/* A steep roof whose slopes curve out at the eaves, its ridge along z; and the stone gable under it. */
+function grRoof(bag,m,x,y,z,ry,w,d,rise,col,over){
+  const T=OF3.T,o=over===undefined?.1:over,s=new T.Shape(),q=grAt(m,x,y,z,ry);
+  s.moveTo(-w/2-o,-.03);s.quadraticCurveTo(-w*.2,rise*.42,0,rise);s.quadraticCurveTo(w*.2,rise*.42,w/2+o,-.03);s.lineTo(-w/2-o,-.03);
+  const g=new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:false,curveSegments:OF3.hq?6:3});g.translate(0,0,-d/2);islAdd(bag,g,q,col,0,ISL_K.tile);
+  islBox(bag,.045,.05,d+.03,0,rise+.01,0,GR_GOLD,q);
+}
+function grGableWall(bag,m,x,y,z,ry,w,rise,col){
+  const T=OF3.T,s=new T.Shape(),q=grAt(m,x,y,z,ry);s.moveTo(-w/2,0);s.quadraticCurveTo(-w*.2,rise*.44,0,rise+.1);s.quadraticCurveTo(w*.2,rise*.44,w/2,0);s.lineTo(-w/2,0);
+  const g=new T.ExtrudeGeometry(s,{depth:.1,bevelEnabled:false,curveSegments:5});g.translate(0,0,-.05);islAdd(bag,g,q,col,0,ISL_K.stone);
+}
+/* A round window, spokes of stone over the light. */
+function grRose(bag,pl,m,x,y,z,ry,r,c){
+  const T=OF3.T,q=grAt(m,x,y,z,ry),g=new T.TorusGeometry(r,r*.16,6,24);islAdd(bag,g,q,GR_PALE,0,ISL_K.plaster);
+  const disc=new T.CircleGeometry(r,24);islAdd(GR.lit,disc,q.clone().multiply(islM(0,0,.012,0)),c||'#ffc070');
+  for(let i=0;i<4;i++){const b=new T.BoxGeometry(r*.09,r*2,.02);b.rotateZ(i*Math.PI/4);b.translate(0,0,.022);islAdd(bag,b,q,GR_PALE,0,ISL_K.plaster)}
+}
+/* A hall: walls, buttresses with their pinnacles, tall windows, a steep roof, a rose at each end. */
+function grHall(bag,pl,m,x,y,z,ry,w,h,d,rise,o){
+  o=o||{};const q=grAt(m,x,y,z,ry),wall=o.wall||islSet().wall,roof=o.roof||islSet().roof,n=Math.max(2,Math.round(d/(o.bay||.62))),bay=d/n;
+  islBox(bag,w,h,d,0,h/2,0,wall,q,true,ISL_K.stone);islBox(bag,w+.1,.12,d+.1,0,.06,0,GR_PALE,q,0,ISL_K.stone);islBox(bag,w+.1,.07,d+.1,0,h-.02,0,GR_PALE,q,0,ISL_K.plaster);
+  const wh=Math.min(h*.66,o.wh||1.2),ww=Math.min(bay*.5,wh*.42);
+  for(const s of [-1,1])for(let i=0;i<=n;i++){const zz=-d/2+i*bay;
+    islBox(bag,.12,h*.92,.13,s*(w/2+.05),h*.46,zz,GR_PALE,q,0,ISL_K.stone);
+    if(OF3.hq){const c=new OF3.T.ConeGeometry(.075,.26,4);c.rotateY(.785);c.translate(s*(w/2+.05),h*.92+.13,zz);islAdd(bag,c,q,GR_PALE,0,ISL_K.stone)}
+    if(i<n)grWindow(bag,pl,q,s*(w/2+.012),h*.2,zz+bay/2,s*Math.PI/2,ww,wh,'#ffffff')}
+  grRoof(bag,q,0,h,0,0,w,d-.04,rise,roof,.1);
+  for(const s of [-1,1]){grGableWall(bag,q,0,h,s*(d/2-.02),0,w,rise,wall);grRose(bag,pl,q,0,h+rise*.3,s*(d/2+.04),s>0?0:Math.PI,Math.min(w*.17,rise*.2));
+    [-1,0,1].forEach(k=>{if(k||s<0||!o.door)grWindow(bag,pl,q,k*w*.3,h*.2,s*(d/2+.012),s>0?0:Math.PI,Math.min(.24,w*.14),Math.min(h*.62,wh),'#fff2d8')})}
+}
+
+/* ---------------- a room's building ----------------
+   The same three things as islShell (walls that drop, windows on them, a roof that lifts) and the same
+   record in ISL.shells, so when it opens is decided exactly as in every other town. */
+var GR_FORMS=['nave','spires','observatory','belfry'];
+function grForm(q,i){return q.r.kind==='lead'?'keep':q.r.kind==='lounge'?'glass':q.r.kind==='meeting'?'round':GR_FORMS[i%GR_FORMS.length]}
+function grShell(S,q,i,col){
+  const T=OF3.T,U=OF3_U,r=q.r,W=r.w/U,D=r.h/U,cx=(r.x+r.w/2)/U,cz=(r.y+r.h/2)/U,H=1.42,SET=islSet(),form=grForm(q,i),
+    wall=islMix(SET.wall,col,.1),roof=islMix(SET.roof,col,.27),wb=islBag(),rb=islBag(),wp=[],rp=[],t=.12,litWas=GR.lit;
+  GR.lit=islBag();
+  const faces=[[0,1,'z',1],[0,-1,'z',-1],[1,0,'x',1],[-1,0,'x',-1]],door=faces.reduce((b,f)=>(f[0]*-cx+f[1]*-cz)>(b[0]*-cx+b[1]*-cz)?f:b,faces[0]);
+  faces.forEach(f=>{
+    const zf=f[2]==='z',along=zf?W:D,ry=zf?(f[3]>0?0:Math.PI):f[3]*Math.PI/2,m=islM(zf?0:f[3]*(W/2-t/2),0,zf?f[3]*(D/2-t/2):0,ry),n=Math.round(along/.62),bay=along/n;
+    islBox(wb,along,H,t,0,H/2,0,wall,m,true,ISL_K.stone);islBox(wb,along+.06,.14,t+.08,0,.07,0,GR_PALE,m,0,ISL_K.stone);
+    islBox(wb,along+.08,.08,t+.1,0,H-.03,0,GR_PALE,m,0,ISL_K.plaster);islBox(wb,along,.035,t+.05,0,H*.8,0,GR_PALE,m,0,ISL_K.plaster);
+    for(let k=1;k<n;k++){islBox(wb,.11,H*.88,.1,-along/2+k*bay,H*.44,t/2+.03,GR_PALE,m,0,ISL_K.stone);
+      if(OF3.hq){const c=new T.ConeGeometry(.07,.24,4);c.rotateY(.785);c.translate(-along/2+k*bay,H*.88+.12,t/2+.03);islAdd(wb,c,m,GR_PALE,0,ISL_K.stone)}}
+    for(let k=0;k<n;k++){const x=-along/2+(k+.5)*bay;
+      if(f===door&&k===Math.floor(n/2)){islAdd(wb,grArch(.44,.74,.16),islM(0,0,0,0).premultiply(m).multiply(islM(x,0,t/2,0)),GR_PALE,0,ISL_K.plaster);
+        islAdd(wb,grArch(.29,.58,.02),m.clone().multiply(islM(x,0,t/2+.085,0)),'#5a3422',0,ISL_K.wood);
+        const g=m.clone();g.premultiply(islM(cx,OF3_SLAB,cz,0));[-.32,.32].forEach(s=>grGlow(g,x+s,.62,t/2+.16,.55,'#ffb45e'));grPool(new T.Vector3(x,0,.6).applyMatrix4(g).x,0,new T.Vector3(x,0,.6).applyMatrix4(g).z,1.5,1)}
+      else grWindow(wb,wp,m,x,.3,t/2+.01,0,.24,.72,'#ffffff')}
+    // its colour hangs beside the door, and on the side you look at
+    if(f===door||zf&&f[3]>0||!zf&&f[3]>0)[-1,1].forEach(s=>{const x=s*(along/2-.2);islBox(wb,.17,.6,.02,x,H*.52,t/2+.05,col,m);
+      const p=new T.ConeGeometry(.085,.13,4);p.rotateY(.785);p.rotateX(Math.PI);p.scale(1,1,.16);p.translate(x,H*.52-.36,t/2+.05);islAdd(wb,p,m,col);islBox(wb,.21,.025,.035,x,H*.52+.31,t/2+.05,GR_GOLD,m)});
+  });
+  const corners=[[-1,-1],[1,-1],[1,1],[-1,1]],long=W>=D,LW=long?D:W,LD=long?W:D,turn=long?Math.PI/2:0,big=form==='spires'||form==='keep';
+  corners.forEach((c,k)=>{const x=c[0]*(W/2-.02),z=c[1]*(D/2-.02),rr=big?.27:.17,th=big?.62:.28,g=new T.CylinderGeometry(rr,rr*1.08,H,OF3.hq?16:8);g.translate(x,H/2,z);islAdd(wb,g,null,wall,true,ISL_K.stone);
+    grTower(rb,rp,null,x,-.02,z,rr,th,big?1.05:.72,{roof,wall,n:big?4:0,from:.12,w:.09,step:9})});
+  const nave=(rise,rose)=>{grRoof(rb,null,0,0,0,turn,LW,LD-.06,rise,roof,.1);
+    [-1,1].forEach(s=>{const zz=s*(LD/2-.06),m=islM(0,0,0,turn);grGableWall(rb,m,0,0,zz,0,LW,rise,wall);if(rose)grRose(rb,rp,m,0,rise*.34,s*(LD/2+.01),s>0?0:Math.PI,.27)});
+    // dormers
+    [-1,1].forEach(s=>[-.27,.27].forEach(k=>{const m=islM(0,0,0,turn).multiply(islM(s*LW*.29,rise*.2,k*LD,s*Math.PI/2));islBox(rb,.3,.36,.34,0,.18,0,wall,m,0,ISL_K.stone);grRoof(rb,m,0,.36,.02,0,.32,.42,.3,roof,.05);grWindow(rb,rp,m,0,.06,.18,0,.13,.26,'#fff0d0')}))};
+  if(form==='nave'||form==='belfry')nave(1.35,1);
+  if(form==='nave')grTower(rb,rp,null,0,1.2,0,.15,.42,.85,{roof,wall,n:4,from:.1,w:.07,step:9});
+  if(form==='belfry'){const x=-W/2+.42,z=-D/2+.42;islBox(rb,.74,1.9,.74,x,.95,z,wall,null,true,ISL_K.stone);islBox(rb,.86,.1,.86,x,1.9,z,GR_PALE,null,0,ISL_K.plaster);
+    corners.forEach(c=>islBox(rb,.13,.6,.13,x+c[0]*.29,2.24,z+c[1]*.29,GR_PALE,null,0,ISL_K.stone));islBox(rb,.86,.09,.86,x,2.56,z,GR_PALE,null,0,ISL_K.plaster);
+    const bell=new T.CylinderGeometry(.07,.17,.3,12);bell.translate(x,2.26,z);islAdd(rb,bell,null,GR_GOLD);grGlow(null,cx+x,OF3_SLAB+H+2.26,cz+z,1.3,'#ffb45e');
+    const sp=new T.ConeGeometry(.56,1.5,4);sp.rotateY(.785);sp.translate(x,3.33,z);islAdd(rb,sp,null,roof,0,ISL_K.tile);
+    [0,1,2,3].forEach(k=>grWindow(rb,rp,islM(x,0,z,k*Math.PI/2),0,1.05,.375,0,.17,.5,'#fff0d0'))}
+  if(big){const g=islHip(W+.1,D+.1,1.1);islAdd(rb,g,null,roof,0,ISL_K.tile);const lead=form==='keep';grTower(rb,rp,null,0,.35,0,lead?.5:.34,lead?1.75:1.05,lead?1.75:1.25,{roof,wall,n:6,from:.55,w:.13,step:.7})}
+  if(form==='observatory'||form==='round'){const R=Math.min(W,D)*.36,round=form==='round';const g=islHip(W+.12,D+.12,.75);islAdd(rb,g,null,roof,0,ISL_K.tile);
+    const dr=new T.CylinderGeometry(R,R*1.04,.72,OF3.hq?28:14);dr.translate(0,.52,0);islAdd(rb,dr,null,wall,0,ISL_K.stone);
+    const ri=new T.CylinderGeometry(R*1.08,R*1.08,.09,OF3.hq?28:14);ri.translate(0,.9,0);islAdd(rb,ri,null,GR_PALE,0,ISL_K.plaster);
+    for(let k=0;k<9;k++){const a=k/9*6.283;grWindow(rb,rp,null,Math.sin(a)*(R+.01),.4,Math.cos(a)*(R+.01),a,.16,.4,'#fff0d0')}
+    if(round)grSpire(rb,null,0,.94,0,R,1.5,roof);
+    else{const dm=new T.SphereGeometry(R,OF3.hq?30:16,12,0,6.284,0,1.571);dm.translate(0,.94,0);islAdd(rb,dm,null,islMix('#b98a4a',col,.22));
+      for(let k=0;k<8;k++){const e=new T.TorusGeometry(R*1.01,.018,5,16,1.571);e.rotateY(k*Math.PI/4);e.translate(0,.94,0);islAdd(rb,e,null,GR_GOLD)}
+      const tube=new T.CylinderGeometry(.09,.13,1.15,12);tube.rotateZ(-.8);tube.translate(R*.5,.94+R*.75,0);tube.rotateY(-.785);islAdd(rb,tube,null,GR_GOLD);
+      const eye=new T.CylinderGeometry(.095,.095,.02,12);eye.translate(0,.585,0);eye.rotateZ(-.8);eye.translate(R*.5,.94+R*.75,0);eye.rotateY(-.785);islAdd(GR.lit,eye,null,'#bfe8ff')}}
+  if(form==='glass'){const rise=1.05,sl=Math.hypot(LW/2,rise),tilt=Math.atan2(rise,LW/2),m0=islM(0,0,0,turn),n=6;
+    [-1,1].forEach(s=>{for(let k=0;k<n;k++)for(let j=0;j<2;j++){const m=m0.clone().multiply(islM(0,rise,0,s>0?0:Math.PI)).multiply(new T.Matrix4().makeRotationZ(-tilt)),g=new T.PlaneGeometry(sl/2-.05,LD/n-.05);g.rotateX(-Math.PI/2);g.translate(sl*(j+.5)/2,0,-LD/2+(k+.5)*LD/n);
+        islAdd(GR.lit,g,m,['#d9ffd0','#c8f6c0','#f4ffc8','#b4eec8'][(k+j*3)%4])}
+      for(let k=0;k<=n;k++){const m=m0.clone().multiply(islM(0,rise,0,s>0?0:Math.PI)).multiply(new T.Matrix4().makeRotationZ(-tilt));islBox(rb,sl+.08,.05,.05,sl/2,0,-LD/2+k*LD/n,'#f2ead8',m)}});
+    [-1,1].forEach(s=>{const sh=new T.Shape();sh.moveTo(-LW/2,0);sh.lineTo(LW/2,0);sh.lineTo(0,rise);const g=new T.ShapeGeometry(sh);if(s<0)g.rotateY(Math.PI);g.translate(0,0,s*(LD/2-.02));islAdd(GR.lit,g,m0,'#dcffd2')});
+    grTower(rb,rp,null,0,rise-.12,0,.13,.26,.5,{roof,wall:'#f2ead8',n:0});grGlow(null,cx,OF3_SLAB+H+.6,cz,4.2,'#a8e890',.04)}
+  const g=new T.Group();g.position.set(cx,OF3_SLAB,cz);const wg=new T.Group();g.add(wg);
+  const wm=islMesh(wb,islMat('shell'));wm.userData.keep=1;if(OF3.hq){wm.castShadow=true;wm.receiveShadow=true}wg.add(wm);wg.add(grPanes(wp));
+  const rmat=islSurface(new T.MeshStandardMaterial({vertexColors:true,roughness:.8,transparent:true})),rm=islMesh(rb,rmat);rm.position.y=H;rm.userData.keep=1;if(OF3.hq){rm.castShadow=true;rm.receiveShadow=true}
+  if(rp.length)rm.add(grPanes(rp));if(GR.lit.pos.length)rm.add(grLitMesh(GR.lit));g.add(rm);
+  GR.lit=litWas;g.userData.keep=1;S.add(g);
+  ISL.shells.push({key:r.kind+':'+r.name,name:r.name,g,wg,rm,rmat,H,t:0,last:-1e9});
+  faces.forEach(f=>grPool(cx+f[0]*(W/2+.45),0,cz+f[1]*(D/2+.45),2.7,.4));
+}
+/* what gives light of its own and isn't a window: roses, a glass roof, a lens */
+function grLitMesh(bag){const m=islMesh(bag,GR.litM);m.userData.keep=1;return m}
+
+/* ---------------- a house, and your agent's tower ---------------- */
+function grHouse(bag,panes,rnd,m,w,d,floors,wall,roof,pane,chim){
+  const T=OF3.T,W=w*.92,D=d*.95,fh=.46,h=floors*fh+.16,stone=islSet().wall,rise=Math.min(W,D)*1.15;
+  islBox(bag,W,fh+.05,D,0,(fh+.05)/2,0,stone,m,true,ISL_K.stone);
+  if(h>fh+.1){islBox(bag,W+.07,h-fh,D+.07,0,fh+(h-fh)/2,0,islMix(wall,'#f3e4d0',.5),m,0,ISL_K.plaster);
+    if(OF3.hq){[-1,1].forEach(s=>{[-.5,-.17,.17,.5].forEach(k=>islBox(bag,.03,h-fh,.02,k*W,fh+(h-fh)/2,s*(D/2+.04),'#5a3826',m,0,ISL_K.wood))});[fh+.02,h-.03].forEach(y=>islBox(bag,W+.11,.04,D+.11,0,y,0,'#5a3826',m,0,ISL_K.wood))}}
+  grRoof(bag,m,0,h,0,0,W+.04,D+.2,rise,roof,.08);
+  [-1,1].forEach(s=>grGableWall(bag,m,0,h,s*(D/2-.01),0,W,rise*.95,islMix(wall,'#f3e4d0',.4)));
+  if(rnd()<.4)grTower(bag,GR.panes,m,W/2,0,D/2,.13,h+.28,.62,{roof,n:0});
+  const cx=W*.26,ch=rise*.95;islBox(bag,.12,ch,.12,cx,h+ch/2,-D*.22,'#8d7a78',m,0,ISL_K.stone);islBox(bag,.15,.04,.15,cx,h+ch,-D*.22,GR_PALE,m);chim(cx,h+ch+.05,-D*.22);
+  for(let f=0;f<floors;f++)[-1,1].forEach(s=>{pane(s*W*.25,.26+f*fh,D/2+.055,0,1.15);pane(s*W*.25,.26+f*fh,-D/2-.055,Math.PI,1.15);pane(s*(W/2+.05),.26+f*fh,0,s*Math.PI/2,1.15)});
+  pane(0,h+rise*.28,D/2+.055,0,.95);
+  islAdd(bag,grArch(.17,.33,.03),m.clone().multiply(islM(0,0,D/2+.03,0)),'#5a3422',0,ISL_K.wood);
+}
+/* The Ember tower: the light at the top is ISL.lamp, as every setting's landmark has one. */
+function grEmber(S,bag,x,y0,z,k,own){
+  const T=OF3.T,SET=islSet(),H=4.1*k,r=.5*k;
+  grTower(bag,GR.panes,null,x,y0,z,r,H,0,{n:5,w:.13*k,step:.72*k,from:.4*k});
+  const ring=(a,b,h,y,c)=>{const g=new T.CylinderGeometry(a*k,b*k,h*k,OF3.hq?24:12);g.translate(x,y0+H+y*k,z);islAdd(bag,g,null,c,0,ISL_K.plaster)};
+  ring(.78,.52,.26,.02,GR_PALE);ring(.8,.8,.07,.18,SET.wall);
+  for(let i=0;i<8;i++){const a=i/8*6.283,g=new T.CylinderGeometry(.04*k,.05*k,.72*k,8);g.translate(x+Math.cos(a)*.52*k,y0+H+.56*k,z+Math.sin(a)*.52*k);islAdd(bag,g,null,GR_PALE,0,ISL_K.plaster)}
+  ring(.62,.62,.08,.95,GR_PALE);grSpire(bag,null,x,y0+H+.98*k,z,.56*k,1.7*k,SET.roof);
+  const m=new T.Mesh(new T.IcosahedronGeometry(.2*k,1),new T.MeshStandardMaterial({color:'#fff0c0',emissive:'#ff9a3c',emissiveIntensity:1,roughness:.4}));
+  m.position.set(x,y0+H+.56*k,z);m.userData.keep=1;S.add(m);if(own)ISL.lamp=m;else GR.ember=m;
+  grGlow(null,x,y0+H+.56*k,z,7*k,'#ff8a3a',.1);grGlow(null,x,y0+H+.56*k,z,2.6*k,'#ffd080',.1);
+  return y0+H+3*k;
+}
+
+/* ---------------- the land: a crag for the old castle, behind the town ---------------- */
+function grLand(sh){
+  const a=Math.PI*1.25,w=islWallAt(sh,a);           // straight behind, as the camera looks
+  sh.crag={r:5.9,q:-(w+6.4),rise:2.7};sh.crag.x=TG_F[0]*sh.crag.q;sh.crag.z=TG_F[1]*sh.crag.q;
+}
+function grDist(sh,x,z,n){
+  const a=Math.atan2(z,x),c=sh.crag;
+  let d=Math.hypot(x,z)-(islWallAt(sh,a)+1.05)+n*1.6;
+  if(c){d=Math.min(d,Math.hypot(x-c.x,z-c.z)-c.r+n*3.2);d=Math.min(d,islSeg(x,z,0,0,c.x,c.z)-2.1+n)}
+  return d;
+}
+function grHeight(sh,x,z,d,top){
+  const n=islNoise(x*1.7,z*1.7)-.5,k=islSmooth(-.05,1.15,d+n*.5),c=sh.crag;let y=top;
+  if(c){const r=Math.hypot(x-c.x,z-c.z);y+=c.rise*(1-islSmooth(c.r*.72,c.r*.98,r))}
+  return y-(y+4.4)*Math.pow(k,.62);
+}
+function grCastle(S,bag,sh,top){
+  const c=sh.crag,y=top+c.rise-.05,M=islM(c.x,y,c.z,Math.PI/4),P=GR.panes,SET=islSet(),dark=islShade(SET.roof,.86),W=SET.wall,W2=islShade(W,.9);
+  // the keep and its four towers
+  islBox(bag,3.5,2.7,2.7,0,1.35,-.5,W,M,true,ISL_K.stone);islBox(bag,3.7,.12,2.9,0,2.7,-.5,GR_PALE,M,0,ISL_K.plaster);
+  grRoof(bag,M,0,2.72,-.5,Math.PI/2,2.7,3.5,1.7,SET.roof,.12);
+  for(let f=0;f<2;f++)for(let i=0;i<6;i++)if(f||i<2||i>3)grWindow(bag,P,M,-1.4+i*.56,.45+f*1.15,.865,0,.24,.78,'#ffffff');
+  for(let i=0;i<3;i++){const m=M.clone().multiply(islM(-1.05+i*1.05,2.9,.55,0));islBox(bag,.42,.6,.5,0,.25,0,W,m,0,ISL_K.stone);grRoof(bag,m,0,.55,0,0,.44,.6,.46,dark,.06);grWindow(bag,P,m,0,.1,.26,0,.17,.38)}
+  [[-1.85,.9,.4,3.9,1.75],[1.85,.9,.4,3.4,1.6],[-1.9,-1.9,.46,5.1,2],[1.9,-1.9,.42,4.5,1.9]].forEach(t=>grTower(bag,P,M,t[0],0,t[1],t[2],t[3],t[4],{n:5,w:.12}));
+  // the way in
+  islBox(bag,1.3,1.5,.5,0,.75,1.05,GR_PALE,M,0,ISL_K.stone);grRoof(bag,M,0,1.5,1.05,0,1.3,.6,.8,SET.roof,.06);islAdd(bag,grArch(.62,1.1,.05),M.clone().multiply(islM(0,0,1.32,0)),'#5a3422',0,ISL_K.wood);
+  [-.5,.5].forEach(s=>grGlow(M,s,.95,1.45,1.1));
+  // the Ember tower, over everything
+  const e=new OF3.T.Vector3(-.35,0,-1.9).applyMatrix4(M);grEmber(S,bag,e.x,y,e.z,1.62,false);
+  // the feast hall on the left, the long gallery on the right, the glass garden in front of it
+  grHall(bag,P,M,-3.6,0,.95,.32,1.75,1.7,3.4,1.75,{wh:1.15,roof:SET.roof});
+  grHall(bag,P,M,3.5,0,-.9,-.55,1.35,1.45,2.7,1.35,{wh:.95,roof:dark});
+  grTower(bag,P,M,-4.75,-.4,-1.1,.4,3.6,1.6,{n:4,w:.11});grTower(bag,P,M,-2.75,0,-1.2,.34,4.4,1.5,{n:4,w:.1,wall:W2});
+  grTower(bag,P,M,4.75,-.5,-2,.38,3.4,1.5,{n:4,w:.11,wall:W2});grTower(bag,P,M,2.95,0,-2.6,.36,5,1.7,{n:4,w:.1});
+  {const m=M.clone().multiply(islM(3.75,0,1.55,0)),T=OF3.T,g=new T.CylinderGeometry(1,1.05,.55,24);g.translate(0,.27,0);islAdd(bag,g,m,W,true,ISL_K.stone);
+   const dm=new T.SphereGeometry(.98,24,10,0,6.284,0,1.571);dm.translate(0,.55,0);islAdd(GR.lit,dm,m,'#d4ffcc');
+   for(let k=0;k<6;k++){const t=new T.TorusGeometry(1,.028,5,24,Math.PI);t.rotateY(k*Math.PI/6);t.translate(0,.55,0);islAdd(bag,t,m,'#f2ead8')}
+   grSpire(bag,m,0,1.5,0,.16,.5,SET.roof);grGlow(m,0,.9,0,4.4,'#a8e890',.04);for(let k=0;k<8;k++){const a=k/8*6.283;grWindow(bag,P,m,Math.sin(a)*1.03,.1,Math.cos(a)*1.03,a,.18,.36,'#e8ffd8')}}
+  // a low wall along the edge of the crag, its small towers, and the stair down to the town
+  for(let i=0;i<9;i++){const a=.42+i*.285,b=a+.285,R=c.r*.74,p=[Math.cos(a)*R,Math.sin(a)*R],q=[Math.cos(b)*R,Math.sin(b)*R];if(Math.abs((a+b)/2-1.571)<.2)continue;
+    const len=Math.hypot(q[0]-p[0],q[1]-p[1]),m=M.clone().multiply(islM((p[0]+q[0])/2,-.55,(p[1]+q[1])/2,Math.atan2(q[0]-p[0],q[1]-p[1])));islBox(bag,.18,1.1,len+.05,0,.55,0,W2,m,true,ISL_K.stone);
+    for(let k=0;k<4;k++)islBox(bag,.2,.12,.14,0,1.15,-len/2+(k+.5)*len/4,GR_PALE,m,0,ISL_K.stone);if(i%3===0)grTower(bag,P,M,p[0],-1,p[1],.27,1.9,.9,{n:3,w:.09,from:.9})}
+  for(let k=0;k<17;k++){const h=c.rise-.1-k*.155;islBox(bag,1.05,h,.18,0,-c.rise+h/2,c.r*.72+k*.165,GR_PALE,M,0,ISL_K.stone)}
+  [0,1,2,3].forEach(k=>[-.6,.6].forEach(s=>grGlow(M,s,.3-k*.75,c.r*.72+k*.8,.8)));
+  [[0,2.6,3.4],[-3.2,3,2.6],[2.6,3,2.6]].forEach(p=>{const v=new OF3.T.Vector3(p[0],0,p[1]).applyMatrix4(M);grPool(v.x,c.rise+.03,v.z,p[2],.8)});
+  // the picture is framed to hold it
+  [[0,10.6,-1.9],[-4.9,5.2,0],[4.9,5,0]].forEach(p=>{const v=new OF3.T.Vector3(p[0],p[1],p[2]).applyMatrix4(M);ISL.fitPts.push([v.x,v.y,v.z])});
+}
+/* The long bridge from the crag to the far shore, and the town's own wall. */
+function grBridge(bag,sh,top){
+  const T=OF3.T,c=sh.crag,W=islSet().wall,y=top+.5,bay=1.75,n=17,m=islM(c.x,0,c.z,Math.PI/4+Math.PI).multiply(islM(0,0,0,-Math.PI/2+.22));
+  // along +z of `m`: away to the left of the picture, a little back
+  const span=(()=>{const s=new T.Shape(),h=y-ISL.sea+1;s.moveTo(-bay/2,0);s.lineTo(-bay*.33,0);s.lineTo(-bay*.33,h-1.5);s.quadraticCurveTo(-bay*.3,h-.45,0,h-.42);s.quadraticCurveTo(bay*.3,h-.45,bay*.33,h-1.5);s.lineTo(bay*.33,0);s.lineTo(bay/2,0);s.lineTo(bay/2,h);s.lineTo(-bay/2,h);s.lineTo(-bay/2,0);return s})();
+  for(let k=0;k<n;k++){const z=c.r*.78+(k+.5)*bay,g=new T.ExtrudeGeometry(span,{depth:.7,bevelEnabled:false,curveSegments:5});g.translate(0,ISL.sea-1,-.35);g.rotateY(Math.PI/2);g.translate(0,0,z);islAdd(bag,g,m,k%2?W:islShade(W,.95),0,ISL_K.stone);
+    [-.36,.36].forEach(x=>islBox(bag,.07,.2,bay,x,y+.08,z,GR_PALE,m,0,ISL_K.stone));
+    if(k%2){[-.36,.36].forEach(x=>{islBox(bag,.035,.5,.035,x,y+.35,z,GR_IRON,m);grGlow(m,x,y+.66,z,.95,'#ffb45e')});
+      if(OF3.hq)grGlow(m,.36,ISL.sea+.1,z+.1,1.5,'#c86a34',.4)}}
+}
+function grWall(bag,sh,top){
+  const M=sh.wallR.length,W=islShade(islSet().wall,.94),gate=Math.PI/4,back=Math.PI*1.25,off=(a,b)=>Math.abs(((a-b+Math.PI*3)%(Math.PI*2))-Math.PI),
+    pt=i=>{const a=i/M*Math.PI*2,r=sh.wallR[((i%M)+M)%M];return [Math.cos(a)*r,Math.sin(a)*r,a]},H=1;
+  for(let i=0;i<M;i++){const p=pt(i),q=pt(i+1),mid=(p[2]+q[2])/2;if(off(mid,gate)<.13||off(mid,back)<.14)continue;
+    const len=Math.hypot(q[0]-p[0],q[1]-p[1])+.05,m=islM((p[0]+q[0])/2,top-.5,(p[1]+q[1])/2,Math.atan2(q[0]-p[0],q[1]-p[1]));
+    islBox(bag,.26,H+.5,len,0,(H+.5)/2,0,W,m,true,ISL_K.stone);islBox(bag,.32,.06,len,0,H+.42,0,GR_PALE,m,0,ISL_K.plaster);
+    const n=Math.max(2,Math.round(len/.26));for(let k=0;k<n;k++)islBox(bag,.3,.15,len/n*.55,0,H+.55,-len/2+(k+.5)*len/n,GR_PALE,m,0,ISL_K.stone);
+    if(i%3===0)grGlow(m,off(mid,back)<1.57?-.0:0,H+.8,0,.62,'#ffa860');ISL.fitPts.push([m.elements[12],H,m.elements[14]])}
+  for(let k=0;k<12;k++){const p=pt(Math.round((k+.5)*M/12)),t=k%3;if(off(p[2],gate)<.2||off(p[2],back)<.2)continue;grTower(bag,GR.panes,null,p[0],top-.7,p[1],[.36,.42,.33][t],[2.1,2.5,1.9][t],[1,1.25,.95][t],{n:4,w:.1,from:1.15,step:.6})}
+  // the two gates: one to the lake in front, one to the castle's stair
+  ISL.fitPts.push([TG_F[0]*(islWallAt(sh,gate)+.5),-.75,TG_F[1]*(islWallAt(sh,gate)+.8)]);
+  [[gate,1],[back,.9]].forEach(g=>{const r=islWallAt(sh,g[0]),x=Math.cos(g[0])*r,z=Math.sin(g[0])*r,m=islM(x,top-.45,z,Math.PI/2-g[0]);
+    [-.78,.78].forEach(s=>grTower(bag,GR.panes,m,s,0,0,.38,2.4*g[1],1.25,{n:4,w:.11,from:1}));
+    const s=new OF3.T.Shape();s.moveTo(-.5,0);s.lineTo(-.34,0);s.lineTo(-.34,1);s.quadraticCurveTo(-.3,1.45,0,1.52);s.quadraticCurveTo(.3,1.45,.34,1);s.lineTo(.34,0);s.lineTo(.5,0);s.lineTo(.5,2);s.lineTo(-.5,2);s.lineTo(-.5,0);
+    const w=new OF3.T.ExtrudeGeometry(s,{depth:.5,bevelEnabled:false,curveSegments:6});w.translate(0,0,-.25);islAdd(bag,w,m,islSet().wall,0,ISL_K.stone);
+    for(let k=0;k<4;k++)islBox(bag,.15,.17,.52,-.38+k*.25,2.08,0,GR_PALE,m,0,ISL_K.stone);
+    // a wreath over it
+    const wr=new OF3.T.TorusGeometry(.17,.05,6,18);wr.translate(0,1.74,.3);islAdd(bag,wr,m,'#2a6b4c',0,ISL_K.leaf);for(let k=0;k<7;k++){const a=k/7*6.283;grGlow(m,Math.cos(a)*.17,1.74+Math.sin(a)*.17,.36,.17,k%2?'#ff5a48':'#ffd27a',.4)}
+    [-.5,.5].forEach(q=>grGlow(m,q,1.1,.42,.9));grPool(x,0,z,2.6,1)});
+}
+/* A fir: boughs in tiers, each with the snow lying on it. */
+function grFir(bag,rnd,x,y,z,s){
+  const T=OF3.T,n=OF3.hq?9:6,tiers=OF3.hq?5:3,sh=.9+rnd()*.2,g0=islShade(islSet().leaves,.8+rnd()*.35),
+    cone=(r,h,yy,c,k,a)=>{const g=new T.ConeGeometry(r,h,n,1,true),p=g.attributes.position;
+      for(let i=0;i<p.count;i++)if(p.getY(i)<0){const q=i%2?.84:1.08;p.setX(i,p.getX(i)*q);p.setZ(i,p.getZ(i)*q);p.setY(i,p.getY(i)-(i%2?-.02:.03)*s)}
+      g.computeVertexNormals();g.rotateY(a);g.translate(x,yy,z);islAdd(bag,g,null,c,0,k)};
+  const t=new T.CylinderGeometry(.045*s,.06*s,.3*s,6);t.translate(x,y+.12*s,z);islAdd(bag,t,null,'#4a3226',0,ISL_K.wood);
+  for(let i=0;i<tiers;i++){const f=i/tiers,r=(.4-.31*f)*s*sh,h=(.42-.12*f)*s,yy=y+(.36+f*1.0)*s,a=rnd()*6.283;
+    cone(r,h,yy,g0,ISL_K.leaf,a);cone(r*.74,h*.72,yy+h*.15,'#dfe6f4',ISL_K.plain,a)}
+}
+/* Fir trees with bulbs on them, between the buildings. */
+function grFirs(bag,rnd,free,top,obst,spots,scr){
+  let k=0;for(let i=0;i<700&&k<(OF3.hq?6:3);i++){const a=rnd()*6.283,r=2.6+rnd()*7,x=Math.cos(a)*r,z=Math.sin(a)*r;if(!free(x,z,.95)||scr(x,z)===null)continue;
+    const s=1.35+rnd()*.5;islTree(bag,'pine',rnd,x,top,z,s);obst.push({x,z,r:.3});spots.push({x,z});k++;
+    for(let j=0;j<26;j++){const t=j/26,b=j*2.4,q=(.4-.33*t)*s;grGlow(null,x+Math.cos(b)*q,top+(.28+t*.9)*s,z+Math.sin(b)*q,.15,['#ffd27a','#ff6a5a','#9fe8d8','#fff0c8'][j%4],.5)}
+    grGlow(null,x,top+1.3*s,z,.9,'#ffe08a');grPool(x,0,z,1.7,.7)}
+}
+/* Bulbs on wires between the plaza's lamps. */
+function grBulbs(S,at,top){
+  const T=OF3.T,n=at.length,per=9,im=new T.InstancedMesh(new T.SphereGeometry(.022,6,5),new T.MeshBasicMaterial({color:'#ffffff',toneMapped:false}),n*per),c=new T.Color();let k=0;
+  at.forEach((p,i)=>{const q=at[(i+1)%n];for(let j=0;j<per;j++){const t=(j+.5)/per,x=p[0]+(q[0]-p[0])*t,z=p[1]+(q[1]-p[1])*t,y=top+.98-Math.sin(t*Math.PI)*.2;
+    im.setMatrixAt(k,new T.Matrix4().makeTranslation(x,y,z));im.setColorAt(k,c.set(['#ffd890','#ff8a70','#ffe9b8','#a8ecd8'][(i+j)%4]));k++;if(j%2===0)grGlow(null,x,y,z,.2,'#ffc070',.3)}});
+  im.userData.keep=1;S.add(im);
+}
+
+/* ---------------- beyond the town: far shore, mountains, sky ---------------- */
+function grFar(S,sh){
+  const T=OF3.T,hq=OF3.hq,A=hq?190:90,R=hq?46:24,span=Math.PI*1.3,a0=Math.PI*1.25-span/2,pos=[],idx=[],col=[],c=new T.Color(),snow=new T.Color('#c9d2ea'),rock=new T.Color('#5d5674'),wood=new T.Color('#3c5a5c');
+  const hh=(x,z)=>{const r=Math.hypot(x,z),a=Math.atan2(z,x),coast=33+islNoise(a*5+9,2)*7,up=islSmooth(coast,coast+9,r),n=islNoise(x*.055,z*.055),n2=islNoise(x*.13+5,z*.13),ridge=1-Math.abs(islNoise(x*.036+3,z*.036+8)*2-1),rd2=1-Math.abs(islNoise(x*.1+31,z*.1)*2-1);
+    const m=islSmooth(56,98,r)*(1-islSmooth(135,175,r)*.5);return ISL.sea-1.2+up*(1.9+n*3.4+n2*1.2)+m*(2+ridge*ridge*13+rd2*3.4*ridge)};
+  GR.farH=hh;
+  for(let j=0;j<=R;j++)for(let i=0;i<=A;i++){const a=a0+span*i/A,r=30+150*Math.pow(j/R,1.25),x=Math.cos(a)*r,z=Math.sin(a)*r;pos.push(x,hh(x,z),z)}
+  for(let j=0;j<R;j++)for(let i=0;i<A;i++){const p=j*(A+1)+i,q=p+A+1;idx.push(p,p+1,q,q,p+1,q+1)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+  const nr=g.attributes.normal,flip=nr.getY(0)<0;if(flip){for(let i=0;i<idx.length;i+=3){const t=idx[i];idx[i]=idx[i+1];idx[i+1]=t}g.setIndex(idx);g.computeVertexNormals()}
+  for(let i=0;i<pos.length/3;i++){const y=pos[i*3+1],up=g.attributes.normal.getY(i),n=islNoise(pos[i*3]*.13,pos[i*3+2]*.13);c.copy(y<6?wood:rock).lerp(snow,islSmooth(.52,.86,up+(n-.5)*.35));if(y<ISL.sea+.25)c.copy(rock);col.push(c.r,c.g,c.b)}
+  g.setAttribute('color',new T.Float32BufferAttribute(col,3));
+  const land=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:1}));land.userData.keep=1;S.add(land);
+  // the woods along the far shore
+  const n=hq?2600:520,cg=(()=>{const b=islBag();[[.5,1,.55],[.38,.85,1.1],[.24,.7,1.6]].forEach((k,i)=>{const q=new T.ConeGeometry(k[0],k[1],6);q.translate(0,k[2],0);islAdd(b,q,null,i===2?'#a9bccb':i?'#5f8286':'#365a58')});return islMesh(b,null).geometry})();
+  const im=new T.InstancedMesh(cg,new T.MeshStandardMaterial({vertexColors:true,roughness:1}),n);let k=0;
+  for(let i=0;i<n*5&&k<n;i++){const a=a0+span*islHash(i,41),r=34+islHash(i,43)*islHash(i,47)*44,x=Math.cos(a)*r,z=Math.sin(a)*r,y=hh(x,z);if(y<ISL.sea+.35||y>9)continue;
+    const s=.62+islHash(i,53)*.7;im.setMatrixAt(k++,new T.Matrix4().compose(new T.Vector3(x,y-.1,z),new T.Quaternion(),new T.Vector3(s,s*(1.05+islHash(i,59)*.5),s)))}
+  im.count=k;im.userData.keep=1;im.frustumCulled=false;S.add(im);
+  // a village over there, and the lanterns somebody let go
+  for(let i=0;i<34;i++){const a=Math.PI*1.25+(islHash(i,3)<.5?-1:1)*(.5+islHash(i,5)*.42),r=39+islHash(i,7)*5,x=Math.cos(a)*r,z=Math.sin(a)*r;grGlow(null,x,Math.max(ISL.sea,hh(x,z))+.5+islHash(i,9),z,1.5,'#ffb060',.2)}
+  for(let i=0;i<(hq?34:14);i++){const a=Math.PI*1.25+(islHash(i,13)-.5)*2.2,r=9+islHash(i,17)*30;grGlow(null,Math.cos(a)*r,islHash(i,19)*26,Math.sin(a)*r,.85+islHash(i,23)*.7,i%4?'#ffa04c':'#ffc878',.12,.16+islHash(i,29)*.14)}
+}
+function grSky(S){
+  const T=OF3.T,u={uTop:{value:new T.Color('#171a4e')},uHor:{value:new T.Color('#e2908a')},uN:{value:.8},uT:ISL_FX.u.uT,uM:{value:new T.Vector3(-.905,.2,-.425).normalize()}};
+  const m=new T.Mesh(new T.SphereGeometry(420,40,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,depthTest:false,uniforms:u,
+    vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`varying vec3 d;uniform vec3 uTop,uHor,uM;uniform float uN,uT;
+      float h(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,45.1)))*43758.5);}
+      float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(vec3(i,1.)),h(vec3(i+vec2(1.,0.),1.)),f.x),mix(h(vec3(i+vec2(0.,1.),1.)),h(vec3(i+vec2(1.,1.),1.)),f.x),f.y);}
+      void main(){vec3 v=normalize(d);float y=max(v.y,0.);
+        vec3 c=mix(uHor,mix(uHor,uTop,.6),smoothstep(0.,.085,y));c=mix(c,uTop,smoothstep(.05,.2,y));
+        float a=atan(v.x+v.z,v.x-v.z);
+        float cl=n(vec2(a*7.,y*26.))*.6+n(vec2(a*17.+3.,y*60.))*.4;c=mix(c,uHor*1.12+.05,smoothstep(.52,.86,cl)*smoothstep(.16,.02,y)*.45);
+        vec3 g=v*170.;float s=h(floor(g));vec3 f=fract(g)-.5;c+=uN*step(.9955,s)*smoothstep(.45,0.,length(f))*(.65+.35*sin(uT*2.+s*9e3))*smoothstep(.05,.13,y)*1.5;
+        for(int i=0;i<3;i++){float k=float(i),w=.125+k*.045+.04*sin(a*3.+uT*.1+k*2.)+.02*sin(a*8.-uT*.16+k);float b=smoothstep(w-.01,w+.015,y)*exp(-max(0.,y-w)*13.);
+          c+=uN*b*(.72+.28*sin(a*19.+sin(a*6.+uT*.3)*3.))*mix(vec3(.1,.62,.5),vec3(.62,.26,.62),clamp((y-w)*6.,0.,1.))*.34;}
+        float md=dot(v,uM);c+=uN*(vec3(1.,.94,.86)*smoothstep(.99935,.99955,md)*(1.-.16*h(floor(v*150.)))+vec3(.62,.46,.56)*pow(max(md,0.),90.)*.5);
+        gl_FragColor=vec4(c,1.);
+        #include <colorspace_fragment>
+      }`}));
+  m.frustumCulled=false;m.renderOrder=-10;m.userData.keep=1;S.add(m);GR.sky=m;
+}
+/* Every lamp, candle, bulb and lantern: one set of soft points, bright at night and faint by day. */
+function grLamps(S){
+  const T=OF3.T,G=GR.glow,P=[],C=[],D=[];G.forEach((g,i)=>{P.push(g[0],g[1],g[2]);C.push(g[4].r,g[4].g,g[4].b);D.push(g[3],g[5],islHash(i,7)*6.28,g[6])});
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('col',new T.Float32BufferAttribute(C,3));g.setAttribute('d',new T.Float32BufferAttribute(D,4));
+  const uS={value:900},uN={value:1},m=new T.Points(g,new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{uT:ISL_FX.u.uT,uS,uN},
+    vertexShader:`uniform float uT,uS,uN;attribute vec3 col;attribute vec4 d;varying vec3 c;void main(){vec3 p=position;float f=1.-d.y*.5+d.y*.5*sin(uT*(3.+d.z)+d.z*9.)*sin(uT*1.7+d.z*3.);
+      if(d.w>0.){p.y=mod(p.y+uT*d.w,28.);p.x+=sin(uT*.2+d.z)*1.2;f*=smoothstep(0.,3.,p.y)*(1.-smoothstep(20.,28.,p.y));}
+      vec4 v=modelViewMatrix*vec4(p,1.);v.xyz*=1.-.12/max(1.,-v.z);c=col*f*uN;gl_Position=projectionMatrix*v;gl_PointSize=min(420.,max(1.5,uS*d.x/max(.6,-v.z)));}`,
+    fragmentShader:'varying vec3 c;void main(){float r=length(gl_PointCoord-.5)*2.;float a=pow(max(0.,1.-r),2.6)*.7+pow(max(0.,1.-r*3.2),2.)*.7;gl_FragColor=vec4(c*a,1.);}'}));
+  m.frustumCulled=false;m.renderOrder=5;m.userData.keep=1;S.add(m);GR.pts={uS,uN};
+}
+/* Warm light lying on the snow under lamps and windows. */
+function grPools(S,top){
+  if(!OF3.hq||!GR.pools.length)return;const T=OF3.T,g=new T.PlaneGeometry(1,1);g.rotateX(-Math.PI/2);
+  const im=new T.InstancedMesh(g,new T.MeshBasicMaterial({map:of3Glow(),color:'#ff9a4a',transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:.5}),GR.pools.length),c=new T.Color();
+  GR.pools.forEach((p,i)=>{im.setMatrixAt(i,new T.Matrix4().compose(new T.Vector3(p[0],top+.03+p[1]+i*.0004,p[2]),new T.Quaternion(),new T.Vector3(p[3],1,p[3])));im.setColorAt(i,c.setScalar(p[4]))});
+  im.frustumCulled=false;im.renderOrder=3;im.userData.keep=1;S.add(im);GR.pool=im;
+}
+
+/* ---------------- the build, in the order islWorld asks ---------------- */
+function grBegin(){
+  const T=OF3.T;Object.assign(GR,{glow:[],pools:[],panes:[],sky:null,pts:null,pool:null,ember:null,fog:null,lit:islBag()});
+  OF3.r.toneMappingExposure=ISL.SET.grand?1.16:1.05;ISL.sea=ISL.SET.grand?-2.1:-.22;ISL_FX.u.uSea.value=ISL.SET.grand?ISL.sea+.25:0;
+  if(!ISL.SET.grand)return;
+  GR.win=new T.MeshBasicMaterial({map:grWinTex(),side:T.DoubleSide,toneMapped:false});
+  GR.litM=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false});
+  OF3.scene.fog=new T.FogExp2('#8a5a86',.0098);
+}
+function grPlace(S,bag,sh,top){grWall(bag,sh,top);grCastle(S,bag,sh,top);grBridge(bag,sh,top)}
+function grEnd(S,sh,top){
+  S.add(grPanes(GR.panes));if(GR.lit.pos.length)S.add(grLitMesh(GR.lit));
+  grSky(S);grFar(S,sh);grLamps(S);grPools(S,top);
+  if(OF3.hq){GR.warm=[[0,2.2,0,16],[sh.crag.x+TG_F[0]*3.4,3.6,sh.crag.z+TG_F[1]*3.4,22]].map(p=>{const l=new OF3.T.PointLight('#ff9a4c',0,13,1.7);l.position.set(p[0],p[1],p[2]);l.userData={full:p[3]};S.add(l);return l})}else GR.warm=[];
+}
+/* Snow that is in the colours, for a picture drawn without the surface shader. */
+function grFrost(bag){
+  if(OF3.hq||!ISL.SET||!ISL.SET.grand)return;
+  bag.pos.forEach((p,i)=>{const n=bag.nrm[i],c=bag.col[i],k=bag.k[i];for(let j=0;j<k.length;j++){const up=n[j*3+1];if(up<.42||p[j*3+1]<-.15&&k[j]===1)continue;
+    let s=islSmooth(.42,.72,up)*(k[j]===2?.7:.92);if(k[j]===1&&c[j*3+1]-c[j*3]<.02)s*=.3;
+    c[j*3]+=(.8-c[j*3])*s;c[j*3+1]+=(.85-c[j*3+1])*s;c[j*3+2]+=(.95-c[j*3+2])*s}});
+}
+/* The hour, for everything this file drew. */
+function grLight(night,top,hor){
+  if(!grOn()||!GR.sky)return;const T=OF3.T,u=GR.sky.material.uniforms,on=islSmooth(.1,.6,night);
+  u.uTop.value.copy(top);u.uHor.value.copy(hor);u.uN.value=islSmooth(.35,.9,night);
+  const fog=hor.clone().lerp(top,.5);OF3.scene.fog.color.copy(fog);if(GR.fog)GR.fog.uFogC.value.copy(fog);
+  GR.win.color.set('#5b6c8c').lerp(new T.Color('#ffffff'),on);GR.litM.color.set('#a9b8b4').lerp(new T.Color('#ffffff'),on);
+  GR.pts.uN.value=.1+on*.9;if(GR.pool)GR.pool.material.opacity=on*.62;if(GR.ember)GR.ember.material.emissiveIntensity=.5+on*2.6;
+  GR.warm.forEach(l=>l.intensity=l.userData.full*on);
+}
+/* A quiet town: its name cards can be put away, and on a small screen its buttons fold into one.
+   Asked for with a phone picture: "very cluttered with labels … hide out options … keep basic
+   animation for the town". On a small screen the cards start hidden and the controls start folded; on a
+   wide one everything is shown until the person hides it. A choice is this browser's (`town.labels`).
+   What never hides is a department waiting for the person's answer. Tapping a building still opens it.
+   GUI and SUI only: `bento office` in a terminal has no picture to clear. */
+var TQ={open:false,sig:''};
+var TQ_SMALL=640;
+function tqSmall(){return OF3.cw>0&&OF3.cw<=TQ_SMALL}
+function tqLabels(){let o=null;try{o=localStorage.getItem('town.labels')}catch(e){}return o===null?!tqSmall():o==='1'}
+function tqSetLabels(on){try{localStorage.setItem('town.labels',on?'1':'0')}catch(e){}TQ.sig='';tqSync();if(typeof officeKick==='function')officeKick()}
+function tqOpen(on){TQ.open=on;TQ.sig='';tqSync()}
+/* Called with every overlay: writes to the page only when something changed. */
+function tqSync(){
+  const ui=OF3.ui;if(!ui)return;
+  const t=ui.querySelector('.isl-time'),on=!!(OF3.island&&t),small=on&&tqSmall(),lab=!on||tqLabels();
+  const sig=[on,small,lab,TQ.open,!!(t&&t.querySelector('.tq-lab')),!!ui.querySelector('.tq-more')].join();
+  if(sig===TQ.sig&&TQ.ui===ui)return;
+  TQ.ui=ui;
+  ui.classList.toggle('quiet',!lab);ui.classList.toggle('small',small);ui.classList.toggle('tq-open',small&&TQ.open);
+  if(t&&!t.querySelector('.tq-lab')){
+    const b=document.createElement('button');b.className='isl-tb tq-lab';b.type='button';b.title='Show or hide the names over the buildings';
+    b.onclick=e=>{e.stopPropagation();tqSetLabels(!tqLabels())};(t.querySelector('.tg-gos')||t).appendChild(b);
+  }
+  const b=t&&t.querySelector('.tq-lab');if(b){b.textContent=lab?'Hide labels':'Show labels';b.setAttribute('aria-pressed',String(lab))}
+  let m=ui.querySelector('.tq-more');
+  if(small&&!m){
+    m=document.createElement('button');m.className='tq-more';m.type='button';
+    m.onclick=e=>{e.stopPropagation();tqOpen(!TQ.open)};ui.appendChild(m);
+  }else if(!small&&m){m.remove();m=null}
+  if(m){m.textContent=TQ.open?'✕':'⋯';m.setAttribute('aria-expanded',String(TQ.open));m.setAttribute('aria-label',TQ.open?'Close the town options':'Town options: labels, play, edit, towns, tour, time and zoom')}
+  TQ.sig=[on,small,lab,TQ.open,!!b,!!m].join();
+}
+if(typeof document!=='undefined'&&document.addEventListener){
+  // a tap anywhere else, or on something that takes over the screen, folds them again
+  document.addEventListener('click',e=>{if(!TQ.open)return;const t=e.target;
+    if(t&&t.closest&&t.closest('.tq-more,.of3-zoom,.tq-lab,.isl-time')&&!t.closest('.tg-go'))return;tqOpen(false)},true);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&TQ.open)tqOpen(false)});
+}
+/* The closed building under a tap, by the box its walls and roof fill on screen; the nearest one wins.
+   With the names away the building is the only door to a room, so its walls count, not just its floor. */
+function tqBuildingAt(x,y){
+  const b=of3Project(new OF3.T.Vector3(0,.9,0));if(Math.hypot(x-b.x,y-b.y)<20)return '';   // the fountain in the square is the Brain's
+  let best='',by=-1e9;
+  ((OFFICE.L||{}).rooms||[]).forEach(r=>{
+    const s=(ISL.shells||[]).find(q=>q.key===r.kind+':'+r.name);if(!s||s.t>.4)return;
+    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+    [[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]].forEach(q=>[OF3_SLAB,OF3_SLAB+(s.H||1)*1.5].forEach(h=>{
+      const p=of3Project(of3W(q[0],q[1],h));x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)}));
+    if(x>x0&&x<x1&&y>y0&&y<y1&&y1>by){by=y1;best=r.name}});
+  return best;
+}
+/* A phone draws the light town (worldQuality), which had no snow and six frames a second. One with a
+   graphics chip gets the basic movement back: water, falling snow or rain, birds. Never where the drawing
+   is software, on a small machine's own screen, or when the person asked for less motion. */
+function tqLive(r){
+  if(OF3.hq||!document.body.classList.contains('dev-mobile')||(typeof liteScreen==='function'&&liteScreen()))return false;
+  try{const gl=r.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info');
+    return !(x&&/swiftshader|llvmpipe|software/i.test(gl.getParameter(x.UNMASKED_RENDERER_WEBGL)))}catch(e){return false}
 }
 /* ---------------- A sensor over time: Devices → Hardware → an item ----------------
    Asked for as "drill further to see the data visualization for the last 90 days". The hub keeps
@@ -62584,10 +63235,10 @@ function galPick(){
    this same page. State lives in REG (var: the bundle loads this file after 25). */
 var REG = REG || {kind:'', q:'', st:null, items:[], pub:null, rep:null, got:null, step:'', email:'', err:'', open:false,
                   src:'', sources:[], warning:'', adding:false};
-var REG_KINDS = [['','All'],['app','Apps'],['agent','Agents'],['skill','Skills'],['soul','Souls'],['tool','Tools'],['dataset','Datasets'],['company','Companies'],['scene','Scenes']];
-var REG_ICON = {app:'▦', agent:'◈', skill:'✎', soul:'☼', tool:'⚙', dataset:'▤', company:'⌂', scene:'◐'};
+var REG_KINDS = [['','All'],['app','Apps'],['agent','Agents'],['skill','Skills'],['soul','Souls'],['tool','Tools'],['dataset','Datasets'],['company','Companies'],['scene','Scenes'],['town','Towns']];
+var REG_ICON = {app:'▦', agent:'◈', skill:'✎', soul:'☼', tool:'⚙', dataset:'▤', company:'⌂', scene:'◐', town:'⌂'};
 
-var REG_KIND_ONE = {app:'App', agent:'Agent', skill:'Skill', soul:'Soul', tool:'Tool', dataset:'Dataset', company:'Company', scene:'Scene'};
+var REG_KIND_ONE = {app:'App', agent:'Agent', skill:'Skill', soul:'Soul', tool:'Tool', dataset:'Dataset', company:'Company', scene:'Scene', town:'Town'};
 
 async function renderStoreRegistry(box){
   box.innerHTML = `<div class="reg">
@@ -62605,7 +63256,7 @@ async function renderStoreRegistry(box){
     <div id="reg-acct" class="reg-acct"><p class="mut">Checking your registry sign-in…</p></div>
     <div class="reg-pub" id="reg-pub">
       <button class="reg-pub-open" id="reg-pub-open"><span class="reg-pub-ico" aria-hidden="true">⇪</span>
-        <span class="reg-pub-t"><b>Publish to the registry</b><span>Share an app, an agent, a company, a scene, a skill, a soul or a tool. It's checked for secrets first.</span></span>
+        <span class="reg-pub-t"><b>Publish to the registry</b><span>Share an app, an agent, a company, a scene, a town, a skill, a soul or a tool. It's checked for secrets first.</span></span>
         <span class="reg-chev" aria-hidden="true">›</span></button>
     </div>
   </div>`;
@@ -63003,6 +63654,7 @@ async function regGet(it, version, into, opts){
     return;
   }
   if(d.kind==='company'){ regCompanyGet(d, it, out, head); return }
+  if(d.kind==='town'){ regTownGet(d, it, out, head); return }
   if(d.kind==='scene'){ regSceneGet(d, it, out, head); return }
   const p = d.preview||{};
   const body = d.kind==='tool'
@@ -63091,7 +63743,7 @@ async function regPubPaint(){
   // what to show: a request from elsewhere, taken now and only now; else what you had chosen
   const want = REG.want; REG.want = null;
   if(want){ REG.form = {kind: want.kind, item: want.item, lic: ''}; REG.rep = null }
-  const kinds = ['app','agent','skill','soul','tool','dataset','company','scene'];
+  const kinds = ['app','agent','skill','soul','tool','dataset','company','scene','town'];
   el.innerHTML = `<div class="reg-pubwin-in">
     <div class="reg-pubwin-head"><span class="reg-pub-ico" aria-hidden="true">⇪</span>
       <div><b>Publish to the Bento Registry</b><span class="sub mut">You publish as ${esc(st.handle||'you')}. Nothing is sent until you press Publish.</span></div></div>
@@ -63614,6 +64266,8 @@ function regSceneStripHTML(pv){
     <i class="rs-sky"></i><i class="rs-lamp"></i><i class="rs-lamp b"></i><i class="rs-lamp c"></i><i class="rs-ground"></i></div>`;
 }
 function regSceneShownHTML(rep){
+  if(rep.kind==='town' && (rep.town_words||[]).length) return `<div class="reg-needs"><b>What its page will say</b>
+    <ul>${rep.town_words.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>`;
   if(rep.kind!=='scene' || !(rep.scene_words||[]).length) return '';
   return `<div class="reg-needs"><b>What its page will say</b>
     <ul>${rep.scene_words.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>
@@ -63650,6 +64304,35 @@ function regSceneGet(d, it, out, head){
     if(o) o.onclick = ()=>regSceneOpen(w.id);
   };
 }
+/* ---- towns and looks (townkit.py) ----
+   A town somebody built, or only how it looks (a skin). Getting one puts it on the Towns list,
+   under its own name; opening it is the person's tap. The picture is the Towns sheet's own. */
+function regTownGet(d, it, out, head){
+  const pv = d.preview||{}, can = it.update || pv.fits;
+  out.innerHTML = `<div class="ghint">${head}${regReportHTML(d.local,'Checked again here')}
+    <div class="reg-scene"><div class="tw-pic reg-town-pic">${twPic(pv.place||{})}</div>
+      <div class="reg-scene-t"><b>${esc(pv.name||d.name||'')}</b>${pv.blurb?`<span>${esc(pv.blurb)}</span>`:''}</div>
+      <ul class="reg-scene-w">${(pv.words||[]).map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>
+    ${pv.renamed&&!it.update?`<p class="sub">You have a town by that name already, so it arrives as ${esc(pv.name)}.</p>`:''}
+    ${(pv.dropped||[]).length?`<p class="sub">Left out, because this Bento can’t draw it: ${esc(pv.dropped.join('; '))}.</p>`:''}
+    <p class="sub mut">${it.update?'This replaces the one you got from this listing. The town you are in stays as it is until you open it again.'
+      :'It joins your Towns list. The town you are in stays as it is until you open this one.'}</p>
+    <div class="prow">${can?`<button class="save" id="reg-inst">${it.update?'Update it':'Add it to my towns'}</button>`:`<span class="mut">${esc(pv.why_not||'It can’t be added here.')}</span>`}</div></div>`;
+  const b = out.querySelector('#reg-inst');
+  if(b) b.onclick = async()=>{
+    b.disabled = true;
+    const r = await regCall('install',{sha256:d.sha256, update:!!it.update});
+    if(r.error){ b.disabled = false; return toast(r.error,{kind:'err'}) }
+    regUpdDone(it);
+    const t = r.town||{};
+    out.innerHTML = `<div class="ghint"><b>${r.updated?'Updated':'Added'} ${esc(t.name||'the town')}</b><p class="sub">It’s on your Towns list now.</p>
+      <div class="prow"><span class="grow"></span><button class="pact" id="reg-town-open">${t.skin?'Wear it':'Open it'}</button></div></div>`;
+    const o = out.querySelector('#reg-town-open');
+    if(o) o.onclick = async()=>{ await twOpen('towns'); const row = TW.shelf&&TW.shelf.towns.find(x=>x.id===t.id); if(TW.el&&row) twUse(row) };
+  };
+}
+/* The registry's towns, from the Towns sheet. */
+function regTownBrowse(){ REG.kind = 'town'; REG.q = ''; STORE_TAB = 'registry'; if(typeof winsOf==='function' && winsOf('store').length){ openApp('store'); refreshApp('store') } else openApp('store') }
 /* Open a world on the desktop in front: the World scene, on that world. The person's tap. */
 function regSceneOpen(id){
   if(!id) return;
@@ -63674,7 +64357,7 @@ function regSceneOpen(id){
    GUI by drawing; the terminal face is `bento registry outdated|updates`, and SUI is this
    page. State lives in REGUPD (var: 26-studio reads it). */
 var REGUPD = REGUPD || {outdated:[], updates:[], checked_at:0, error:'', open:{}, loaded:false, queue:[], qn:0};
-var REGUPD_KIND = {app:'app', skill:'skill', tool:'tool', soul:'soul', agent:'agent', scene:'scene'};
+var REGUPD_KIND = {app:'app', skill:'skill', tool:'tool', soul:'soul', agent:'agent', scene:'scene', town:'town'};
 
 /* Update starts the checked download for that one thing. Update all puts every waiting update
    in a queue and opens them one after another: each still shows its own consent screen or

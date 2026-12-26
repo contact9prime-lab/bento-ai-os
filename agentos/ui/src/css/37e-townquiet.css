@@ -1,0 +1,19 @@
+/* A quiet town (24tk-townquiet.js): names put away, and one button for the rest on a small screen. */
+.of3-ui.quiet :is(.of3-card:not(.wait),.of3-brain,.of3-files,.of3-say,.of3-meet,.of3-badge){display:none!important}
+.of3-ui.quiet:not(.focused) .of3-tag{display:none}
+.of3-ui.small .of3-files,.of3-ui.small .of3-brain span{display:none!important}
+.of3-ui.small .of3-card.wait .of3-w{display:inline}
+.of3-ui>.tq-more{position:absolute;left:auto;right:16px;top:auto;bottom:12px;transform:none;will-change:auto;width:48px;height:48px;border-radius:50%;
+  border:1px solid var(--o3ln);background:var(--o3bg);color:#eef0ff;font:700 20px/1 var(--font,inherit);display:grid;place-items:center;
+  cursor:pointer;pointer-events:auto;z-index:3;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.of3-ui.hq>.tq-more{bottom:110px}
+.of3-ui>.tq-more:focus-visible{outline:2px solid var(--acc,#8b5cf6);outline-offset:2px}
+.of3-ui.small:not(.tq-open)>:is(.of3-zoom,.isl-time){display:none}
+.of3-ui.small>.isl-time{right:72px}
+.of3-ui.small .tg-gos{flex-wrap:wrap}
+#office-scene:not(.hq) .tq-more,body.tt-on .tq-more,body.tw-on .tq-more{display:none}
+/* inside a room its list is the way out, so nothing sits over it, and it stands clear of the dock */
+.of3-ui.small.focused>.tq-more{display:none}
+.of3-ui.hq.small>.of3-roster{bottom:104px}
+/* the ask bar is read over a dusk sky here too, as on a wide screen */
+@media (max-width:900px){body.immersive.imm-hq:not(.has-win):not(.deck-full) #omnibar{background:color-mix(in srgb,var(--bg2) 95%,transparent);border-color:color-mix(in srgb,var(--txt) 16%,transparent)}}

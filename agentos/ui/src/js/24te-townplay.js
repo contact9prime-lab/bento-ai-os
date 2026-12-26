@@ -20,9 +20,9 @@ var TG_SAVE_S=20;
 function tgCanPlay(){return !!(OF3.island&&OF3.r&&OFFICE.view&&OFFICE.view.town_table&&!document.body.classList.contains('kiosk'))}
 function tgButtons(){
   const t=OF3.ui&&OF3.ui.querySelector('.isl-time');if(!t||t.querySelector('.tg-go')||!tgCanPlay())return;
-  const b=(k,label,title)=>{const e=document.createElement('button');e.className='isl-tb tg-go';e.dataset.tg=k;e.textContent=label;e.title=title;e.onclick=ev=>{ev.stopPropagation();if(k==='towns')twOpen('towns');else tgEnter(k)};return e};
+  const b=(k,label,title)=>{const e=document.createElement('button');e.className='isl-tb tg-go';e.dataset.tg=k;e.textContent=label;e.title=title;e.onclick=ev=>{ev.stopPropagation();if(k==='towns')twOpen('towns');else if(k==='tour')ttOpen();else tgEnter(k)};return e};
   const row=document.createElement('div');row.className='tg-gos';
-  row.append(b('play','▶ Play','Play the town: gather, build and grow it. What you leave is the town.'),b('edit','✎ Edit','Edit the town: move, build and shape it freely.'),b('towns','Towns','Ready-made towns, your own ones, and how this one looks'));
+  row.append(b('play','▶ Play','Play the town: gather, build and grow it. What you leave is the town.'),b('edit','✎ Edit','Edit the town: move, build and shape it freely.'),b('towns','Towns','Ready-made towns, your own ones, and how this one looks'),b('tour','Tour','Walk the town and hear what everybody is doing right now'));
   t.insertBefore(row,t.firstChild);
 }
 /* From anywhere (the prompt bar, the Office's Design panel): bring the Town up, then start. */

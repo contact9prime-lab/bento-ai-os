@@ -3081,6 +3081,12 @@ def _hub_cli(args):
             raise hub.HubError("name the world to publish as a scene: bento registry push scene WORLD"
                                + ("\n  yours: " + ", ".join(w["id"] for w in mine) if mine else
                                   "\n  you have none of your own yet: build one in the World scene"))
+        if kind == "town" and not item:
+            from . import townkit
+            mine = townkit.publishable(store)
+            raise hub.HubError("name the town to publish: bento registry push town NAME"
+                               + ("\n  yours: " + ", ".join(w["name"] for w in mine) if mine else
+                                  "\n  you have kept none yet: bento office towns keep NAME, or keeplook NAME for a skin"))
         pkg = hub.package(kind, store, cfg, name=item)
         return pkg, pkg.get("name") or item or kind
 
@@ -3170,12 +3176,15 @@ def _hub_cli(args):
                     "soul": "Profile → Soul in the desktop, read it before you adopt it",
                     "tool": "Store → Connectors on the desktop (it arrives switched off)",
                     "dataset": "Store → Registry in the desktop (read its claims and licence, then Add it to Train)",
-                    "company": "", "scene": ""}[kind]
+                    "company": "", "scene": "", "town": ""}[kind]
             if kind == "company":
                 _company_get_cli(hub, got, cfg, args)
                 return
             if kind == "scene":
                 _scene_get_cli(hub, got, cfg, args)
+                return
+            if kind == "town":
+                _town_get_cli(hub, got, cfg, args)
                 return
             print(f"  to install it: {door}")
         elif act in ("outdated", "updates", "dismiss", "update"):
@@ -3183,8 +3192,8 @@ def _hub_cli(args):
         elif act in ("report", "push"):
             kind = target
             if kind not in hub.KINDS:
-                print("usage: bento registry " + act + " app|agent|skill|soul|tool|dataset|company|scene "
-                      "[NAME, FILE, DATASET ID, COMPANY or WORLD]")
+                print("usage: bento registry " + act + " app|agent|skill|soul|tool|dataset|company|scene|town "
+                      "[NAME, FILE, DATASET ID, COMPANY, WORLD or TOWN]")
                 sys.exit(2)
             pkg, name = build(kind, args.item)
             if (act == "push" or args.licence) and kind != "dataset":
@@ -3244,6 +3253,38 @@ def _hub_cli(args):
         if leaks:
             print("  found: " + ", ".join(map(str, leaks)))
         sys.exit(1)
+
+
+def _town_get_cli(hub, got: dict, cfg: dict, args) -> None:
+    """After `bento registry get town/…`: what it is, then put on the shelf on a typed yes."""
+    from . import config as cfgmod, memory, townkit
+    store = memory.Store()
+    try:
+        pv = townkit.preview(store, got["package"])
+    except ValueError as e:
+        print(f"✗ {e}")
+        sys.exit(1)
+    print(f"\n{pv['name']}" + (f"\n  {pv['blurb']}" if pv["blurb"] else "") + "".join("\n  " + w for w in pv["words"]))
+    if pv["dropped"]:
+        print("  Left out: " + ", ".join(pv["dropped"]) + ".")
+    if not pv["fits"]:
+        print("✗ " + pv["why_not"])
+        sys.exit(1)
+    if getattr(args, "yes", False) is not True:
+        try:
+            ok = input("\ntype add to put it on your Towns list (yours are kept): ").strip() == "add"
+        except EOFError:
+            ok = False
+        if not ok:
+            print("nothing was added. The file is saved above.")
+            return
+    try:
+        out = hub.install_checked(got, store, cfg)
+    except hub.HubError as e:
+        print(f"✗ {e}")
+        sys.exit(1)
+    cfgmod.save_config(cfg)
+    print(f"✓ added {out['town']['name']} · bento office towns {'look' if out['town']['skin'] else 'use'} {out['town']['name']}")
 
 
 def _scene_get_cli(hub, got: dict, cfg: dict, args) -> None:
@@ -10895,6 +10936,11 @@ def _office_cli(args):
                 now = of.current(cfg)["island"].get("look") or {}
                 return done("island: look " + (", ".join(f"{k} {x}" for k, x in now.items()) or "as the setting has it"))
             raise ValueError("island · island look · island setting NAME · island houses DEPARTMENT N · island train on|off · island trees few|some|lots")
+        if a == "tour":
+            from . import towntour
+            print(towntour.text(towntour.stops(cfg, store)))
+            print("\n  Approvals open on the desktop are counted there, not here.")
+            return
         if a == "towns":
             # the shelf (townkit.py): ready-made towns, kept ones, ones from a file
             from . import townkit as tk
@@ -10905,12 +10951,15 @@ def _office_cli(args):
             if what == "use" and more:
                 name = tk.use(cfg, store, more)["pkg"]["name"]
                 return done(f"the office stands in {name} now · bento office towns undo puts the last one back")
+            if what == "look" and more:
+                name = tk.use(cfg, store, more, look=True)["pkg"]["name"]
+                return done(f"the town looks like {name} now, with what you built · bento office towns undo puts the look back")
             if what == "undo" and not more:
                 if not tk.undo(cfg, store):
                     raise ValueError("there is no earlier town to go back to")
                 return done("the town from before is back. Run it again to swap them.")
-            if what == "keep" and more:
-                row, left = tk.keep(cfg, store, more)
+            if what in ("keep", "keeplook") and more:
+                row, left = tk.keep(cfg, store, more, look=what == "keeplook")
                 said = f"{row['pkg']['name']} is on the shelf"
             elif what == "add" and more:
                 try:
@@ -10928,7 +10977,7 @@ def _office_cli(args):
                 out.write_text(json.dumps(pkg, indent=1))
                 said = f"{pkg['name']} is in {out}"
             else:
-                raise ValueError("bento office towns [use NAME | keep NAME | add FILE | export NAME|now FILE | rm NAME | undo]")
+                raise ValueError("bento office towns [use NAME | look NAME | keep NAME | keeplook NAME | add FILE | export NAME|now FILE | rm NAME | undo]")
             of.record(store, "towns: " + said)
             print("✓ " + said + (f"\n  Left out: {', '.join(left)}." if left else ""))
             return
@@ -15516,7 +15565,7 @@ def main():
     p_of = verb("office", help="the Office playground — its departments, who sits where, and its look")
     p_of.add_argument("action", nargs="?", default="show",
                       choices=["show", "list", "styles", "style", "name", "move", "dept-rm", "meeting",
-                               "lounge", "decor", "pet", "look", "setting", "island", "town", "towns", "design", "snap", "picture", "visit"])
+                               "lounge", "decor", "pet", "look", "setting", "island", "town", "towns", "tour", "design", "snap", "picture", "visit"])
     p_of.add_argument("args", nargs="*", help="move: AGENT [DEPARTMENT] · style: pop|loft|tower|cozy|space|garden|night"
                                               " · design: a description in words · snap: telegram|whatsapp"
                                               " · picture: FILE.png · visit: LINK"

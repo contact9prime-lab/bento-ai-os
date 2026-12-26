@@ -282,6 +282,7 @@ async function of3Ensure(){
     OF3.r.outputColorSpace=T.SRGBColorSpace;OF3.r.toneMapping=T.ACESFilmicToneMapping;OF3.r.toneMappingExposure=1.05;
     // the kiosk is a small machine's own screen (a Pi): no shadows there either
     OF3.hq=!document.body.classList.contains('kiosk')&&typeof worldQuality==='function'?worldQuality(OF3.r):false;
+    OF3.live=tqLive(OF3.r);
     if(OF3.hq){OF3.r.shadowMap.enabled=true;OF3.r.shadowMap.type=T.PCFSoftShadowMap}
     of3Input(cv);of3Controls();
     of3Size();of3Build();
@@ -297,7 +298,7 @@ async function of3Ensure(){
 function of3Size(){
   if(!OF3.r)return;
   const O=OFFICE,cw=O.cw,ch=O.ch;
-  OF3.r.setPixelRatio(Math.min(devicePixelRatio||1,OF3.hq?1.5:1));
+  OF3.r.setPixelRatio(Math.min(devicePixelRatio||1,OF3.hq||OF3.live?1.5:1));
   OF3.r.setSize(cw,ch,false);OF3.cv.style.width=cw+'px';OF3.cv.style.height=ch+'px';
   OF3.cw=cw;OF3.ch=ch;OF3.dirty=true;
   of3Where();
@@ -404,6 +405,7 @@ function of3BuildNow(){
   // the island (24t-island.js): land, sea, houses, the railway and its own light by the hour
   if(island){islWorld(S,still,L,v);L.rooms.forEach((r,i)=>of3Room(still,r,i,v));if(typeof wlBake==='function')wlBake(T,still);of3Fit();return}
   if(typeof islControlsOff==='function')islControlsOff();
+  OF3.r.toneMappingExposure=1.05;
   S.add(new T.HemisphereLight(0xcfd8ff,0x1a1b30,1.25));
   const sun=new T.DirectionalLight(0xfff1dc,1.55);
   const span=(L.R+300)/OF3_U;
@@ -809,24 +811,26 @@ function of3BoardPaint(){
 }
 
 /* ---------------- the camera: the whole ring, or one room ---------------- */
-function of3Basis(){
-  const T=OF3.T,d=new T.Vector3(...OF3_DIR).normalize();
+/* `h` is how much is in the picture: a grand town (24tj) is seen from low down when all of it is. */
+function of3Basis(h){
+  const T=OF3.T,d=new T.Vector3(...(typeof grDir==='function'?grDir(h):OF3_DIR)).normalize();
   const right=new T.Vector3(d.z,0,-d.x).normalize(),up=new T.Vector3().crossVectors(d,right).normalize();
   return {d,right,up};
 }
 /* The point on the floor that, looked at, moves the picture by (sx, sy) world units on
    screen. Orthographic, so a pan is exactly this. */
-function of3Ground(sx,sy){
-  const b=of3Basis(),a=b.right.x,c=b.right.z,e=b.up.x,f=b.up.z,det=a*f-c*e||1;
+function of3Ground(sx,sy,at){
+  const b=at||of3Basis(),a=b.right.x,c=b.right.z,e=b.up.x,f=b.up.z,det=a*f-c*e||1;
   return {x:(sx*f-c*sy)/det,z:(a*sy-sx*e)/det};
 }
 function of3Frame(view){
-  const T=OF3.T,asp=OF3.cw/Math.max(1,OF3.ch),b=of3Basis();
-  if(!OF3.cam)OF3.cam=new T.OrthographicCamera(-1,1,1,-1,.1,400);
-  const c=OF3.cam,h=view.h;
-  c.left=-h*asp;c.right=h*asp;c.top=h;c.bottom=-h;
-  const t=new T.Vector3(view.x,0,view.z);
-  c.position.copy(t).addScaledVector(b.d,80);c.lookAt(t);c.updateProjectionMatrix();c.updateMatrixWorld();
+  const T=OF3.T,asp=OF3.cw/Math.max(1,OF3.ch),h=view.h,b=of3Basis(h),t=new T.Vector3(view.x,0,view.z);
+  if(typeof grOn==='function'&&grOn())grFrame(t,h,asp,b);
+  else{
+    if(!OF3.cam||!OF3.cam.isOrthographicCamera)OF3.cam=new T.OrthographicCamera(-1,1,1,-1,.1,400);
+    const o=OF3.cam;o.left=-h*asp;o.right=h*asp;o.top=h;o.bottom=-h;o.position.copy(t).addScaledVector(b.d,80);o.lookAt(t);
+  }
+  const c=OF3.cam;c.updateProjectionMatrix();c.updateMatrixWorld();
   OF3.view={x:view.x,z:view.z,h};OF3.dirty=true;
 }
 /* What covers the picture, in pixels: in Office HQ the dock below, and the prompt bar
@@ -851,6 +855,9 @@ function of3Pads(){
   // the Towns sheet (24th): beside the picture, or under it on a phone
   const tw=typeof TW==='object'&&TW.el?TW.el.getBoundingClientRect():null;
   if(tw)return tw.width>innerWidth*.9?{t:52,b:Math.max(0,box.bottom-tw.top+6),l:0,r:0}:{t:40,b,l:0,r:Math.max(0,box.right-tw.left+12)};
+  // the tour's card (24ti): under the picture
+  const tt=typeof TT==='object'&&TT.el?TT.el.getBoundingClientRect():null;
+  if(tt)return {t:52,b:Math.max(0,box.bottom-tt.top+8),l:0,r:0};
   if(of3Docked()){const left=innerWidth-OF3_COL.right-Math.min(OF3_COL.max,innerWidth*OF3_COL.vw);
     return {t:24,b,l:0,r:Math.max(0,box.right-left+16)}}
   if(r&&!of3BarAway())OF3.barT=Math.max(0,r.bottom-top+18);
@@ -858,9 +865,9 @@ function of3Pads(){
 }
 /* The whole office in the window, with room above each room for its card. */
 function of3FitView(){
-  const L=OFFICE.L,b=of3Basis(),asp=OF3.cw/Math.max(1,OF3.ch);
+  const L=OFFICE.L,b=of3Basis(1e9),asp=OF3.cw/Math.max(1,OF3.ch),all=[];
   let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
-  const see=(x,y,z)=>{const sx=x*b.right.x+z*b.right.z,sy=x*b.up.x+y*b.up.y+z*b.up.z;
+  const see=(x,y,z)=>{all.push([x,y,z]);const sx=x*b.right.x+z*b.right.z,sy=x*b.up.x+y*b.up.y+z*b.up.z;
     x0=Math.min(x0,sx);x1=Math.max(x1,sx);y0=Math.min(y0,sy);y1=Math.max(y1,sy)};
   L.rooms.forEach(r=>[[r.x,r.y],[r.x+r.w,r.y],[r.x,r.y+r.h],[r.x+r.w,r.y+r.h]].forEach(q=>{
     see(q[0]/OF3_U,-.1,q[1]/OF3_U);see(q[0]/OF3_U,OF3_SLAB+OF3_WALL+.75,q[1]/OF3_U)}));
@@ -873,6 +880,7 @@ function of3FitView(){
   const more=OF3.island&&typeof tgFitPts==='function'?tgFitPts():[];
   if(more.length){const b0=[x0,x1,y0,y1],size=b=>Math.max((b[3]-b[2])/2,(b[1]-b[0])/2/asp);more.forEach(p=>see(p[0],p[1],p[2]));
     const s0=size(b0),s1=size([x0,x1,y0,y1]),k=s1>s0*1.5?(s0*.5)/(s1-s0):1,mix=(a,b)=>a+(b-a)*k;[x0,x1,y0,y1]=[mix(b0[0],x0),mix(b0[1],x1),mix(b0[2],y0),mix(b0[3],y1)]}
+  if(typeof grOn==='function'&&grOn())return grFit(all,of3Pads());
   y1+=(y1-y0)*.05;      // the top rooms' cards stand above their walls
   const mx=(x1-x0)*.06;x0-=mx;x1+=mx;   // and the side rooms' cards stick out past them
   const pad=of3Pads(),fh=Math.max(.3,(OF3.ch-pad.t-pad.b)/Math.max(1,OF3.ch));
@@ -887,7 +895,7 @@ function of3FitView(){
    conversation docked on the right, the list goes on the left. */
 function of3RoomView(name,bare){
   const r=OFFICE.L.rooms.find(q=>q.name===name);if(!r)return OF3.fit;
-  const b=of3Basis(),cw=OF3.cw,ch=OF3.ch,asp=cw/Math.max(1,ch);
+  const b=of3Basis(0),cw=OF3.cw,ch=OF3.ch,asp=cw/Math.max(1,ch);
   let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   [[r.x,r.y],[r.x+r.w,r.y],[r.x,r.y+r.h],[r.x+r.w,r.y+r.h]].forEach(q=>[0,OF3_SLAB+OF3_WALL+.25].forEach(h=>{
     const x=q[0]/OF3_U,z=q[1]/OF3_U,sx=x*b.right.x+z*b.right.z,sy=x*b.up.x+h*b.up.y+z*b.up.z;
@@ -897,9 +905,9 @@ function of3RoomView(name,bare){
   const pad=of3Pads(),phone=cw<=640,list=phone||bare?0:Math.min(280,cw*.3),under=(phone&&!bare?ch*.46:0)+pad.b,over=pad.t;
   const L=pad.l+(of3Docked()?list:0),R=pad.r+(of3Docked()?0:list);
   const fw=Math.max(.25,(cw-L-R-24)/cw),fh=Math.max(.25,(ch-under-over-16)/ch);
-  const h=Math.max((y1-y0)/2/fh,(x1-x0)/2/(asp*fw))*(bare?1.3:1.08);
+  const h=Math.max((y1-y0)/2/fh,(x1-x0)/2/(asp*fw))*(bare?1.3:1.08)*(typeof grOn==='function'&&grOn()?1.14:1);
   const k=2*h/ch;   // world units per pixel
-  const g=of3Ground((x0+x1)/2+(R-L)/2*k,(y0+y1)/2-(under-over)/2*k);
+  const g=of3Ground((x0+x1)/2+(R-L)/2*k,(y0+y1)/2-(under-over)/2*k,b);
   return {x:g.x,z:g.z,h};
 }
 function of3PadSig(){const p=of3Pads();return [p.t,p.b,p.l,p.r].map(Math.round).join(',')}
@@ -992,6 +1000,8 @@ function of3Tap(e){
   const O=OFFICE;if(!OF3.cam||!O.L)return;
   // the tap in the picture's own pixels, however the canvas is stretched on screen
   const r=OF3.cv.getBoundingClientRect(),x=(e.clientX-r.left)*OF3.cw/Math.max(1,r.width),y=(e.clientY-r.top)*OF3.ch/Math.max(1,r.height);
+  // a building with its roof on is what you see there, not who sits inside it
+  const shut=OF3.island&&tqBuildingAt(x,y);if(shut)return of3Focus(OF3.focus===shut?null:shut);
   // a person first (their head and body), then the files, the Brain, and the room itself
   let best=null,bd=1e9;
   Object.values(O.people).forEach(p=>{if(!of3Shown(p))return;
@@ -1322,7 +1332,7 @@ function of3Place(e,x,y,dx,dy,anchor){
 function of3Overlay(now){
   const O=OFFICE;if(!OF3.ui)return;
   Object.values(OF3.el).forEach(e=>e._seen=0);
-  of3Where();
+  of3Where();tqSync();
   of3Cards();
   const b=of3Project(new OF3.T.Vector3(0,1.55,0)),br=O.view.brain||{};
   of3Place(of3Door(of3El('brain','of3-brain',`<b>THE BRAIN</b><span>${br.on?'on '+esc(br.on):`${(br.memories||0).toLocaleString()} ${br.memories===1?'memory':'memories'} · ${(br.facts||0).toLocaleString()} facts`}</span>`),'Open memory and knowledge',of3BrainOpen),b.x,b.y);
@@ -1394,10 +1404,11 @@ function of3Cards(force){
         `${x.ms.length} ${x.ms.length===1?'agent':'agents'}${x.run?` · <em>${x.run} running</em>`:''}`;
       const faces=x.ms.slice(0,3).map(m=>typeof avatarImg==='function'?avatarImg(m,'of3-face'):'').join('')+(x.ms.length>3?`<span class="of3-more">+${x.ms.length-3}</span>`:'');
       const tip=`${r.name}: ${x.ms.length} ${x.ms.length===1?'agent':'agents'}, ${x.run} working${x.wait?`, ${x.wait} waiting for you`:''}${x.held?`, ${x.held} held at sign-off`:''}${x.up?`. Reports to ${x.up}`:''}. Tap to look inside.`;
-      const e=of3El('card:'+i,'of3-card'+(x.run?' busy':'')+(OF3.focus===r.name?' on':''),
+      const e=of3El('card:'+i,'of3-card'+(x.run?' busy':'')+(x.wait||x.held?' wait':'')+(OF3.focus===r.name?' on':''),
         `<i style="background:${col}"></i><b>${esc(r.name)}</b><span class="of3-k">${x.run?'<span class="of3-dot"></span>':''}${kind}</span>`
         +(faces?`<span class="of3-faces">${faces}</span>`:'')
         +(x.wait?`<span class="of3-w">⚠ ${x.wait}</span>`:'')+(x.held?`<span class="of3-w">↩ ${x.held}</span>`:'')+(x.flag?`<span class="of3-w fl">⚑ ${x.flag}</span>`:''));
+      e.className='of3-card'+(x.run?' busy':'')+(x.wait||x.held?' wait':'')+(OF3.focus===r.name?' on':'');   // of3El names it only once
       e.title=tip;e.setAttribute('role','button');e.setAttribute('aria-label',tip);e.tabIndex=0;
       e.onclick=()=>of3Focus(OF3.focus===r.name?null:r.name);
       e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();e.onclick()}};

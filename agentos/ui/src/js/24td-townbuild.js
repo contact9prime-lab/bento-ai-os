@@ -37,8 +37,8 @@ function tgWildAt(sh,set,line,age){
   see(sh.lh.x,sh.lh.z,1);
   if(set==='island'||set==='islands')line.forEach(p=>see(p[0],p[1],.5));
   if(set==='canals')near=Math.max(near,sh.rmax+1.4);
-  if(set==='castle'&&sh.wallR)near=Math.max(near,islWallAt(sh,Math.PI/4)+.4);
-  const gap={island:-.5,islands:1.25,canals:-.8,castle:1.25,forest:.4}[set]||0,q0=near+gap;
+  if((set==='castle'||set==='citadel')&&sh.wallR)near=Math.max(near,islWallAt(sh,Math.PI/4)+.4);
+  const gap={island:-.5,islands:1.25,canals:-.8,castle:1.25,citadel:1.6,forest:.4}[set]||0,q0=near+gap;
   return {q0,a,b,o:[TG_F[0]*(q0+TG_LAND[0][1]),TG_F[1]*(q0+TG_LAND[0][1])]};
 }
 function tgWildDist(w,x,z){
@@ -50,6 +50,7 @@ function tgDist(sh,x,z,d){
   const w=sh.wild,n=w?(islNoise(x*.45+9,z*.45)-.5)*.5+(islNoise(x*1.4,z*1.4)-.5)*.12:0;
   if(w){d=Math.min(d,tgWildDist(w,x,z)+n);
     // the island's new land is one with the old: a broad neck, not two shores that touch
+    if(sh.set==='citadel')d=Math.min(d,islSeg(x,z,TG_F[0]*2,TG_F[1]*2,TG_F[0]*(w.q0+1.5),TG_F[1]*(w.q0+1.5))-1.5+n);
     if(sh.set==='island')d=Math.min(d,islSeg(x,z,0,0,TG_F[0]*(w.q0+1.5),TG_F[1]*(w.q0+1.5))-2.2+n)}
   if(sh.dabs)for(const b of sh.dabs){const e=Math.hypot(x-b[0],z-b[1])-b[2];
     if(b[4]>0)d=Math.min(d,e+n*.25);else if(e<.4)d=Math.max(d,Math.min(-e,islCore(sh,x,z)-.45))}
@@ -170,7 +171,7 @@ function tgPen(bag,pb,m){
   return P;
 }
 var TG_LOOK={cottage:{wall:'#ecdfc9',roof:'#b8573c',k:'plaster'},cube:{wall:'#f7f4ee',roof:'#3f78b5',k:'plaster'},venetian:{wall:'#e0a27f',roof:'#b8573c',k:'plaster'},
-  timber:{wall:'#b1aaa0',roof:'#6a4f45',k:'stone'},cabin:{wall:'#8b5a33',roof:'#4b5a3a',k:'wood'}};
+  timber:{wall:'#b1aaa0',roof:'#6a4f45',k:'stone'},cabin:{wall:'#8b5a33',roof:'#4b5a3a',k:'wood'},gothic:{wall:'#b98c8c',roof:'#2f7f86',k:'stone'}};
 function tgStyle(SET){const L=TG_LOOK[SET.house]||TG_LOOK.cottage;return SET.wall||SET.roof?{wall:SET.wall||L.wall,roof:SET.roof||L.roof,k:L.k}:L}
 /* A plain building in the setting's style: walls, its roof, windows on the sides asked for. */
 function tgBlock(P,SET,w,h,d,x,z,o){
@@ -201,7 +202,7 @@ var TG_DRAW={
     if(c.age===0){       // a tent, until there is a village
       const g=islGable(.62,.6,.46);P.raw(g,['#e8d9b8','#d8c49a','#e2cfae'][c.v%3]);P.box(.03,.3,.2,.33,.15,0,'#6b4a34');P.beam(-.34,0,0,-.34,.5,0,.014,'#6b4a34');P.beam(.34,0,0,.34,.5,0,.014,'#6b4a34');
       P.box(.14,.1,.14,.2,.05,.32,'#a87a4c',ISL_K.wood);return}
-    const hi={cottage:3,cube:2,venetian:4,timber:3,cabin:1}[c.SET.house]||2,col=['#b8573c','#4f8fd0','#5aa878','#efb24a','#7a6fc0','#c8553d'][c.v%6];
+    const hi={cottage:3,cube:2,venetian:4,timber:3,cabin:1,gothic:3}[c.SET.house]||2,col=['#b8573c','#4f8fd0','#5aa878','#efb24a','#7a6fc0','#c8553d'][c.v%6];
     const wall=c.SET.wall?islShade(c.SET.wall,.94+(c.v%4)*.03):c.SET.house==='venetian'?ISL_PLASTER[c.v%ISL_PLASTER.length]:['#efe2cd','#e6d2b5','#f2ebdf','#dcc3a2'][c.v%4];
     const roof=c.SET.roof?islShade(c.SET.roof,.88+(c.v%5)*.06):c.SET.house==='timber'?islMix('#5b4a44',col,.35):c.SET.house==='cabin'?islMix('#3f5f3a',col,.25):col;
     islHouse(c.SET.house,P.bag,P.panes,c.rnd,0,0,0,0,.64+(c.v%3)*.05,.54+(c.v%2)*.06,Math.min(hi,Math.max(1,c.age===1?1:c.age===2?1+c.v%2:2+c.v%2)),wall,roof,null,P.m)},

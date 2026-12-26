@@ -894,7 +894,7 @@ function officeFrame(now){
   // software-rendered screen.
   // The island's sea is the one thing that moves at rest, so on a machine with a real GPU it
   // ripples at 12 a second, like the World's water. Software rendering keeps 6.
-  const sea=OF3.island&&OF3.hq&&OF3.cv&&OF3.cv.isConnected;
+  const sea=OF3.island&&(OF3.hq||OF3.live&&!O.static)&&OF3.cv&&OF3.cv.isConnected;
   const play=typeof TG==='object'&&TG.on,out=OF3.island&&OF3.hq&&OF3.view&&OF3.ch/OF3.view.h>125&&islStrolling();      // close enough to see a step
   const light=officeLight(),every=work?(light?1/8:1/30):decor?(light?1/4:1/30):(light?2:sea?1/15:1/6);
   // 1/75, not 1/60: a 60 Hz screen's frames are never exactly on time, and one judged early is skipped

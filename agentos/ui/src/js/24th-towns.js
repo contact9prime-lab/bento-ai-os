@@ -34,15 +34,15 @@ async function twDo(fn){
 function twJSON(url,method,body){return apiJSON(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})})}
 function twShow(v){if(v.shelf)TW.shelf=v.shelf;OFFICE.view=v;officeLayout();if(OFFICE.design)officeDesignPaint()}
 /* ---------------- the shelf ---------------- */
-async function twUse(t){
-  if(TW.shelf&&TW.shelf.unkept){
+async function twUse(t,look){
+  if(!look&&!t.skin&&TW.shelf&&TW.shelf.unkept){
     const a=await osDialog({icon:'⌂',title:'Open '+t.name+'?',message:'What you built here is not kept under a name. You can put it back until you build on in another town.',confirmText:'Open it',altText:'Keep mine first'});
     if(!a)return;if(a==='alt'){TW.said='Give your town a name first.';twPaint();const i=TW.el&&TW.el.querySelector('.tw-name');if(i)i.focus();return}}
-  twDo(async()=>{const v=await twJSON('/api/office/towns/'+encodeURIComponent(t.id)+'/open','POST');twShow(v);TW.said='You are in '+t.name+'.';TW.undo=true});
+  twDo(async()=>{const v=await twJSON('/api/office/towns/'+encodeURIComponent(t.id)+'/open','POST',{look:!!look});twShow(v);TW.said=look||t.skin?'Your town looks like '+t.name+' now. What you built is still here.':'You are in '+t.name+'.';TW.undo=true});
 }
 function twUndo(){twDo(async()=>{twShow(await twJSON('/api/office/towns/undo','POST'));TW.said='The town from before is back.';TW.undo=false})}
-function twKeep(name){if(!name.trim()){TW.said='Give your town a name first.';return twPaint()}
-  twDo(async()=>{const d=await twJSON('/api/office/towns','POST',{name});TW.shelf=d;TW.said=d.name+' is kept.'+twLeft(d.left)})}
+function twKeep(name,look){if(!name.trim()){TW.said='Give your town a name first.';return twPaint()}
+  twDo(async()=>{const d=await twJSON('/api/office/towns','POST',{name,look:!!look});TW.shelf=d;TW.said=d.name+' is kept.'+twLeft(d.left)})}
 function twLeft(l){return l&&l.length?' Left out: '+l.join(', ')+'.':''}
 function twFile(f){if(!f)return;
   twDo(async()=>{if(f.size>400000)throw Error('That file is too big to be a town.');let o;try{o=JSON.parse(await f.text())}catch(e){throw Error("That isn't a town file.")}
@@ -52,32 +52,34 @@ async function twRemove(t){
   twDo(async()=>{TW.shelf=await twJSON('/api/office/towns/'+encodeURIComponent(t.id),'DELETE');TW.said=t.name+' is removed.'})}
 /* A town as a small picture: its own sky, water, ground, houses and landmark. */
 function twPic(place){
-  const S=islSetOf(place),st=S.house,wall=S.wall||{cottage:'#efe2cd',cube:'#f7f4ee',venetian:'#e0a27f',timber:'#efe3c8',cabin:'#8b5a33'}[st],
-    roof=S.roof||{cottage:'#d8644c',cube:'#4f8fd0',venetian:'#b8573c',timber:'#5b4a44',cabin:'#3f5f3a'}[st],leaf=S.leaves||{round:'#5b8f45',olive:'#8a9a5b',cypress:'#3f6b45',pine:'#2f5d3a'}[S.tree],dk=c=>islHex(c,.16);
+  const S=islSetOf(place),st=S.house,wall=S.wall||{cottage:'#efe2cd',cube:'#f7f4ee',venetian:'#e0a27f',timber:'#efe3c8',cabin:'#8b5a33',gothic:'#b98c8c'}[st],
+    roof=S.roof||{cottage:'#d8644c',cube:'#4f8fd0',venetian:'#b8573c',timber:'#5b4a44',cabin:'#3f5f3a',gothic:'#2f7f86'}[st],leaf=S.leaves||{round:'#5b8f45',olive:'#8a9a5b',cypress:'#3f6b45',pine:'#2f5d3a'}[S.tree],dk=c=>islHex(c,.16);
   const house=(x,y,w,h)=>{const r=st==='cube'?`<path d="M${x+w*.2} ${y-h}a${w*.3} ${w*.3} 0 0 1 ${w*.6} 0z" fill="${roof}"/>`:`<path d="M${x-3} ${y-h}L${x+w/2} ${y-h-(st==='venetian'?6:12)}L${x+w+3} ${y-h}z" fill="${roof}"/>`;
     return `<rect x="${x}" y="${y-h}" width="${w}" height="${h}" fill="${wall}"/><rect x="${x+w*.68}" y="${y-h}" width="${w*.32}" height="${h}" fill="${dk(wall)}"/>${r}<rect x="${x+w*.22}" y="${y-h*.62}" width="4" height="6" fill="#33455c"/>`};
   const tree=(x,y,s)=>S.tree==='pine'?`<path d="M${x-7*s} ${y}L${x} ${y-22*s}L${x+7*s} ${y}z" fill="${leaf}"/>`:S.tree==='cypress'?`<ellipse cx="${x}" cy="${y-10*s}" rx="${3.5*s}" ry="${11*s}" fill="${leaf}"/>`
     :`<path d="M${x} ${y}v-8" stroke="#6b5038" stroke-width="2"/><circle cx="${x}" cy="${y-12*s}" r="${7*s}" fill="${leaf}"/>`;
   const mk={lighthouse:`<path d="M96 40L98 12h8l2 28z" fill="#f6f1e8"/><path d="M97 30h10l.5 6h-11z" fill="#d8644c"/><rect x="99" y="7" width="6" height="5" fill="#ffd36b"/>`,windmill:`<path d="M96 40L98 17h8l2 23z" fill="#f7f4ee"/><path d="M91 9L113 27M113 9L91 27" stroke="#6b4a34" stroke-width="2.4"/>`,
-    campanile:`<rect x="98" y="13" width="9" height="27" fill="#b5654e"/><path d="M96 13L102.500 1L109 13z" fill="#5f8f7a"/>`,keep:`<path d="M94 40V13h4v3h3v-3h4v3h3v-3h4v27z" fill="#a9a196"/>`,watchtower:`<path d="M97 40l2-18h8l2 18M98 32h10" stroke="#6f4627" stroke-width="2" fill="none"/><path d="M94 20h18v-7H94z" fill="#8b5a33"/><path d="M92 13L103 4L114 13z" fill="#3f5f3a"/>`}[S.mark];
+    campanile:`<rect x="98" y="13" width="9" height="27" fill="#b5654e"/><path d="M96 13L102.500 1L109 13z" fill="#5f8f7a"/>`,keep:`<path d="M94 40V13h4v3h3v-3h4v3h3v-3h4v27z" fill="#a9a196"/>`,watchtower:`<path d="M97 40l2-18h8l2 18M98 32h10" stroke="#6f4627" stroke-width="2" fill="none"/><path d="M94 20h18v-7H94z" fill="#8b5a33"/><path d="M92 13L103 4L114 13z" fill="#3f5f3a"/>`,ember:`<path d="M97 40V14h9v26z" fill="${wall}"/><path d="M94 14h15v-3H94z" fill="#e3cabd"/><circle cx="101.500" cy="8" r="3" fill="#ff9a3c"/><path d="M96 6L101.500 -7L107 6z" fill="${roof}"/>`}[S.mark];
   const wallR=S.mark==='keep'&&islSetName(place)==='castle'?`<path d="M22 60q58 18 118 0v7q-60 18-118 0z" fill="#a9a196"/>`:'';
-  return `<svg viewBox="0 0 160 72" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="160" height="84" fill="#cfe4f5"/><rect y="38" width="160" height="46" fill="${S.shallow}"/><rect y="66" width="160" height="18" fill="${S.deep}" opacity=".55"/>`
+  return `<svg viewBox="0 0 160 72" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="160" height="84" fill="${S.grand?'#6d568f':'#cfe4f5'}"/><rect y="38" width="160" height="46" fill="${S.shallow}"/><rect y="66" width="160" height="18" fill="${S.deep}" opacity=".55"/>`
     +`<ellipse cx="80" cy="56" rx="70" ry="19" fill="${S.cliff[0]}"/><ellipse cx="80" cy="51" rx="70" ry="18" fill="${S.grass[0]}"/><ellipse cx="80" cy="54" rx="26" ry="7" fill="${S.path[0]}"/>${mk}${tree(26,50,.9)}${tree(135,49,1)}${tree(121,44,.7)}${house(38,50,17,15)}${house(114,57,18,16)}${house(60,46,14,12)}${tree(100,63,.7)}${house(28,61,17,14)}${wallR}</svg>`;
 }
 function twCard(t){
   const pic=tgE('span','tw-pic');pic.innerHTML=twPic(t.place);      // our own shapes, checked colours, no words
-  const what=t.pieces?t.age+' · '+t.pieces+' pieces':'Nothing built yet',mine=t.from!=='bento';
-  return tgE('li','tw-card',[pic,tgE('div','tw-t',[tgE('b','',t.name),t.blurb&&tgE('span','',t.blurb),tgE('small','',(ISL_SETS[t.place.setting]||{}).label+' · '+what+(t.from==='file'?' · from a file':''))]),
-    tgE('div','tw-acts',[tgE('button','tw-b pri','Open',{type:'button',disabled:TW.busy,'aria-label':'Open '+t.name,onclick:()=>twUse(t)}),
+  const what=t.skin?'A look: keeps what you built':t.age+' · '+t.pieces+' pieces',mine=t.from!=='bento';
+  return tgE('li','tw-card',[pic,tgE('div','tw-t',[tgE('b','',t.name),t.blurb&&tgE('span','',t.blurb),tgE('small','',(ISL_SETS[t.place.setting]||{}).label+' · '+what+({file:' · from a file',registry:' · from the registry'}[t.from]||''))]),
+    tgE('div','tw-acts',[tgE('button','tw-b pri',t.skin?'Wear it':'Open',{type:'button',disabled:TW.busy,'aria-label':(t.skin?'Wear ':'Open ')+t.name,onclick:()=>twUse(t)}),
+      !t.skin&&tgE('button','tw-b','Just its look',{type:'button',disabled:TW.busy,title:'Changes how your town looks and keeps what you built','aria-label':'Just the look of '+t.name,onclick:()=>twUse(t,true)}),
       tgE('a','tw-b','Save as a file',{href:'/api/office/towns/'+encodeURIComponent(t.id)+'/file',download:'','aria-label':'Save '+t.name+' as a file'}),
+      t.from==='mine'&&tgE('button','tw-b','Publish',{type:'button','aria-label':'Publish '+t.name+' to the registry',onclick:()=>{twClose();regPublishFrom('town',t.id)}}),
       mine&&tgE('button','tw-b','Remove',{type:'button',disabled:TW.busy,'aria-label':'Remove '+t.name,onclick:()=>twRemove(t)})])],{'data-town':t.id});
 }
 function twTowns(){
   const s=TW.shelf;if(!s)return [tgE('p','tw-mut','Reading the towns…')];
   const mine=s.towns.filter(t=>t.from!=='bento'),pick=tgE('input','',null,{type:'file',accept:'.json,application/json',hidden:true,onchange:e=>twFile(e.target.files[0])});
   const name=tgE('input','tw-name',null,{maxlength:'40',placeholder:'Name this town','aria-label':'A name for this town',onkeydown:e=>{if(e.key==='Enter')twKeep(name.value)}});
-  return [tgE('div','tw-keep',[name,tgE('button','tw-b','Keep this one',{type:'button',disabled:TW.busy,onclick:()=>twKeep(name.value)})]),
-    tgE('div','tw-keep',[tgE('button','tw-b',[ 'Add a town from a file'],{type:'button',disabled:TW.busy,onclick:()=>pick.click()}),pick,s.undo&&tgE('button','tw-b','Put back the one before',{type:'button',disabled:TW.busy,onclick:twUndo})]),
+  return [tgE('div','tw-keep',[name,tgE('button','tw-b','Keep this one',{type:'button',disabled:TW.busy,onclick:()=>twKeep(name.value)}),tgE('button','tw-b','Keep only its look',{type:'button',disabled:TW.busy,title:'A skin: the place, parts and colours, without what is built',onclick:()=>twKeep(name.value,true)})]),
+    tgE('div','tw-keep',[tgE('button','tw-b',[ 'Add a town from a file'],{type:'button',disabled:TW.busy,onclick:()=>pick.click()}),pick,tgE('button','tw-b','Find more in the registry',{type:'button',onclick:()=>{twClose();regTownBrowse()}}),s.undo&&tgE('button','tw-b','Put back the one before',{type:'button',disabled:TW.busy,onclick:twUndo})]),
     ...(mine.length?[tgE('h3','','Yours'),tgE('ul','tw-list',mine.map(twCard))]:[]),tgE('h3','','Ready-made'),tgE('ul','tw-list',s.towns.filter(t=>t.from==='bento').map(twCard)),
     tgE('p','tw-mut','Your people, departments and their houses come along to any of them.')];
 }

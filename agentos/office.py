@@ -77,15 +77,16 @@ SETTINGS = {"island": "An island in the sea, with a lighthouse and a railway",
             "islands": "A cluster of small islands joined by footbridges, a ferry between them",
             "canals": "A city on canals, like Venice, with gondolas and a bell tower",
             "castle": "A castle town inside walls and a moat, with a keep",
-            "forest": "A town in a forest by a river, with a watchtower"}
+            "forest": "A town in a forest by a river, with a watchtower",
+            "citadel": "A castle school over a winter lake: spires, lit halls and a tower with a fire at the top"}
 #: How the town looks in its setting (`island.look`): parts and colours the page can draw
 #: (islSetOf in 24t-island.js). A field left out is the setting's own, and an empty look is
 #: the setting exactly as it ships. Any part goes with any setting.
 LOOK_PARTS = {
     "house": {"cottage": "Plaster cottages", "cube": "White cubes with flat roofs", "venetian": "Tall canal houses",
-              "timber": "Half-timbered houses", "cabin": "Log cabins"},
+              "timber": "Half-timbered houses", "cabin": "Log cabins", "gothic": "Stone and timber with steep roofs"},
     "mark": {"lighthouse": "Lighthouse", "windmill": "Windmill", "campanile": "Bell tower", "keep": "Castle keep",
-             "watchtower": "Watchtower"},
+             "watchtower": "Watchtower", "ember": "Ember tower"},
     "tree": {"round": "Round trees", "olive": "Olive trees", "cypress": "Cypresses", "pine": "Pines"}}
 LOOK_COLORS = {"ground": "The ground", "path": "Streets and squares", "wall": "Walls", "roof": "Roofs",
                "water": "The water", "leaves": "Trees and bushes"}
@@ -103,9 +104,11 @@ THEMES = {
     "desert": {"words": ("desert", "oasis", "dunes", "sandstone"), "setting": "island",
                "look": {"house": "cube", "mark": "campanile", "tree": "olive", "ground": "#e2c68e", "path": "#f1dfb8", "wall": "#e4b988",
                         "roof": "#c7683f", "water": "#3fb3a6"}},
-    "snow": {"words": ("snow", "snowy", "winter", "arctic", "frozen", "christmas"), "setting": "forest",
+    "snow": {"words": ("snow", "snowy", "winter", "arctic", "frozen"), "setting": "forest",
              "look": {"house": "cabin", "mark": "watchtower", "tree": "pine", "ground": "#e8eef3", "path": "#a3abb8", "roof": "#a8413a",
                       "wall": "#8a5a3a", "water": "#8fc3d6", "leaves": "#4f7a6c"}},
+    "emberwick": {"words": ("emberwick", "christmas", "wizard", "wizards", "magic", "magical", "gothic", "spires"), "setting": "citadel",
+                  "look": {"house": "gothic", "mark": "ember", "wall": "#c9a29b", "roof": "#2f7f86"}},
     "copper": {"words": ("copper",), "setting": "canals",
                "look": {"house": "venetian", "mark": "campanile", "tree": "cypress", "wall": "#e6cfae", "roof": "#5f9d8c", "water": "#4a8f86"}},
 }
@@ -655,7 +658,8 @@ _SETTING_WORDS = {
     "island": ("island", "isle", "lighthouse"),
     "islands": ("islands", "archipelago", "isles", "greek", "santorini", "cyclades"),
     "canals": ("venice", "venetian", "canal", "canals", "gondola", "gondolas", "lagoon"),
-    "castle": ("castle", "fortress", "fort", "medieval", "kingdom", "citadel", "moat"),
+    "castle": ("castle", "fortress", "fort", "medieval", "kingdom", "moat"),
+    "citadel": ("citadel", "wizard", "wizards", "gothic", "cathedral"),
     "forest": ("forest", "woods", "woodland", "jungle", "pines", "pine", "cabin", "cabins"),
 }
 _STYLE_WORDS = {"pop": ("pop", "comic", "cartoon"), "loft": ("loft", "startup", "brick", "wood"),

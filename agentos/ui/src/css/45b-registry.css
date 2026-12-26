@@ -315,6 +315,7 @@
 .reg-scene-strip .rs-lamp{bottom:30%;left:22%;width:14px;height:20px;border-radius:5px;background:var(--acc2);box-shadow:0 0 18px 4px color-mix(in srgb,var(--acc2) 70%,transparent)}
 .reg-scene-strip .rs-lamp.b{left:50%;bottom:38%}
 .reg-scene-strip .rs-lamp.c{left:76%;bottom:32%}
+.reg-town-pic{border-radius:10px;overflow:hidden;max-width:460px}
 .reg-scene-t{display:grid;gap:3px}
 .reg-scene-t>b{font-size:var(--fs-lg,17px)}
 .reg-scene-w{margin:0;padding-left:20px;display:grid;gap:3px;font-size:var(--fs-sm,13px)}

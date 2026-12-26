@@ -10386,6 +10386,8 @@ async def api_hub_publishables():
         "company": _hub_companies(),
         # the worlds this person designed (scenepack.py): their own, and a built-in one redesigned
         "scene": _hub_scenes(),
+        # the towns and looks this person kept (townkit.py)
+        "town": _hub_towns(),
     }
     for kind, rows in out.items():
         for r in rows:
@@ -10403,6 +10405,14 @@ async def api_hub_publishables():
     out["licence_default"] = {"id": licences.DEFAULT, "words": licences.DEFAULT_WORDS}
     out["licence_note"] = licences.NOT_ADVICE
     return out
+
+
+def _hub_towns() -> list[dict]:
+    from . import townkit
+    try:
+        return townkit.publishable(state["store"])
+    except Exception:                                             # noqa: BLE001
+        return []
 
 
 def _hub_scenes() -> list[dict]:
@@ -10830,6 +10840,12 @@ async def api_hub_get(body: dict):
         try:
             out["preview"] = companypack.preview(state["cfg"], state["store"], got["package"],
                                                  _company_accounts(state["cfg"]), _company_tools())
+        except ValueError as e:
+            return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
+    elif kind == "town":
+        from . import townkit
+        try:
+            out["preview"] = townkit.preview(state["store"], got["package"])
         except ValueError as e:
             return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
     elif kind == "scene":
@@ -19380,6 +19396,13 @@ async def api_office_town_undo():
     return {"ok": True, "town": got}
 
 
+@app.get("/api/office/tour")
+async def api_office_tour():
+    """The tour of what is happening (agentos/towntour.py): each room and what its people do now."""
+    from . import towntour
+    return {"stops": towntour.stops(state["cfg"], state["store"], _company_waiting())}
+
+
 @app.get("/api/office/towns")
 async def api_office_towns():
     """The shelf of towns (agentos/townkit.py): the ones that ship, the ones kept, the ones from a file."""
@@ -19395,7 +19418,7 @@ async def api_office_towns_add(body: dict):
     b, cfg, store = body or {}, state["cfg"], state["store"]
     try:
         row, left = (townkit.add(store, b["file"]) if "file" in b else
-                     townkit.keep(cfg, store, b.get("name"), b.get("blurb") or ""))
+                     townkit.keep(cfg, store, b.get("name"), b.get("blurb") or "", look=b.get("look") is True))
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
     office.record(store, f"town {'added from a file' if 'file' in b else 'kept'}: {row['pkg']['name']}")
@@ -19434,11 +19457,11 @@ async def api_office_towns_undo():
 
 
 @app.post("/api/office/towns/{ref}/open")
-async def api_office_towns_open(ref: str):
-    """Stand the office in a town from the shelf. Departments, people and houses stay as they are."""
+async def api_office_towns_open(ref: str, body: dict | None = None):
+    """Stand the office in a town from the shelf; {look: true} takes only how it looks. Departments, people and houses stay as they are."""
     from . import townkit
     try:
-        row = townkit.use(state["cfg"], state["store"], ref)
+        row = townkit.use(state["cfg"], state["store"], ref, look=(body or {}).get("look") is True)
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
     return await _town_stands(f"town opened: {row['pkg']['name']}")

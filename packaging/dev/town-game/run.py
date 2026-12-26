@@ -240,6 +240,7 @@ def main():
             shot(p, "10-called-in")
             p.context.close()
             m = page(phone=True, **{"world.quality": "low"})
+            m.click(".tq-more")
             m.click(".tg-go[data-tg=play]")
             m.wait_for_function("()=>TG.on&&TGU.el")
             m.wait_for_timeout(1200)

@@ -8717,7 +8717,7 @@ TOOL_SCHEMAS = [
                        "datasets, scenes and whole companies other people published, or a registry the person added (source). Lists only.",
         "parameters": {"type": "object", "properties": {
             "query": {"type": "string", "description": "words to look for; empty lists the most downloaded"},
-            "kind": {"type": "string", "description": "app, agent, skill, soul, tool, dataset, company or scene"},
+            "kind": {"type": "string", "description": "app, agent, skill, soul, tool, dataset, company, scene, town"},
             "source": {"type": "string", "description": "a registry the person added, by its id; empty is Bento's"}}},
     },
     {
@@ -8742,7 +8742,7 @@ TOOL_SCHEMAS = [
                        "would be published as, and check it: credentials refused, personal details listed, an app "
                        "also reviewed by the AI, its licence. Sends nothing. Then registry_publish with its ack.",
         "parameters": {"type": "object", "properties": {
-            "kind": {"type": "string", "description": "app, agent, skill, soul, tool, dataset, company or scene"},
+            "kind": {"type": "string", "description": "app, agent, skill, soul, tool, dataset, company, scene, town"},
             "item": {"type": "string", "description": "the app's name, the skill's name, the tool's name, the "
                                                       "dataset's id, the company's id or the world's id or name; empty for this agent, its "
                                                       "soul or the open company"},
@@ -9248,17 +9248,17 @@ DESKTOP_TOOL_SCHEMAS = [
                                 "color": {"type": "string"},
                                 "members": {"type": "array", "items": {"type": "string"}}}}},
             "remove_department": {"type": "string"},
-            "meeting": {"type": "boolean", "description": "A meeting room"},
+            "meeting": {"type": "boolean"},
             "lounge": {"type": "boolean"},
             "decor": {"type": "array", "items": {"type": "string",
                       "enum": ["plants", "coffee", "whiteboard", "bookshelf", "arcade", "posters"]}},
             "pet": {"type": "string", "enum": ["none", "cat", "dog", "robot"]},
             "look": {"type": "string", "enum": ["3d", "flat", "island"],
-                     "description": "3d: rooms; flat: a comic floor plan; island: a town"},
+                     "description": "3d: rooms; flat: a comic; island: a town"},
             "island": {"type": "object",
                        "description": "For look island, the town. setting: where it stands (canals: like Venice). houses: "
                                       "district → 0 to 12. A field left out stays.",
-                       "properties": {"setting": {"type": "string", "enum": ["island", "islands", "canals", "castle", "forest"]},
+                       "properties": {"setting": {"type": "string", "enum": ["island", "islands", "canals", "castle", "forest", "citadel"]},
                                       "houses": {"type": "object", "additionalProperties": {"type": "integer"}},
                                       "train": {"type": "boolean"},
                                       "trees": {"type": "string", "enum": ["few", "some", "lots"]},
