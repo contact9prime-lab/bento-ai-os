@@ -514,7 +514,7 @@ function panelShell(body,o){
   const wtitle=(bar&&bar.querySelector('.tname')||{}).textContent||'';
   const dup=!!wtitle&&String(o.title||'').trim().toLowerCase()===wtitle.trim().toLowerCase();
   body.innerHTML=`<div class="pshell">
-    <div class="phead">
+    <div class="phead"${dup&&!o.sub&&!o.search&&!o.actions?' hidden':''}>
       ${dup?'':`<span class="pt">${o.title||''}</span>`}
       ${o.sub?`<span class="ps">${o.sub}</span>`:''}
       <span class="sp"></span>

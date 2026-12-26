@@ -133,13 +133,13 @@ function showConsent(manifest,missing,onApprove,trust){
     ${trust&&trust.author?`<p class="mut" style="margin:6px 0 0;font-size:12px">${
         trust.author==='agent'?'🤖 written by an AI agent':trust.author==='hybrid'?'🤖✍ written by a person and an AI agent together':'✍ written by a person'}</p>`
       :trust&&trust.authorNote?`<p class="mut" style="margin:6px 0 0;font-size:12px">${esc(trust.authorNote)}</p>`:''}
-    <p class="mut" style="margin:6px 0 12px">${esc((manifest.description||'').replace(/([^.!?])\s*$/,'$1.'))}${howTo}</p>
+    <p class="mut" style="margin:6px 0 12px">${esc((manifest.description||'').replace(/([^.!?])\s*$/,'$1.').replace(/^./,c=>c.toUpperCase()))}${howTo}</p>
     ${consentDbHTML(manifest.database)}
     ${perms.length?perms.map((p,i)=>`<label class="item" style="display:flex;gap:10px;align-items:flex-start;cursor:${p.required?'default':'pointer'}">
       <input type="checkbox" data-i="${i}" checked ${p.required?'disabled title="required — this app cannot run without it"':''}
         style="margin-top:3px;accent-color:var(--acc,#5eead4)${p.required?';opacity:.55':''}">
       <div class="grow" title="${esc((p.action||'*')+' · '+(p.resource||'*'))}"><div class="consent-say">${esc(consentSay(p))}</div>
-        <div class="mut" style="font-size:12px">${esc(p.reason||'')}${p.required?' · needed for it to work':' · you can untick it'}</div></div></label>`).join('')
+        <div class="mut" style="font-size:12px">${esc(p.reason||'')}${p.required?' · needed for it to work':''}</div></div></label>`).join('')
       :'<p class="mut">It asks for nothing: this app only uses its own data.</p>'}
     ${(missing&&missing.length)?'<label style="display:block;margin-top:12px">Missing prerequisites</label>'+missing.map((m,j)=>`<div class="item"><div class="grow">${esc(m.label)}</div><button class="prq" data-j="${j}">Install</button></div>`).join(''):''}
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">

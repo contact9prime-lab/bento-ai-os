@@ -194,3 +194,15 @@ def search(store, q: str, limit: int = 100) -> set:
     ids |= {r[0] for r in store.db.execute(
         "SELECT DISTINCT conversation_id FROM messages WHERE content LIKE ? LIMIT ?", (like, limit)).fetchall()}
     return ids
+
+
+def title(text: str, cap: int = 60) -> str:
+    """A chat's name from its first message: the first line, cut at a word. "…12,000 rupees a d" read as a mistake."""
+    t = " ".join((str(text or "").strip().splitlines() or [""])[0].split())
+    first = t.split(" ", 1)[0]
+    if first.islower() and first.isalpha():
+        t = t[:1].upper() + t[1:]
+    if len(t) <= cap:
+        return t
+    cut = t[:cap].rsplit(" ", 1)[0]
+    return (cut if len(cut) > cap // 2 else t[:cap]).rstrip(" ,.;:") + "…"

@@ -164,10 +164,13 @@ setTimeout(()=>homeLoad(true),700);
 /* the app somebody asked for in setup opens by itself, once: from its first version on, while it's polished */
 function homeMade(ev){
   let want='';try{want=sessionStorage.getItem('home.open')||''}catch(e){}
-  if(!want||!ev.app_id)return;
+  // an app made in a chat comes with what the answer made, when it ends
+  const id=ev.app_id||((ev.made||[]).find(m=>m&&m.kind==='app')||{}).id;
+  if(!want||!id)return false;
   try{sessionStorage.removeItem('home.open')}catch(e){}
-  setTimeout(()=>loadUserApps().then(()=>{openApp('ua_'+ev.app_id);
-    if(ev.live)toast('Here’s the first version. Bento is still checking and polishing it.',{ms:7000})}),500);
+  setTimeout(()=>loadUserApps().then(()=>{openApp('ua_'+id);
+    if(ev.live)toast('Here’s the first version. Bento is still checking and polishing it.',{ms:7000});else if(typeof workSeen==='function')workSeen(ev)}),500);
+  return true;
 }
 /* is Home's column on screen, with something in it? (some scenes hide it, a kiosk has none) */
 function homeBoxShown(){

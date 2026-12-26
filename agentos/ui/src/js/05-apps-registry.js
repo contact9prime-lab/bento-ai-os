@@ -1,6 +1,6 @@
 /* ================= apps ================= */
 const APPS={
-  chat:{id:'chat',title:'Agent Chat',icon:'',w:920,h:620,desc:'Talk to your machine',
+  chat:{id:'chat',title:'Agent Chat',icon:'',w:980,h:840,desc:'Talk to your machine',
     render:renderChat,
     onClose(w){
       if(running){minimizeWin(w);toast('agent is still working — window minimized');return false}
@@ -155,7 +155,7 @@ async function loadUserApps(){
     if(!USERAPPS.find(a=>'ua_'+a.id===k)){const w=WM.wins.get(k);if(w)closeWin(w);delete APPS[k]}
   });
   USERAPPS.forEach(a=>{
-    APPS['ua_'+a.id]={id:'ua_'+a.id,title:a.name,icon:a.icon||'',w:640,h:520,desc:a.description||'user app',
+    APPS['ua_'+a.id]={id:'ua_'+a.id,title:a.name,icon:a.icon||'',w:700,h:700,desc:a.description||'user app',
       render(body,w){body.innerHTML=`<iframe src="/api/apps/${a.id}/page" style="flex:1;border:none;background:#0e1116" sandbox="allow-scripts allow-forms"></iframe>`;
         if(typeof appVerMount==='function')appVerMount(body,w)}};
   });

@@ -104,6 +104,23 @@ quick quickly next last first second third good bad best better great big small 
 few new old same different wrote write written how why way thing time times part kind sort bit twice once
 again also still yet just even really very maybe sure help need want like used use using work job task
 please thank thanks something anything everything someone anyone people person""".split())
+#: Words that stand in somebody's description by chance and say nothing about whose work a request is. Measured with a
+#: company open: "next Saturday" was the Brand department's, "keep that in mind" Customer experience's, "the shopping
+#: list" Growth's, and each took the lead's own tools away for a job about somebody's home.
+EVERYDAY = frozenset("""next keep list track order set clear plain line page name note open call point place start end
+turn left right side half whole part full fast slow real right sort kind home house kitchen room door person friend
+play watch hear read learn stay leave meet move hold bring send came went made gave""".split())
+#: Somebody's own life. With a company open it is still theirs, and their agent's to do.
+PERSONAL = re.compile(
+    r"\bmy (own |little |old |new |rented |elder |older |younger |\w+ year old )?(daughter|son|child|children|kids?|baby|wife|husband|fianc[eé]e?|girlfriend|boyfriend|mother|father|"
+    r"mom|mum|mama|dad|papa|parents?|in-laws|brother|sister|family|grand\w+|friends?|dog|cat|pet|flat|apartment|house|home|room|landlord|landlady|neighbou?rs?|"
+    r"doctor|dentist|health|diet|weight|sleep|knee|back pain|birthday|wedding|anniversary|interview|resume|cv|downloads|bike|exam|homework|holiday|salary|savings|money)\b|"
+    r"\bi(?:'m| am) (a )?(vegetarian|vegan|allergic|diabetic|pregnant|turning \d+|moving (house|flat|home))\b|"
+    r"\bi have an? (interview|exam|doctor|dentist|date|flight)\b|\bi spent\b|"
+    r"\b(what|which|where) should i (cook|eat|wear|read|watch|gift)\b|\bwhat did i ask you\b", re.I)
+#: Something read back, or one pick, for the person at the keyboard: a hand-over takes longer than the answer.
+QUICK = re.compile(r"\bwhat(?:'s| is) going on\b|\bwhat do i (have|need) to do\b|\btl;?dr\b|\bjust tell me\b|"
+                   r"\bwhich (\w+ ){1,4}should i (buy|get|pick|choose)\b", re.I)
 LEARN_STEP = 1.0
 LEARN_MAX = 6.0
 WORDS_MAX = 12            # content words of a request that are learned from
@@ -275,20 +292,24 @@ def kind_of(text: str, best: float = 0.0) -> str:
     return "work" if len(ws) > 6 else "talk"
 
 
-STANDING = re.compile(r"\b(every (day|week|month|morning|evening|night|monday|tuesday|wednesday|thursday|"
-                      r"friday|saturday|sunday|hour)|from now on|each (day|week|month|morning)|on a schedule|"
+STANDING = re.compile(r"\b(every (day|weekday|week|month|morning|evening|night|monday|tuesday|wednesday|thursday|"
+                      r"friday|saturday|sunday|hour|\d+ (minutes?|hours?|days?|weeks?))|from now on|each (day|weekday|week|month|morning)|on a schedule|"
                       r"(daily|weekly|monthly) (at|on|basis)|run (it )?(daily|weekly|monthly)|"
                       r"keep (an eye|watching|track)|regularly)\b", re.I)
 TOOLING = re.compile(r"\b(find|get|install|connect|add|set up|setup)\b.{0,60}\b(tool|tools|connector|"
                      r"integration|plugin|mcp|skill|app|server)\b|\b(tool|connector|integration|plugin|mcp|"
                      r"skill)\b.{0,40}\b(that|which|to|for)\b", re.I)
+#: Something to know about them, said for good: a memory, and nothing to run.
+KEEP_IN_MIND = re.compile(r"\b(keep (that|this|it) in mind|remember (that|this|i|we|my|our)|bear (that|this) in mind|don't forget (that|i|my))\b", re.I)
 
 
 #: A small tool to use here: an app. One file, one maker. Walked with real Claude Code, "make me a
 #: small app that lists the orders" was the Site department's by its words, so it became a hand-over
 #: to three people: 323 seconds and 14 approval cards for one page the lead builds itself.
 SMALL_APP = re.compile(r"\b(make|build|create|design|code|write|knock up|put together)\b.{0,60}?\b(apps?|tracker|calculator|timer|"
-                       r"widget|dashboard|checklist|counter|planner)\b", re.I)
+                       r"widget|dashboard|checklist|counter|planner)\b|"
+                       r"\b(make|build|create|give) me something (to|that)( \w+)? (tracks?|counts?|times?|logs?|calculates?|splits?)\b|"
+                       r"\b(make|build|create|give) me something (to|that) (tracks?|counts?|times?|logs?|calculates?|splits?)\b", re.I)
 #: What is not one: a product with its own users and releases is a project.
 BIG_APP = re.compile(r"\b(mobile|ios|android|iphone|web|saas|native|desktop|app store|play store) (app|application)s?\b|"
                      r"\b(app|play) store\b|\bsaas\b|\bwebsites?\b|\blanding page\b", re.I)
@@ -305,7 +326,7 @@ def shape_of(text: str) -> str:
         return "app"
     if TOOLING.search(t):
         return "tooling"
-    if STANDING.search(t):
+    if STANDING.search(t) and not KEEP_IN_MIND.search(t):
         return "standing"
     return ""
 
@@ -336,13 +357,17 @@ def decide(cfg: dict, store, text: str) -> dict:
     t = str(text or "")
     mode = handoff_mode(cfg)
     base = {"kind": kind_of(t), "mode": mode, "owner": None, "others": [], "why": [], "needs": [],
-            "gap": None, "confident": False, "self": False, "team": 0, "shape": ""}
+            "gap": None, "confident": False, "self": False, "team": 0, "shape": "", "solo": False, "mine": ""}
     if SELF.search(t):
         base["self"] = True
         return base
     cands = team(cfg, store)
     base["team"] = len(cands)
-    if not cands:
+    base["company"] = str(((cfg or {}).get("company") or {}).get("name") or "")
+    if not cands or solo(cfg, store, cands):
+        base["solo"] = True
+        base["shape"] = shape_of(t) if base["kind"] == "work" else ""
+        base["needs"] = needs(t)
         return base
     ws = words(t)
     want = needs(t)
@@ -354,7 +379,7 @@ def decide(cfg: dict, store, text: str) -> dict:
              for w in ws}
     scored, strongest = [], 0.0
     for c in cands:
-        hits, score, raw = [], 0.0, 0.0
+        hits, score, raw, own = [], 0.0, 0.0, 0.0
         for w in ws:
             v = c["vocab"].get(w, 0.0)
             lw = (learned.get(c["name"].lower()) or {}).get(w, 0.0)
@@ -362,12 +387,15 @@ def decide(cfg: dict, store, text: str) -> dict:
                 score += (v + lw) / max(1, share[w]) ** 0.5
                 raw += v + lw
                 hits.append(w)
+                if lw or (w not in WORK_VERBS and w not in GENERIC and w not in EVERYDAY):
+                    own += v + lw            # a word that says whose work it is
         strongest = max(strongest, raw)
         for a in want:
             if a in c["abilities"]:
                 # the only one who can do what the work needs owns it more than a shared word does
                 score += 3.0 if holders.get(a) == 1 else 1.0
-        if hits or score:
+        # somebody's work by their own words, by what only they can do, or by a verb and nothing else to go on
+        if own or any(a in c["abilities"] for a in want) or hits and all(w in WORK_VERBS for w in hits):
             scored.append({"type": c["type"], "name": c["name"], "head": c["head"], "score": round(score, 2),
                            "words": hits[:6], "abilities": c["abilities"]})
     scored.sort(key=lambda x: (-x["score"], x["type"] != "department", x["name"].lower()))
@@ -378,6 +406,9 @@ def decide(cfg: dict, store, text: str) -> dict:
         return base
     base["shape"] = shape_of(t)
     base["needs"] = want
+    base["mine"] = "" if base["shape"] in ("tooling", "goal", "app") else "personal" if PERSONAL.search(t) else "quick" if QUICK.search(t) else ""
+    if base["mine"]:
+        return base
     if not scored:
         base["gap"] = _gap(cands, want, None)
         return base
@@ -391,6 +422,17 @@ def decide(cfg: dict, store, text: str) -> dict:
     if base["shape"] == "app" and (_builds_apps(store, cands, top["name"]) or top["name"].lower() in t.lower()):
         base["shape"] = ""        # somebody whose job is building apps, or whoever the person named
     return base
+
+
+def solo(cfg: dict, store, cands: list[dict]) -> bool:
+    """Nobody here but the lead and the helpers every Bento starts with: no department, and no specialist the
+    person made. Those helpers are a second pair of hands, never whose work something is. Measured on twelve
+    ordinary jobs with real Claude Code: read as a team they took the lead's own tools away, and "Invoice…",
+    "Where is my money going?" and "Get me ready for Monday" became hand-overs, three cards each, for work the
+    lead does in half a minute."""
+    if any(c["type"] != "specialist" for c in cands):
+        return False
+    return all((store.get_subagent(c["name"]) or {}).get("builtin") for c in cands)
 
 
 def _builds_apps(store, cands: list[dict], name: str) -> bool:
@@ -425,6 +467,17 @@ def line(d: dict, prefix: str = "") -> str:
         return head + "this is conversation or a quick answer. Answer it yourself; don't hand it over.\n"
     o = d.get("owner")
     gap = d.get("gap")
+    if (d.get("solo") or d.get("mine") or d.get("shape") == "standing" and not o) and d.get("shape") not in ("app", "goal", "tooling"):
+        mine = "\n\nFOR THIS REQUEST: "
+        if d.get("shape") == "standing":
+            return (mine + f"it repeats. Set it up with one {prefix}schedule_task call, at the time they said and with a prompt that says "
+                    "everything it needs, then say in two lines when it runs and where the answer shows. Build nothing else for it.\n")
+        if d.get("mine"):
+            return (mine + ("it is about the person's own life and none of the company's business. " if d["mine"] == "personal" else
+                            "they want an answer they can use at once. ")
+                    + "Do it yourself, now, with your own tools, and finish it in this turn. Hand none of it to a department or a specialist.\n")
+        return (mine + "it is yours. There is no team here, so do it yourself, now, with your own tools, and finish it in this turn. "
+                f"The helpers ({prefix}delegate) are for a long part that can run beside your own work; most jobs need none.\n")
     if d.get("shape") == "app":
         return (head + f"this is a small app, and making it is yours. Build it yourself in this turn, as the new app file you were "
                 f"given or with {prefix}create_app, and hand none of it over. Make what was asked, check it opens, and stop: "
@@ -444,6 +497,9 @@ def line(d: dict, prefix: str = "") -> str:
             out += (f"Nobody here can {ABILITY_WORDS.get(gap['ability'], gap['ability'])}: look for a "
                     f"skill or tool for it with {prefix}find_tools and offer to connect it (the person says yes), "
                     f"then ")
+        elif d.get("company"):
+            return (out + "If one of the departments plainly does this kind of work, give it to them. Otherwise do it yourself, now, and finish it. If it is the company's business and will come back, say at the end, in one line, "
+                    f"who could be added to take it on ({prefix}add_to_company asks them).\n")
         else:
             out += "If it will come up again, "
         return out + (f"build the specialist for it with {prefix}create_subagent (temporary: true for a one-off) "
@@ -491,6 +547,8 @@ def offer(d: dict) -> set:
         return set()
     if d.get("shape") == "tooling":
         return {"find_tools", "install_mcp_server", "install_skill", "discover_skills", "discover_mcp_servers"}
+    if (d.get("solo") or d.get("mine") or d.get("shape") == "standing" and not d.get("owner")) and d.get("shape") not in ("app", "goal"):
+        return {"schedule_task"} if d.get("shape") == "standing" else set()
     out = {"department_task", "delegate", "huddle"}
     if d.get("shape") == "app":
         return {"create_app", "app_list", "read_app_data", "update_app_data"}
@@ -510,7 +568,7 @@ def firm(d: dict) -> bool:
     How sure the decision is changes only whether the lead is given one name or a short list to
     choose from, never whether it does the work itself. Measured with a lead that prefers its own
     tools (packaging/dev/handoff-measure): gated on certainty, 2 of 9 requests were handed over."""
-    if d.get("mode") != "firm" or d.get("kind") != "work" or d.get("self"):
+    if d.get("mode") != "firm" or d.get("kind") != "work" or d.get("self") or d.get("solo") or d.get("mine"):
         return False
     if d.get("shape") in ("goal", "app"):
         return False          # a small app is one file and one maker; the plan is the lead's to write; the parts of it go to the team on their day
@@ -527,6 +585,10 @@ def explain(d: dict) -> str:
         return "Conversation or a quick answer: the lead's."
     if d.get("shape") == "app":
         return "A small app: the lead builds it itself."
+    if d.get("mine"):
+        return "The person's own life, not the company's: the lead does it." if d["mine"] == "personal" else "A quick answer: the lead gives it."
+    if d.get("solo"):
+        return "No team here, only Bento's own helpers: the lead does it."
     o = d.get("owner")
     if not o:
         return "Work nobody on the team clearly does" + (

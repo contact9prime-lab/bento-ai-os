@@ -60,7 +60,7 @@ CORE = {
     # the person's own apps, asked when their words touch what one is for (appservices.py)
     "ask_app",
     # see things
-    "read_file", "list_dir", "search_files", "fetch_url",
+    "read_file", "list_dir", "search_files", "fetch_url", "past_chats",
     # do things
     "write_file", "run_command", "run_python", "save_script", "run_script", "list_scripts",
     # say things

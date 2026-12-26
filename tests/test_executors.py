@@ -151,7 +151,9 @@ def test_blocked_tools_are_named_rather_than_silently_dropped():
                         "num_turns": 3,
                         "permission_denials": [{"tool_name": "Bash"}]}, run)
     text = "".join(o.get("text", "") for o in out)
-    assert "Bash" in text and "Settings" in text
+    assert "running commands" in text and "Settings" in text
+    looked = ex.translate({"type": "result", "subtype": "success", "permission_denials": [{"tool_name": "Glob"}]}, ex.Run())
+    assert not any("Not allowed" in o.get("text", "") for o in looked), "a look-up done another way isn't news"
     assert run.cost_usd == 0.4 and run.turns == 3
 
 

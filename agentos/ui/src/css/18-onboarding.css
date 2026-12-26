@@ -199,7 +199,7 @@ body.dev-touch .ob-face,body.dev-touch .ob-crew-name input,body.dev-touch #ob-cr
 @media(min-width:700px){.ob1-bar .ob1-top .k-stp:not(.now) .k-stp-l{display:inline}.ob1-bar .ob1-top .k-stepper li{flex:1 0 auto}}
 .ob1 .ob1-pane{width:min(720px,100%);box-sizing:border-box;padding:clamp(24px,7vh,72px) 24px 48px;overflow:visible;flex:none;background:none;border:0;box-shadow:none}
 .ob1 .ob-step{max-width:none;gap:10px}
-.ob1 .ob-kicker{font-size:34px;line-height:1.15;font-weight:700;letter-spacing:-.025em;margin:0}
+.ob1 .ob-kicker{font:450 36px/1.15 Fraunces,Georgia,serif;letter-spacing:-.022em;margin:0}
 .ob1 .ob-blurb{font-size:var(--fs-lg)}
 .ob1 .ob-body{margin-top:18px}
 .ob1 .ob-foot{border-top:0;justify-content:space-between;min-height:24px}

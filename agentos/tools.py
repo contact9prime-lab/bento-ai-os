@@ -677,6 +677,7 @@ SAFE_TOOLS = {
     # the person's goals (goals.py): their own rows. Keeping one that has Bento work on its own
     # is risky (risk_of), so that plan is shown first
     "goal_update", "goal_status",
+    "past_chats",             # their own chats, read back to them (lately.py)
     "brief_item", "notify", "save_report", "create_space", "snapshot_os",
     # a mission's own database (appdb's sandbox, bound to the run's mission by the loop): rows
     # in its own file and nothing of Bento's. Safe for update_app_data's reason: as risky, a
@@ -984,6 +985,10 @@ JAILED_TOOLS = ("run_command", "run_python", "run_script", "terminal_send")
 # around the call from the principal it is running as, never from the model's arguments:
 # {"name": company, "rw": [real paths], "ro": [real paths]}.
 company_jail = contextvars.ContextVar("company_jail", default=None)
+#: Would the gate refuse this one path to whoever is acting? Set by the agent loop around tidy_folder, whose one decision
+#: is on the folder: a rule that closes something deeper inside it still holds, file by file.
+fs_probe = contextvars.ContextVar("fs_probe", default=None)
+_HOME_FOLDERS = ("downloads", "desktop", "documents", "pictures", "music", "movies", "videos")
 # Auto in the sealed sandbox (policy._sealed_ok): code a person let run without asking after
 # untrusted reading, in this chat, runs with NO network and can write only in its sandbox folder.
 # The agent loop sets it around a call the gate decided with rule "sealed", never from arguments.
@@ -3765,6 +3770,14 @@ class Toolbox(usersmod.Scoped):
         if str(mode).lower() not in FOLDER_MODES:
             return f"[error] mode is one of {', '.join(FOLDER_MODES)}"
         who = [u.strip() for u in str(users or "").replace(",", " ").split() if u.strip()]
+        accounts, me = usersmod.enabled(), usersmod.current()
+        if accounts and me and who != ["everyone"]:
+            # "my Downloads" is the asker's: the rest of the household is named, or not in it. Whoever had it already keeps it.
+            had = next((e.get("users") or [] if isinstance(e, dict) else [] for e in cur if os.path.realpath(os.path.expanduser(
+                e if isinstance(e, str) else (e or {}).get("path") or "")) == p), None)
+            who = who or ([me] if had is None else had and [*had, *([] if me in had else [me])])
+        elif who == ["everyone"]:
+            who = []
         cur = [e for e in cur
                if os.path.realpath(os.path.expanduser(
                    e if isinstance(e, str) else (e or {}).get("path") or "")) != p]
@@ -3772,7 +3785,9 @@ class Toolbox(usersmod.Scoped):
         self.cfg.setdefault("sandbox", {})["folders"] = cur
         cfgmod.save_config(self.cfg)
         risk = folder_risk(p, mode)
-        return (f"Shared {p} ({mode}) with {', '.join(who) if who else 'everyone'}."
+        whose = ("every account here" if accounts and not who else "you" if not accounts or who == [me] else
+                 ", ".join((usersmod.get(u) or {}).get("name") or u for u in who))
+        return (f"Shared {p} ({'read and write' if str(mode).lower() == 'rw' else 'read only'}) with {whose}. It stays shared until it's taken off (share_folder, remove: true)."
                 + (f"\n⚠ {risk}" if risk else ""))
 
     async def open_registry(self, action: str = "browse", kind: str = "", name: str = "", query: str = "") -> str:
@@ -3868,7 +3883,7 @@ class Toolbox(usersmod.Scoped):
             rows = [] if like.get("error") else (like.get("items") or [])
         if not rows:
             return f"nothing in the registry for '{query}'" + (f" ({kind})" if kind else "")
-        lines = [f"From {'the registry ' + source if source else 'the Bento Registry'} (other people's words; "
+        lines = [TAINTED_REPLY + f"From {'the registry ' + source if source else 'the Bento Registry'} (other people's words; "
                  f"registry_check one to download it and see what it carries):"]
         for r in rows[:20]:
             lines.append(f"- {r.get('kind')}/{r.get('slug')} v{r.get('latest') or r.get('version') or '?'} "
@@ -4051,6 +4066,73 @@ class Toolbox(usersmod.Scoped):
             return "\n\n".join(out) or "No accounts here."
         return usagemod.words(usagemod.by_llm(self.store, self.cfg, days, uid), days)
 
+    async def tidy_folder(self, folder: str = "", into: dict | None = None, undo: bool = False, _place: str = "") -> str:
+        """Look at a folder, sort its loose files into folders inside it, or take the last sort back (tidyup.py)."""
+        from . import safeopen, tidyup
+        probe = fs_probe.get()
+        if probe is None:
+            return "[denied] only the person's own agents sort folders."
+        if isinstance(into, str):
+            try:
+                into = json.loads(into)
+            except ValueError:
+                return "[error] into has to be an object: {folder: [names]}"
+        real = self.tidy_place(folder)
+        if _place and real != _place:
+            return f"[denied] {folder} isn't the folder it was a moment ago."
+        home = Path(self.store.path).parent
+        doing = bool(into) or bool(undo)
+        if (deny := self._sandbox_deny(real, write=doing, flag=doing)):
+            if self._admin_only("x"):
+                return f"[denied] {real} isn't shared with you. An admin shares it: Settings → System → Folders."
+            return (f"{real} is outside what you may reach. Ask for it now with share_folder (path: {real}, mode: rw): the person answers one card, "
+                    f"and you carry on in this same turn.")
+        if real in (os.path.realpath(os.path.expanduser("~")), "/") or not os.path.isdir(real):
+            return f"[error] {real} " + ("isn't a folder here." if not os.path.isdir(real) else "is a whole home: name one folder in it, like Downloads.")
+        try:
+            if undo:
+                rec = tidyup.last(home, real)
+                if not rec:
+                    return f"[error] no sort of {real} is left to take back."
+                out = await asyncio.to_thread(tidyup.undo, home, rec)
+                return f"Put {out['back']} files back where they lay in {real}." + (f" Not these: {'; '.join(out['failed'][:8])}." if out["failed"] else "")
+            if not into:
+                return tidyup.look_words(await asyncio.to_thread(tidyup.look, real)) + \
+                    "\n\nSort them with tidy_folder again, `into` naming where each goes. Judge by names; exact copies go in a folder called Copies. Delete nothing."
+            plan = await asyncio.to_thread(tidyup.plan, real, into, lambda p: probe(p, True))
+            out = await asyncio.to_thread(tidyup.move, home, plan)
+        except tidyup.TidyError as e:
+            return f"[error] {e}"
+        except safeopen.Moved:
+            return f"[denied] {real} changed while it was being sorted."
+        except OSError as e:
+            return f"[error] {real}: {e.strerror or e}"
+        self.store.log("files", f"sorted {real}", {"moved": out["moved"], "id": out["id"]})
+        return (f"Moved {out['moved']} files into folders in {real}. Nothing was deleted or overwritten."
+                + (f" New names where one was taken: {', '.join(m['from'] + ' → ' + m['as'] for m in out['renamed'][:8])}." if out["renamed"] else "")
+                + (f" Still loose: {', '.join(plan['left'][:20])}{'…' if len(plan['left']) > 20 else ''}." if plan["left"] else " Nothing is loose any more.")
+                + (f" Kept where they are by a rule: {', '.join(plan['held'][:8])}." if plan["held"] else "")
+                + (f" No file matched: {', '.join(plan['unknown'][:8])}." if plan["unknown"] else "")
+                + (f" Not moved: {'; '.join(out['failed'][:8])}." if out["failed"] else "")
+                + " They can have it all put back by saying so (undo: true).")
+
+    def tidy_place(self, folder: str) -> str:
+        """The real folder a request means. "Downloads" is the person's own, unless their workspace has one."""
+        raw = str(folder or "").strip().rstrip("/") or "."
+        if "/" not in raw and raw.lower() in _HOME_FOLDERS and not os.path.isdir(str(self._abs(raw))):
+            raw = os.path.join("~", raw.capitalize())
+        return os.path.realpath(str(self._abs(raw)))
+
+    async def past_chats(self, days: float = 14, about: str = "", _space: str = "", _conv: str = "") -> str:
+        """What the person asked for lately, how each ended, and what is still open (lately.py)."""
+        from . import lately
+        try:
+            days = min(366.0, max(0.1, float(days or 14)))
+        except (TypeError, ValueError):
+            days = 14.0
+        said, outside = await asyncio.to_thread(lately.words, self.cfg, self.store, days, str(about or "").strip(), _space, _conv)
+        return (TAINTED_REPLY if outside else "") + said
+
     async def list_folders(self) -> str:
         """Which folders the agent may work in besides its workspace, and who for."""
         # An admin sees every share and who has it; anybody else sees only what is
@@ -4205,6 +4287,11 @@ class Toolbox(usersmod.Scoped):
                 review = _review_after_agent_save(aid, before)
             except Exception:                                     # noqa: BLE001
                 review = False
+        else:
+            # a new one that said nothing about permissions: read from its source, and asked as it opens
+            with contextlib.suppress(Exception):
+                from .server import _finish_build_checks
+                _finish_build_checks(aid)
         self.store.log("system", f"app created by agent: {name}")
         if self.broadcast:
             await self.broadcast({"type": "apps"})
@@ -5843,11 +5930,15 @@ class Toolbox(usersmod.Scoped):
         if name == "update_agentos":
             return "risky", "Installs a new version of Bento itself."
         if name == "share_folder":
-            return "risky", "Opens a folder outside the workspace to the agent and the Terminal."
+            return "risky", "The Terminal can reach it too."
         if name == "set_engine":
             return "risky", "Changes which agent answers every turn on this machine."
         if name == "list_folders":
             return "safe", ""
+        if name == "tidy_folder":
+            if args.get("undo"):
+                return "risky", "Puts the files of the last sort back where they lay."
+            return ("risky", "Moves files into folders inside this one. Nothing is deleted or overwritten, and it can all be put back.") if args.get("into") else ("safe", "")
         if name == "create_theme":
             return "risky", "Restyles the whole desktop, approval cards included."
         if name == "create_theme_shell":
@@ -7749,7 +7840,7 @@ class Toolbox(usersmod.Scoped):
                     f"payload (e.g. a whole app's html), emit it as a ```html code block in "
                     f"plain text instead of a tool call, or produce a smaller version.")
         try:
-            keep = ({"_flow", "_run_id"} if name == "brief_item" else {"_flow"} if name in ("mission_db_query", "mission_db_run") else {"_conv", "_taint"} if name == "department_task" else {"_taint"} if name in ("huddle", "run_flow") else {"_conv"} if name in ("goal_save", "goal_update", "project_create", "create_app", "work_plan", "show_scene", "show_big", "stage_file", "make_document", "make_deck", "make_sheet", "make_page", "create_subagent", "find_services") else {"_from"} if name == "request_capability" else {"_surface", "_conv"} if name in ("open_company", "new_company") else {"_who", "_why"} if name in ("device_get", "device_set") else {"_taint", "_space", "_files", "_files_note", "_root", "_escalate"} if name == "delegate" else {"_taint"} if name == "run_automation" else {"_rec", "_pin"} if name == "replay_recording" else {"_by", "_conv", "_space", "_taint"} if name == "save_script" else {"_sha", "_values"} if name == "run_script" else
+            keep = ({"_flow", "_run_id"} if name == "brief_item" else {"_flow"} if name in ("mission_db_query", "mission_db_run") else {"_conv", "_taint"} if name == "department_task" else {"_taint"} if name in ("huddle", "run_flow") else {"_place"} if name == "tidy_folder" else {"_space", "_conv"} if name == "past_chats" else {"_conv"} if name in ("goal_save", "goal_update", "project_create", "create_app", "work_plan", "show_scene", "show_big", "stage_file", "make_document", "make_deck", "make_sheet", "make_page", "create_subagent", "find_services") else {"_from"} if name == "request_capability" else {"_surface", "_conv"} if name in ("open_company", "new_company") else {"_who", "_why"} if name in ("device_get", "device_set") else {"_taint", "_space", "_files", "_files_note", "_root", "_escalate"} if name == "delegate" else {"_taint"} if name == "run_automation" else {"_rec", "_pin"} if name == "replay_recording" else {"_by", "_conv", "_space", "_taint"} if name == "save_script" else {"_sha", "_values"} if name == "run_script" else
                     {"_app"} if name in APP_BOUND_TOOLS else
                     {"_from", "_chain", "_root", "_run_id", "_conv", "_space", "_taint"}
                     if name == "ask_agent" else set())
@@ -8202,8 +8293,8 @@ TOOL_SCHEMAS = [
                 "name": {"type": "string", "description": "theme name"},
                 "mode": {"type": "string", "enum": ["dark", "light"], "description": "overall brightness the palette is designed for"},
                 "vars": {"type": "string", "description": "JSON object of CSS variables"},
-                "css": {"type": "string", "description": "extra CSS restyling the desktop chrome/widgets; omit when refining to keep the current css"},
-                "font_url": {"type": "string", "description": "optional stylesheet URL for a web font, e.g. a Google Fonts CSS link"},
+                "css": {"type": "string", "description": "extra CSS; omit to keep the current css"},
+                "font_url": {"type": "string", "description": "a Google Fonts CSS link"},
                 "font_family": {"type": "string", "description": "the CSS font-family name that font provides, e.g. 'Inter'"},
             },
             "required": ["name", "vars"],
@@ -8243,9 +8334,25 @@ TOOL_SCHEMAS = [
             "mode": {"type": "string", "enum": ["ro", "rw"],
                      "description": "read-only (default) or read-write"},
             "users": {"type": "string",
-                      "description": "accounts to share with, comma separated ('' = everyone)"},
+                      "description": "accounts to share with, comma separated; left out, only the person asking. 'everyone' for all"},
             "remove": {"type": "boolean", "description": "stop sharing it"}},
                          "required": ["path"]},
+    }, {
+        "name": "tidy_folder",
+        "description": ("Tidy a folder of theirs. With only `folder` it lists every loose file and which are exact copies; then call it once with `into`. "
+                        "It never deletes or overwrites, and `undo` puts it all back."),
+        "parameters": {"type": "object", "properties": {
+            "folder": {"type": "string", "description": "Downloads, or a path"},
+            "into": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}},
+                     "description": 'where each goes, all in one call: {"Documents/Home": ["lease.pdf"], "Pictures": ["IMG_*.jpg"]}'},
+            "undo": {"type": "boolean"}}, "required": ["folder"]},
+    }, {
+        "name": "past_chats",
+        "description": ("What they asked you for lately in every chat, how each ended and what is still open. For 'what did I ask you', 'what's still open', "
+                        "or something they mention from another chat."),
+        "parameters": {"type": "object", "properties": {
+            "days": {"type": "number", "description": "14 when left out"},
+            "about": {"type": "string", "description": "only chats that mention it"}}},
     }, {
         "name": "list_folders",
         "description": "Which folders the agent may work in besides its workspace, and who for.",
@@ -8309,13 +8416,13 @@ TOOL_SCHEMAS = [
         "parameters": {
             "type": "object",
             "properties": {
-                "name": {"type": "string", "description": "Concise app name shown under the desktop icon; reuse an existing name to update that app."},
+                "name": {"type": "string", "description": "Short; an existing name updates that app."},
                 # Optional, and it has to BE optional: the description tells the model
                 # to leave it empty, so listing it under `required` made the documented
                 # correct call the one that crashed — "Toolbox.create_app() missing 1
                 # required positional argument: 'icon'", after the app had been written.
                 "icon": {"type": "string", "description": "leave out"},
-                "description": {"type": "string", "description": "One line: what the app does (shown in the launcher and Store)."},
+                "description": {"type": "string", "description": "One line: what it does"},
                 "html": {"type": "string", "description": "the whole app"},
                 "permissions": {"type": "string", "description":
                     "JSON list of {action, resource, reason, required} declaring every capability "
@@ -8878,15 +8985,15 @@ TOOL_SCHEMAS = [
         "parameters": {
             "type": "object",
             "properties": {
-                "prompt": {"type": "string", "description": "What the agent should do when the task fires."},
+                "prompt": {"type": "string", "description": "What to do when it fires."},
                 "schedule_type": {"type": "string", "enum": ["once", "interval", "daily", "weekdays", "weekly"]},
-                "weekday": {"type": "integer", "description": "For 'weekly': 0=Monday … 6=Sunday."},
-                "interval_minutes": {"type": "integer", "description": "For 'interval': run every N minutes."},
-                "at_time": {"type": "string", "description": "For 'daily', 'weekdays' and 'weekly': time of day as 'HH:MM' (24h)."},
-                "delay_minutes": {"type": "integer", "description": "For 'once': run after N minutes from now."},
+                "weekday": {"type": "integer", "description": "For 'weekly'."},
+                "interval_minutes": {"type": "integer", "description": "For 'interval'."},
+                "at_time": {"type": "string", "description": "'HH:MM', 24h."},
+                "delay_minutes": {"type": "integer", "description": "For 'once'."},
                 "app": {"type": "string", "description": "The app this schedule keeps fresh or "
-                        "watches, by its name, when it is for one. It is shown with the app in "
-                        "Missions and App Studio, and the run can update that app's data."},
+                        "watches, by name; the run "
+                        "can update that app's data."},
             },
             "required": ["prompt", "schedule_type"],
         },
@@ -9097,11 +9204,11 @@ DESKTOP_TOOL_SCHEMAS = [
     {
         "name": "set_office",
         "description": "Look at or redesign the Office. Call it "
-                       "with nothing to hear how it looks now and every option. Asked to design one from a description "
-                       "(\"make it a cosy space station with a research wing\"), design it yourself in one call.",
+                       "with nothing to hear how it looks now and every option. Asked for one in words, "
+                       "design it yourself in one call.",
         "parameters": {"type": "object", "properties": {
             "style": {"type": "string", "enum": ["pop", "loft", "tower", "cozy", "space", "garden", "night"]},
-            "name": {"type": "string", "description": "The office's name, shown on the door."},
+            "name": {"type": "string", "description": "Its name"},
             "agent": {"type": "string", "description": "A specialist to move (with department)."},
             "department": {"type": "string", "description": "Where `agent` goes; created if new. Empty = the open floor."},
             "color": {"type": "string", "enum": ["teal", "violet", "amber", "rose", "sky", "lime", "orange", "slate"]},
@@ -9111,7 +9218,7 @@ DESKTOP_TOOL_SCHEMAS = [
                                 "color": {"type": "string"},
                                 "members": {"type": "array", "items": {"type": "string"}}}}},
             "remove_department": {"type": "string"},
-            "meeting": {"type": "boolean", "description": "A meeting room, where huddles gather."},
+            "meeting": {"type": "boolean", "description": "A meeting room"},
             "lounge": {"type": "boolean"},
             "decor": {"type": "array", "items": {"type": "string",
                       "enum": ["plants", "coffee", "whiteboard", "bookshelf", "arcade", "posters"]}},
@@ -9284,8 +9391,8 @@ WORKSPACE_TOOL_SCHEMAS = [
                        "is the Python string `last`). A flow that doesn't exist yet is made, named as given. "
                        "The person is asked on a card that shows the step.",
         "parameters": {"type": "object", "properties": {
-            "flow": {"type": "string", "description": "The flow (recording) by name or id; a new name makes a new flow."},
-            "at": {"type": "integer", "description": "Where it goes: 0 is first; leave out for the end."},
+            "flow": {"type": "string", "description": "Its name or id; a new name makes one."},
+            "at": {"type": "integer", "description": "0 is first; left out, the end."},
             "kind": {"type": "string", "enum": ["code", "ask", "app", "send"]},
             "code": {"type": "string", "description": "code: the Python to run."},
             "agent": {"type": "string", "description": "ask: the agent's name."},
@@ -9524,7 +9631,7 @@ AUTOMATION_TOOL_SCHEMAS = [
         "name": "save_automation",
         "description": "Create a named automation, or edit one by reusing its name (steps REPLACE "
                        "the old list, so pass the complete sequence). For a routine they want to repeat: "
-                       "'every time I start work, open chat and the terminal and summarise my day'. `steps` is a "
+                       "'when I start work, open chat and summarise my day'. `steps` is a "
                        "JSON array run in order, each one of: "
                        "{\"kind\":\"app\",\"app\":\"chat\"} · "
                        "{\"kind\":\"action\",\"action\":\"deck\"} (deck, expose, "
@@ -9543,7 +9650,7 @@ AUTOMATION_TOOL_SCHEMAS = [
             "properties": {
                 "name": {"type": "string", "description": "what the user will call it"},
                 "steps": {"type": "string", "description": "JSON array of step objects, run in order"},
-                "icon": {"type": "string", "description": "optional single emoji shown on the automation's tile"},
+                "icon": {"type": "string", "description": "an emoji"},
             },
             "required": ["name", "steps"],
         },
@@ -9556,7 +9663,7 @@ PROACTIVITY_TOOL_SCHEMAS = [
         "name": "create_trigger",
         "description": "Create an event trigger: run a prompt when something happens instead of at a "
                        "time. kind 'notification' fires when a desktop notification matches "
-                       "match_or_path (case-insensitive substring or regex on app/summary/body); "
+                       "match_or_path; "
                        "'file_change' when the file/directory at match_or_path changes; 'login' at "
                        "session start; 'idle' after `minutes` without user chat activity. A trigger "
                        "fires at most once per cooldown_secs.",
@@ -9565,14 +9672,13 @@ PROACTIVITY_TOOL_SCHEMAS = [
             "properties": {
                 "kind": {"type": "string", "enum": ["notification", "file_change", "login", "idle"]},
                 "match_or_path": {"type": "string",
-                                  "description": "For 'notification': substring or regex to match. "
-                                                 "For 'file_change': the path to watch. "
-                                                 "Ignored for 'login'/'idle'."},
+                                  "description": "For 'notification': text or regex to match. "
+                                                 "For 'file_change': the path to watch."},
                 "prompt": {"type": "string", "description": "What the agent should do when it fires."},
                 "cooldown_secs": {"type": "integer",
-                                  "description": "Minimum seconds between firings (default 300)."},
+                                  "description": "Default 300."},
                 "minutes": {"type": "number", "description": "For 'idle': fire after this many "
-                                                             "minutes of no chat activity (default 30)."},
+                                                             "minutes (default 30)."},
                 "app": {"type": "string", "description": "The app this trigger is for, by its "
                         "name, when it is for one."},
             },
@@ -9940,7 +10046,8 @@ MAKER_TOOL_SCHEMAS = [
             "body": {"type": "string", "description": "the document in markdown"}, "by": {"type": "string", "description": "who it is from"},
             "style": {"type": "string", "enum": ["report", "letter", "plain"], "description": "report (a title block), letter (the date, then your words, no title), plain"},
             "invoice": {"type": "object", "description": "{kind: Invoice|Quote|Receipt, number, date, due (YYYY-MM-DD), from: [name, address lines], to: [name, address lines], currency, "
-                        "items: [{item, qty, price}], discount: 10 or \"5%\", taxes: [{name, percent}], paid, pay: how to pay, note}"},
+                        "items: [{item, qty, price, sac or hsn: its code}], discount: 10 or \"5%\", taxes: [{name, percent}], place: place of supply, paid, pay: how to pay, note}. "
+                        "What you weren't told is left out: Bento marks it as a blank"},
             "theme": _THEME, "accent": _ACCENT, "date": {"type": "string", "description": "YYYY-MM-DD; today when left out"},
             "format": {"type": "string", "enum": ["docx", "pdf", "both"], "description": "docx (Word, the default), pdf, or both"}, "file_name": _FILE_NAME}},
     },
@@ -10053,20 +10160,19 @@ STAGE_TOOL_SCHEMAS = [
     {
         "name": "show_scene",
         "description": "Show ONE scene of your answer on the person's screen, on the Stage, while you answer: "
-                       "chart (series of [x, y] points), map (points with lat/lon, or countries with a value), numbers "
+                       "chart, map (places, or countries with a value), numbers "
                        "(a few key figures), timeline, steps (a chain: this leads to that), table, image, video "
-                       "(YouTube), film (a short 3D animation of your shot list, for something that moves or gets "
-                       "built), blueprint (a thing taken apart, level by level) or model (a place or a thing built in "
-                       "3D from solids you place). Call it once per scene, in story order, two to five. "
-                       "Numbers need a source, or illustrative: true when they are only an example.",
+                       "(YouTube), film (a short 3D animation, for what moves or gets built), blueprint (a thing "
+                       "taken apart) or model (a place or a thing in 3D). Once per scene, in story order, two to five. "
+                       "Numbers need a source, or illustrative: true.",
         "parameters": {"type": "object", "properties": {
             "kind": {"type": "string", "enum": ["chart", "map", "numbers", "timeline", "steps", "table",
                                                 "image", "video", "film", "blueprint", "model"]},
-            "title": {"type": "string", "description": "the scene's headline, a few words"},
+            "title": {"type": "string", "description": "a few words"},
             "caption": {"type": "string", "description": "one or two sentences: what to notice"},
-            "say": {"type": "string", "description": "read aloud, if different from the caption"},
-            "source": {"type": "string", "description": "where the numbers came from: a site, a dataset or a URL"},
-            "illustrative": {"type": "boolean", "description": "true when the numbers are an example, not data"},
+            "say": {"type": "string", "description": "read aloud, if not the caption"},
+            "source": {"type": "string", "description": "where the numbers came from"},
+            "illustrative": {"type": "boolean", "description": "the numbers are only an example"},
             "chart_type": {"type": "string", "enum": ["line", "area", "bar", "scatter", "pie"]},
             "series": {"type": "array", "description": "chart: [{name, points: [[x, y], …]}]",
                        "items": {"type": "object", "properties": {
@@ -10087,7 +10193,7 @@ STAGE_TOOL_SCHEMAS = [
             "events": {"type": "array", "description": "timeline: [{when, label, note?}]",
                        "items": {"type": "object"}},
             "columns": {"type": "array", "items": {"type": "string"}},
-            "url": {"type": "string", "description": "image: an https picture address; video: a YouTube address"},
+            "url": {"type": "string", "description": "image: https; video: YouTube"},
             "asset": {"type": "string", "description": "image: one of your assets, by id"},
             "alt": {"type": "string", "description": "image: what it shows, in words"},
             "credit": {"type": "string", "description": "image: who made or published it"},
@@ -10119,7 +10225,7 @@ STAGE_TOOL_SCHEMAS = [
             "facts": {"type": "array", "items": {"type": "object"},
                       "description": "blueprint: its key numbers, [{label, value, unit?}]"},
             "unknowns": {"type": "array", "items": {"type": "string"},
-                         "description": "blueprint: what nobody outside can know"},
+                         "description": "blueprint: what nobody can know"},
             "solids": {"type": "array", "items": {"type": "object"}, "description":
                        "model: 15 to 50 solids, [{shape, at: [x, y, z] (x right, z towards the viewer, y "
                        "the height of its base), size: [width, height, depth], color?, label?, note? "
@@ -10137,9 +10243,9 @@ STAGE_TOOL_SCHEMAS = [
             "style": {"type": "string", "enum": ["real", "paper", "blueprint", "hologram"], "description":
                       "model or blueprint; real is the default"},
             "weather": {"type": "string", "enum": ["none", "petals", "leaves", "snow", "rain",
-                                                   "fireflies", "sparks"], "description": "model: what falls or drifts"},
+                                                   "fireflies", "sparks"], "description": "model: what falls"},
             "ground": {"type": "string", "enum": ["none", "grass", "water", "sand", "snow", "stone", "space"],
-                       "description": "what it stands on; space for a thing in space"}},
+                       "description": "what it stands on"}},
             "required": ["kind", "title"]},
     },
 ]

@@ -285,3 +285,8 @@ body.still .bp-v-look .bp-look{position:relative;inset:auto}
   font:600 13px var(--sans);letter-spacing:0;min-height:var(--tap,36px)}
 .bp-exp-a span{font:400 11.5px var(--sans);color:rgba(186,230,253,.7)}
 .bp-exp-a:hover,.bp-exp-a:focus-visible{background:rgba(125,211,252,.12)}
+
+/* in the row with Copy and Try again it is one of them */
+.msg .mbar{flex-wrap:wrap}
+.msg .mbar .xray-btn{margin:0;padding:2px 8px;border:0;background:transparent;min-height:26px;font-weight:500;font-size:var(--fs-xs);opacity:1}
+body.dev-mobile .msg .mbar .xray-btn,body.phone .msg .mbar .xray-btn{min-height:var(--tap,44px);padding:4px 10px}

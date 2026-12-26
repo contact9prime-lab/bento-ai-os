@@ -24,3 +24,6 @@
 .dev-views{margin:0 0 12px}
 body.dev-mobile .tm-to{width:100%}
 body.dev-mobile .tm-to select{max-width:none;flex:1}
+/* the head's button presses this one: the same words twice on one screen read as two different things */
+.devhub-box .prow:has([data-net=scan]),.phead[hidden]{display:none}
+.dev-head{padding:8px 4px 16px}

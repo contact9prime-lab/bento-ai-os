@@ -40,7 +40,13 @@ async function madePut(msgEl,items){
   now.forEach((it,i)=>{if(it.made&&now.slice(0,i).some(x=>x.made&&stem(x)===stem(it)))it.again=true;   // the PDF of a deck shown above it
     list.append(madeCard(it,msgEl,items))});
   row.append(list);
-  msgEl.append(row);
+  // right under the words: what was asked for comes before how long it took, Copy and the X-ray
+  const after=[...msgEl.children].find(e=>e.matches('.mused,.mbar,.xray-btn'));
+  if(after)msgEl.insertBefore(row,after);else msgEl.append(row);
+  // "File: /home/…/Invoice.pdf" on a line of its own says again what the card under it says
+  const last=[...msgEl.querySelectorAll('.body p')].pop(),only=last&&last.querySelector('code');
+  if(only&&now.some(it=>it.path&&(only.textContent===it.path||only.textContent===it.name))&&/^\s*(\w+ ){0,3}\w*:?\s*\.?\s*$/.test(last.textContent.replace(only.textContent,'')))last.hidden=true;
+  if(typeof stickDown==='function'&&typeof chatEl!=='undefined'&&chatEl&&chatEl.contains(msgEl))stickDown(chatEl);
   // the same file named in the reply had a chip; the card says it once, with its pages
   msgEl.querySelectorAll('.fc[data-path]').forEach(f=>{if(row.querySelector(`.made-card[data-path="${CSS.escape(f.dataset.path)}"]`)){
     const box=f.parentElement;f.remove();if(box&&!box.children.length)box.remove()}});

@@ -110,3 +110,20 @@ def test_the_answer_keeps_it_and_the_page_draws_it():
     assert "showConsent(r.manifest" in JS and "/manifest/approve" in JS and "enableFlow(it.name,true)" in JS
     assert "openApp('ua_'+it.id)" in JS and "jobStudio(it.name)" in JS and "fileOpen(it.path,it.ext)" in JS
     assert "innerHTML" not in JS, "drawn with text nodes"
+
+
+def test_what_was_made_comes_right_under_the_answer():
+    """An invoice was there, below the time, Copy, Try again and the X-ray, and off the bottom of the window."""
+    from pathlib import Path
+    js = Path(__file__).resolve().parents[1] / "agentos/ui/src/js"
+    made = (js / "10j-chatmade.js").read_text()
+    assert "e.matches('.mused,.mbar,.xray-btn')" in made and "msgEl.insertBefore(row,after)" in made and "stickDown(chatEl)" in made
+    assert "xrayPut(" in (js / "24v-blueprint.js").read_text(), "the X-ray stands in the row with Copy"
+
+
+def test_a_chat_is_named_with_whole_words():
+    from agentos.chattabs import title
+    t = title("Invoice Paper & Co for 3 days of design at 12,000 rupees a day, plus 18% GST. I'm Asha Rao Design.")
+    assert t == "Invoice Paper & Co for 3 days of design at 12,000 rupees a…"
+    assert title("something that tracks what I spend") == "Something that tracks what I spend"
+    assert title("iPhone or Pixel?") == "iPhone or Pixel?" and title("") == ""

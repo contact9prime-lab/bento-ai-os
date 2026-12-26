@@ -208,8 +208,7 @@ body.dev-mobile .st-big span{font-size:var(--fs-xs)}
   padding:8px 16px;border-radius:999px;background:rgba(12,14,30,.75);border:1px solid rgba(255,255,255,.12);font:600 13px var(--sans)}
 .stg-wait i{width:10px;height:10px;border-radius:50%;background:hsl(var(--hue) 90% 70%);animation:st-pulse 1.4s ease-out infinite;box-shadow:0 0 12px hsl(var(--hue) 90% 70%)}
 .stg-empty{margin:auto;text-align:center;max-width:560px;padding:30px 20px}
-.stg-empty-h{font:800 clamp(26px,3vw,40px)/1.1 var(--sans);letter-spacing:-.02em;margin-bottom:12px;
-  background:linear-gradient(180deg,#fff,hsl(var(--hue) 70% 80%));-webkit-background-clip:text;background-clip:text;color:transparent}
+.stg-empty-h{font:440 clamp(28px,3.2vw,44px)/1.1 Fraunces,Georgia,serif;letter-spacing:-.022em;margin-bottom:12px;color:#fff}
 .stg-empty p{color:rgba(238,241,255,.7);line-height:1.55}
 .stg .st-keepbox{bottom:76px;background:#12152b;color:#eef1ff;border-color:rgba(255,255,255,.14)}
 .st-icon{min-height:var(--tap,30px);padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg3);color:var(--txt);

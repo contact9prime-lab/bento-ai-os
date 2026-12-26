@@ -102,7 +102,8 @@ GOALS = {
     "develop_agentos": "Change Bento itself",
     "restart_agentos": "Restart Bento",
     "update_soul": "Change how your agent thinks of itself",
-    "share_folder": "Share a folder",
+    "share_folder": "Work in one of your folders",
+    "tidy_folder": "Sort the files in a folder",
     "set_engine": "Change the machine's brain",
     "launch_native_app": "Open an app on this machine",
     "pool_task": "Hand work to the community",
@@ -227,8 +228,24 @@ def body(name: str, args: dict) -> str:
         return (f"To {args.get('to') or 'another team'}, with the task:\n"
                 + "\n".join(f"- {n}" for n in names)
                 + (f"\nNot sent: {'; '.join(args['refused'])}" if args.get("refused") else ""))
+    if name == "share_folder" and not args.get("remove"):
+        who = str(args.get("users") or "").strip()
+        may = "open, change and add files" if str(args.get("mode") or "ro").lower() == "rw" else "open the files, and change nothing,"
+        return (f"Your agent may {may} in\n{args.get('path') or ''}\n"
+                + ("For every account on this computer.\n" if who == "everyone" else f"For {who}.\n" if who else "")
+                + "It lasts until you take it back: say so, or in the Users app.")
     if name == "goal_save":
         return _goal_body(args)
+    if name == "tidy_folder":
+        # the real plan, worked out from the names there now (tidyup.plan), or the folder alone when it can't be read
+        at = str(args.get("_place") or args.get("folder") or "")
+        if args.get("undo"):
+            return f"In {at}\nEvery file of the last sort goes back where it lay."
+        from . import tidyup
+        try:
+            return tidyup.plan_words(tidyup.plan(at, args.get("into") or {}))
+        except (ValueError, OSError):
+            return f"In {at}\n" + "\n".join(f"{k}: {', '.join(map(str, v if isinstance(v, list) else [v]))}" for k, v in (args.get("into") or {}).items())
     if name in ("project_create", "agent_edit", "enable_flow", "work_on_goal"):
         return str(args.get("_plan") or "")          # worked out by the loop (parts.card)
     if name == "open_company":

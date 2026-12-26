@@ -368,6 +368,7 @@ function chatBar(m,kind,versions,cur){
     btn('retryon','▾','Try again on another brain, for this one answer');
   }
   m.appendChild(bar);
+  const x=m.querySelector(':scope>.xray-btn');if(x)bar.append(x);
 }
 var CHAT_READS=/^(fetch_url|web_fetch|browser_open|read_url|open_url)$/;
 /* one line of what an answer used, from the steps it recorded */

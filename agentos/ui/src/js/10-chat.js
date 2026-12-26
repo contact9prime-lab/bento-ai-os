@@ -1,5 +1,5 @@
 /* ================= chat app ================= */
-const PLACEHOLDER_IDLE='Ask or tell it anything. @name a teammate to ask them';
+const PLACEHOLDER_IDLE=innerWidth<560?'Ask anything':'Ask or tell it anything. @name a teammate to ask them';
 const PLACEHOLDER_BUSY='Say what comes next. It joins this run or waits its turn';
 /* The conversation list is open beside the chat by default and ☰ hides it; the choice is kept per
    browser (chat.side). Asked for as "the left panel should be open by default in the chat but can be

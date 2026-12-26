@@ -173,7 +173,8 @@ linked, set up, asked to update. Manage on a team or a Zero has the same list fo
 
 ### The map
 
-The Devices app opens on a map. This computer is in the middle with its agent. Zeros sit on the
+The Devices app says how your machines are in one line, with **Look at the network** beside it. Once there is more than this
+computer, a map comes next. This computer is in the middle with its agent. Zeros sit on the
 nearest ring with a solid line, teams on the next with a dashed one, and other machines with Bento
 between. A grey line means it isn't answering. The rest of your network is the dots on the edge.
 Tap a node to open it in the list.

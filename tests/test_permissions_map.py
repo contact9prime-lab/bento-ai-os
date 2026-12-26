@@ -25,7 +25,7 @@ def test_each_rule_reads_as_a_sentence():
     cases = [
         ({"action": "tool.use", "resource": "tool:run_command git status*", "effect": "allow"},
          "may run git status…"),
-        ({"action": "tool.use", "resource": "tool:fetch_url*", "effect": "allow"}, "may use fetch_url"),
+        ({"action": "tool.use", "resource": "tool:fetch_url*", "effect": "allow"}, "may open web pages"),
         ({"action": "fs.write", "resource": "fs:/etc/*", "effect": "deny"}, "may not write files in /etc/…"),
         ({"action": "net.fetch", "resource": "net:*", "effect": "allow"}, "may fetch any web address"),
         ({"action": "net.fetch", "resource": "net:https://query1.finance.yahoo.com/*", "effect": "allow"},

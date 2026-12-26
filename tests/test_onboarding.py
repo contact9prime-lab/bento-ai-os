@@ -552,7 +552,7 @@ def test_the_first_run_is_a_frame_of_its_own_and_starts_the_work():
     js = Path(__file__).resolve().parents[1] / "agentos/ui/src/js"
     first = (js / "14h-firstrun.js").read_text()
     assert "OB1_LABELS=['You','Its brain','What you came for']" in first
-    assert "studioStart({key:'new',msg:{type:'build',prompt:text" in first, "Start builds it, with those words"
+    assert "'Make me a small app: '+text" in first and "type:'chat'" in first, "Start makes it, with those words, in one pass in Chat"
     assert "homeMade" in (js / "01j-home.js").read_text(), "and it opens by itself when it's there"
     news = (js / "14-docs-setup.js").read_text()
     news = news[news.index("async function setupNews"):news.index("const WIZ_SAY_FALLBACK")]

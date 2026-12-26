@@ -48,13 +48,13 @@ DEFAULT = "default"
 #: How the editor groups the tool catalogue. Presentation only: a tool not listed
 #: here appears under "Other", and nothing is allowed or refused because of a group.
 GROUPS = {
-    "Files": ["read_file", "write_file", "list_dir", "search_files", "list_folders", "share_folder",
+    "Files": ["read_file", "write_file", "list_dir", "search_files", "list_folders", "share_folder", "tidy_folder",
               "save_report"],
     "Web": ["fetch_url"],
     "Shell & code": ["run_command", "run_python", "save_script", "run_script", "list_scripts", "run_tests", "run_evals"],
     "Git": ["git_status", "git_log", "git_diff", "git_init", "git_commit", "git_branch",
             "git_remote_set", "git_push", "git_pull", "git_clone", "export_app_to_git"],
-    "Memory": ["remember", "remember_way", "recall", "forget", "kg_add", "kg_query", "timeline"],
+    "Memory": ["remember", "remember_way", "recall", "forget", "kg_add", "kg_query", "timeline", "past_chats"],
     "Mail & calendar": ["mail_search", "mail_read", "mail_send", "calendar_events"],
     "Messages": ["notify", "telegram_send", "whatsapp_send", "brief_item", "show_scene", "show_big", "work_plan", "stage_file"],
     "Documents": ["make_document", "make_deck", "make_sheet", "make_page", "file_source"],
