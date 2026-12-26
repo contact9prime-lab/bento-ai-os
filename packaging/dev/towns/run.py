@@ -104,8 +104,8 @@ def main():
                 v = get("/api/office")
                 check(v["office"]["island"]["look"] == t["place"]["look"] and len(v["town"]["items"]) == t["pieces"], f"{t['name']} stands")
                 try:            # the rebuild waits for the window to settle, and this machine draws slowly
-                    p.wait_for_function("()=>ISL.SET.roof===OFFICE.view.office.island.look.roof&&TG.build&&TG.build.items.length===OFFICE.view.town.items.length"
-                                        "&&!!OF3.sig&&OF3.sig.includes('rev'+OFFICE.view.town.rev)", timeout=20000)
+                    p.wait_for_function("()=>ISL.SET.roof===OFFICE.view.office.island.look.roof&&ISL.set===OFFICE.view.office.island.setting&&(TG.build?TG.build.items.length:0)===OFFICE.view.town.items.length"
+                                        "&&!!OF3.sig&&(!OFFICE.view.town.items.length||OF3.sig.includes('rev'+OFFICE.view.town.rev))", timeout=20000)
                     p.wait_for_timeout(1200)
                     check(True, "and is what is drawn")
                 except Exception:

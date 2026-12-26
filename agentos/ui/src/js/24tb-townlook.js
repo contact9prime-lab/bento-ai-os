@@ -18,7 +18,7 @@
    no weather (its choice isn't shown there), gulls or reflections. Every moving thing here is moved in a vertex shader or
    is under thirty objects, and runs at the Office's own rest pace.
    GUI and SUI: this. TUI: nothing to draw; `bento office` prints the plan. */
-var ISL_K={plain:0,ground:1,tile:2,plaster:3,leaf:4,stone:5,wood:6,crop:7};
+var ISL_K={plain:0,ground:1,tile:2,plaster:3,leaf:4,stone:5,wood:6,crop:7,sand:8};
 var ISL_WX={auto:'Weather by itself',clear:'Clear',cloudy:'Cloudy',mist:'Mist',rain:'Rain',snow:'Snow'};
 var ISL_FX={u:null,wx:null,now:{cloud:.35,rain:0,snow:0,mist:0,wind:.5},gulls:null,drops:null,flakes:null,smoke:null,chims:[],puffs:[],spray:null,env:null,sprites:[]};
 
@@ -113,6 +113,7 @@ function islSurface(mat){
         }else if(k==6.){
           float g=iN(vec2(al*2.+vP.y*30.,vP.y*4.+al*1.2));cc*=.72+.5*g;bh+=g*.006;
         }else if(k==7.){cc*=.6+.75*iN(vP.xz*17.);bh+=iN(vP.xz*17.)*.05;}
+        else if(k==8.){float w1=iF(vP.xz*.9),rp=sin((vP.x*.8+vP.z)*17.+w1*13.)*.5+.5;cc*=.84+.26*iF(vP.xz*4.)+.05*rp;cc=mix(cc,cc*vec3(1.08,.96,.84),smoothstep(.4,.7,w1)*.5);bh+=rp*.012*smoothstep(.35,.6,w1);}
         else{cc*=.92+.14*iN(vP.xz*9.+vP.y*7.);}
         // rain darkens and shines, snow lies on whatever faces up
         cc*=1.-.3*uWet;float sn=uSnow*smoothstep(.42,.74,N0.y+.22*iF(vWo.xz*3.1)-.1)*step(-.18,vP.y-uSea);if(k==1.)sn*=mix(.34,1.,max(smoothstep(-.07,.06,diffuseColor.g-diffuseColor.r),step(1.,-uSea)*(1.-smoothstep(-.05,.1,vP.y))));cc=mix(cc,vec3(.86,.9,.96),sn*(k==2.||k==6.?.66:.94));bh*=1.-sn*.8;
