@@ -183,6 +183,8 @@ and Copper Reach. Open one and your office stands in it at once. Your people, de
 beside them come along, and **Put back the one before** returns exactly what you had, even after you've
 looked at a few. An opened town is yours: play it, or edit it.
 
+![Blossom Vale: farms and a mill between trees in flower](screenshots/towns-blossom.png)
+
 - **Keep this one** puts the town you're in on the list, under a name.
 - **Save as a file** makes a file you can send to somebody. **Add a town from a file** puts one on your
   list; it isn't opened until you open it. A file holds the place, its look and what's built on the new land

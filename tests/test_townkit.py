@@ -216,3 +216,9 @@ def test_no_agent_opens_a_town_and_names_are_only_text():
     assert SHEET.count("innerHTML") == 1 and "pic.innerHTML=twPic(t.place)" in SHEET
     pic = SHEET[SHEET.index("function twPic("):SHEET.index("function twCard(")]
     assert ".name" not in pic and ".blurb" not in pic
+
+
+def test_the_agents_tool_names_every_part_and_colour():
+    from agentos.tools import TOOL_SCHEMAS
+    said = next(t for t in TOOL_SCHEMAS if t["name"] == "set_office")["parameters"]["properties"]["island"]["properties"]["look"]["description"]
+    assert all(w in said for kind, parts in office.LOOK_PARTS.items() for w in (kind, *parts)) and all(c in said for c in office.LOOK_COLORS)
