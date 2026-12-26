@@ -5003,6 +5003,11 @@ worlds, with your agents inside … install or put in our own town … customize
 - **Only pieces on the new land travel** (`a:1`): one kept against the plaza could land on somebody else's desk. What is left behind is counted and said.
 - **Opening keeps the way back whole**, look and town, and opening a second one without touching the first keeps the first way back (`_mark`).
 - **A ready-made town is measured, not eyeballed**: every piece passes the game's `tgFits`. Their names and places are Bento's own.
+- **A grand setting is a place, not a plan** (`grand:1` in ISL_SETS, 24tj-towngrand.js; `citadel` is the first). Reported after the first towns as "it needs to
+  look good like the one you built … this is just still the same". It has its own low perspective camera (`grFit` finds the framing by projecting points; playing and
+  editing keep the usual view), sky, far shore and lamps. `own` is its hour and weather until the person picks one, and the clock says so. Rooms still go through
+  `ISL.shells`, so a building opens for the same reason as everywhere. `setViewOffset` takes the real canvas size: given 100 by 100 it stretched the town 1.6 times.
+- **A town with nothing built is a look** (`is_look`): opening it never touches what somebody built.
 - **No agent opens one.** `set_office` may dress the place; which town stands is the person's.
 Measured: script 0.56 ms a frame with 31 people and 28 buildings. A headless machine draws the full look at under one frame a second, so drive the
 controls with `--quality low` and take only the pictures in high.

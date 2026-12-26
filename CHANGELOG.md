@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.132.0 — 2026-12-26
+
+**A castle town on a winter lake, a tour, and looks you can install**
+
+- **Emberwick**: your office as a castle school at dusk. Spires, lit halls, snow, mountains and a sky with northern lights, seen from in front. Each department has a hall of its own. Press **Towns**, then **Wear it**; what you built stays.
+- **Tour** walks you through your town: who is in each room, what they are working on, and what waits for you.
+- **Looks**: keep how your town looks and share it, or wear somebody else's from the registry, without changing what you built.
+
 ## 0.131.0 — 2026-12-26
 
 **Build your own town, with your agents in it**

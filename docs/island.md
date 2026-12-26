@@ -1,7 +1,7 @@
 # The town
 
 Your office as a town in a place you choose: an island in the sea, a cluster of islands, a city on
-canals like Venice, a castle inside its walls, or a town in a forest. Every room is a building, every
+canals like Venice, a castle inside its walls, a town in a forest, or a castle school over a winter lake. Every room is a building, every
 department has its district of houses, the Brain is a fountain in the middle, and your agent's place
 is the landmark: a lighthouse, a windmill, a bell tower, a castle keep or a watchtower.
 
@@ -25,7 +25,7 @@ closes again.
 - **Tap what you see:** the Brain opens your memory, FILES opens the Files app, a name puts
   that agent in the prompt bar, and a room's card or its ground takes you inside it.
 - **In the Office app:** ✎ Design → Look → "A town", then pick a Setting.
-- **From a terminal:** `bento office setting canals` (or island, islands, castle, forest).
+- **From a terminal:** `bento office setting canals` (or island, islands, castle, forest, citadel).
 
 ![A fresh browser opens on the Town](screenshots/town-default.png)
 
@@ -44,6 +44,7 @@ closes again.
 | **Canal city** | A city on canals like Venice, stone bridges, gondolas, a bell tower |
 | **Castle** | A town inside round walls and a moat, a gatehouse and drawbridge, the keep |
 | **Forest** | Log cabins among pines by a river, a railway through the trees, a watchtower |
+| **Citadel** | A castle school on a crag over a winter lake: spires, lit halls, snowy firs, a long bridge, and a tower with a fire at the top |
 
 ![The islands, joined by footbridges](screenshots/town-islands.png)
 
@@ -52,6 +53,16 @@ closes again.
 ![The castle town inside its walls and moat](screenshots/town-castle.png)
 
 ![The forest town by its river](screenshots/town-forest.png)
+
+**Citadel is seen from in front, not from above.** You stand low over the lake with the whole town, the
+mountains and the sky in the picture, and rise to the usual view as you go into a room. Each department
+has its own hall with its colour on the banners. It has an evening of its own: until you pick an hour or
+a weather yourself, it is always a snowy dusk there, and the clock says so. Without a graphics card it is
+drawn with fewer trees and plainer stone.
+
+![The citadel at dusk, with every department in its own hall](screenshots/town-citadel.png)
+
+![The same town on a phone](screenshots/town-citadel-phone.png)
 
 You can also say it in words. In the Office's Design, type "build a Venice like city" or "put us in a
 castle" into Describe it, or ask your agent the same thing in chat. Either way it picks one of these
@@ -176,12 +187,16 @@ Every change is a line in Permissions → What happened, whoever made it.
 
 **Towns**, beside Play and Edit, has two sides.
 
-![The Towns list beside Lantern Bay](screenshots/towns-shelf.png)
+![The Towns list beside Emberwick](screenshots/towns-shelf.png)
 
-**Towns** is the list. Six are ready-made: Lantern Bay, Rosewall, Blossom Vale, Sunstone Wells, Frostlight
+**Towns** is the list. Seven are ready-made: Emberwick, Lantern Bay, Rosewall, Blossom Vale, Sunstone Wells, Frostlight
 and Copper Reach. Open one and your office stands in it at once. Your people, departments and the houses
 beside them come along, and **Put back the one before** returns exactly what you had, even after you've
 looked at a few. An opened town is yours: play it, or edit it.
+
+Some are only **a look**, and Emberwick is one: **Wear it** changes how your town looks and keeps everything
+you built. **Keep only its look** saves yours the same way, and **Find more in the registry** shows what other
+people have published.
 
 ![Blossom Vale: farms and a mill between trees in flower](screenshots/towns-blossom.png)
 
@@ -204,6 +219,14 @@ looked at a few. An opened town is yours: play it, or edit it.
 A department's building keeps a little of its own colour, so you can still tell them apart.
 
 ![Towns on a phone: the town above, the list below](screenshots/towns-phone.png)
+
+## Take the tour
+
+**Tour**, beside Towns, walks you through your town room by room: who is there, what is running, and what
+waits for your answer, busy rooms first. It moves on by itself. Pause it, go back, have it read aloud, or
+look inside a room. Escape ends it.
+
+![The tour at your own agent's office](screenshots/town-tour.png)
 
 ## From a terminal
 
