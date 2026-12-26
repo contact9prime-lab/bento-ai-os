@@ -853,6 +853,7 @@ function handle(ev){
     case 'update_done': updateDone(ev); break;
     case 'work': if(typeof homeNews==='function')homeNews(ev.phase==='end'?1200:400);{const shown=(ev.app_id||(ev.made||[]).length)&&homeMade(ev);if(ev.phase==='end'&&!shown)workEnded(ev)}break;   // works.py: started, a plan, a first version, the end
     case 'next': if(typeof homeNews==='function')homeNews();break;
+    case 'workroom': if(typeof workroomEvent==='function')ev.started?workroomStarted(ev):workroomEvent(ev);break;   // a mission started, or a picture of its room is taken
     case 'box': if(typeof gbNews==='function')gbNews(60);break;   // the picture of your goals is ready, or what stands for one changed
     case 'suggestion': showSuggestion(ev); break;    // at most one proactive idea at a time
     case 'accounts':

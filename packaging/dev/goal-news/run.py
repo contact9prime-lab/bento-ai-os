@@ -9,12 +9,14 @@ step today, a mission has a question, and another mission is started from outsid
 with a button, with a number and in words, mutes from the phone and from the page, and photographs the pages at 1440x900
 and on a 390px phone, and what the two phones showed."""
 import asyncio
+import base64
 import datetime as dt
 import hashlib
 import hmac
 import html
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -54,6 +56,12 @@ def stand_ins():
 
     @app.api_route("/bot{token}/{method}", methods=["GET", "POST"])
     async def tg(token: str, method: str, req: Request):
+        if method == "sendPhoto":                                     # a picture with its words and its buttons under it
+            f = await req.form()
+            NEXT[0] += 1
+            SENT.append({"on": "tg", "at": time.time(), "id": NEXT[0], "text": str(f.get("caption") or ""), "pic": await f["photo"].read(),
+                         "rows": json.loads(f.get("reply_markup") or "{}").get("inline_keyboard") or []})
+            return {"ok": True, "result": {"message_id": NEXT[0], "chat": {"id": CHAT}, "date": int(time.time())}}
         try:
             b = await req.json()
         except Exception:                                             # noqa: BLE001
@@ -71,15 +79,27 @@ def stand_ins():
             SENT.append({"on": "tg", "at": time.time(), "id": NEXT[0], "text": str(b.get("text") or ""), "rich": b.get("parse_mode") == "HTML",
                          "rows": (b.get("reply_markup") or {}).get("inline_keyboard") or []})
             return {"ok": True, "result": {"message_id": NEXT[0], "chat": {"id": CHAT}, "date": int(time.time())}}
-        if method == "editMessageText":
+        if method in ("editMessageText", "editMessageCaption"):
             for m in SENT:
                 if m["on"] == "tg" and m["id"] == int(b.get("message_id") or 0):
-                    m.update(text=str(b.get("text") or ""), rows=(b.get("reply_markup") or {}).get("inline_keyboard") or [])
+                    m.update(text=str(b.get("text") or b.get("caption") or ""), rows=(b.get("reply_markup") or {}).get("inline_keyboard") or [])
         return {"ok": True, "result": {"message_id": int(b.get("message_id") or 0)} if method == "editMessageText" else True}
+
+    media = {}
+
+    @app.post("/graph/{num}/media")
+    async def up(num: str, req: Request):
+        f = await req.form()
+        k = f"p{len(media)}"
+        media[k] = await f["file"].read()
+        return {"id": k}
 
     @app.post("/graph/{num}/messages")
     async def wa(num: str, req: Request):
         b = await req.json()
+        if b.get("type") == "image":
+            SENT.append({"on": "wa", "at": time.time(), "id": 0, "text": b["image"].get("caption") or "", "pic": media.get(b["image"]["id"]), "rows": []})
+            return {"messages": [{"id": f"m{time.time_ns()}"}]}
         SENT.append({"on": "wa", "at": time.time(), "id": 0, "text": (b.get("text") or {}).get("body") or json.dumps(b)[:200], "rows": []})
         return {"messages": [{"id": f"m{time.time_ns()}"}]}
     uvicorn.run(app, host="127.0.0.1", port=STAND, log_level="warning")
@@ -130,13 +150,19 @@ pm.add_ask(store, p["id"], "question", "Can we open a second class?", "31 people
 '''
 CHAT_CSS = """body{margin:0;background:#dfe5ea;font:15px/1.42 system-ui,sans-serif;color:#17212b}h1{font-size:15px;margin:0;padding:14px 16px;background:#fff;border-bottom:1px solid #ccd3da}
 main{padding:14px 12px;display:flex;flex-direction:column;gap:9px}.m{max-width:84%;background:#fff;border-radius:14px 14px 14px 4px;padding:9px 12px;white-space:pre-wrap;box-shadow:0 1px 1px #0001}
-.me{align-self:flex-end;background:#d5f0c8;border-radius:14px 14px 4px 14px}.r{display:flex;gap:6px;max-width:84%}.b{flex:1;text-align:center;background:#ffffffcc;border-radius:10px;padding:9px 6px;color:#1f6fb5;font-weight:600;font-size:14px}"""
+.p{width:84%;border-radius:14px;display:block}.me{align-self:flex-end;background:#d5f0c8;border-radius:14px 14px 4px 14px}.r{display:flex;gap:6px;max-width:84%}.b{flex:1;text-align:center;background:#ffffffcc;border-radius:10px;padding:9px 6px;color:#1f6fb5;font-weight:600;font-size:14px}"""
+
+
+def bold(t):
+    return re.sub(r"[*]([^*\n]+)[*]", r"<b>\1</b>", t)
 
 
 def bubbles(ms):
     out = []
     for m in ms:
-        out.append(f'<div class="m{" me" if m.get("me") else ""}">{m["text"] if m.get("rich") else html.escape(m["text"])}</div>')
+        if m.get("pic"):
+            out.append(f'<img class="p" src="data:image/jpeg;base64,{base64.b64encode(m["pic"]).decode()}">')
+        out.append(f'<div class="m{" me" if m.get("me") else ""}">{m["text"] if m.get("rich") else bold(html.escape(m["text"]))}</div>')
         out += ['<div class="r">' + "".join(f'<div class="b">{html.escape(b["text"])}</div>' for b in r) + "</div>" for r in m["rows"]]
     return "".join(out)
 
@@ -293,7 +319,7 @@ async def main():
                 await pg.set_content(board())
                 await pg.screenshot(path=str(OUT / "phones.png"))
             await b.close()
-        (OUT / "sent.json").write_text(json.dumps(SENT, indent=1, ensure_ascii=False))
+        (OUT / "sent.json").write_text(json.dumps(SENT, indent=1, ensure_ascii=False, default=len))
         led = py("from agentos.memory import Store\nfor r in Store().db.execute(\"SELECT surface, reason FROM audit WHERE action='phone_news.write'\"): print('  ledger:', r[0], r[1])")
         print(led.stdout)
         check(led.stdout.count("ledger:") >= 6, "each change is a row in the ledger")

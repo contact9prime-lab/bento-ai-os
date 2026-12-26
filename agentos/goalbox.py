@@ -391,7 +391,7 @@ def place(rows: list[dict], shape: str) -> list[dict]:
 @lru_cache(maxsize=1)
 def _drawing() -> str:
     from . import bigscene
-    return (bigscene._ENGINE / "box.js").read_text(encoding="utf-8")
+    return "\n".join((bigscene._ENGINE / f).read_text(encoding="utf-8") for f in ("things.js", "box.js"))
 
 
 def sig_of(rows: list[dict]) -> str:
@@ -547,13 +547,13 @@ def _put(f: Path, data: bytes) -> None:
     os.replace(tmp, f)
 
 
-def _tidy(d: Path, sig: str) -> None:
+def _tidy(d: Path, sig: str, keep: int = 0) -> None:
     """The newest few states keep their pictures."""
     seen: dict[str, float] = {}
     for f in d.glob("*.j*"):
         with contextlib.suppress(OSError):
             seen[f.name[:20]] = max(seen.get(f.name[:20], 0), f.stat().st_mtime)
-    for s in sorted(seen, key=lambda s: (s == sig, seen[s]), reverse=True)[KEEP:]:
+    for s in sorted(seen, key=lambda s: (s == sig, seen[s]), reverse=True)[keep or KEEP:]:
         for f in d.glob(s + "-*"):
             with contextlib.suppress(OSError):
                 f.unlink()

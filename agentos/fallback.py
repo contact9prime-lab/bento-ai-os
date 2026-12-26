@@ -143,3 +143,83 @@ def words(fb: dict) -> str:
         return fb["model"]
     title = execmod.EXECUTORS_BY_ID.get(fb["executor"], {}).get("title", fb["executor"])
     return title + (f" ({fb['model']})" if fb.get("model") else "")
+
+
+# ---- work nobody is watching ---------------------------------------------------------------------
+# A chat asks the next brain by itself (`after`). A mission's thinking, its steps and its people read the machine's
+# brain directly, so one usage limit stopped them all until it reset. Asked for as "Bento should be a layer on top of
+# it": the work is Bento's, and whichever AI app can think right now does the thinking.
+
+OUT: dict = {}                       # (account, brain) -> until when it is left alone
+OUT_S, OUT_MAX_S = 20 * 60, 8 * 3600
+TELL: list = [None]                  # the server's: said once each time somebody else carries on
+_RESETS = re.compile(r"(?:resets?|again|until)\s+(?:at\s+)?(\d{1,2})(?::(\d\d))?\s*([ap]\.?m)?", re.I)
+
+
+def back_at(text: str, now: float) -> float:
+    """When it says it is back ("resets 3pm"), else in twenty minutes. Never further than one limit's length."""
+    import datetime as dt
+    m = _RESETS.search(text or "")
+    if m and (m[2] or m[3]) and int(m[1]) < 24 and int(m[2] or 0) < 60:
+        h = int(m[1]) % 12 + (12 if (m[3] or "").lower().startswith("p") else 0) if m[3] else int(m[1])
+        t = dt.datetime.fromtimestamp(now).replace(hour=h, minute=int(m[2] or 0), second=0, microsecond=0)
+        t = t if t.timestamp() > now else t + dt.timedelta(days=1)
+        if t.timestamp() - now <= OUT_MAX_S:
+            return t.timestamp()
+    return now + OUT_S
+
+
+def _main(cfg: dict) -> tuple[str, str]:
+    from . import executors as execmod
+    eng = execmod.resolve_engine(cfg)
+    return eng, "" if eng != "aria" else str((cfg or {}).get("default_model") or "")
+
+
+def _out(now: float) -> list[str]:
+    from . import users
+    uid = users.current() or ""
+    return [k for (u, k), t in OUT.items() if u == uid and t > now]
+
+
+def failed(cfg: dict, engine: str, model: str, errors: list, now: float | None = None) -> bool:
+    """This brain couldn't answer at all. True when another one here carries on instead."""
+    import time
+
+    from . import users
+    if not unavailable(errors):
+        return False
+    now, k = time.time() if now is None else now, key(engine or "aria", "" if (engine or "aria") != "aria" else model)
+    nxt = next_for(cfg, [*_out(now), k])
+    if not nxt:
+        return False
+    until = back_at(" ".join(str(e) for e in errors), now)
+    fresh = OUT.get((users.current() or "", k), 0) <= now
+    OUT[(users.current() or "", k)] = until
+    if fresh and TELL[0]:
+        TELL[0](words({"executor": engine or "aria", "model": model if (engine or "aria") == "aria" else ""}), words(nxt), until)
+    return True
+
+
+def cover(cfg: dict, now: float | None = None) -> dict:
+    """The settings work runs with right now: the person's own, or the next brain's while theirs is out."""
+    import time
+    now = time.time() if now is None else now
+    out = _out(now) if OUT else []
+    if not out or key(*_main(cfg)) not in out:
+        return cfg
+    nxt = next_for(cfg, out)
+    if not nxt:
+        return cfg
+    return {**dict(cfg), "engine": nxt["executor"], **({"default_model": nxt["model"]} if nxt["executor"] == "aria" else {})}
+
+
+def offer(cfg: dict) -> dict | None:
+    """Another AI app that is here, switched on, and not yet asked to carry on: what to offer. None when there's no gap."""
+    from . import executors as execmod
+    main, _m = _main(cfg)
+    if chain(cfg) or main == "aria":
+        return None
+    for e in execmod.EXECUTORS_BY_ID:
+        if e != main and execmod.drives(e) and usable(cfg, {"executor": e, "model": ""}):
+            return {"executor": e, "model": "", "words": words({"executor": e, "model": ""}), "main": words({"executor": main, "model": ""})}
+    return None

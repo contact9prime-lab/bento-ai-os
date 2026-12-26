@@ -197,6 +197,9 @@ missions are still that company's work: its bosses sign them off and its auditor
 
 ## On a phone
 
+`/projects` on Telegram or WhatsApp lists yours. Open one to see its page as a picture, look at the last changes, or
+send them to GitHub. **Work on it here** carries the project's chat on [from the phone](goals.md#goals-missions-and-projects-from-the-phone).
+
 <img src="screenshots/projects-list-phone.png" alt="Projects on a 390px phone: the two projects as cards, each control a full fingertip tall" width="300">
 <img src="screenshots/projects-chat-phone.png" alt="The Launch project on a phone: the header, then the Chat tab first, with the team's questions" width="300">
 

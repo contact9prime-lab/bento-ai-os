@@ -157,8 +157,8 @@ def agent_brain(cfg: dict, defn: dict | None, override: str = "") -> dict:
     `note` says why in a sentence, so the badge never claims a provider that is not
     the one answering.
     """
-    from . import executors, providers
-    cfg = cfg or {}
+    from . import executors, fallback, providers
+    cfg = fallback.cover(cfg or {})       # while the machine's own brain is out, the one carrying on
     pinned = str(override or (defn or {}).get("model") or "").strip()
     # the lead's other self (twin.py) is on its own CLI by definition, whatever the team switch
     own_ok = bool((cfg.get("team") or {}).get("own_brains", True)) or bool((defn or {}).get("twin"))
@@ -1105,8 +1105,8 @@ class ControlPlane(usersmod.Scoped):
         Only an executor that can be driven through the bridge counts
         (`executors.MCP_ENGINES`); a chat-only one leaves flows on the provider
         model, and `jobs.readiness()` tells the user which case they are in."""
-        from . import executors
-        eng = executors.resolve_engine(self.cfg)
+        from . import executors, fallback
+        eng = executors.resolve_engine(fallback.cover(self.cfg))
         return eng if executors.runs_missions(eng) else ""
 
     def _executor_label(self, engine: str) -> str:
@@ -1226,6 +1226,9 @@ class ControlPlane(usersmod.Scoped):
                                  conversation_id=agent.conversation_id or "",
                                  space_id=agent.space_id or "")
         steps = [{"type": "error", "message": e} for e in errors if e]
+        if errors and not "".join(collected).strip():
+            from . import fallback            # the next run, and the mission's next look, go to whoever carries on
+            fallback.failed(self.cfg, engine, "", errors)
         return {"content": "".join(collected), "steps": steps, "tokens": tokens,
                 "model": label}
 

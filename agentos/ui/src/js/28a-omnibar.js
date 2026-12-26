@@ -256,6 +256,7 @@ async function omniAsk(q,automation){
   const inp=$('#omni-in');inp.value='';
   OMNI.imgs=[];omniShots();
   omniPop(false);
+  if(/^\/(goals?|missions?|projects?)\b/i.test(q)){openApp('chat');return setTimeout(()=>chatSlashThing(q),300)}   // the card is Chat's
   await omniThread(q);
   const {card,feed,close}=omniCard(q);
   const stopBtn=card.querySelector('.oc-stopnow');

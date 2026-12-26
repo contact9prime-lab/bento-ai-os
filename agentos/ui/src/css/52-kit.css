@@ -726,3 +726,6 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 .k .k-hold>.approval{margin:0;max-width:none;box-shadow:none;background:var(--k-surface)}
 .k .k-hold>.approval .btns{position:sticky;bottom:0;background:var(--k-surface);padding:10px 0;margin:4px 0 -10px}   /* its answers stay in reach while a long step is read */
 @container k (max-width:620px){.k .k-hold>.approval .btns{position:static}}   /* on a phone three rows of buttons hid the step they are about */
+/* an answer card inside a conversation (10n) */
+.k .k-say{margin:0;line-height:1.5;overflow-wrap:anywhere}.k .k-say.in{padding-left:18px;color:var(--k-mute)}.k .k-gap{height:8px}
+.k-inchat{max-width:min(680px,100%);margin:10px 0}

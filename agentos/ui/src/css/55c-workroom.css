@@ -1,0 +1,46 @@
+/* The room a mission is worked in, on the whole screen (24zn-workroom.js). Its words are light on the picture's own
+   dark foot whatever the theme, because the picture is the ground here and not a surface of Bento's. */
+/* what somebody has to answer is never behind the picture: approvals, notices and dialogs come over it */
+body.wr-on #pops,body.wr-on .approval.ap-float{z-index:1000500}body.wr-on .dlg-scrim{z-index:1000600}
+.wr{position:fixed;inset:0;z-index:1000400;background:#17110c;color:#fff7ea;opacity:0;transition:opacity .5s ease;overflow:hidden;outline:none}
+.wr[hidden]{display:none}.wr.in{opacity:1}
+.wr-pics,.wr-shade{position:absolute;inset:0}
+/* the same wall in plain paper, until the picture is there and where nothing can draw one */
+.wr-plain{--w:#7a6a50;position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:3vw;align-items:start;padding:84px 5vw 0;box-sizing:border-box;font-family:Newsreader,Georgia,serif;color:#2b211a;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,230,180,.22) 34%,rgba(255,230,180,.22) 44%,transparent 47%,transparent 52%,rgba(255,230,180,.18) 55%,rgba(255,230,180,.18) 66%,transparent 70%),linear-gradient(180deg,var(--w) 0 68%,#efe4cf 68% 68.6%,#5b3c22 68.6%,#2a190d)}
+.wr-plain.t1{--w:#64776f}.wr-plain.t2{--w:#6b7153}.wr-plain.t3{--w:#8f644a}.wr-plain.t4{--w:#4f3625}.wr-plain.t5{--w:#46566a}
+.wr-sheet,.wr-card{background:#f8f1e1;box-shadow:0 10px 26px rgba(20,12,4,.34);position:relative}
+.wr-sheet{padding:7% 7% 6%;transform:rotate(-.6deg)}.wr-sheet b{display:block;font:560 clamp(24px,3.5vw,50px)/1.08 Fraunces,Georgia,serif}.wr-sheet i{display:block;margin-top:1.1em;font-size:clamp(14px,1.3vw,19px);color:#5d4a38}
+.wr-road{margin:14px 6% 0;padding:12px 18px 12px 40px;background:#f1e6cc;box-shadow:0 8px 20px rgba(20,12,4,.3);font-size:15px;line-height:1.75;color:#8a765e}.wr-road li.now{color:#2b211a;font-weight:600}.wr-road li.done{text-decoration:line-through;text-decoration-color:#8f2416}
+.wr-stamp{position:absolute;right:6%;bottom:9%;transform:rotate(-7deg);border:3px solid #8f2416;color:#8f2416;font:700 18px Fraunces,Georgia,serif;padding:4px 12px}
+.wr-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.wr-card{min-height:112px;padding:12px 13px;border-top:4px solid #8f2416}.wr-card:nth-child(even){transform:rotate(.9deg)}.wr-card:nth-child(3n){transform:rotate(-.8deg)}.wr-card.open{border-color:#b9a88a}
+.wr-card i{display:block;font-size:13px;color:#7a6650}.wr-card.open i{font-size:16px}.wr-card b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden;font-weight:500;font-size:15px;line-height:1.28;margin-top:4px}
+.wr-frame,.wr-pic{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .9s ease}
+.wr-pic{object-fit:cover;object-position:50% 0}.wr-frame.in,.wr-pic.in{opacity:1}
+.wr-shade{pointer-events:none;background:linear-gradient(180deg,rgba(12,8,5,.55) 0,rgba(12,8,5,0) 90px),linear-gradient(0deg,rgba(12,8,5,.94) 0,rgba(12,8,5,.86) 190px,rgba(12,8,5,0) 400px)}
+.wr-in{display:flex;align-items:center;gap:8px;min-width:0}
+.wr-top{position:absolute;left:0;right:0;top:0;padding:max(14px,env(safe-area-inset-top)) 20px 0}
+.wr-sp{flex:1}.wr-note{font-size:13px;opacity:.8;padding:0 8px}
+.wr-say{position:absolute;left:44px;right:44px;bottom:84px;max-width:900px}
+.wr-say>div{animation:wrIn .6s ease both}
+@keyframes wrIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.wr-eye{margin:0 0 6px;font-size:14px;letter-spacing:.01em;color:#f3c987}
+.wr-h{margin:0;font:560 clamp(26px,3vw,42px)/1.12 Fraunces,Georgia,serif;text-wrap:balance;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;color:inherit}
+.wr-line{margin:8px 0 0;font-size:16px;line-height:1.5;max-width:70ch;color:#efe2cd}
+.wr-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.wr-foot{position:absolute;left:0;right:0;bottom:0;padding:0 36px max(20px,env(safe-area-inset-bottom));overflow-x:auto;scrollbar-width:none}
+.wr .wr-b{flex:none;min-height:40px;padding:0 15px;border-radius:999px;border:1px solid rgba(255,240,215,.34);background:rgba(30,20,12,.55);color:#fff7ea;font:500 14px/1.2 inherit;font-family:inherit;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wr .wr-b:hover{background:rgba(70,48,28,.8)}.wr .wr-b:focus-visible{outline:2px solid #f3c987;outline-offset:2px}
+.wr .wr-b.first{background:#f6e6c8;color:#2a1a0e;border-color:transparent;font-weight:600}
+.wr .wr-b.quiet,.wr .wr-b.tab{border-color:transparent;background:rgba(20,13,8,.42)}
+.wr .wr-b.tab{background:none;color:#e6d6bd}.wr .wr-b.tab.on{background:rgba(255,240,215,.18);color:#fff}
+.wr .wr-b.icon{width:44px;padding:0;font-size:12px;letter-spacing:-1px}
+@media (pointer:coarse){.wr .wr-b{min-height:44px}}
+@media (max-aspect-ratio:8/10){
+  .wr-road{display:none}.wr-plain{grid-template-columns:minmax(0,1fr);padding:78px 20px 0;gap:16px;align-content:start}.wr-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.wr-card{min-height:88px}.wr-card b{font-size:14px;-webkit-line-clamp:4}
+  .wr-say{left:20px;right:20px;bottom:78px}.wr-h{font-size:25px}.wr-line{font-size:15px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+  .wr-top{padding-left:10px;padding-right:10px}.wr-foot{padding-left:12px;padding-right:12px}
+  .wr-top .wr-in{overflow-x:auto;scrollbar-width:none}
+  .wr-shade{background:linear-gradient(180deg,rgba(12,8,5,.6) 0,rgba(12,8,5,0) 80px),linear-gradient(0deg,rgba(12,8,5,.96) 0,rgba(12,8,5,.92) 220px,rgba(12,8,5,0) 330px)}
+}
+@media (prefers-reduced-motion:reduce){.wr,.wr-frame,.wr-pic,.wr-say>div{transition:none;animation:none}}

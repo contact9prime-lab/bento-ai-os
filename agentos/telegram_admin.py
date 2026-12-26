@@ -38,6 +38,9 @@ COMMANDS = [
     ("/help", "", "this list"),
     ("/status", "", "model, autonomy, what is running"),
     ("/model", "[id]", "show what answers; with an id, or an agent and its model, switch to it"),
+    ("/goals", "[number|name]", "what you're after: how each stands and today's step"),
+    ("/missions", "[number|name]", "what Bento works on by itself, and what waits for you"),
+    ("/projects", "[number|name]", "what you're making; carry one on from here"),
     ("/agents", "", "the specialists this machine has"),
     ("/office", "", "the office right now — who is at work, as a picture"),
     ("/run", "<agent> <task>", "hand a task to one of them"),
@@ -196,6 +199,17 @@ class Console:
         on = t.get("status_messages", True) is not False
         return ("▲ I'll message you when I go offline and when I'm back." if on
                 else "▲ I won't message you when I go offline or come back. /updown on turns it back on.")
+
+    async def _cmd_goals(self, chat_id: int, arg: str) -> str:
+        return await self.tg.slash(chat_id, "/goals " + arg)
+
+    async def _cmd_missions(self, chat_id: int, arg: str) -> str:
+        return await self.tg.slash(chat_id, "/missions " + arg)
+
+    async def _cmd_projects(self, chat_id: int, arg: str) -> str:
+        return await self.tg.slash(chat_id, "/projects " + arg)
+
+    _cmd_goal, _cmd_mission, _cmd_project = _cmd_goals, _cmd_missions, _cmd_projects
 
     async def _cmd_news(self, chat_id: int, arg: str) -> str:
         return self._goal_news("/news")

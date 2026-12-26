@@ -308,7 +308,10 @@ def progress_words(goal: dict) -> str:
         return ""
     n = goal.get("now_n")
     n = goal.get("from_n") or 0 if n is None else n
-    return f"{num_words(n)} of {num_words(goal['to_n'])}{' ' + goal['unit'] if goal.get('unit') else ''}"
+    unit = " " + goal["unit"] if goal.get("unit") else ""
+    if (goal.get("from_n") or 0) > goal["to_n"]:                     # it has to come down: "1,240 of 0 photos" says nothing
+        return f"{num_words(n)}{unit}, down from {num_words(goal['from_n'])}" + (f", to {num_words(goal['to_n'])}" if goal["to_n"] else "")
+    return f"{num_words(n)} of {num_words(goal['to_n'])}{unit}"
 
 
 def view(store, goal: dict, cfg: dict | None = None, now: float | None = None, full: bool = False) -> dict:

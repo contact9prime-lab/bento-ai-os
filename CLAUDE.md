@@ -874,6 +874,37 @@ the mission". Measured with `inside.py`: three cards for three calculations befo
 - **`notify` is an agent's or an app's own words**: named for its sender, `NOTE_HOUR` an hour each. The server's own notices pass `_kind`.
 - **The machine's events go to its admins**; a person's to that person (`MACHINE`).
 
+**A mission has a room, and it opens as the mission starts** (`agentos/workroom.py`, `ui/assets/stage/workroom.js` and `things.js`,
+`24zn-workroom.js`, `55c-workroom.css`, `/api/workroom/*`, `pursuit.STARTED`/`LIVE_OF`, `bento mission room`; `docs/missions.md#its-room`,
+`tests/test_slash_and_room.py`, live run `packaging/dev/missions-alone/room.py`, `--use` for a start seen as a person sees it). Asked for as "if I'm looking at
+the stage for missions, when the machine starts up … it opens up in a very basic, nascent way". Eight rules:
+- **Everything in it is in the records**: `read()` takes the title, questions, findings, stages, drafts, count and what waits. Nothing is made up for the picture,
+  and no AI is asked. "Draw its own picture" is the BIG answer, a tap and said to cost more.
+- **The words are the page's**, over the picture, and are there from the first moment; `wrPlain` is the same wall in paper until a picture comes.
+- **Three ways, one reading**: live in the locked frame, finished pictures, plain. One picture per `sig`; its own semaphore (`_ONE`), or it queues behind the
+  Goals scene's six.
+- **`things.js` is shared** with the Goals box (`goalbox._drawing` joins the two): a thing is drawn once.
+- **A start is told from a worker thread** (`state["loop"]`, `call_soon_threadsafe`): `get_running_loop` there raised and the room never opened, with nothing logged.
+- **A reached mission has no stage "now"**, and the wall uses fewer, taller papers when it knows little: three small ones left the wall bare.
+- The pictures are never backed up (`.workroom-pictures`).
+- **Its phone picture is `for_phone`**, never the same bytes twice to one chat, and a picture that can't be made never costs the words (`_news_picture`: the first
+  live run lost both to a missing import, while every test passed).
+
+**/goals, /missions and /projects are one module on every surface** (`agentos/slash.py`, `POST /api/slash`, `10n-chatslash.js`, `slash()` in telegram.py,
+`_slash` in whatsapp.py, `clitui.py`; `docs/goals.md`, `tests/test_slash_and_room.py`, live run `packaging/dev/goal-news/commands.py` over stand-in phones). Asked for
+as "include slash goals, slash missions, slash projects into the Telegram and WhatsApp. Chat as well". Five rules:
+- **Every button is another command** (`cmd`), or one Brief answer (`brief`), so Telegram, a number on WhatsApp, a row in Chat and the terminal act through one door.
+- **It is the owner's**: decided by who the chat belongs to before anything is read, as the other owner buttons are.
+- **Words after a name go to the thing** (`pm.say`), words after `new` go to the agent (`say`).
+- **Switching a scheduled mission on stays at the desk**, where its permissions are shown.
+- A project's page is photographed from its own folder (`projpic.py`), and Work on it here is a session move (phonesessions), never a second chat.
+
+**Bento is the layer on top, so one AI being out stops nothing** (`fallback.OUT`/`failed`/`cover`/`offer`/`TELL`, read by `ask_fenced`, `ask_brain`,
+`fabric.agent_brain` and `_executor`; `nextup._machine`'s `machine:backup-brain`; `docs/models.md`, `tests/test_on_top.py`). The owner's words: "Bento should be a
+layer on top of it so that people choose Claude because Claude is the best". Only the chat used the person's list before; a mission or an app's AI stopped with
+the brain. Three rules: only an unavailable brain is a reason (`unavailable`), as in chat; it is remembered with the time it gave and tried again after it; and it is
+said once (log, phone, toast), never silently.
+
 ## Home, work you can watch, and what's next
 
 `agentos/home.py` (what waits, `/api/home`), `works.py` (live and finished work, `/api/work`, `work_plan`), `nextup.py` (`/api/next`),

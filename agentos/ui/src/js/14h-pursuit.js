@@ -170,7 +170,7 @@ function pursuitPage(d){
   const on=d.state==='active',open=on||d.state==='paused',s=d.status,[tone,icon]=PURSUIT_NOW[s.state]||PURSUIT_NOW.asleep;
   const tab=PURSUIT.tab||'thinking',box=pursuitBox(d),counted=d.now_n!=null&&d.to_n!=null,over=!open;
   const acts=[on?kBtn('Pause',()=>pursuitDo('pause','','Paused. It does nothing until you say carry on.'),{icon:'k_pause'}):d.state==='paused'?kBtn('Carry on',()=>pursuitDo('resume','','\u2713 Working again.'),{kind:'primary'}):null,
-    s.state==='asleep'?kBtn('Wake it now',()=>pursuitDo('wake','','It\u2019s looking now.')):null,d.step&&d.step.id&&s.state!=='asleep'?pursuitStop(d.step.title):null,kBtn('See it BIG',()=>bigMission(d.id),{kind:'quiet'}),phoneNewsBtn(d.tells,d.title,pursuitPaint)].filter(Boolean);
+    s.state==='asleep'?kBtn('Wake it now',()=>pursuitDo('wake','','It\u2019s looking now.')):null,d.step&&d.step.id&&s.state!=='asleep'?pursuitStop(d.step.title):null,kBtn('Show me',()=>lookOpen({kind:'mission',id:d.id}),{icon:'sparkles'}),phoneNewsBtn(d.tells,d.title,pursuitPaint)].filter(Boolean);
   const hand=pursuitSteps(d),asks=pursuitAsks(d,box?s.ask:'');
   // read from the top: how it is, what it needs from you, the plan, what it found and made, what it does now. How it thinks is below
   const main=kStack(

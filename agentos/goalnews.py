@@ -102,7 +102,7 @@ def conf(cfg: dict) -> dict:
     return {"on": raw.get("on") is not False,
             "off": [c for c in CHANNELS if c in (raw.get("off") or [])],
             "no": no, "quiet": [k for k in KINDS if all(f"{k}:{c}" in no for c in CHANNELS)],
-            "muted": muted[:200],
+            "muted": muted[:200], "pics": raw.get("pics") is not False,
             "until": float(until) if isinstance(until, (int, float)) and not isinstance(until, bool) else 0.0}
 
 
@@ -128,6 +128,9 @@ def change(cfg: dict, patch: dict, now: float | None = None) -> str:
             c["until"] = 0
         said.append("Bento tells you on your phone again." if c["on"] else
                     "Muted. Bento won’t message you. What waits for you stays in the Brief. Approvals, security and reminders you asked for still come.")
+    if "pics" in patch:
+        c["pics"] = bool(patch["pics"])
+        said.append("A mission’s and a goal’s message comes with its picture." if c["pics"] else "Words only: no pictures with these messages. “Show me” still sends one.")
     if "until" in patch:
         c["until"] = morning(now) if patch["until"] == "morning" else 0
         said.append(f"Quiet until {clock(c['until'], now)}. What waits then comes after it." if c["until"] else "Not quiet any more.")
@@ -197,6 +200,8 @@ def words(cfg: dict, now: float | None = None) -> str:
         no = [TITLES[c] for c in CHANNELS if not k["cells"][c]]
         if no:
             out.append(f"Not sent{'' if len(no) == len(CHANNELS) else ' to ' + no[0]}: {k['title']}.")
+    if not v["pics"]:
+        out.append("Words only, no pictures. /unmute pictures brings them back.")
     if v["off"]:
         out.append("Nothing goes to " + " or ".join(TITLES[c] for c in v["off"]) + ".")
     if v["muted"]:
@@ -260,6 +265,8 @@ def command(cfg: dict, store, text: str, now: float | None = None) -> tuple[str,
         patch = {"on": tell}
     elif not tell and low in ("today", "tonight", "for today", "until tomorrow"):
         patch = {"until": "morning"}
+    elif low in ("pictures", "picture", "photos", "images"):
+        patch = {"pics": tell}
     elif low in KIND_WORDS:
         patch = {"kind": KIND_WORDS[low], "tell": tell, **({"channel": ch} if ch else {})}
     elif ch and low in ("all", "everything"):
@@ -385,10 +392,14 @@ def _log(store, now: float) -> list[dict]:
     """What a mission that works by itself did, what went wrong, and its end."""
     out = []
     for r in store.db.execute("SELECT l.id, l.at, l.kind, l.text, p.id AS pid, p.flow, p.title, p.goal_id, p.tainted, p.state FROM pursuit_log l JOIN pursuits p ON p.id=l.pid "
-                              "WHERE l.at>? AND l.kind IN ('result','limit','gap','end') ORDER BY l.id", (now - DAY_S,)).fetchall():
+                              "WHERE l.at>? AND l.kind IN ('result','limit','gap','end','plan') ORDER BY l.id", (now - DAY_S,)).fetchall():
         t = str(r["text"] or "")
         if r["kind"] == "end" and t.partition(". ")[2].startswith("You "):
             continue                                   # they did it themselves
+        if r["kind"] == "plan":                        # its plan, or a better one: how it thinks stays on its page
+            if not t.startswith(("The plan: ", "It works a better way now: ", "It works another way now: ")):
+                continue
+            t = "Its plan is ready. " + t[10:] if t.startswith("The plan: ") else t
         bad = r["kind"] in ("limit", "gap") or t.startswith(("Didn't work", "Not finished", "It didn't work"))
         out.append({"ident": f"log:{r['pid']}:{r['id']}", "kind": "trouble" if bad else "done", "refs": _refs(dict(r)), "of": r["title"], "mark": "🏁" if r["kind"] == "end" else "🏳️",
                     "title": "", "text": _plain(t, 400), "at": r["at"], "item": "", "opts": [], "urgent": False, "run": "", "own": not r["tainted"], "final": r["kind"] == "end"})
@@ -511,7 +522,7 @@ def due(cfg: dict, store, channel: str, chat: str = "", now: float | None = None
             _put(store, n, channel, "sent", now, batch, str(chat), m["heard"])
             for a in n.get("asks", ()):
                 _put(store, a if len(n["asks"]) == 1 else {**a, "opts": []}, channel, "sent", now, batch, str(chat), "")
-        out.append({**m, "batch": batch})
+        out.append({**m, "batch": batch, "look": _look(store, g)})
     store.db.execute("DELETE FROM phone_news WHERE at<? AND ident<>'since'", (now - KEEP_S,))
     store.db.commit()
     for m in out:
@@ -520,6 +531,24 @@ def due(cfg: dict, store, channel: str, chat: str = "", now: float | None = None
         # beside two short answers, on a row of its own under anything longer
         m["rows"] = [[*m["rows"][0], {**mute, "text": "🔕"}]] if m["kind"] == "step" and len(m["rows"]) == 1 else [*m["rows"], [mute]]
     return out
+
+
+def _look(store, g: list) -> dict | None:
+    """Whose room to show with this message (workroom.py): the mission it is about, or the goal. The morning's steps go
+    without: one line a day is enough."""
+    from . import pursuit
+    n = g[0]
+    if n["kind"] == "step" or n.get("notice"):
+        return None
+    for ref in n["refs"]:
+        kind, _, name = str(ref).partition(":")
+        if kind == "mission":
+            r = store.db.execute("SELECT id FROM pursuits WHERE flow=?", (name,)).fetchone() if pursuit else None
+            if r:
+                return {"kind": "mission", "id": r["id"], "shot": "you" if n["kind"] == "ask" else "room"}
+        elif kind == "goal" and len(g) == 1:
+            return {"kind": "goal", "id": name, "shot": "room"}
+    return None
 
 
 def _company_off(cfg: dict, store) -> set:
@@ -624,6 +653,13 @@ def by_number(store, channel: str, chat: str, text: str, now: float | None = Non
     label, action, choice, bid = opts[int(t) - 1]
     it = store.brief_get(bid)
     return {"item": bid, "action": action, "choice": choice, "words": label} if it and it["state"] in ("open", "later") else None
+
+
+def last_asked(store, channel: str, chat: str) -> float:
+    """When the newest numbered message went to this chat, so a number answers whichever list came last."""
+    ensure(store)
+    r = store.db.execute("SELECT MAX(at) AS at FROM phone_news WHERE channel=? AND chat=? AND how='sent' AND item<>'' AND opts NOT IN ('','[]')", (channel, str(chat))).fetchone()
+    return float((r and r["at"]) or 0)
 
 
 def _batch_opts(store, channel: str, batch: str) -> list:

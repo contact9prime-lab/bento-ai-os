@@ -30,7 +30,9 @@ var CHAT_SLASH=[
   {c:'mode',a:'ask, auto or dont',d:'How much this chat asks you'},
   {c:'story',a:'question',d:'Answer it as a story on the Stage'},
   {c:'huddle',d:'Ask a few agents together'},
-  {c:'mission',d:'Make a mission'},
+  {c:'goals',a:'number or name',d:'Your goals, and today\'s step'},
+  {c:'missions',a:'number or name',d:'What Bento works on by itself'},
+  {c:'projects',a:'number or name',d:'What you\'re making'},
   {c:'phone',d:'Carry this chat on in Telegram or WhatsApp'},
   {c:'export',d:'Download this chat as JSON'},
   {c:'help',d:'What you can type here'},
@@ -258,7 +260,7 @@ function chatSlashPaint(){
 function chatSlashPick(i){
   const s=CMORE.slash;if(!s)return;const c=s.hits[i];if(!c)return;
   chatPopClose();
-  if(c.a){input.value='/'+c.c+' ';input.dispatchEvent(new Event('input'));input.focus();return}
+  if(c.a&&!CHAT_SLASH_THINGS.includes(c.c)){input.value='/'+c.c+' ';input.dispatchEvent(new Event('input'));input.focus();return}
   chatSlashRun('/'+c.c);
 }
 /* Runs a whole command typed in the box, and says true; anything else is a message. */
@@ -267,10 +269,11 @@ function chatSlashRun(text){
   const m=/^\/([a-z]+)(?:\s+([\s\S]*))?$/i.exec(String(text||'').trim());
   if(!m)return false;
   const c=m[1].toLowerCase(),arg=(m[2]||'').trim();
-  if(!CHAT_SLASH.some(x=>x.c===c))return false;
+  if(!CHAT_SLASH.some(x=>x.c===c)&&!CHAT_SLASH_THINGS.includes(c))return false;
   const clear=()=>{input.value='';input.style.height='auto';input.dispatchEvent(new Event('input'))};
   clear();
-  if(c==='connect')chatConnect(arg);
+  if(CHAT_SLASH_THINGS.includes(c))chatSlashThing('/'+c+(arg?' '+arg:''));
+  else if(c==='connect')chatConnect(arg);
   else if(c==='files')chatPickFiles();
   else if(c==='retry')chatRetryLast();
   else if(c==='edit')chatEditLast();
@@ -280,7 +283,6 @@ function chatSlashRun(text){
     if(v===undefined)toast('Say /mode ask, /mode auto or /mode dont');else if(typeof chatModeSet==='function')chatModeSet(v)}
   else if(c==='story'){input.value='Show it as a story: '+arg;input.dispatchEvent(new Event('input'));if(arg)send();else input.focus()}
   else if(c==='huddle'){if(typeof chatNewHuddle==='function')chatNewHuddle()}
-  else if(c==='mission')openApp('missions');
   else if(c==='phone'){if(typeof phoneSend==='function')phoneSend()}
   else if(c==='export'){if(currentConv)chatTrace();else toast('Nothing to export yet')}
   else if(c==='help')chatSlashHelp();

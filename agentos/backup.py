@@ -91,6 +91,8 @@ SKIP_NAMES = {"__pycache__", "node_modules", ".DS_Store",
               "trained-models",
               # finished pictures of the Goals scene (goalbox.PICTURES), drawn again from the goals
               ".goalbox-pictures",
+              # and of the room each mission is worked in (workroom.PICTURES)
+              ".workroom-pictures",
               # a picture of each app (apppic.DIR), taken again from the app
               ".app-pictures",
               # the working copy of the repository files and memory are kept in (gitkeep.DIR)

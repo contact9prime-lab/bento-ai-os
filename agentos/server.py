@@ -5824,7 +5824,7 @@ async def api_phone_news_set(body: dict):
     if not isinstance(got, tuple):
         return got
     uid, theirs = got
-    patch = {k: body[k] for k in ("on", "until", "channel", "kind", "ref", "title", "tell") if k in body}
+    patch = {k: body[k] for k in ("on", "until", "channel", "kind", "ref", "title", "tell", "pics") if k in body}
     by = _desk_by()
     with usersmod.as_user(uid):
         if patch.get("kind") == "approval":
@@ -27152,6 +27152,74 @@ async def api_box_still(sig: str, shape: str, when: str, shot: str = ""):
     return FileResponse(f, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"}) if f else JSONResponse({"error": "no picture yet"}, status_code=404)
 
 
+def _room_view(kind: str, id_: str) -> dict:
+    from . import workroom
+    return workroom.view(state["store"], state["cfg"], kind, id_)
+
+
+@app.get("/api/workroom/{kind}/{rid}")
+async def api_workroom(kind: str, rid: str, shape: str = "wide", night: bool = False):
+    """The room a mission or a goal is worked in: its chapters, and which of its pictures are taken."""
+    from . import workroom
+    try:
+        v = await asyncio.to_thread(_room_view, kind, rid)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=404)
+    shape = shape if shape in ("wide", "tall") else "wide"
+    return {**v, "taken": [c["shot"] for c in v["chapters"] if workroom.picture(state["store"], v["sig"], shape, night, c["shot"])]}
+
+
+@app.get("/api/workroom/{kind}/{rid}/page")
+async def api_workroom_page(kind: str, rid: str, night: bool = False, pad: str = "", level: str = "full"):
+    """The room drawn live, in the Stage's locked frame."""
+    from . import bigscene, workroom
+    try:
+        d = await asyncio.to_thread(workroom.read, state["store"], state["cfg"], kind, rid)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=404)
+    room = [int(x) for x in pad.split(",") if x.strip().isdigit()][:4]
+    html = await asyncio.to_thread(workroom.page, d, night, room, "live", level if level in ("full", "cinematic") else "full")
+    return HTMLResponse(html, headers={"Content-Security-Policy": bigscene.CSP, "Cache-Control": "no-store"})
+
+
+@app.post("/api/workroom/{kind}/{rid}/draw")
+async def api_workroom_draw(kind: str, rid: str, body: dict = None):
+    """Take the finished pictures of the room as it stands, for a screen that can't draw it live."""
+    from . import workroom
+    b, cfg, store, uid = body or {}, state["cfg"], state["store"], usersmod.current()
+    why = workroom.cant(cfg)
+    if why:
+        return JSONResponse({"error": why}, status_code=409)
+    try:
+        d = await asyncio.to_thread(workroom.read, store, cfg, kind, rid)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=404)
+    shape, night = b.get("shape") if b.get("shape") in ("wide", "tall") else "wide", bool(b.get("night"))
+    shots = tuple(c["shot"] for c in workroom.chapters(d))
+
+    async def tell(sig):
+        await state["broadcast_user"]({"type": "workroom", "sig": sig}, uid)
+
+    async def go():
+        try:
+            await workroom.draw(cfg, store, d, shape, night, shots, tell)
+        except Exception as e:                                       # noqa: BLE001 - the words are on screen either way
+            store.log("error", f"the picture of a mission couldn't be made: {e}"[:300])
+            await tell("")
+    state["box_jobs"] = state.get("box_jobs") or set()
+    t = asyncio.create_task(go())
+    state["box_jobs"].add(t)
+    t.add_done_callback(state["box_jobs"].discard)
+    return {"started": True}
+
+
+@app.get("/api/workroom/still/{sig}/{shape}/{when}/{shot}")
+async def api_workroom_still(sig: str, shape: str, when: str, shot: str):
+    from . import workroom
+    f = workroom.picture(state["store"], sig, shape, when == "night", shot)
+    return FileResponse(f, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"}) if f else JSONResponse({"error": "no picture yet"}, status_code=404)
+
+
 @app.put("/api/box/thing")
 async def api_box_thing(body: dict):
     """What stands for one goal or mission. '' lets Bento choose again."""
@@ -27895,6 +27963,30 @@ from . import notices as _noticesmod  # noqa: E402
 _noticesmod.PHONES = _phone_note
 
 
+_NEWS_SEEN: dict = {}
+
+
+async def _news_picture(uid: str, channel: str, look: dict | None) -> bytes | None:
+    """The room of the mission this message is about, as it stands now. Not the same picture twice to one chat."""
+    import hashlib
+    from . import workroom
+    from . import goalnews
+    if not look or not goalnews.conf(state["cfg"])["pics"]:
+        return None
+    try:
+        got = await workroom.for_phone(state["cfg"], state["store"], look["kind"], look["id"], look["shot"])
+    except Exception as e:                                           # noqa: BLE001 - the words go without it
+        state["store"].log("error", f"a picture for a phone was not made: {type(e).__name__}: {e}"[:300])
+        got = None
+    if not got:
+        return None
+    key, now = (uid, channel, look["id"]), hashlib.sha256(got[0]).hexdigest()
+    if _NEWS_SEEN.get(key) == now:
+        return None
+    _NEWS_SEEN[key] = now
+    return got[0]
+
+
 async def _news_phones(uid: str) -> int:
     """What goals and missions have to say goes to this account's phones (goalnews.py decides what, when and
     whether). Each message is claimed before it is sent, so a stop half-way never says it twice."""
@@ -27910,10 +28002,13 @@ async def _news_phones(uid: str) -> int:
             waits = ch["id"] == "whatsapp" and any(not f.done() for f in getattr(state["whatsapp"], "_pending", {}).values())
             for m in goalnews.due(state["cfg"], state["store"], ch["id"], ch["to"], numbers=ch["id"] != "whatsapp" or not waits):
                 try:
+                    pic = await _news_picture(uid, ch["id"], m.get("look"))
                     if ch["id"] == "telegram":
-                        got = await state["telegram"].send_brief(m["text"], m["rows"], int(ch["to"]))
+                        got = await state["telegram"].send_brief(m["text"], m["rows"], int(ch["to"]), pic)
                     else:
-                        got = await state["whatsapp"].send(m["text"], ch["to"])
+                        got = await state["whatsapp"].send_photo(pic, m["text"], ch["to"]) if pic and len(m["text"]) < 1000 else "[error] no picture"
+                        if str(got).startswith("[error]"):           # the words matter more than the picture
+                            got = await state["whatsapp"].send(m["text"], ch["to"])
                 except Exception as e:                               # noqa: BLE001
                     got = f"[error] {type(e).__name__}: {e}"
                 if str(got).startswith("[error]"):
@@ -28045,6 +28140,46 @@ def _pursuit_live(p: dict) -> dict | None:
                 last = _first_words(d.get("detail") or d.get("tool") or "", 70)
                 live = {**(live or {}), "now": f"{kid['ref']} is on it" + (f": {last}" if last else ".")}
     return live
+
+
+def _brain_covered(was: str, now_: str, until: float) -> None:
+    """One brain ran out and another carries on with the work nobody is watching (fallback.py): said once, everywhere."""
+    from . import goalnews, notices
+    uid, t = usersmod.current() or "", time.time()
+    text = f"{was} can't answer right now, so {now_} carries on with your missions and goals until about {goalnews.clock(until, t)}."
+    with contextlib.suppress(Exception):
+        state["store"].log("brain", text)
+        notices.file(state["store"], notices.make(f"brain:{was}:{int(until)}", "bento", "bento:brain", "Another AI carries on", text))
+        asyncio.get_running_loop().create_task(state["broadcast_user"]({"type": "toast", "text": text}, uid))
+
+
+fallbackmod.TELL[0] = _brain_covered
+
+
+def _pursuit_started(p: dict) -> None:
+    """Its room opens on the person's screen from its first minute (24zn-workroom.js)."""
+    loop, uid = state.get("loop"), usersmod.current()
+    ev = {"type": "workroom", "started": True, "id": p["id"], "kind": "mission", "title": p["title"]}
+    if loop and loop.is_running():                                   # it is kept in a worker thread more often than not
+        loop.call_soon_threadsafe(lambda: loop.create_task(state["broadcast_user"](ev, uid)))
+
+
+_pursuit().LIVE_OF[0], _pursuit().STARTED[0] = _pursuit_live, _pursuit_started
+
+
+@app.post("/api/slash")
+async def api_slash(body: dict):
+    """/goals, /missions and /projects typed in Chat or a terminal: the same answer a phone gets (slash.py)."""
+    from types import SimpleNamespace
+
+    from . import slash
+    b, uid = body or {}, usersmod.current() or ""
+
+    async def hear(ev):
+        await state["broadcast_user"](ev, uid)
+    ctx = SimpleNamespace(cfg=state["cfg"], store=state["store"], toolbox=state["toolbox"], broadcast=hear)
+    got = await slash.run(ctx, str(b.get("text") or "")[:4000], "chat")
+    return got or JSONResponse({"error": "/goals, /missions or /projects"}, status_code=400)
 
 
 def _pursuit_view(p: dict, full: bool = False) -> dict:

@@ -11,6 +11,7 @@ import asyncio
 import contextlib
 import json
 import os
+import secrets
 import time
 from pathlib import Path
 
@@ -74,6 +75,7 @@ class TelegramBridge(usersmod.Scoped):
         # said while it works reaches the running turn or waits for the next one.
         self._busy_chats: set = set()
         self._runs: dict = {}
+        self._long: dict = {}                # a button whose command is longer than Telegram takes
         self._waiting: dict = {}
         self._pending: dict[str, asyncio.Future] = {}   # approval id -> future
         # Operating the machine from the phone — owner-only, and every command
@@ -566,6 +568,46 @@ class TelegramBridge(usersmod.Scoped):
         await self.send(res["say"], chat_id)
         return True
 
+    async def slash(self, chat_id: int, text: str) -> str:
+        """/goals, /missions, /projects (slash.py): the answer with its buttons. Each button is a command."""
+        from . import slash, tgformat
+        r = await slash.run(self, text, "telegram")
+        if not r:
+            return ""
+        if r.get("cid"):
+            self._into(chat_id, r["cid"], r.get("project") or "")
+        if r.get("picture"):
+            return await self.send_look(r["picture"], chat_id)
+        if r.get("say"):
+            await self._handle({"chat": {"id": chat_id, "type": "private"}, "from": {"id": chat_id}, "text": r["say"]})
+            return ""
+        rows = []
+        for b in r["buttons"]:
+            if b.get("brief"):
+                data = "br:" + ":".join(b["brief"])
+            else:
+                data = "sl:" + b["cmd"]
+                if len(data.encode()) > 64:                            # Telegram's limit: a long name is kept here instead
+                    key = secrets.token_hex(4)
+                    self._long[key] = b["cmd"]
+                    data = "sl:~" + key
+            rows.append({"text": b["label"], "callback_data": data.encode()[:64].decode("utf-8", "ignore")})
+        wide = any(len(b["text"]) > 18 for b in rows)
+        kb = [[b] for b in rows] if wide else [rows[i:i + 2] for i in range(0, len(rows), 2)]
+        try:
+            await self._api("sendMessage", chat_id=chat_id, text=tgformat.to_html(r["text"])[:4000], parse_mode="HTML",
+                            disable_web_page_preview=True, **({"reply_markup": {"inline_keyboard": kb}} if kb else {}))
+            return ""
+        except Exception:
+            return r["text"]
+
+    def _into(self, chat_id: int, cid: str, name: str) -> None:
+        """This chat carries another conversation on (a project's). The session it had is kept."""
+        ref = f"telegram:{chat_id}"
+        self.store.claim_conversation(cid, ref, name or None)
+        self.store.tg_set_conversation(chat_id, cid)
+        self.store.log("telegram", f"this chat carries {name or 'another session'} on", {"chat_id": chat_id, "conversation_id": cid})
+
     def _conversation_for_chat(self, chat_id: int) -> str:
         """Same persistent conversation, reached by id — the admin console has the
         chat_id in hand but not the row `_handle` looked up."""
@@ -948,14 +990,39 @@ class TelegramBridge(usersmod.Scoped):
                                 **kw, **({"reply_markup": {"inline_keyboard": rows}} if rows else {}))
         self.store.log("telegram", "→ said something about a sign-in link")
 
-    async def send_brief(self, text: str, rows: list, chat_id: int | None = None) -> str:
+    async def send_look(self, ref: dict, chat_id: int) -> str:
+        """The room a mission or a goal is worked in, as a picture with its words (workroom.py). '' when it was sent."""
+        from . import projpic, workroom
+        await self._typing(chat_id)
+        if ref["kind"] == "project":
+            pic, words = await projpic.for_phone(self.cfg, self.store, ref["id"])
+        else:
+            pic, words = await workroom.for_phone(self.cfg, self.store, ref["kind"], ref["id"]) or (None, "")
+        if not pic:
+            return words or "I can't draw it on this computer. It's in Bento on your desktop."
+        return "" if not (await self.send_brief(words, [], chat_id, pic)).startswith("[error]") else words
+
+    async def _typing(self, chat_id: int) -> None:
+        with contextlib.suppress(Exception):
+            await self._api("sendChatAction", chat_id=chat_id, action="upload_photo")
+
+    async def send_brief(self, text: str, rows: list, chat_id: int | None = None, pic: bytes | None = None) -> str:
         """The Brief's digest with Done / Later / decision buttons under it — the
         message a mission ends in. Buttons carry `br:<id>:<action>[:<choice>]`."""
         chat_id = chat_id or self._t().get("owner_chat_id")
         if not self._t().get("bot_token") or not chat_id:
             return await self.send(text, chat_id)
+        kw = {"reply_markup": {"inline_keyboard": rows}} if rows else {}
+        if pic:
+            # the words and the buttons under the picture when they fit there, else the picture first
+            fits = len(text) <= 1000
+            with contextlib.suppress(Exception):
+                async with httpx.AsyncClient(timeout=70) as client:
+                    r = await client.post(api_url(self._token(), "sendPhoto"), files={"photo": ("bento.jpg", pic, "image/jpeg")},
+                                          data={"chat_id": str(chat_id), **({"caption": text, **({"reply_markup": json.dumps(kw["reply_markup"])} if kw else {})} if fits else {})})
+                if r.json().get("ok") and fits:
+                    return "sent"
         try:
-            kw = {"reply_markup": {"inline_keyboard": rows}} if rows else {}
             await self._api("sendMessage", chat_id=chat_id, text=text[:4000], **kw)
         except Exception as e:
             return f"[error] telegram send failed: {e}"
@@ -966,8 +1033,10 @@ class TelegramBridge(usersmod.Scoped):
         msg = cq.get("message", {})
         if msg:
             try:
-                await self._api("editMessageText", chat_id=msg["chat"]["id"], message_id=msg["message_id"],
-                                text=(msg.get("text") or "")[:3900] + f"\n\n{line}")
+                # under a picture the words are its caption
+                what, field, most = ("editMessageCaption", "caption", 960) if msg.get("photo") else ("editMessageText", "text", 3900)
+                await self._api(what, chat_id=msg["chat"]["id"], message_id=msg["message_id"],
+                                **{field: (msg.get(field) or "")[:most] + f"\n\n{line}"})
             except Exception:
                 pass
 
@@ -1387,6 +1456,19 @@ class TelegramBridge(usersmod.Scoped):
             chat_id = (msg.get("chat") or {}).get("id") or cq.get("from", {}).get("id")
             said = await _cdpb.from_phone(usersmod.current() or "", f"tg:{chat_id}", "done")
             await self.send("✓ " + (said or "Nothing is waiting on that page now."), chat_id)
+            return
+        if data.startswith("sl:"):
+            # a button under /goals, /missions or /projects: the command it stands for, the owner's only
+            chat_id = ((cq.get("message") or {}).get("chat") or {}).get("id") or cq.get("from", {}).get("id")
+            if (cq.get("from") or {}).get("id") != (self._t().get("owner_chat_id") or 0):
+                return
+            cmd = self._long.get(data[4:], "") if data.startswith("sl:~") else data[3:]
+            try:
+                said = await self.slash(chat_id, cmd) if cmd else "That list is from before I restarted. /goals, /missions or /projects gives a new one."
+            except Exception as e:
+                said = f"[error] {type(e).__name__}: {e}"
+            if said:
+                await self.send(said, chat_id)
             return
         if data.startswith("co:"):
             # a company's Open button (telegram_admin /companies)

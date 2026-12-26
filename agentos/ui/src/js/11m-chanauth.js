@@ -74,6 +74,7 @@ async function chanNewsPaint(d){
     +line('security','Security and device alarms','Always sent, so nobody can be kept from hearing them.',ch.map(()=>'<td><span class="nwg-a">Always</span></td>').join(''));
   box.innerHTML=(d.accounts.length?pRow('Whose notifications',`<select id="nw-who">${d.accounts.map(a=>`<option value="${esc(a.id)}" ${a.id===d.account?'selected':''}>${esc(a.name)}${a.me?' (you)':''}</option>`).join('')}</select>`,{desc:'Each account has its own.',f:'account user notifications'}):'')
     +pRow(who?'Message '+who:'Message me on my phone',pSwitch('nw-on',on),{desc:on?'Nothing that can wait comes at night.':'Muted. Approvals, security and reminders still come.',more:on?'What waits for you is put together where it can be, and at most 12 messages an hour go to each phone. /mute on the phone does the same as here.':'',f:'mute notifications all'})
+    +(on?pRow('With pictures',pSwitch('nw-pics',d.pics),{desc:'A mission\u2019s message shows its room as it stands now.',more:'Making one takes this computer a few seconds. The same picture is never sent twice.',f:'pictures photos images notifications'}):'')
     +(d.until?pRow('Quiet until '+d.until_words,'<button class="endbtn" id="nw-until">End it now</button>',{desc:'What waits comes after that.',f:'quiet mute'}):'')
     +`<table class="nwg"><thead><tr><th></th>${ch.map(c=>`<th scope="col">${esc(c.title)}${c.connected?'':'<small>not connected</small>'}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`
     +ch.filter(c=>!c.connected&&c.why).map(c=>`<div class="ghint mut">${esc(c.why)}${any?'':' What you choose here is kept.'}</div>`).join('')
@@ -82,6 +83,7 @@ async function chanNewsPaint(d){
   const at=(id,ev,fn)=>{const el=document.getElementById(id);if(el)el[ev]=()=>fn(el)};
   at('nw-who','onchange',el=>{CHAN_NEWS.user=el.value;chanNewsPaint()});
   at('nw-on','onchange',el=>chanNewsSet({on:el.checked}));
+  at('nw-pics','onchange',el=>chanNewsSet({pics:el.checked}));
   at('nw-until','onclick',()=>chanNewsSet({until:''}));
   box.querySelectorAll('.nwg input').forEach(el=>el.onchange=()=>chanNewsSet({kind:el.dataset.k,channel:el.dataset.c,tell:el.checked}));
   d.muted.forEach((m,i)=>at('nw-m-'+i,'onclick',()=>chanNewsSet({ref:m.ref,title:m.title,tell:true})));

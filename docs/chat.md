@@ -80,10 +80,17 @@ Type `/` for the list.
 | `/mode ask`, `auto`, `dont` | how much this chat asks you |
 | `/story question` | answer it as a story on the Stage |
 | `/huddle` | ask a few agents together |
-| `/mission` | make a mission |
+| `/goals`, `/missions`, `/projects` | see them, open one, say what to do about it |
 | `/phone` | carry the chat on in Telegram or WhatsApp |
 | `/export` | download the chat as JSON |
 | `/help` | the list, and a few keys |
+
+`/missions` lists them as rows. Tap one and it opens where you are, with its plan, what it found out, what it's
+waiting for, and buttons for what you can do. **Show me** opens [its room](missions.md#its-room). Anything after the
+name is said to it: `/missions 1 try the Monday people first`. `/goals new run 10 km` starts one. The same three work
+[on Telegram and WhatsApp](goals.md#goals-missions-and-projects-from-the-phone) and in `bento chat`.
+
+![Your missions as rows in the chat, each with where it stands](screenshots/slash-missions-chat.png)
 
 ![Typing a slash lists the chat's commands above the box](screenshots/chat/chat-slash-desk.png)
 
