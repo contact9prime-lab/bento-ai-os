@@ -232,8 +232,8 @@ def test_the_words_a_phone_understands(world):
 
 
 def test_a_setting_somebody_mangled_is_read_field_by_field():
-    c = gn.conf({"phone_news": {"on": "x", "off": ["fax", "telegram"], "quiet": "no", "muted": [{"ref": "file:/etc"}, 4, {"ref": "goal:1"}], "until": "soon"}})
-    assert c == {"on": True, "off": ["telegram"], "quiet": [], "muted": [{"ref": "goal:1", "title": ""}], "until": 0.0}
+    c = gn.conf({"phone_news": {"on": "x", "off": ["fax", "telegram"], "no": ["done:fax", "done:whatsapp", 3], "muted": [{"ref": "file:/etc"}, 4, {"ref": "goal:1"}], "until": "soon"}})
+    assert c == {"on": True, "off": ["telegram"], "no": ["done:whatsapp"], "quiet": [], "muted": [{"ref": "goal:1", "title": ""}], "until": 0.0}
     for bad in ({}, {"kind": "all"}, {"channel": "fax"}, {"ref": "x"}):
         with pytest.raises(ValueError):
             gn.change({}, bad)
@@ -338,7 +338,7 @@ def test_the_mute_button_offers_that_one_the_day_and_all(world):
     scheduled(world)
     m, = world.due()
     menu = gn.mute_menu(world.store, m["rows"][-1][0]["callback_data"].split(":")[1])
-    assert menu["ref"] == "mission:morning-news" and len(menu["rows"]) == 3
+    assert menu["ref"] == "mission:morning-news" and len(menu["rows"]) == 4 and menu["kind"] == "done" and menu["channel"] == "telegram"
     assert gn.mute_menu(world.store, "nope") is None
 
 

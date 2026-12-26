@@ -206,11 +206,12 @@ When an answer builds something in 3D, or is a blueprint, WhatsApp gets a video 
 after the pictures, as Telegram does (see [the Stage](stage.md)). `/clips off` goes back to
 pictures only, and `/clips on` brings them back.
 
-## Your goals and missions
+## What Bento tells you here
 
-A question, today's step, a result or a failure comes here by itself, with numbers to answer by.
+A question, today's step, a schedule's answer, a failure or a note from an agent comes here by itself, with
+numbers to answer by. [What goes where](integrations.md#what-bento-tells-you-and-where) is a table you choose from.
 The [24-hour window](#the-24-hour-window) counts for these as well: on the Cloud API they arrive only
-if you wrote in the last day. `/mute` stops them. [More](goals.md#on-telegram-and-whatsapp).
+if you wrote in the last day. `/mute` stops them.
 
 ## Watching it work
 

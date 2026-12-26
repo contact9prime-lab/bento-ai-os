@@ -1,7 +1,7 @@
 /* What a goal or a mission tells the person on their phone (agentos/goalnews.py), muted from its own page.
    Asked for as "anything to do with the mission goals are also triggered via the channels … and a setting to
    mute that". `tells` comes with the page's own data and is missing when no phone is connected, so there is
-   never a button that changes nothing. Everything else about it is Settings, Channels, Goals and missions.
+   never a button that changes nothing. Everything else about it is Settings, Channels, What Bento tells you.
    GUI and SUI draw this; the phone has /mute; the TUI is `bento channels news`. */
 function phoneNewsBtn(t,title,after){
   if(!t)return null;

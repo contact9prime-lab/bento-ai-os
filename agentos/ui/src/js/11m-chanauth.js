@@ -53,63 +53,46 @@ async function chanAuthDecide(ref,allow){
 }
 function chanAuthShow(k){CHAN_AUTH.filter=k;chanAuthPaint()}
 
-/* ---- Settings → Channels → Approvals ----
-   Where this account's approvals are asked besides its screens. Asked for as "the approvals
-   should be done in Telegram, whatever concerns the account, and on WhatsApp too; the
-   channels should be defined, and consistent". Every approval goes through one door on the
-   server (request_approval): the desktop and each phone switched on here get the same card,
-   the first answer counts, and the others close. A chat that came from a phone is always
-   asked there. GUI and SUI draw this; the TUI is `bento channels approvals`. */
-async function chanApprovalsPaint(){
-  const box=document.getElementById('chan-approvals');if(!box)return;
-  let d=null;
-  try{d=await apiJSON('/api/channels/approvals')}catch(e){box.innerHTML=`<p class="mut">${esc(String(e.message||e))}</p>`;return}
-  const rows=(d.channels||[]).map(c=>pRow('Ask on '+c.title,
-    c.connected?pSwitch('ap-ch-'+c.id,c.on):`<span class="mut">${esc(c.why||'not connected')}</span>`,
-    {desc:c.connected?(c.on?'Every approval is also sent to your '+c.title+'.':'Only approvals asked from a '+c.title+' chat go there.'):'',
-     f:'approvals '+c.id})).join('');
-  box.innerHTML=`<div class="ghint">Every approval shows on your screens. Switch on the phones that should get it too. The first answer counts and the other cards close. ${pInfo('A chat that started on Telegram or WhatsApp is always asked there as well.')}</div>${rows}`;
-  (d.channels||[]).forEach(c=>{const el=document.getElementById('ap-ch-'+c.id);
-    if(el)el.onchange=()=>chanApprovalsSet(c.id,el.checked)});
-}
-async function chanApprovalsSet(ch,on){
-  try{
-    const r=await fetch('/api/channels/approvals',{method:'PUT',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({channel:ch,on:!!on})});
-    const d=await r.json().catch(()=>({}));
-    if(!r.ok||d.ok===false){toast('Could not change that: '+(d.message||r.status));return}
-  }catch(e){toast('could not reach the server');return}
-  toast(on?'Approvals will also come to your '+(ch==='telegram'?'Telegram':'WhatsApp')+'.':'Approvals stay off '+(ch==='telegram'?'Telegram':'WhatsApp')+' unless a chat there asked.');
-  chanApprovalsPaint();
-}
-
-/* ---- Settings → Channels → Goals and missions ----
-   What the person's goals and missions tell them on their phones (agentos/goalnews.py). On by default, for
-   everything, on every connected phone channel. Each switch saves at once. */
-async function chanNewsPaint(){
+/* ---- Settings → Channels → What Bento tells you ----
+   Every kind of notification down the side and each phone channel across, with a switch in each cell: what goes
+   where, for one account (agentos/goalnews.py, with approvals from the server's own setting). Asked for as
+   "we should be in the control of, for every account, what notifications we can enable for what channels and
+   what users". Whoever may manage other accounts picks one at the top; they see that person's switches, never
+   what their goals are called. Each switch saves at once. Security and alarms have no switch here: they always come.
+   GUI and SUI draw this; the TUI is `bento channels news`, the phones /news, /mute and /unmute. */
+var CHAN_NEWS={user:''};
+async function chanNewsPaint(d){
   const box=document.getElementById('chan-news');if(!box)return;
-  let d=null;
-  try{d=await apiJSON('/api/channels/news')}catch(e){box.innerHTML=`<p class="mut">${esc(String(e.message||e))}</p>`;return}
-  const any=d.channels.some(c=>c.connected);
-  const row=(id,t,on,desc)=>pRow(t,pSwitch(id,on),{desc,f:'goals missions news mute phone '+t.toLowerCase()});
-  box.innerHTML=`<div class="ghint">${any?'Your goals and missions message you on your phone, and you can answer there.':'Connect Telegram or WhatsApp below, and your goals and missions message you there.'} ${pInfo('What can wait never comes at night, and what one of them did is put together in one message. A phone understands /mute, /unmute and /news too. Approval cards have their own switch above.')}</div>`
-    +row('nw-on','Message me about goals and missions',d.on,'')
+  if(!d)try{d=await apiJSON('/api/channels/news'+(CHAN_NEWS.user?'?user='+encodeURIComponent(CHAN_NEWS.user):''))}
+  catch(e){CHAN_NEWS.user='';box.innerHTML=`<p class="mut">${esc(String(e.message||e))}</p>`;return}
+  const on=d.on,any=d.channels.some(c=>c.connected),ch=d.channels;
+  const who=d.theirs?(d.accounts.find(a=>a.id===d.account)||{}).name||'They':'';
+  const cell=(k,c,v,t)=>`<td><label class="nwg-c" title="${esc(t+' on '+c.title)}"><span class="psw"><input type="checkbox" data-k="${esc(k)}" data-c="${esc(c.id)}" aria-label="${esc(t+' on '+c.title)}" ${v?'checked':''}><i></i></span></label></td>`;
+  const line=(k,t,hint,cells,dim)=>`<tr class="${dim?'off':''}" data-f="notifications ${esc(t)} ${esc(hint)}"><th scope="row">${esc(t)}<small>${esc(hint)}</small></th>${cells}</tr>`;
+  const rows=line('approval','Steps that need your yes','The first answer counts, and the other cards close.',ch.map(c=>cell('approval',c,d.approvals[c.id],'Steps that need your yes')).join(''))
+    +d.kinds.map(k=>line(k.id,k.title,k.hint,ch.map(c=>cell(k.id,c,k.cells[c.id]&&c.on,k.title)).join(''),!on&&k.id!=='reminder')).join('')
+    +line('security','Security and device alarms','Always sent, so nobody can be kept from hearing them.',ch.map(()=>'<td><span class="nwg-a">Always</span></td>').join(''));
+  box.innerHTML=(d.accounts.length?pRow('Whose notifications',`<select id="nw-who">${d.accounts.map(a=>`<option value="${esc(a.id)}" ${a.id===d.account?'selected':''}>${esc(a.name)}${a.me?' (you)':''}</option>`).join('')}</select>`,{desc:'Each account has its own.',f:'account user notifications'}):'')
+    +pRow(who?'Message '+who:'Message me on my phone',pSwitch('nw-on',on),{desc:on?'Nothing that can wait comes at night.':'Muted. Approvals, security and reminders still come.',more:on?'What waits for you is put together where it can be, and at most 12 messages an hour go to each phone. /mute on the phone does the same as here.':'',f:'mute notifications all'})
     +(d.until?pRow('Quiet until '+d.until_words,'<button class="endbtn" id="nw-until">End it now</button>',{desc:'What waits comes after that.',f:'quiet mute'}):'')
-    +(d.on?d.channels.map(c=>c.connected?row('nw-c-'+c.id,'On '+c.title,c.on,''):pRow('On '+c.title,`<span class="mut">${esc(c.why||'not connected')}</span>`,{f:'goals missions '+c.id})).join('')
-      +d.kinds.map(k=>row('nw-k-'+k.id,k.title,k.on,'')).join('')
-      +d.muted.map((m,i)=>pRow(m.title||m.ref,`<button class="endbtn" id="nw-m-${i}">Unmute</button>`,{desc:(m.ref.startsWith('goal:')?'This goal':'This mission')+' doesn\u2019t message you.',f:'muted goal mission'})).join(''):'');
-  const on=(id,ev,fn)=>{const el=document.getElementById(id);if(el)el[ev]=()=>fn(el)};
-  on('nw-on','onchange',el=>chanNewsSet({on:el.checked}));
-  on('nw-until','onclick',()=>chanNewsSet({until:''}));
-  d.channels.forEach(c=>on('nw-c-'+c.id,'onchange',el=>chanNewsSet({channel:c.id,tell:el.checked})));
-  d.kinds.forEach(k=>on('nw-k-'+k.id,'onchange',el=>chanNewsSet({kind:k.id,tell:el.checked})));
-  d.muted.forEach((m,i)=>on('nw-m-'+i,'onclick',()=>chanNewsSet({ref:m.ref,title:m.title,tell:true})));
+    +`<table class="nwg"><thead><tr><th></th>${ch.map(c=>`<th scope="col">${esc(c.title)}${c.connected?'':'<small>not connected</small>'}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`
+    +ch.filter(c=>!c.connected&&c.why).map(c=>`<div class="ghint mut">${esc(c.why)}${any?'':' What you choose here is kept.'}</div>`).join('')
+    +(d.theirs?(d.muted_n?`<div class="ghint mut">${d.muted_n===1?'One thing is':esc(d.muted_n)+' things are'} muted by name. Only ${esc(who)} sees which.</div>`:'')
+      :d.muted.map((m,i)=>pRow(m.title||m.ref,`<button class="endbtn" id="nw-m-${i}">Unmute</button>`,{desc:m.what+' doesn\u2019t message you.',f:'muted goal mission schedule app'})).join(''));
+  const at=(id,ev,fn)=>{const el=document.getElementById(id);if(el)el[ev]=()=>fn(el)};
+  at('nw-who','onchange',el=>{CHAN_NEWS.user=el.value;chanNewsPaint()});
+  at('nw-on','onchange',el=>chanNewsSet({on:el.checked}));
+  at('nw-until','onclick',()=>chanNewsSet({until:''}));
+  box.querySelectorAll('.nwg input').forEach(el=>el.onchange=()=>chanNewsSet({kind:el.dataset.k,channel:el.dataset.c,tell:el.checked}));
+  d.muted.forEach((m,i)=>at('nw-m-'+i,'onclick',()=>chanNewsSet({ref:m.ref,title:m.title,tell:true})));
 }
 async function chanNewsSet(patch){
+  let d=null;
   try{
-    const r=await fetch('/api/channels/news',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(patch)});
-    const d=await r.json().catch(()=>({}));
+    const r=await fetch('/api/channels/news',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({...patch,user:CHAN_NEWS.user})});
+    d=await r.json().catch(()=>({}));
     toast(r.ok?d.said:'Could not change that: '+(d.message||r.status),r.ok?{}:{kind:'err'});
+    if(!r.ok)d=null;
   }catch(e){toast('could not reach the server')}
-  chanNewsPaint();
+  chanNewsPaint(d);
 }

@@ -982,6 +982,7 @@ class TelegramBridge(usersmod.Scoped):
             return
         what = parts[2] if len(parts) > 2 else ""
         patch = {"this": {"ref": menu["ref"], "title": menu["title"], "tell": False}, "day": {"until": "morning"},
+                 "kind": {"kind": menu["kind"], "channel": menu["channel"], "tell": False},
                  "all": {"on": False}}.get(what)
         if not patch:
             await self.send_brief("What should stop messaging you here?", menu["rows"], chat_id)

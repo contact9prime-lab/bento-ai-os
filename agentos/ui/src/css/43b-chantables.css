@@ -31,3 +31,17 @@
   .whotab tr.ct-sub>td{display:block;padding:0 0 8px 10px;text-align:left}
   .ct-act{width:100%}
 }
+
+/* What Bento tells you: a kind of notification down the side, a phone channel across (11m-chanauth.js) */
+.nwg{width:100%;border-collapse:collapse;margin:4px 0}
+.nwg th,.nwg td{border-top:1px solid var(--line);vertical-align:middle}
+.nwg thead th{border-top:0;font-size:var(--fs-xs);color:var(--dim);font-weight:600;padding:8px 6px;text-align:center;width:92px}
+.nwg thead th:first-child{width:auto}
+.nwg thead small{display:block;font-weight:400;font-size:var(--fs-2xs)}
+.nwg tbody th{font-weight:600;text-align:left;padding:10px 8px 10px 16px;font-size:var(--fs-sm);color:var(--txt)}
+.nwg tbody small{display:block;font-weight:400;color:var(--dim);font-size:var(--fs-xs);line-height:1.4;margin-top:2px}
+.nwg td{text-align:center;padding:0 6px}
+.nwg-c{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;cursor:pointer}
+.nwg-a{font-size:var(--fs-xs);color:var(--dim)}
+.nwg tr.off{opacity:.5}
+@container (max-width:560px){.nwg thead th{width:76px;padding:8px 2px}.nwg td{padding:0 2px}}

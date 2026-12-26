@@ -948,9 +948,16 @@ def _folder_path_of(entry) -> str:
 
 
 def channels_news(mute: str = "", unmute: str = "", account: str = "") -> None:
-    """`bento channels news`: what this account's goals and missions tell it on its phones (goalnews.py), and
-    `--mute` / `--unmute` with all, today, questions, steps, results, problems, telegram, whatsapp or a name."""
-    from . import config as cfgmod, goalnews
+    """`bento channels news`: what goes to an account's phones, a kind by a channel (goalnews.py), and `--mute` /
+    `--unmute` with all, today, a kind (results, updates…), telegram, whatsapp, `results on whatsapp` or a name.
+    With accounts and none named, everybody's."""
+    from . import config as cfgmod, goalnews, users as usersmod
+    if not account and not mute and not unmute and usersmod.enabled():
+        for u in usersmod.list_users():
+            print(f"{u.get('display') or u['name']}")
+            channels_news(account=u["name"])
+            print()
+        return
     cfg, store = _open_store(account)
     for verb_, what in (("/mute", mute), ("/unmute", unmute)):
         if what:
@@ -963,14 +970,19 @@ def channels_news(mute: str = "", unmute: str = "", account: str = "") -> None:
             print("✓ " + said.replace("/unmute brings it back.", "bento channels news --unmute all brings it back."))
             return
     v = goalnews.view(cfg)
-    print("  Goals and missions on your phone: " + (("quiet until " + v["until_words"]) if v["until"] else "on" if v["on"] else "muted"))
+    off = (cfg.get("approvals") or {}).get("off") or []
+    mark = lambda ok: ("✓" if ok else "✗").center(10)                                              # noqa: E731
+    print("  What Bento tells you on your phone: " + (("quiet until " + v["until_words"]) if v["until"] else "on" if v["on"] else "muted"))
+    print("    " + "".ljust(40) + "".join(goalnews.TITLES[c].center(10) for c in goalnews.CHANNELS))
+    print("    " + "Steps that need your yes".ljust(40) + "".join(mark(c not in off) for c in goalnews.CHANNELS))
     for k in v["kinds"]:
-        print(f"    {'✓' if k['on'] and v['on'] else '✗'} {k['title']}")
-    for c in goalnews.CHANNELS:
-        print(f"    {'✓' if c not in v['off'] and v['on'] else '✗'} on {goalnews.TITLES[c]}, once it is connected")
+        print("    " + k["title"].ljust(40) + "".join(mark((v["on"] or k["id"] == "reminder") and k["cells"][c] and c not in v["off"]) for c in goalnews.CHANNELS))
+    print("    " + "Security and device alarms".ljust(40) + "".join("always".center(10) for _ in goalnews.CHANNELS))
     for m in v["muted"]:
         print(f"    ✗ muted: {m['title'] or m['ref']}")
-    print("\n  bento channels news --mute all|today|steps|results|problems|questions|telegram|whatsapp|NAME   --unmute the same")
+    if not account or not usersmod.enabled():
+        print("\n  bento channels news --mute all|today|questions|steps|results|problems|reminders|people|notes|updates|telegram|whatsapp|NAME"
+              "\n  Add “on whatsapp” or “on telegram” for one phone. --unmute takes the same.")
 
 
 def channels_approvals(sets: list | None = None, account: str = "") -> None:
@@ -14868,8 +14880,8 @@ def main():
     p_chan.add_argument("--account", default="", metavar="NAME",
                         help="with `channels approvals` or `news`: the account whose phones to change")
     p_chan.add_argument("--mute", default="", metavar="WHAT",
-                        help="with `channels news`: stop goals and missions messaging you: all, today, steps, results, problems, "
-                             "questions, telegram, whatsapp, or a goal's or mission's name")
+                        help="with `channels news`: stop Bento messaging you: all, today, a kind (questions, steps, results, problems, "
+                             "reminders, people, notes, updates), telegram, whatsapp, \"results on whatsapp\", or a name")
     p_chan.add_argument("--unmute", default="", metavar="WHAT", help="with `channels news`: let them message you again")
     p_chan.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
                         help="set one of this channel's fields, e.g. --set verify_token=hunter2 "

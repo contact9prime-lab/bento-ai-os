@@ -160,8 +160,7 @@ def test_phone_turns_ask_through_the_one_door():
 
 def test_settings_and_the_terminal_name_the_channels():
     js = (ROOT / "agentos" / "ui" / "src" / "js" / "11m-chanauth.js").read_text()
-    assert "/api/channels/approvals" in js and "chanApprovalsPaint" in js
-    assert "['Approvals','Approvals']" in (ROOT / "agentos/ui/src/js/11l-setsubs.js").read_text()
+    assert "'approval'" in js and "/api/channels/news" in js, "a row of the grid of what goes where"
     from agentos import users
     assert "approvals" in users.USER_KEYS, "a person's phones are theirs"
     assert "def channels_approvals" in (ROOT / "agentos" / "__main__.py").read_text()

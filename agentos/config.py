@@ -273,7 +273,7 @@ DEFAULTS = {
     # phones this account's approvals also go to; a channel listed in `off` gets only the
     # approvals of chats that came from it (server.approval_channels)
     "approvals": {"off": []},
-    # what goals and missions tell this account on its phones (goalnews.py): on, for everything,
+    # what Bento tells this account on its phones (goalnews.py, notices.py): on, for everything,
     # on every connected channel, until the person mutes some of it
     "phone_news": {"on": True, "off": [], "quiet": [], "muted": [], "until": 0},
     "steer_triage_timeout": 30,

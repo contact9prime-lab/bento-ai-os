@@ -127,8 +127,8 @@ bento notify test iphone      # send one
 bento notify off iphone       # stop one (or all of them, with no name)
 ```
 
-The machine's own screen can't take these, and approvals still go to Telegram and WhatsApp when
-you've set those up.
+The machine's own screen can't take these. Telegram and WhatsApp hear the same news when you've set those up,
+[each kind switched on or off there](integrations.md#what-bento-tells-you-and-where).
 
 ### A page that needs your password
 

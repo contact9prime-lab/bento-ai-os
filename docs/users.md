@@ -119,7 +119,9 @@ is a preference; which providers exist and what their keys are is not.
 
 **Not shared:** everything else. Memory, conversations, the knowledge graph,
 grants, flows, jobs, tasks, apps, the gallery, the soul, channels, MCP servers,
-credentials, the audit ledger.
+credentials, the audit ledger, and [what Bento tells you on which
+phone](integrations.md#what-bento-tells-you-and-where). An admin can set that last one for the accounts
+they look after.
 
 ### Shared Tenant or Isolated Tenant
 

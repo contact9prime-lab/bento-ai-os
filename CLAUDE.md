@@ -842,7 +842,19 @@ the mission". Measured with `inside.py`: three cards for three calculations befo
 - **The newest thing asked owns the number on WhatsApp**: while an approval waits, a message offers no numbers, or a "1" for a run would be a yes to a command.
 - **The agent that reads the reply is told what was just said** (`heard`, in front of the message, never stored). Words of a mission that read
   outside content are left out of it: it is pointed at mission_status.
-- **Only the person mutes.** No tool, not in CONFIG_SAFE_KEYS, each change a `phone_news.write` ledger row. Approval cards are another switch.
+- **Only a person mutes.** No tool, not in CONFIG_SAFE_KEYS, each change a `phone_news.write` ledger row.
+
+**Every other notice goes the same way, and what goes where is one grid per account** (`agentos/notices.py`, table `phone_notices`, `goalnews.KINDS`/
+`wants`/`change`/`view`, `conf()["no"]`, `server._phone_seen`/`_phone_file`/`_phone_note`/`_news_who`, `/api/channels/news?user=`, `chanNewsPaint` in 11m;
+`docs/integrations.md#what-bento-tells-you-and-where`, `tests/test_notices.py`, live `packaging/dev/goal-news/notices.py` with two accounts). Asked for as
+"all the notifications on the channels are taken care of … for every account, what notifications for what channels and what users". Seven rules:
+- **Read off the broadcast, a closed set** (`from_event`), filed as a row, and sent by goalnews: a feature never writes to a phone. New news is a row there.
+- **`no` holds what is OFF** ("kind:channel"), so a new kind is on for everybody, and a kind muted everywhere is a computed answer, never a second list.
+- **An admin sets another account's only where `can_manage` says so**, written in THAT account's config and ledger, naming who did it.
+- **Security and device alarms have no switch**, and reminders survive muting everything: somebody else must never be able to quiet either.
+- **A schedule's answer is told only when it runs at a time** (`CLOCK`); a frequent one speaks when it fails. One that already messaged that phone isn't repeated.
+- **`notify` is an agent's or an app's own words**: named for its sender, `NOTE_HOUR` an hour each. The server's own notices pass `_kind`.
+- **The machine's events go to its admins**; a person's to that person (`MACHINE`).
 
 ## Home, work you can watch, and what's next
 

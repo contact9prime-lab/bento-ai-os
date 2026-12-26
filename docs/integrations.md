@@ -161,14 +161,12 @@ prints on your phone), which opens Telegram's own "add to a group" screen.
 **Approvals reach you on every channel, the same card.** Every approval for an account (a chat at
 the desk, a department's step, a mission, a phone turn) is shown on your screens and sent to your
 Telegram and your WhatsApp when they are paired. The first answer counts, and the other cards close
-and say it was answered elsewhere. **Settings → Channels → Approvals** switches each phone off; a chat
+and say it was answered elsewhere. The first row of **What Bento tells you** switches each phone off; a chat
 that started on Telegram or WhatsApp is still asked there. A group's question goes to your own chat.
 In a terminal: `bento channels approvals`, and `--set telegram=off` (with `--account <name>` on a
 machine with accounts).
 
-**Your goals and missions message you too**, on every connected phone: questions, today's step, what
-got done and what failed. `/news` says how it is set, `/mute` and `/unmute` change it.
-[The whole story](goals.md#on-telegram-and-whatsapp).
+**So does everything else Bento has to say.** [What goes where](#what-bento-tells-you-and-where) is yours to choose.
 
 **Letting somebody in before they write.** That toggle only exists once there is a row, and there is
 no row until somebody has messaged you — so on its own it means a colleague has to be turned away
@@ -198,6 +196,46 @@ Filter for them in the Logs app, or `bento logs --kind telegram`.
 to `telegram` (or kept off it) in the Permissions app — a rule permitted on all surfaces flows
 everywhere; scoped rules only apply on their gates, and blocked IO is denied and logged. See
 [Security → IO gates](security.md).
+
+### What Bento tells you, and where
+
+Once a phone is connected, what Bento has to say comes there by itself. **Settings → Channels → What Bento
+tells you** is one table: a row for each kind, a switch for each phone.
+
+![Settings, Channels, What Bento tells you: whose notifications, a master switch, and a table of kinds with a switch for Telegram and one for WhatsApp](screenshots/channel-notices-desk.png)
+
+| Kind | What comes |
+|---|---|
+| Steps that need your yes | The approval card, with its buttons. |
+| Questions from goals and missions | The question and its answers. |
+| Today's step for a goal | In the morning, with *I did it* and *Not today*. |
+| Finished work and results | A mission's or schedule's answer, an app you asked for, a long chat answer when you've left the page. |
+| What failed or fell behind | A mission, schedule or build that didn't work, and anything put on hold. |
+| Reminders you asked for | At their time. Muting everything doesn't stop these. |
+| People and machines asking for you | A linked team's message, or a machine that wants to join. |
+| Notes from your agents and apps | What they send with a notice of their own, four an hour from each at most. |
+| Updates and news about Bento | A new version, a suggestion, a machine that's ready. |
+| Security and device alarms | Always sent. There's no switch, so nobody can be kept from hearing them. |
+
+- **Each account has its own.** Whoever looks after an account can set it too: pick the person under
+  **Whose notifications**. They can change it back, and both changes are in their Ledger.
+- **A schedule that runs every few minutes** tells you when it fails, and keeps its answers in Missions →
+  History. One that runs at a time of day sends each answer.
+- **Once each, and not at night.** Nothing that can wait comes between 22:00 and 8:00, and a message your
+  agent already sent you itself isn't repeated.
+- **From the phone:** `/news` says how it is set. `/mute`, `/mute today`, `/mute results`, `/mute updates on
+  whatsapp` and `/unmute` change it, and each Telegram message has a 🔕 button.
+
+<img src="screenshots/channel-notices-phone.png" alt="What Bento tells you on a phone: the master switch, and each kind with a switch for Telegram and WhatsApp" width="300">
+
+In a terminal:
+
+```
+bento channels news                              # the table; with accounts, everybody's
+bento channels news --account bo --mute results  # or a kind on one phone: "results on whatsapp"
+```
+
+Notices on a phone's own lock screen are apart from this: [Notifications on your phone](remote-access.md#notifications-on-your-phone).
 
 ---
 

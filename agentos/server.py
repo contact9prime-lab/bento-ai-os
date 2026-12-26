@@ -384,6 +384,7 @@ async def startup():
         _handoff_seen(event, usersmod.current())
         _work_seen(event, usersmod.current() or "")
         _PUSH.seen(event, usersmod.current())     # a phone with nobody at the page (webpush.py)
+        _phone_seen(event, usersmod.current() or "")   # Telegram and WhatsApp (notices.py)
         dead = []
         for ws in clients:
             try:
@@ -407,6 +408,7 @@ async def startup():
         _handoff_seen(event, uid)
         _work_seen(event, uid)
         _PUSH.seen(event, uid)
+        _phone_seen(event, uid or "")
         dead = []
         for ws in clients:
             if client_uids.get(ws, "") != uid:
@@ -5752,18 +5754,22 @@ async def api_approval_channels():
     return {"channels": approval_channels()}
 
 
+def _approvals_on(ch: str, on: bool, by: str) -> None:
+    """One phone channel's approvals for the account in hand. One function for both places that switch it."""
+    ap = state["cfg"].setdefault("approvals", {})
+    off = [c for c in (ap.get("off") or []) if c in APPROVAL_CHANNELS and c != ch]
+    ap["off"] = off if on else off + [ch]
+    cfgmod.save_config(state["cfg"])
+    state["store"].log("policy", f"approvals on {ch} switched {'on' if on else 'off'} ({by})", {"channel": ch, "on": on})
+
+
 @app.put("/api/channels/approvals")
 async def api_approval_channels_set(body: dict):
     """Switch one phone channel's approvals on or off for this account."""
     ch, on = str(body.get("channel") or ""), bool(body.get("on"))
     if ch not in APPROVAL_CHANNELS:
         return JSONResponse({"ok": False, "message": "the channel is telegram or whatsapp"}, status_code=400)
-    ap = state["cfg"].setdefault("approvals", {})
-    off = [c for c in (ap.get("off") or []) if c in APPROVAL_CHANNELS and c != ch]
-    ap["off"] = off if on else off + [ch]
-    cfgmod.save_config(state["cfg"])
-    state["store"].log("policy", f"approvals on {ch} switched {'on' if on else 'off'} ({_desk_by()})",
-                       {"channel": ch, "on": on})
+    _approvals_on(ch, on, _desk_by())
     return {"ok": True, "channels": approval_channels()}
 
 
@@ -5777,25 +5783,66 @@ def _tells(*refs: str) -> dict | None:
     return {"ref": refs[0], "to": to, "muted": any(m["ref"] in refs for m in c["muted"])} if c["on"] and to else None
 
 
-@app.get("/api/channels/news")
-async def api_phone_news():
-    """What this account's goals and missions tell it on its phones, and what it muted (goalnews.py)."""
+def _news_who(user: str):
+    """(the account whose notifications these are, is it somebody else's) or a refusal. An account is its own;
+    somebody else's is for whoever may manage it (users.can_manage)."""
+    me = usersmod.current() or ""
+    if not user or user == me or not usersmod.enabled():
+        return me, False
+    if not usersmod.get(user) or not usersmod.can_manage(me, user):
+        return JSONResponse({"ok": False, "message": "You can’t change that account’s notifications."}, status_code=403)
+    return user, True
+
+
+def _news_view(uid: str, theirs: bool) -> dict:
+    """The grid for one account: every kind on every phone channel, with approvals and security beside them."""
     from . import goalnews
-    return goalnews.view(state["cfg"], approval_channels())
+    me = usersmod.current() or ""
+    people = [u for u in usersmod.list_users() if u["id"] == me or usersmod.can_manage(me, u["id"])] if usersmod.enabled() else []
+    with usersmod.as_user(uid):
+        chans = approval_channels()
+        v = goalnews.view(state["cfg"], chans, theirs=theirs)
+        v["approvals"] = {c["id"]: c["on"] for c in chans}
+    if theirs:
+        for c in v["channels"]:
+            c["why"] = "" if c["connected"] else f"They haven’t connected {c['title']} yet."
+    return {**v, "account": uid, "theirs": theirs, "accounts": [{"id": u["id"], "name": u.get("display") or u["name"], "me": u["id"] == me} for u in people] if len(people) > 1 else []}
+
+
+@app.get("/api/channels/news")
+async def api_phone_news(user: str = ""):
+    """What Bento tells an account on its phones, and what is muted there (goalnews.py)."""
+    got = _news_who(user)
+    return _news_view(*got) if isinstance(got, tuple) else got
 
 
 @app.put("/api/channels/news")
 async def api_phone_news_set(body: dict):
-    """One change by the person: on, a kind, a channel, one goal or mission, or quiet until the morning."""
+    """One change by a person: on, a kind on a channel, a whole channel, one goal, or quiet until the morning."""
     from . import goalnews
+    got = _news_who(str(body.get("user") or ""))
+    if not isinstance(got, tuple):
+        return got
+    uid, theirs = got
     patch = {k: body[k] for k in ("on", "until", "channel", "kind", "ref", "title", "tell") if k in body}
-    try:
-        said = goalnews.change(state["cfg"], patch)
-    except ValueError as e:
-        return JSONResponse({"ok": False, "message": str(e)}, status_code=400)
-    cfgmod.save_config(state["cfg"])
-    goalnews.record(state["store"], said, "gui")
-    return {"ok": True, "said": said, **goalnews.view(state["cfg"], approval_channels())}
+    by = _desk_by()
+    with usersmod.as_user(uid):
+        if patch.get("kind") == "approval":
+            ch = str(patch.get("channel") or "")
+            if ch not in APPROVAL_CHANNELS:
+                return JSONResponse({"ok": False, "message": "the channel is telegram or whatsapp"}, status_code=400)
+            _approvals_on(ch, bool(patch.get("tell")), by)
+            said = f"Approvals: {'also asked on' if patch.get('tell') else 'not sent to'} {goalnews.TITLES[ch]}."
+        else:
+            try:
+                said = goalnews.change(state["cfg"], patch)
+            except ValueError as e:
+                return JSONResponse({"ok": False, "message": str(e)}, status_code=400)
+            cfgmod.save_config(state["cfg"])
+        goalnews.record(state["store"], said + (f" Changed by {by}." if theirs else ""), "gui", uid)
+    if theirs:
+        await state["broadcast_user"]({"type": "changed", "topics": ["channels"]}, uid)
+    return {"ok": True, "said": said, **_news_view(uid, theirs)}
 
 
 @app.put("/api/channels/{channel_id}")
@@ -11940,7 +11987,7 @@ async def _announce_quarantine(principal: Principal, label: str, reason: str, qi
     await state["broadcast"]({"type": "apps"})
     await state["broadcast"]({"type": "fabric_defs"})
     with contextlib.suppress(Exception):
-        await state["toolbox"].notify(f"Quarantined “{label}”", reason[:180])
+        await state["toolbox"].notify(f"Quarantined “{label}”", reason[:180], _kind="trouble")
 
 
 @app.get("/api/quarantine")
@@ -12598,7 +12645,7 @@ async def _oversight_sweep(uid: str) -> None:
             store.log("policy", f"{h['name']} was held by Oversight: refused {h['n']} times in ten minutes",
                       {"principal": h["key"], "quarantine": h["qid"], "rule": "quarantined"})
             with contextlib.suppress(Exception):
-                await state["toolbox"].notify(f"Held “{h['name']}”", f"It was refused {h['n']} times in ten minutes.")
+                await state["toolbox"].notify(f"Held “{h['name']}”", f"It was refused {h['n']} times in ten minutes.", _kind="trouble")
         if held:
             for ev in ({"type": "quarantine"}, {"type": "apps"}, {"type": "fabric_defs"}):
                 await state["broadcast_user"](ev, uid)
@@ -12611,7 +12658,7 @@ async def _oversight_sweep(uid: str) -> None:
             with contextlib.suppress(Exception):
                 await state["toolbox"].notify(
                     "Oversight: " + (worst[0]["title"] if len(worst) == 1 else f"{len(worst)} things need you"),
-                    worst[0]["words"][:180])
+                    worst[0]["words"][:180], _kind="trouble")
         if rep:
             ch = rep.get("changes") or {}
             store.log("system", f"oversight report kept: {rep['line']}"
@@ -12959,7 +13006,7 @@ async def _self_sweep(uid: str) -> None:
             run = await _self_check("nightly")
             if run.get("bad"):
                 with contextlib.suppress(Exception):
-                    await state["toolbox"].notify("Bento checked itself", run["words"][:180])
+                    await state["toolbox"].notify("Bento checked itself", run["words"][:180], _kind="trouble")
         if chk["on"] and chk["review"] and chk["model"]:
             with contextlib.suppress(Exception):
                 await _self_review()
@@ -13349,7 +13396,7 @@ async def _flow_deliver(flow: dict, run: dict, origin: dict, text: str) -> list:
                                        {"flow": flow["name"], "sink": "whatsapp"})
             elif kind == "notify":
                 await state["toolbox"].notify(head, (briefmod.headline(briefmod.counts_of(items))
-                                                     if items else text[:200]))
+                                                     if items else text[:200]), _kind="")   # its phones hear the run itself (goalnews.py)
             elif kind == "report":
                 await state["toolbox"].save_report(
                     f"{flow['name']} — {time.strftime('%d %b %H:%M')}", text,
@@ -14664,7 +14711,13 @@ async def api_run_tool(body: dict, request: Request):
         args = {**args, "_app": principal.id}
     tok = tools.output_limit.set(tools.APP_MAX_OUTPUT)
     try:
-        out = await toolbox.execute(name, args)
+        from . import notices as noticesmod
+        ftok = noticesmod.FROM.set({"principal_kind": principal.kind, "principal_id": principal.id,
+                                    "name": (state["store"].get_app(principal.id) or {}).get("name", "") if principal.kind == "app" else ""})
+        try:
+            out = await toolbox.execute(name, args)
+        finally:
+            noticesmod.FROM.reset(ftok)
     finally:
         tools.output_limit.reset(tok)
     state["store"].log("tool", f"app→{name}",
@@ -27594,6 +27647,49 @@ async def _pursuit_look(uid: str, e, pid: str) -> None:
 
 
 _NEWS_BUSY: set = set()
+
+
+def _phone_seen(ev: dict, uid: str) -> None:
+    """Asked once in each broadcast: is this worth a message on the person's phones (notices.py)? Returns at once."""
+    from . import notices
+    if ev.get("type") not in notices.EVENTS:
+        return
+    with contextlib.suppress(Exception):
+        whose = [uid]
+        if usersmod.enabled() and not uid:
+            if ev["type"] not in notices.MACHINE:
+                return
+            whose = [u["id"] for u in usersmod.list_users() if usersmod.is_admin(u["id"])]
+        for u in whose:
+            asyncio.get_running_loop().create_task(_phone_file(dict(ev), u))
+
+
+async def _phone_file(ev: dict, uid: str) -> None:
+    from . import notices
+    with usersmod.as_user(uid):
+        try:
+            if any(c["connected"] and c["to"] for c in approval_channels()):
+                n = notices.from_event(ev, state["store"], webpushmod.PRESENCE.visible(uid))
+                if n and notices.file(state["store"], n):
+                    await _news_phones(uid)
+        except Exception as e:                                       # noqa: BLE001
+            with contextlib.suppress(Exception):
+                state["store"].log("error", f"a notice for the phone: {type(e).__name__}: {e}"[:300])
+
+
+async def _phone_note(title: str, message: str, kind: str = "note") -> list[str]:
+    """What an agent or an app sent with `notify`, on this account's phones too. The channels it goes to."""
+    from . import goalnews, netwatch, notices
+    uid, c = usersmod.current() or "", goalnews.conf(state["cfg"])
+    to = [ch["title"] for ch in approval_channels() if ch["connected"] and ch["to"] and c["on"] and goalnews.wants(c, kind, ch["id"])]
+    if to and notices.file(state["store"], notices.note(title, message, notices.FROM.get() or netwatch.ORIGIN.get(), kind)):
+        asyncio.create_task(_news_phones(uid))
+    return to
+
+
+from . import notices as _noticesmod  # noqa: E402
+
+_noticesmod.PHONES = _phone_note
 
 
 async def _news_phones(uid: str) -> int:
