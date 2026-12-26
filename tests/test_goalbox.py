@@ -96,11 +96,11 @@ def test_a_mission_has_a_place_once(w):
     store.save_subagent({"name": "researcher", "soul": "Finds things out.", "tools": [], "builtin": 0, "model": ""})
     m = pursuit.create(cfg, store, {"title": "Fill the pottery class", "unit": "places", "from_n": 0, "to_n": 40, "due": day(30)})
     cells = gb.view(store, cfg)["cells"]
-    assert [c["ref"] for c in cells] == ["mission:" + m["id"]] and cells[0]["thing"] == "bowls"
-    g = goal(cfg, store, "Fill the pottery class", 1, 40, "places")
-    store.db.execute("UPDATE pursuits SET goal_id=? WHERE id=?", (g["id"], m["id"]))
+    assert [c["ref"] for c in cells] == ["goal:" + m["goal_id"]] and cells[0]["thing"] == "bowls", "a mission is in Goals too, and stands there once"
+    store.db.execute("UPDATE pursuits SET goal_id='' WHERE id=?", (m["id"],))
+    store.db.execute("DELETE FROM goals")
     store.db.commit()
-    assert [c["ref"] for c in gb.view(store, cfg)["cells"]] == ["goal:" + g["id"]], "a mission tied to a goal is the goal's"
+    assert [c["ref"] for c in gb.view(store, cfg)["cells"]] == ["mission:" + m["id"]], "its goal let go, it stands for itself"
 
 
 @pytest.mark.parametrize("shape", ["_WIDE", "_TALL"])

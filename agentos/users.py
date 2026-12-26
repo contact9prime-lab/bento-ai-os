@@ -985,6 +985,8 @@ USER_KEYS = ("channels", "telegram", "whatsapp", "mcp_servers", "credentials", "
              # where this person's approvals are asked besides their screens (server.
              # approval_channels): their phones, so theirs
              "approvals",
+             # the private GitHub repository their files and memory are kept in (gitkeep.py): theirs
+             "github_keep",
              # what Bento tells them there, and what they muted (goalnews.py, notices.py)
              "phone_news",
              "desktop", "widgets", "shortcuts", "spaces",

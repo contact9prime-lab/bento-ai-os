@@ -6,7 +6,8 @@ Paths keep the real services' shapes under a prefix per service:
     /ghweb/login/... GitHub's device sign-in    AGENTOS_GITHUB_WEB=http://127.0.0.1:PORT/ghweb
 
 Repositories are bare git repositories under GIT_ROOT (AGENTOS_GITHUB_GIT=file://GIT_ROOT), so a
-push from Bento is a real git push. Tokens: any token starting "ok-" is accepted, as user "ada".
+push from Bento is a real git push. It has GitHub's app pages too, as plain pages with one button each: make an app
+from a manifest, authorize it, choose its repositories. An app's token lasts `TOKEN_S` and is renewed once per refresh token. Tokens: any token starting "ok-" is accepted, as user "ada".
 `/_test/...` lets a test open a pull request, publish a release or approve a device code.
 
 Standard library only. `python standin.py PORT GIT_ROOT` runs it alone.
@@ -26,6 +27,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 LOGIN = "ada"
+TOKEN_S = 8 * 3600
 
 
 class State:
@@ -38,6 +40,11 @@ class State:
         self.comments: list = []
         self.devices: dict = {}         # device_code -> {user_code, approved}
         self.log: list = []
+        self.apps: dict = {}            # client_id -> {slug, secret, back, setup, permissions}
+        self.codes: dict = {}           # one-use code -> ("app"|"user", client_id)
+        self.refresh: dict = {}         # refresh token -> client_id, used once
+        self.live: set = set()          # app tokens that still work
+        self.installs: dict = {}        # slug -> "all" or [repositories]
         self.base = ""
 
 
@@ -60,7 +67,85 @@ def make_handler(st: State):
 
         def _authed(self) -> bool:
             a = self.headers.get("Authorization") or ""
-            return a.startswith("Bearer ok-")
+            t = a.removeprefix("Bearer ")
+            return t in st.live if t.startswith("ghu_") else a.startswith("Bearer ok-")
+
+        def _app(self) -> str:
+            """The app this call's token is for ('' for a token or an OAuth sign-in)."""
+            t = (self.headers.get("Authorization") or "").removeprefix("Bearer ")
+            return t.split("_")[1] if t.startswith("ghu_") else ""
+
+        def _reach(self, full) -> bool:
+            a = self._app()
+            got = st.installs.get(a)
+            return not a or got == "all" or full in (got or [])
+
+        def _tokens(self, cid) -> dict:
+            slug = st.apps[cid]["slug"]
+            t, f = f"ghu_{slug}_{secrets.token_hex(6)}", f"ghr_{secrets.token_hex(12)}"
+            st.live.add(t)
+            st.refresh[f] = cid
+            return {"access_token": t, "refresh_token": f, "expires_in": TOKEN_S, "refresh_token_expires_in": 15897600, "token_type": "bearer", "scope": ""}
+
+        def _page(self, title, words, button, action, fields="", method="get"):
+            body = f"""<!doctype html><meta charset=utf-8><title>{title}</title><body style="font:16px/1.5 system-ui;background:#f6f8fa;color:#1f2328;margin:0">
+<div style="background:#24292f;color:#fff;padding:14px 24px;font-weight:600">GitHub (stand-in)</div><form method={method} action="{action}" style="max-width:520px;margin:48px auto;background:#fff;border:1px solid #d0d7de;
+border-radius:10px;padding:28px"><h1 style="font-size:22px;margin:0 0 8px">{title}</h1><p>{words}</p>{fields}<button id=go style="background:#1f883d;color:#fff;border:0;border-radius:8px;padding:10px 18px;font:600 15px system-ui">{button}</button></form>""".encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _to(self, url):
+            self.send_response(302)
+            self.send_header("Location", url)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def _apps(self, method, path, q, body) -> bool:
+            """GitHub's own pages for an app. True when this was one of them."""
+            one = lambda k: (q.get(k) or [""])[0]                                    # noqa: E731
+            if path == "/ghweb/settings/apps/new" and method == "POST":
+                m = json.loads(parse_qs(body.decode())["manifest"][0])
+                assert m["url"] and m["redirect_url"] and m["default_permissions"]["contents"] == "write"
+                slug = re.sub(r"[^a-z0-9]+", "-", m["name"].lower()).strip("-")
+                cid = "Iv23" + secrets.token_hex(8)
+                st.apps[cid] = {"slug": slug, "secret": "made-" + secrets.token_hex(8), "back": m["callback_urls"], "setup": m["setup_url"], "name": m["name"], "public": m["public"]}
+                code = secrets.token_hex(12)
+                st.codes[code] = ("app", cid)
+                self._page("Create GitHub App", f"<b>{m['name']}</b> may read and change the repositories you choose.", "Create GitHub App", st.base + "/ghweb/made",
+                           f'<input type=hidden name=to value="{m["redirect_url"]}"><input type=hidden name=code value="{code}"><input type=hidden name=state value="{one("state")}">')
+            elif path == "/ghweb/made":
+                self._to(f"{one('to')}?code={one('code')}&state={one('state')}")
+            elif path == "/ghweb/login/oauth/authorize":
+                a = st.apps.get(one("client_id"))
+                if not a or one("redirect_uri") not in a["back"]:
+                    self._json(400, {"message": "The redirect_uri is not associated with this application."})
+                    return True
+                code = secrets.token_hex(12)
+                st.codes[code] = ("user", one("client_id"))
+                self._page("Authorize", f"<b>{a['name']}</b> would like to know who you are.", "Authorize", st.base + "/ghweb/made",
+                           f'<input type=hidden name=to value="{one("redirect_uri")}"><input type=hidden name=code value="{code}"><input type=hidden name=state value="{one("state")}">')
+            elif re.fullmatch(r"/ghweb/apps/[a-z0-9-]+/installations/new", path):
+                slug = path.split("/")[3]
+                rows = "".join(f'<label style="display:block"><input type=checkbox name=repo value="{f}"> {f}</label>' for f in st.repos)
+                self._page("Install", "Choose what it may use.", "Install", st.base + "/ghweb/installed", f'<input type=hidden name=slug value="{slug}">'
+                           f'<label style="display:block"><input type=radio name=all value=1 checked> All repositories</label><label style="display:block"><input type=radio name=all value=0> Only select repositories</label>{rows}<br>')
+            elif path == "/ghweb/installed":
+                st.installs[one("slug")] = "all" if one("all") == "1" else q.get("repo") or []
+                a = next(x for x in st.apps.values() if x["slug"] == one("slug"))
+                self._to(f"{a['setup']}?installation_id=7&setup_action=install")
+            elif m2 := re.fullmatch(r"/gh/app-manifests/(\w+)/conversions", path):
+                kind, cid = st.codes.pop(m2.group(1), ("", ""))
+                if kind != "app":
+                    self._json(404, {"message": "Not Found"})
+                    return True
+                a = st.apps[cid]
+                self._json(201, {"id": 1, "slug": a["slug"], "name": a["name"], "client_id": cid, "client_secret": a["secret"], "pem": "not kept", "html_url": f"{st.base}/ghweb/apps/{a['slug']}"})
+            else:
+                return False
+            return True
 
         def do_GET(self):
             self._route("GET")
@@ -77,6 +162,8 @@ def make_handler(st: State):
             body = self._body() if method in ("POST", "PUT") else b""
             st.log.append((method, path))
             try:
+                if self._apps(method, path, q, body):
+                    return None
                 if path.startswith("/_test/"):
                     return self._test(path, body)
                 if path.startswith("/ghweb/"):
@@ -98,12 +185,27 @@ def make_handler(st: State):
                 st.devices[dc] = {"user_code": uc, "approved": False}
                 return self._json(200, {"device_code": dc, "user_code": uc, "interval": 1, "expires_in": 600,
                                         "verification_uri": st.base + "/ghweb/login/device"})
+            if path == "/ghweb/login/oauth/access_token" and (f.get("refresh_token") or f.get("code")):
+                one = lambda k: (f.get(k) or [""])[0]                                # noqa: E731
+                cid = one("client_id")
+                if cid in st.apps and one("client_secret") != st.apps[cid]["secret"] and not st.apps[cid].get("code_only"):
+                    return self._json(200, {"error": "incorrect_client_credentials", "error_description": "The client_id and/or client_secret passed are incorrect."})
+                if one("refresh_token"):
+                    if st.refresh.pop(one("refresh_token"), "") != cid:
+                        return self._json(200, {"error": "bad_refresh_token", "error_description": "The refresh token passed is incorrect or expired."})
+                    st.live.clear()                      # renewing ends the token before it
+                    return self._json(200, self._tokens(cid))
+                if st.codes.pop(one("code"), None) != ("user", cid):
+                    return self._json(200, {"error": "bad_verification_code", "error_description": "The code passed is incorrect or expired."})
+                return self._json(200, self._tokens(cid))
             if path == "/ghweb/login/oauth/access_token":
                 d = st.devices.get((f.get("device_code") or [""])[0])
                 if not d:
                     return self._json(200, {"error": "expired_token"})
                 if not d["approved"]:
                     return self._json(200, {"error": "authorization_pending"})
+                if (cid := (f.get("client_id") or [""])[0]) in st.apps:
+                    return self._json(200, self._tokens(cid))
                 return self._json(200, {"access_token": "ok-device-" + secrets.token_hex(6), "token_type": "bearer",
                                         "scope": "repo,workflow"})
             return self._json(404, {})
@@ -126,6 +228,13 @@ def make_handler(st: State):
             b = json.loads(body or b"{}") if body else {}
             if path == "/user":
                 return self._json(200, {"login": LOGIN, "name": "Ada"})
+            if path == "/user/installations":
+                a, got = self._app(), st.installs.get(self._app())
+                return self._json(200, {"total_count": int(got is not None), "installations": [] if got is None else [
+                    {"id": 7, "account": {"login": LOGIN}, "app_slug": a, "repository_selection": "all" if got == "all" else "selected",
+                     "html_url": f"{st.base}/ghweb/settings/installations/7", "suspended_at": None}]})
+            if path == "/user/installations/7/repositories":
+                return self._json(200, {"repositories": [self._repo(f) for f in st.repos if self._reach(f)]})
             if path == "/user/repos" and method == "GET":
                 return self._json(200, [self._repo(f) for f in st.repos])
             if path == "/user/repos" and method == "POST":
@@ -142,6 +251,10 @@ def make_handler(st: State):
             if not m or m.group(1) not in st.repos:
                 return self._json(404, {"message": "Not Found"})
             full, rest = m.group(1), m.group(2) or ""
+            if not self._reach(full):
+                return self._json(403, {"message": "Resource not accessible by integration"})
+            if rest == "/contents/":
+                return self._json(404, {"message": "This repository is empty."})
             if rest == "":
                 return self._json(200, self._repo(full))
             mc = re.fullmatch(r"/commits/(.+)", rest)

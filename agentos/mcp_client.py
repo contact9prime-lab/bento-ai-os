@@ -113,6 +113,10 @@ def _extended_path() -> str:
     return os.pathsep.join(parts)
 
 
+#: a header that stands for "whatever GitHub sign-in this account has now" (gitlink.token)
+GITHUB_SIGNIN = "github:sign-in"
+
+
 def _opened(values, name: str = "") -> dict:
     """A server's env or headers as the server gets them: a key kept in the vault (vault.adopt
     moves any value whose name reads as a secret) is opened here, in this account, for this one
@@ -128,6 +132,12 @@ def _opened(values, name: str = "") -> dict:
                 v = ""
             if not v:
                 continue
+        if str(v) == GITHUB_SIGNIN:          # GitHub's own server uses the account's sign-in, which is renewed every few hours
+            from . import gitlink
+            t = gitlink.token()
+            if not t:
+                continue
+            v = f"Bearer {t}"
         out[k] = str(v)
     return out
 

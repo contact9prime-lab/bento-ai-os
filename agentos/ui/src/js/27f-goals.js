@@ -317,6 +317,7 @@ function goalWorking(main,g){
   const acts=[on?kBtn('Pause',()=>pursuitDo('pause','','Paused. It does nothing until you say carry on.',null,m.id),{size:'sm'}):
       kBtn('Carry on',()=>pursuitDo('resume','','✓ Working again.',null,m.id),{size:'sm',kind:'primary'}),kBtn('See all of it',()=>pursuitOpen(m.id),{size:'sm'})];
   main.append(kSec({title:'Bento works on it',sub:m.say},pursuitNowSmall(m,acts),
+    pursuitRoad(m,true),pursuitFound(m),
     m.reading?kNote('It’s reading what you asked it to change.'):null,
     ...(m.waiting||[]).map(a=>a.kind==='turn'?pursuitTurn(a):pursuitWaiting(a)),
     getting?null:kGrid(200,m.did?kCard({eyebrow:'Just did',title:m.did.title,body:m.did.sub},pursuitFile(m.did)):null,

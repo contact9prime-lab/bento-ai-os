@@ -874,6 +874,12 @@ def has_brain(cfg: dict) -> bool:
     return resolve_engine(cfg) != "aria" or bool(cfg.get("default_model"))
 
 
+def _silent(engine: str) -> str:
+    """Why an agent app gave no answer: a security hold stops every one of them, and says so."""
+    from . import integrity
+    return integrity.refusal() or f"{engine} said nothing"
+
+
 async def ask_brain(cfg: dict, system: str, prompt: str, timeout: float = 180,
                     model: str = "") -> tuple[str, str, str]:
     """One answer, no tools, from whatever brain this machine runs on — the executor
@@ -897,7 +903,7 @@ async def ask_brain(cfg: dict, system: str, prompt: str, timeout: float = 180,
             reply = reply or ""
             if reply.startswith("[error]"):
                 return "", engine, f"{engine} could not answer: {reply[7:].strip()}"
-            return reply, engine, ("" if reply.strip() else f"{engine} said nothing")
+            return reply, engine, ("" if reply.strip() else _silent(engine))
         model = model or cfg.get("default_model") or ""
         if not model:
             return "", "", ("no brain is set up — choose one in Settings → AI providers "
@@ -1043,7 +1049,7 @@ async def ask_fenced(cfg: dict, toolbox, messages: list[dict], principal=None, s
         except Exception:
             pass
     text = "".join(parts)
-    return text, who, ("" if text.strip() else (errors[0] if errors else f"{engine} said nothing"))
+    return text, who, ("" if text.strip() else (errors[0] if errors else _silent(engine)))
 
 
 def builtin_app_note(app_id: str, allow_source: bool) -> str:

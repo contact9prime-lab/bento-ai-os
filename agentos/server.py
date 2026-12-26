@@ -26467,7 +26467,8 @@ async def api_projects(request: Request):
         _project_ext_live(r.get("extensions"))
         if r.get("site"):                # its card shows the page itself; one ticket per project, used again
             r["site_url"] = f"/api/site/{_site_ticket(request, r['name'])}/"
-    return {"connections": await asyncio.to_thread(pm.connections, cfg),
+    from . import gitkeep
+    return {"connections": await asyncio.to_thread(pm.connections, cfg), "keep": gitkeep.status(cfg),
             "projects": rows,
             "goals": [{"id": g["id"], "title": g["title"]} for g in goals.listing(store) if g["state"] in ("active", "paused")],
             "apps": [{"id": a["id"], "name": a["name"]} for a in m.apps()],
@@ -26491,6 +26492,210 @@ def _project_agents(cfg: dict, store) -> list[dict]:
         out.append({"name": a["name"], "company": w.get("name") or "", "company_id": w.get("id") or "",
                     "department": w.get("department") or ""})
     return out[:300]
+
+
+def _github_origins() -> list[str]:
+    """The addresses this Bento answers at, for GitHub to send a browser back to."""
+    port = int(state.machine_cfg().get("port") or 8321)
+    out = [f"http://127.0.0.1:{port}", f"http://localhost:{port}"]
+    with contextlib.suppress(Exception):
+        out += remotemod.lan_addresses(port)
+    return out
+
+
+def _github_page(title: str, words: str, to: str = "/", label: str = "Back to Bento", ok: bool = True) -> HTMLResponse:
+    """The page the tab GitHub was opened in ends on."""
+    e = html_mod.escape
+    return HTMLResponse(f"""<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>{e(title)} \u00b7 Bento Box AI</title><body style="background:#f6f4ef;color:#1d1b2e;font:16px/1.6 system-ui,sans-serif;
+display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0"><div style="max-width:30rem;padding:2rem;text-align:center">
+<h1 style="font-size:1.6rem;margin:0 0 .6rem">{e(title)}</h1><p style="color:#5b5870;margin:0">{e(words)}</p>
+<a href="{e(to, quote=True)}" style="display:inline-block;margin-top:1.4rem;padding:.7rem 1.3rem;border-radius:12px;background:#4f46e5;color:#fff;
+text-decoration:none;font-weight:600">{e(label)}</a></div>""", status_code=200 if ok else 400, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/projects/github/go")
+async def api_projects_gh_go(request: Request, more: str = ""):
+    """The tab Connect GitHub opened: on to GitHub's next page (make this machine's app once, sign in, choose
+    repositories), or back to Bento when there is nothing left to do."""
+    from . import gitlink
+    origin = f"{'https' if _is_https(request) else 'http'}://{request.headers.get('host') or ''}"
+    try:
+        n = await asyncio.to_thread(gitlink.next_step, state["cfg"], origin, _github_origins(), usersmod.is_admin(usersmod.current()), bool(more))
+    except gitlink.GitError as e:
+        return _github_page("GitHub isn't connected yet", str(e), ok=False)
+    if n.get("url"):
+        return RedirectResponse(n["url"], status_code=303, headers={"Cache-Control": "no-store"})
+    if n.get("post"):
+        e = html_mod.escape
+        nonce = secrets.token_urlsafe(12)
+        fields = "".join(f'<input type=hidden name="{e(k)}" value="{e(v, quote=True)}">' for k, v in n["fields"].items())
+        host = urlsplit(n["post"])
+        return HTMLResponse(f"""<!doctype html><meta charset=utf-8><title>On to GitHub</title><body style="background:#f6f4ef;color:#1d1b2e;
+font:16px/1.6 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0"><form method=post action="{e(n['post'], quote=True)}"
+style="text-align:center">{fields}<p>On to GitHub\u2026</p><button style="padding:.7rem 1.3rem;border-radius:12px;border:0;background:#4f46e5;color:#fff;font:600 1rem system-ui">
+Open GitHub</button></form><script nonce="{nonce}">document.forms[0].submit()</script>""", headers={"Cache-Control": "no-store",
+                            "Content-Security-Policy": f"default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-{nonce}'; form-action {host.scheme}://{host.netloc}; frame-ancestors 'none'"})
+    if n.get("code"):
+        return _github_page("Sign in with a code", "In Bento, open Projects and press Connect GitHub.")
+    await _github_changed(usersmod.current())
+    return _github_page("GitHub is connected", f"You're {n['done']}. You can close this tab.")
+
+
+@app.get("/api/projects/github/back")
+async def api_projects_gh_back(request: Request, code: str = "", setup_action: str = ""):
+    """Where GitHub sends the browser after each of its pages. A code counts only with the state this machine wrote
+    down when the person pressed Connect, used once and for that person."""
+    from . import gitlink
+    state_ = request.query_params.get("state") or ""
+    if code and state_:
+        cfg = state["cfg"]
+        try:
+            r = await asyncio.to_thread(gitlink.came_back, cfg, code, state_, _github_origins())
+        except gitlink.GitError as e:
+            return _github_page("GitHub didn't finish", str(e), "/api/projects/github/go", "Try again", ok=False)
+        with usersmod.as_user(r["uid"]):
+            if r["what"] == "made":
+                _github_app_kept(cfg)
+                _ledger("github.app", "github", "GitHub made this machine's app, so people here can sign in")
+            else:
+                _ledger("github.connect", "github", f"connected GitHub as {gitlink.status(cfg)['login']}")
+        await _github_changed(r["uid"])
+    elif setup_action == "request":
+        return _github_page("Waiting for a yes", "An owner of that organisation has to allow Bento. When they do, it shows here by itself.")
+    return RedirectResponse("/api/projects/github/go", status_code=303, headers={"Cache-Control": "no-store"})
+
+
+def _github_app_kept(cfg: dict) -> None:
+    cfgmod.save_config(cfg)
+    with contextlib.suppress(Exception):
+        m = state.machine_cfg()
+        if m is not cfg:
+            m["github_oauth"] = dict(cfg.get("github_oauth") or {})
+
+
+async def _github_changed(uid: str) -> None:
+    with contextlib.suppress(Exception):
+        await state["broadcast_user"]({"type": "github"}, uid)
+
+
+@app.post("/api/projects/github/check")
+async def api_projects_gh_check():
+    """What Bento may use on GitHub, asked again (somebody just chose repositories there)."""
+    from . import gitlink
+    try:
+        await asyncio.to_thread(gitlink.access)
+    except gitlink.GitError as e:
+        return _project_err(e)
+    return gitlink.status(state["cfg"])
+
+
+@app.put("/api/github/keep")
+async def api_github_keep(body: dict):
+    """Keep this account's files and memory in a private repository of theirs, or stop. A person's choice; no tool."""
+    from . import gitkeep
+    b, cfg = body or {}, state["cfg"]
+    try:
+        r = await asyncio.to_thread(gitkeep.choose, cfg, state["store"], bool(b.get("on")), str(b.get("repo") or ""), str(b.get("new") or ""),
+                                    b.get("files") is not False, b.get("memory") is not False)
+    except gitkeep.KeepError as e:
+        return _project_err(e)
+    cfgmod.save_config(cfg)
+    if r["on"]:
+        asyncio.create_task(_github_keep_now(cfg, state["store"], usersmod.current()))
+    return r
+
+
+async def _github_keep_now(cfg, store, uid) -> dict:
+    from . import gitkeep
+    try:
+        r = await asyncio.to_thread(gitkeep.save, cfg, store, True)
+    except gitkeep.KeepError as e:
+        r = {"error": str(e)}
+    await _github_changed(uid)
+    return r
+
+
+@app.post("/api/github/keep/save")
+async def api_github_keep_save():
+    r = await _github_keep_now(state["cfg"], state["store"], usersmod.current())
+    return JSONResponse(r, status_code=400) if r.get("error") else r
+
+
+@app.post("/api/github/keep/back")
+async def api_github_keep_back(body: dict):
+    """Bring files and memory from the repository to this computer. What is here already stays as it is."""
+    from . import gitkeep
+    try:
+        r = await asyncio.to_thread(gitkeep.bring_back, state["cfg"], state["store"], str((body or {}).get("repo") or ""))
+    except (gitkeep.KeepError, Exception) as e:
+        return _project_err(e)
+    return r
+
+
+def _project_version(name: str, fn, *a):
+    pm = _projects_mod()
+    p = pm.get(name)
+    if not p:
+        return None
+    return fn(state["cfg"], state["store"], p, *a)
+
+
+@app.get("/api/projects/{name}/versions")
+async def api_project_versions(name: str):
+    from . import projversions as pv
+    p = _projects_mod().get(name)
+    if not p:
+        return _project_404(name)
+    return await asyncio.to_thread(pv.listing, state["cfg"], p)
+
+
+@app.get("/api/projects/{name}/versions/{sha}")
+async def api_project_version(name: str, sha: str):
+    from . import projversions as pv
+    p = _projects_mod().get(name)
+    if not p:
+        return _project_404(name)
+    try:
+        return await asyncio.to_thread(pv.one, state["cfg"], p, sha)
+    except Exception as e:
+        return _project_err(e)
+
+
+@app.post("/api/projects/{name}/versions")
+async def api_project_versions_do(name: str, body: dict):
+    """keep one now, go back to one, get what others put on GitHub, send this branch there, put the project on GitHub, or
+    stop keeping them: {do, id, repo, private, on}."""
+    from . import projversions as pv
+    pm, b = _projects_mod(), body or {}
+    p = pm.get(name)
+    if not p:
+        return _project_404(name)
+    cfg, store, do = state["cfg"], state["store"], str(b.get("do") or "")
+    try:
+        if do == "keep":
+            r = await asyncio.to_thread(pv.save, cfg, store, p) or {"id": ""}
+        elif do == "back":
+            r = await asyncio.to_thread(pv.go_back, cfg, store, p, str(b.get("id") or ""))
+        elif do == "latest":
+            r = await asyncio.to_thread(pv.latest, cfg, store, p)
+        elif do == "send":
+            await asyncio.to_thread(pv.save, cfg, store, p)
+            ok, why = await asyncio.to_thread(pv.send, cfg, pm.need(name))
+            if not ok:
+                return _project_err(why)
+            r = {"ok": True}
+        elif do == "github":
+            r = await asyncio.to_thread(pv.to_github, cfg, store, p, str(b.get("repo") or ""), b.get("private") is not False)
+        elif do == "auto":
+            pm.update(name, versions=bool(b.get("on")))
+            _ledger("project.version", f"project:{name}", ("keeps" if b.get("on") else "stopped keeping") + f" a version of {name} after each change")
+            r = {"ok": True}
+        else:
+            return _project_err("that isn't something to do with versions")
+    except Exception as e:
+        return _project_err(e)
+    return r
 
 
 @app.post("/api/projects/github/start")
@@ -26546,11 +26751,7 @@ async def api_projects_gh_app(body: dict):
         return _project_err(e)
     cfg = state["cfg"]
     await asyncio.to_thread(gitlink.set_client_id, cfg, cid)
-    cfgmod.save_config(cfg)
-    with contextlib.suppress(Exception):
-        m = state.machine_cfg()
-        if m is not cfg:
-            m["github_oauth"] = dict(cfg.get("github_oauth") or {})
+    _github_app_kept(cfg)
     _ledger("github.app", "github", "set this machine's GitHub OAuth app" if cid else "removed this machine's GitHub OAuth app")
     return {"ok": True, "can_sign_in": bool(cid)}
 
@@ -27547,6 +27748,8 @@ async def _pursuits_tick(uid: str) -> None:
             _pursuit_task(_pursuit_watch(uid, e))
         for pid in e.turns():
             _pursuit_task(_pursuit_turn(uid, e, pid))
+        for pid in e.over():                                         # it ended: what could come next
+            _pursuit_task(_pursuit_onward(uid, e, pid))
         for a in pm.approved(store):
             _pursuit_task(_pursuit_do(uid, a["id"]))
         for p in due[:max(0, PURSUITS_AT_ONCE - len(e.live))]:
@@ -27598,27 +27801,26 @@ def _pursuits_from_chat() -> None:
 
 
 _pursuit().SOON[0] = _pursuits_from_chat
-#: How long the lead waits to hear what a new mission must know first. Past it, it asks on its page and the Brief.
-_PURSUIT_FIRST_S = 45
+async def _pursuit_onward(uid: str, e, pid: str) -> None:
+    with usersmod.as_user(uid):
+        try:
+            if await e.onward(pid):
+                await _pursuit_asked(uid)
+        except Exception as ex:                                      # noqa: BLE001
+            e.store.log("error", f"mission {pid}: {type(ex).__name__}: {ex}"[:300])
 
 
-async def _pursuit_first(pid: str) -> list[dict]:
-    """Asked for in chat, asked back in chat: the first look starts now, and its questions come with the answer."""
-    from . import pursuitclear
-    uid, pm, store = usersmod.current() or "", _pursuit(), state["store"]
-    _pursuit_task(_pursuit_look(uid, _pursuit_engine(uid), pid))
-    end = time.time() + _PURSUIT_FIRST_S
-    while time.time() < end:
-        await asyncio.sleep(.4)
-        p = pm.get(store, pid)
-        if not p or p["cleared_at"] or p["state"] != "active":
-            return []
-        if pursuitclear.waiting(store, pid):
-            return [pm.ask_view(p, a, time.time()) for a in pm.asks(store, pid) if a["args"].get("clear")]
-    return []
-
-
-_pursuit().FIRST[0] = _pursuit_first
+async def _pursuit_in_chat(uid: str, p: dict, new: list[dict]) -> None:
+    """What it must know before it starts, asked where the mission was asked for. The words are the mission's
+    record, never a turn. A chat that lives on a phone is left alone: the phone is told by itself (goalnews.py)."""
+    store, cid = state["store"], p.get("conversation_id") or ""
+    qs = [a for a in new if a["args"].get("clear")]
+    c = store.get_conversation(cid) if cid and qs else None
+    if not c or c.get("channel_ref"):
+        return
+    text = _pursuit().first_words(store, p, qs)
+    store.add_message(cid, "assistant", text, {"by": "bento", "mission": p["id"]})
+    await state["broadcast_user"]({"type": "chat_news", "conversation_id": cid}, uid)
 
 
 async def _pursuit_look(uid: str, e, pid: str) -> None:
@@ -27638,6 +27840,7 @@ async def _pursuit_look(uid: str, e, pid: str) -> None:
             p = pm.get(store, pid)
             new = [a for a in pm.asks(store, pid) if a["id"] not in had]
             if new:
+                await _pursuit_in_chat(uid, p, new)
                 await state["broadcast_user"]({"type": "brief", "action": "filed"}, uid)
                 await _news_phones(uid)
             if p and p["state"] != before and p["state"] in ("reached", "ended"):
@@ -27996,6 +28199,9 @@ async def api_pursuit_do(pid: str, body: dict):
     try:
         if act == "say":
             _pursuit_heard(p, str(pm.say(store, p["id"], b.get("text"))["said_id"]), b.get("text"))
+        elif act == "rethink":
+            from . import pursuitgrow
+            pursuitgrow.ask_for(store, p["id"], now)
         elif act == "wake":
             if p["state"] != "active":
                 raise pm.PursuitError("it isn't working now, so there is nothing to wake")
@@ -28028,7 +28234,7 @@ async def api_pursuit_do(pid: str, body: dict):
         elif act == "floor":
             pursuitallow.set_floor(store, p["id"], str(b.get("read") or ""), str(b.get("path") or ""), b.get("low"), now)
         else:
-            raise pm.PursuitError("pause, resume, wake, end, reached, say, redirect, back, next, skip, confirms, paper, real, disallow, floor, free or ask")
+            raise pm.PursuitError("pause, resume, wake, rethink, end, reached, say, redirect, back, next, skip, confirms, paper, real, disallow, floor, free or ask")
     except pm.PursuitError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
     return _pursuit_changed(p, act)
@@ -28202,6 +28408,29 @@ async def _projects_loop() -> None:
                         await _project_fire(uid, rule, ev)
                 except Exception:
                     pass
+                with contextlib.suppress(Exception):
+                    await _versions_and_keep(uid)
+
+
+_GH_RENEWED: dict = {}
+
+
+async def _versions_and_keep(uid: str) -> None:
+    """A version of each project whose files went quiet, files and memory to GitHub when that is on, and GitHub's own
+    tools started again when the sign-in they use was renewed."""
+    from . import gitkeep, gitlink, projversions as pv
+    cfg, store, pm = state["cfg"], state["store"], _projects_mod()
+    if await asyncio.to_thread(pv.due, cfg, store):
+        await state["broadcast_user"]({"type": "github"}, uid)
+    if gitkeep.due(cfg):
+        await _github_keep_now(cfg, store, uid)
+    name = pm.github_mcp(cfg)
+    if name:
+        await asyncio.to_thread(gitlink.token)
+        at = gitlink._read_meta().get("renewed") or 0
+        if at and at != _GH_RENEWED.setdefault(uid, at):
+            _GH_RENEWED[uid] = at
+            await state["mcp"].reload(restart=[name])
 
 
 async def _project_fire(owner: str, rule: dict, ev: dict) -> None:

@@ -673,6 +673,20 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 @container k (max-width:700px){.k .k-now{padding:14px 16px 0}.k .k-now{grid-template-columns:auto minmax(0,1fr);gap:14px}.k .k-now>.k-acts{grid-column:1/-1;order:1}.k .k-now>.k-track{order:2}.k .k-now-m{width:46px;height:46px}
   .k .k-now .k-title{font-size:29px}.k .k-now-l{font-size:var(--fs-base)}.k .k-now-f{flex-direction:column}.k .k-track{margin:0 -16px;padding:0 6px}.k .k-track>li{font-size:var(--fs-sm);padding:11px 1px 12px}}
 .k .k-now.sm{padding:14px 18px 0;gap:12px 14px}.k .k-now.sm .k-title{font-size:23px}.k .k-now.sm .k-now-l{font-size:var(--fs-base)}.k .k-now.sm .k-now-m{width:42px;height:42px}.k .k-now.sm .k-track{margin:0 -18px}.k .k-now.sm .k-now-m .k-ic{width:20px;height:20px}
+/* what can be done about it goes under it, so its words have the whole width */
+.k .k-now:not(.sm)>.k-acts{grid-column:1/-1;justify-content:flex-start;margin-top:-2px}
+/* a plan as a path of stages */
+.k .k-road{list-style:none;margin:0;padding:0;display:flex;gap:0;min-width:0}
+.k .k-road>li{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:10px;padding-right:18px;color:var(--k-mute)}
+.k .k-road>li:not(:last-child):before{content:"";position:absolute;left:38px;right:8px;top:14px;height:2px;border-radius:2px;background:var(--k-line)}
+.k .k-road>li.done:not(:last-child):before{background:color-mix(in srgb,var(--ok) 55%,var(--k-line))}
+.k .k-road-d{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:var(--fs-md);font-weight:650;border:2px solid var(--k-line-strong);background:var(--k-surface);color:var(--k-mute)}
+.k .k-road>.done>.k-road-d{border-color:transparent;background:color-mix(in srgb,var(--ok) 18%,var(--k-surface));color:color-mix(in srgb,var(--ok) 80%,var(--txt))}
+.k .k-road>.now>.k-road-d{border-color:transparent;background:var(--acc-grad);color:var(--on-acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 16%,transparent)}
+.k .k-road-t{min-width:0;display:flex;flex-direction:column;gap:3px;overflow-wrap:anywhere}.k .k-road-t b{font-weight:550;line-height:1.35;text-wrap:balance}
+.k .k-road>.now b{font-weight:680;color:var(--k-ink)}.k .k-road-s{font-size:var(--fs-md);line-height:1.45}
+@container k (max-width:860px){.k .k-road{flex-direction:column}.k .k-road>li{flex-direction:row;gap:14px;padding:0 0 18px}.k .k-road>li:last-child{padding-bottom:0}.k .k-road-t{padding-top:4px}
+  .k .k-road>li:not(:last-child):before{left:14px;right:auto;top:34px;bottom:4px;width:2px;height:auto}}
 /* the steps of a piece of work, as it happens */
 .k .k-trail{list-style:none;margin:0;padding:0;min-width:0}
 .k .k-trail>li{position:relative;display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:0 14px;padding:0 0 16px;min-width:0}
@@ -711,3 +725,4 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 .k .k-hold{min-width:0}
 .k .k-hold>.approval{margin:0;max-width:none;box-shadow:none;background:var(--k-surface)}
 .k .k-hold>.approval .btns{position:sticky;bottom:0;background:var(--k-surface);padding:10px 0;margin:4px 0 -10px}   /* its answers stay in reach while a long step is read */
+@container k (max-width:620px){.k .k-hold>.approval .btns{position:static}}   /* on a phone three rows of buttons hid the step they are about */

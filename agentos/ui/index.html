@@ -10360,6 +10360,20 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 @container k (max-width:700px){.k .k-now{padding:14px 16px 0}.k .k-now{grid-template-columns:auto minmax(0,1fr);gap:14px}.k .k-now>.k-acts{grid-column:1/-1;order:1}.k .k-now>.k-track{order:2}.k .k-now-m{width:46px;height:46px}
   .k .k-now .k-title{font-size:29px}.k .k-now-l{font-size:var(--fs-base)}.k .k-now-f{flex-direction:column}.k .k-track{margin:0 -16px;padding:0 6px}.k .k-track>li{font-size:var(--fs-sm);padding:11px 1px 12px}}
 .k .k-now.sm{padding:14px 18px 0;gap:12px 14px}.k .k-now.sm .k-title{font-size:23px}.k .k-now.sm .k-now-l{font-size:var(--fs-base)}.k .k-now.sm .k-now-m{width:42px;height:42px}.k .k-now.sm .k-track{margin:0 -18px}.k .k-now.sm .k-now-m .k-ic{width:20px;height:20px}
+/* what can be done about it goes under it, so its words have the whole width */
+.k .k-now:not(.sm)>.k-acts{grid-column:1/-1;justify-content:flex-start;margin-top:-2px}
+/* a plan as a path of stages */
+.k .k-road{list-style:none;margin:0;padding:0;display:flex;gap:0;min-width:0}
+.k .k-road>li{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:10px;padding-right:18px;color:var(--k-mute)}
+.k .k-road>li:not(:last-child):before{content:"";position:absolute;left:38px;right:8px;top:14px;height:2px;border-radius:2px;background:var(--k-line)}
+.k .k-road>li.done:not(:last-child):before{background:color-mix(in srgb,var(--ok) 55%,var(--k-line))}
+.k .k-road-d{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:var(--fs-md);font-weight:650;border:2px solid var(--k-line-strong);background:var(--k-surface);color:var(--k-mute)}
+.k .k-road>.done>.k-road-d{border-color:transparent;background:color-mix(in srgb,var(--ok) 18%,var(--k-surface));color:color-mix(in srgb,var(--ok) 80%,var(--txt))}
+.k .k-road>.now>.k-road-d{border-color:transparent;background:var(--acc-grad);color:var(--on-acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 16%,transparent)}
+.k .k-road-t{min-width:0;display:flex;flex-direction:column;gap:3px;overflow-wrap:anywhere}.k .k-road-t b{font-weight:550;line-height:1.35;text-wrap:balance}
+.k .k-road>.now b{font-weight:680;color:var(--k-ink)}.k .k-road-s{font-size:var(--fs-md);line-height:1.45}
+@container k (max-width:860px){.k .k-road{flex-direction:column}.k .k-road>li{flex-direction:row;gap:14px;padding:0 0 18px}.k .k-road>li:last-child{padding-bottom:0}.k .k-road-t{padding-top:4px}
+  .k .k-road>li:not(:last-child):before{left:14px;right:auto;top:34px;bottom:4px;width:2px;height:auto}}
 /* the steps of a piece of work, as it happens */
 .k .k-trail{list-style:none;margin:0;padding:0;min-width:0}
 .k .k-trail>li{position:relative;display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:0 14px;padding:0 0 16px;min-width:0}
@@ -10398,6 +10412,7 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 .k .k-hold{min-width:0}
 .k .k-hold>.approval{margin:0;max-width:none;box-shadow:none;background:var(--k-surface)}
 .k .k-hold>.approval .btns{position:sticky;bottom:0;background:var(--k-surface);padding:10px 0;margin:4px 0 -10px}   /* its answers stay in reach while a long step is read */
+@container k (max-width:620px){.k .k-hold>.approval .btns{position:static}}   /* on a phone three rows of buttons hid the step they are about */
 /* ================= The kit, for the screens that came before it =================
    Projects, Missions, the graph, the Store and the Brief are built from the kit (52-kit.css). Settings,
    Chat, App Studio's editor and the Registry's cards still build their own markup out of the shared
@@ -13739,6 +13754,7 @@ function kGallery(){
       pic:kFigures([{src:avatarSrc('@me',{crop:''}),name:'You'},{src:avatarSrc('@agent',{crop:''}),name:'Bento'}])}),
     kNow({tone:'busy',icon:'refresh',eyebrow:'Fill the pottery class \u00b7 Clay Room',title:'Working',line:'Write to people who came once',facts:[kClock(Date.now()/1000-130,'For '),'12 of 40 students'],actions:[kBtn('Pause',noop)],
       track:[{label:'Study',state:'done'},{label:'Think',state:'done'},{label:'Work',state:'now'},{label:'Look back'},{label:'Sleep'}]}),
+    kRoad([{title:'Find out what fills a class',state:'done'},{title:'Fill the Tuesdays',sub:'Done when 20 names are on the list.',state:'now'},{title:'Open a second evening'}]),
     kTrail([{who:'Growth',what:'Read a file',detail:'class-list.csv',came:'41 rows',took:'1 s'},{who:'Growth',what:'Ran a calculation',detail:'Who came once',state:'going',since:Date.now()/1000-9}]),
     kThoughts([{when:'2 min ago',title:'Write to people who came once',open:true,saw:true,parts:[['It saw','Four of eleven visitors joined.'],['Because','They know the room.'],['Expects','1 to 3 new students']],opts:[{title:'Write to people who came once',why:'They know the room',on:true},{title:'Another paid ad',why:'The last one brought nobody'}]}]),
     kTalk([{q:'Why not another ad?',a:'The last one ran three days and nobody joined.'}]),kHold(kText('A card from another part of Bento.')),
@@ -13855,6 +13871,17 @@ function kNow(o){
 function kTrack(parts){
   const l=kEl('ol','k-track');l.setAttribute('aria-label','Where it is');
   parts.forEach(p=>{const li=kEl('li',p.state||'',p.label);if(p.state==='now')li.setAttribute('aria-current','step');l.append(li)});return l;
+}
+/* a plan as a path of stages: {title, sub, state: done|now|''}. Across on a wide page, down on a narrow one. The one it is
+   on says what shows it is done; the ones after it only their name */
+function kRoad(stages){
+  const l=kEl('ol','k-road');l.setAttribute('aria-label','The plan');
+  stages.forEach((s,i)=>{const li=kEl('li',s.state||''),d=kEl('span','k-road-d'),t=kEl('div','k-road-t');
+    if(s.state==='done')d.append(kIc('check',14));else d.textContent=String(i+1);
+    if(s.state==='now'){li.setAttribute('aria-current','step');t.append(kEl('span','k-eyebrow','Now'))}
+    t.append(kEl('b','',s.title));if(s.sub)t.append(kEl('span','k-road-s',s.sub));
+    li.append(d,t);l.append(li)});
+  return l;
 }
 /* the steps of a piece of work as it happens, oldest first (`newest` turns it round, for one being watched): {face, who, what, detail, came, state: going|ok|bad|wait|todo, since, took}.
    Only the last few show; the ones before are one tap away */
@@ -27558,6 +27585,7 @@ function handle(ev){
       // Missions catalogue read the new door
       if(typeof renderAccounts==='function')renderAccounts();refreshApp('jobs');
       if(ev.provider)toast(ev.ok?'✓ signed in with '+ev.provider:'signed out of '+ev.provider);break;
+    case 'github': if(typeof projGhHeard==='function')projGhHeard(); break;   // connected, renewed, or a version was kept
     case 'config': loadConfig().then(()=>{loadModels();loadBrains()}); refreshApp('policies'); refreshApp('mcp'); break;
     case 'whatsapp_link':
       // The pairing code rotates every ~20 seconds. A card left showing a stale QR
@@ -27829,6 +27857,7 @@ function handle(ev){
     case 'telegram_in':{
       toast((ev.type==='whatsapp_in'?'WhatsApp: ':'Telegram: ')+ev.text); jarvisOn(3);
       loadConvs(); if(feed&&currentConv===ev.conversation_id&&!RUNNING.has(currentConv))openConv(currentConv); break;}
+    case 'chat_news': loadConvs();if(feed&&currentConv===ev.conversation_id&&!RUNNING.has(currentConv))openConv(currentConv);break;   // a mission asks where it was asked for
     case 'whatsapp_out':
     case 'telegram_out':{
       jarvisOff();
@@ -41228,27 +41257,62 @@ function pursuitBox(d){
     return kHold(PURSUIT.box.el);
   }
   const a=(d.waiting||[]).find(x=>x.id===s.ask);
-  return a&&!a.first&&!['brief','turn'].includes(a.kind)?pursuitWaiting(a):null;
+  return a&&!a.first&&!['brief','turn','onward'].includes(a.kind)?pursuitWaiting(a):null;
 }
 function pursuitPage(d){
   const on=d.state==='active',open=on||d.state==='paused',s=d.status,[tone,icon]=PURSUIT_NOW[s.state]||PURSUIT_NOW.asleep;
-  const tab=PURSUIT.tab||(s.state==='studying'?'research':'thinking'),box=pursuitBox(d),counted=d.now_n!=null&&d.to_n!=null;
+  const tab=PURSUIT.tab||'thinking',box=pursuitBox(d),counted=d.now_n!=null&&d.to_n!=null,over=!open;
   const acts=[on?kBtn('Pause',()=>pursuitDo('pause','','Paused. It does nothing until you say carry on.'),{icon:'k_pause'}):d.state==='paused'?kBtn('Carry on',()=>pursuitDo('resume','','\u2713 Working again.'),{kind:'primary'}):null,
     s.state==='asleep'?kBtn('Wake it now',()=>pursuitDo('wake','','It\u2019s looking now.')):null,d.step&&d.step.id&&s.state!=='asleep'?pursuitStop(d.step.title):null,kBtn('See it BIG',()=>bigMission(d.id),{kind:'quiet'}),phoneNewsBtn(d.tells,d.title,pursuitPaint)].filter(Boolean);
+  const hand=pursuitSteps(d),asks=pursuitAsks(d,box?s.ask:'');
+  // read from the top: how it is, what it needs from you, the plan, what it found and made, what it does now. How it thinks is below
   const main=kStack(
-    kNow({back:{label:'Your missions',on:()=>jobGo('list')},tone,icon,eyebrow:[d.title,d.company].filter(Boolean).join(' \u00b7 '),title:s.title,line:s.card&&box&&d.step?'For the step \u201c'+d.step.title+'\u201d.':box?'':s.line,
+    kNow({back:{label:'Your missions',on:()=>jobGo('list')},tone,icon,eyebrow:[d.title,d.company,(d.grow||{}).round>1?'round '+d.grow.round:''].filter(Boolean).join(' \u00b7 '),title:s.title,line:s.card&&box&&d.step?'For the step \u201c'+d.step.title+'\u201d.':box?'':s.line,
       facts:[s.since&&open?kClock(s.since,s.state==='yes'||s.state==='question'?'Waiting ':'For '):'',s.also,counted?pursuitCount(d):'',d.since&&s.state==='asleep'?'New since you looked: '+d.since:''].filter(Boolean),
-      actions:[...acts,coSwitch(d.company||'')].filter(Boolean),box,track:pursuitTrack(d)}),
+      actions:[...acts,coSwitch(d.company||'')].filter(Boolean),box}),
     d.goal?d.goal.tied?null:
       kAsk({title:'Is this for your goal \u201c'+d.goal.title+'\u201d?',sub:'It would work from that plan and tick its steps there.'},[kBtn('Yes, tie them',()=>goalTie(d.goal.id,d.id),{kind:'primary'})]):null,
+    over?pursuitOnward(d):null,
     d.reach&&!(d.waiting||[]).some(a=>(a.sub||'').includes(d.reach.slice(0,80)))?kNote('This looks out of reach. '+d.reach,'warn'):null,   // its question says it already
     d.paper?kBar({},kNote('On paper. Orders are written down and nothing is spent. '+d.paper_words),!d.ready?null:kBtn('Use real money',async()=>{if(await osConfirm('Use real money?','Each order asks you first, until you allow a kind. Practice results stay marked as practice.',{confirmText:'Use real money'}))pursuitDo('real','','\u2713 It uses real money from now on. Each order asks you.')},{size:'sm'})):null,
     d.reading?kNote('It\u2019s reading what you asked it to change. It says back what it understood in a moment.'):null,
-    ...(d.step?[pursuitSteps(d),...pursuitAsks(d,box?s.ask:'')]:[...pursuitAsks(d,box?s.ask:''),pursuitSteps(d)]),
-    pursuitCourse(d),
-    kTabs([{id:'thinking',label:'What it thinks'},{id:'research',label:'Research',n:(d.study||{}).all||null},{id:'data',label:'Its data'},{id:'knows',label:'What it knows'},{id:'ran',label:'What it ran'},{id:'plan',label:'Goal and limits'}],tab,pursuitTab),
-    ({plan:pursuitPlan,research:pursuitStudy,data:pursuitData,knows:pursuitKnows,ran:pursuitRan}[tab]||pursuitThinks)(d));
+    ...asks,
+    pursuitRoad(d),
+    s.state==='studying'?hand:null,pursuitFound(d),s.state==='studying'?null:hand,
+    (d.points||[]).length>1?pursuitCourse(d):null,
+    kSec({title:'Look inside'},kTabs([{id:'thinking',label:'What it thinks'},{id:'research',label:'Research',n:(d.study||{}).all||null},{id:'data',label:'Its data'},{id:'knows',label:'What it knows'},{id:'ran',label:'What it ran'},{id:'plan',label:'Goal and limits'}],tab,pursuitTab),
+      ({plan:pursuitPlan,research:pursuitStudy,data:pursuitData,knows:pursuitKnows,ran:pursuitRan}[tab]||pursuitThinks)(d)));
   return kAside(main,pursuitSide(d,open),340);
+}
+/* its plan as stages, and the one way of going about it. Rethink reads everything again and changes it when there is a better way */
+function pursuitRoad(d,small){
+  const g=d.grow||{},open=d.state==='active'||d.state==='paused',road=g.road||[];
+  if(!road.length)return null;
+  const again=d.state==='active'&&!small?kBtn('Rethink it',()=>pursuitDo('rethink','','It\u2019s going over all of it again.'),{size:'sm',icon:'refresh'}):null;if(again)again.dataset.pursuit='rethink';
+  return kSec({title:'The plan',sub:small?'':d.approach||'',actions:[again,open?kBtn('Change direction',()=>pursuitRedirect('','','',d.id),{size:'sm',kind:'quiet'}):null].filter(Boolean)},
+    kCard({},kRoad(road.map(s=>({title:s.title,state:s.state==='todo'?'':s.state}))),(at=>at&&at.done_when?kText('Done when: '+at.done_when.charAt(0).toLowerCase()+at.done_when.slice(1).replace(/\.$/,'')+'.'):null)(road.find(s=>s.state==='now'))),
+    small?null:(g.grew||[]).length?kNote(g.grew[0].text+' \u00b7 '+jobAgo(g.grew[0].at)):null);
+}
+/* the few things worth knowing, and what there is to open: what somebody comes to this page for */
+function pursuitFound(d){
+  const g=d.grow||{},ls=g.learned||[],made=d.made||[],n=(d.study||{}).done||0;
+  if(!ls.length&&!made.length)return null;
+  return kGrid(ls.length&&made.length?300:560,ls.length?kCard({title:'What it found out',sub:n?'From '+kCount(n,'question','questions')+' it looked into, and what came of its steps.':''},kList(ls.slice(0,4).map(x=>({title:x.text,sub:x.from}))),
+      kBar({},d.study&&d.study.file?kBtn('Read all of it',()=>pursuitRead({title:'What it found out',file:d.study.file}),{size:'sm'}):null,kBtn('Every question',()=>pursuitTab('research'),{size:'sm',kind:'quiet'}))):null,
+    made.length?kCard({title:'What it made'},kList(made.map(m=>({title:m.title,sub:m.ago,on:()=>pursuitRead(m)})))):null);
+}
+/* it is over: how it went, and the next stretch one tap away, in the same mission with all it knows */
+function pursuitOnward(d){
+  const g=d.grow||{},a=(d.waiting||[]).find(x=>x.kind==='onward'),aims=(g.onward||{}).aims||[];
+  if(g.thinking_next)return kCard({title:'Looking back at the whole of it'},kText('In a minute it says what it learned and what could come next.'));
+  if(!a)return kAsk({title:'Take it further?',sub:'It looks back at what it learned and offers what to aim for next.'},[kBtn('What could come next?',()=>pursuitDo('rethink','','It\u2019s thinking about it.'),{kind:'primary'})]);
+  const say=async(yes,text)=>{if(PURSUIT.busy)return;PURSUIT.busy=true;
+    try{const r=await pursuitApi('/asks/'+encodeURIComponent(a.id),'POST',{yes,text});toast(yes?'\u2713 On it. It studies the new stretch first.':'\u2713 Finished.');if(typeof briefLoad==='function')briefLoad();await pursuitDrawn(r)}
+    catch(e){toast(e.message||String(e),{kind:'err'});refreshApp('jobs')}finally{PURSUIT.busy=false}};
+  const own=kInput({label:'Something else to aim for',placeholder:'Something else, in your own words',max:300,enter:v=>{if(v.trim()){kUsed(own);say(true,v.trim())}}});
+  const c=kSec({title:'What next?',sub:a.sub},kGrid(230,...aims.map(x=>{const b=kBtn('Go on to this',()=>say(true,x.words),{kind:'primary',size:'sm'});b.dataset.aim=x.words;return kCard({title:x.words,sub:x.why,body:x.due?'By '+pursuitDay(x.due)+'.':''},kBar({},b))})),
+    kBar({},own,kBtn('It\u2019s finished',()=>say(false),{kind:'quiet'})));
+  c.dataset.onward=d.id;return c;
 }
 /* the same few words on its goal's page: smaller, with a door to all of it */
 function pursuitNowSmall(m,acts){
@@ -41272,12 +41336,12 @@ function pursuitWith(part,step,draw){const v=pursuitMind(part,step);return !v?kT
 
 /* ---- the step in hand, as it happens ---- */
 function pursuitTrail(rows,keep,newest){
-  return kTrail(rows.map(r=>({who:r.who==='Bento'?'':r.who,what:r.what,detail:r.detail,came:r.going&&r.asks?'Waits for your yes.':r.came,took:r.took,since:r.going?r.at:0,state:r.going?(r.asks?'wait':'going'):r.ok?'ok':'bad'})),{keep,newest});
+  return kTrail(rows.map(r=>({who:r.who==='Bento'?'':r.who,what:r.what,detail:r.detail,came:r.going&&r.asks?'Waits for your yes.':/^\s*[{\[]/.test(r.came||'')?'':r.came,took:r.took,since:r.going?r.at:0,state:r.going?(r.asks?'wait':'going'):r.ok?'ok':'bad'})),{keep,newest});
 }
 function pursuitSteps(d){
   const s=d.step,at=d.status.state;
   const hand=s?kCard({title:s.title,eyebrow:s.id?'The step it\u2019s on':'This minute',sub:[s.expect?'It expects: '+s.expect+'.':'',s.who&&s.who!=='Bento'?s.who[0].toUpperCase()+s.who.slice(1)+' has it.':''].filter(Boolean).join(' ')},
-    s.rows.length?pursuitTrail(s.rows,7,true):kText('It has just been handed out. Each thing they do shows here.')):null;
+    s.rows.length?pursuitTrail(s.rows,3,true):kText('It has just been handed out. Each thing they do shows here.')):null;
   if(s&&s.id)return hand;
   const qs=(d.study||{}).questions||[];
   if(at==='studying'&&qs.length)return kStack(kCard({eyebrow:'Before it starts',title:'What it\u2019s finding out'},kTrail(qs.map(q=>({what:q.q,who:q.where,detail:'',
@@ -41293,7 +41357,9 @@ function pursuitSteps(d){
 var PURSUIT_HIT={inside:['As expected','ok'],above:['Better than expected','ok'],below:['Less than expected','warn'],unknown:['Can\u2019t be judged','']};
 function pursuitThinks(d){
   const nx=d.step&&d.next?kCard({eyebrow:d.next.yours?'Next, chosen by you':'What it means to do next',title:d.next.title,body:d.next.sub},pursuitNextActs(d)):null;
-  return kStack(nx,pursuitWith('thinking','',v=>v.thoughts.length?kThoughts(v.thoughts.map((t,i)=>{
+  // its looks, and what they changed. What it set out with is in What it knows and in Research
+  const own=l=>l.slice(0,l.map(t=>t.kind).lastIndexOf('decision')+1);
+  return kStack(nx,pursuitWith('thinking','',v=>own(v.thoughts).length?kThoughts(own(v.thoughts).map((t,i)=>{
     const h=PURSUIT_HIT[t.hit],op=PURSUIT.shut[t.id];
     return {when:t.when,title:t.kind==='decision'?t.chose+(t.times>1?', '+t.times+' times running':''):t.text,saw:!!t.saw,open:op===undefined?i<2:op,onOpen:x=>{PURSUIT.shut[t.id]=x},chip:h?kChip(h[0],h[1]):t.kind==='belief'?kChip('Changed its mind'):t.kind==='plan'?kChip('Its plan'):null,
       opts:(t.options||[]).length>1?t.options.map(o=>({title:o.title,why:o.why,on:o.picked})):[],
@@ -41375,14 +41441,14 @@ function pursuitStudy(d){
     s.questions.length?kThoughts(s.questions.map((q,i)=>{const k='q'+i,op=PURSUIT.shut[k];
       return {when:q.where||'',title:q.q,chip:kChip(say[q.state]||q.state,tone[q.state]||''),open:op===undefined?i<2:op,onOpen:x=>{PURSUIT.shut[k]=x},
         parts:[['What it found',q.answer],['Why it asked',q.answer?q.why:'']],more:(q.sources||[]).length?kLinks('From',q.sources.map(u=>kLink(pursuitHost(u),u))):null}})):
-      kText(d.state==='active'?'It works out what it must know first. That takes a minute or two.':'It hasn\u2019t studied anything yet.'),
+      kText(d.state==='active'?'It works out what it must know first. That takes a few minutes.':'It hasn\u2019t studied anything yet.'),
     s.file?kBar({},pursuitFile({title:'What it studied',file:s.file},'Read it as one paper')):null);
 }
 /* What waits for you: the exact thing, readable in full, and the two answers. */
 /* everything that waits is shown, but its questions come one at a time: three open at once pushed
    what it did, does and does next off the first screen */
 function pursuitAsks(d,said){
-  const every=(d.waiting||[]).filter(a=>a.id!==said),first=every.filter(a=>a.first),brief=every.find(a=>a.kind==='brief');
+  const every=(d.waiting||[]).filter(a=>a.id!==said&&a.kind!=='onward'),first=every.filter(a=>a.first),brief=every.find(a=>a.kind==='brief');
   if(first.length)return [pursuitFirst(d,first)];
   const all=every.filter(a=>a!==brief),q=all.filter(a=>a.kind==='question'),more=q.slice(1),open=PURSUIT.asks===d.id;
   const one=all.filter(a=>open||!more.includes(a)).map(a=>a.kind==='turn'?pursuitTurn(a):pursuitWaiting(a));
@@ -41432,7 +41498,7 @@ function pursuitBrief(d,a){
   c.dataset.brief=d.id;return c;
 }
 /* the two answers in words, wherever it is asked */
-function pursuitYesNo(kind){return {action:['Yes, do it','No'],step:['Yes, go ahead','Not this'],measure:['Yes, count that','No'],real:['Use real money','Stay on paper'],finish:['Yes, it\u2019s reached','Not yet'],unsure:['Yes, it happened','No, it didn\u2019t']}[kind]||['Yes','No']}
+function pursuitYesNo(kind){return {action:['Yes, do it','No'],step:['Yes, go ahead','Not this'],measure:['Yes, count that','No'],real:['Use real money','Stay on paper'],more:['Carry on today','Go on tomorrow'],finish:['Yes, it\u2019s reached','Not yet'],unsure:['Yes, it happened','No, it didn\u2019t']}[kind]||['Yes','No']}
 function pursuitWaiting(a){
   const say=async(yes,text)=>{
     if(PURSUIT.busy)return;PURSUIT.busy=true;
@@ -41440,9 +41506,9 @@ function pursuitWaiting(a){
       if(typeof briefLoad==='function')briefLoad();await pursuitDrawn(d)}
     catch(e){toast(e.message||String(e),{kind:'err'});refreshApp('jobs')}finally{PURSUIT.busy=false}};
   let c;
-  if(a.kind==='question'){
+  if(a.kind==='question'||a.kind==='onward'){
     const i=kInput({label:'Your answer',placeholder:'Your answer',enter:v=>{if(v.trim()){kUsed(i);say(true,v.trim())}}});
-    c=kAsk({title:a.title,sub:a.sub,tall:true},[...(a.choices||[]).map(x=>kBtn(x,()=>say(true,x),{size:'sm'})),i,kBtn('Answer',()=>{if(!i.value.trim())return i.focus();const v=i.value.trim();kUsed(i);say(true,v)},{kind:'primary'}),kBtn('I\u2019d rather not say',()=>say(false),{kind:'quiet'})]);
+    c=kAsk({title:a.title,sub:a.sub,tall:true},[...(a.choices||[]).map(x=>kBtn(x,()=>say(true,x),{size:'sm'})),i,kBtn('Answer',()=>{if(!i.value.trim())return i.focus();const v=i.value.trim();kUsed(i);say(true,v)},{kind:'primary'}),a.kind==='onward'?null:kBtn('I\u2019d rather not say',()=>say(false),{kind:'quiet'})]);
   }else{
     const w=pursuitYesNo(a.kind);
     const yes=kBtn(w[0],()=>say(true),{kind:'primary'});yes.dataset.ask='yes';
@@ -67018,7 +67084,7 @@ function nwMode(mode){
    here touches the compositor. */
 
 var PROJ={view:'list',d:null,one:null,name:'',tab:'overview',busy:'',err:'',steps:{},form:null,plan:null,planErr:'',
-  repos:null,device:null,seq:0,briefDirty:false,gh:null,add:null,kg:null,chatEl:null,chatCid:''};
+  repos:null,device:null,vers:null,keep:null,keepOpen:false,ghT:0,seq:0,briefDirty:false,gh:null,add:null,kg:null,chatEl:null,chatCid:''};
 var PROJ_ICON={app:'k_layout',web:'k_target',phone:'k_phone',server:'k_server',camera:'k_camera',megaphone:'k_megaphone',spark:'sparkles'};
 
 function projWin(){return (winsOf('projects')||[])[0]}
@@ -67050,7 +67116,7 @@ async function projLoad(){
   }catch(e){PROJ.err=e.message}
   projPaint();
 }
-function projOpen(name,tab){PROJ.view='one';PROJ.name=name;PROJ.one=null;PROJ.tab=tab||'overview';PROJ.briefDirty=false;projLoad()}
+function projOpen(name,tab){PROJ.view='one';PROJ.name=name;PROJ.one=null;PROJ.vers=null;PROJ.tab=tab||'overview';PROJ.briefDirty=false;projLoad()}
 function projBack(){PROJ.view='list';PROJ.name='';PROJ.briefDirty=false;projPaint()}
 
 function projPaint(){
@@ -67087,8 +67153,8 @@ function projList(page){
   /* GitHub is one line until somebody asks for it: a project works without it */
   const gh=d.connections.github;
   page.append(gh.connected||PROJ.gh?projGitHub():kSec({title:'Where the files live'},kList([kRow({lead:kMark('k_git','#24292f','sm'),title:'On this computer',
-    sub:'Connect GitHub and a project gets a repository there, with pull requests you can read.',
-    meta:[kBtn('Connect GitHub',()=>{PROJ.gh={step:0,way:''};projPaint()},{size:'sm'})]})])));
+    sub:'Every change is kept as a version here. Connect GitHub and they\'re kept there too, with your files and memory if you like.',
+    meta:[kBtn('Connect GitHub',()=>{PROJ.gh={};projPaint()},{size:'sm'})]})])));
 }
 /* The thing itself: its page when there is one, else its team, department by department */
 function projPic(p,small){
@@ -67116,88 +67182,115 @@ function projCard(p){
   return c;
 }
 
-/* Connecting GitHub is a wizard: choose how, do the few steps on GitHub with the field right
-   there, connected. Sign in with GitHub needs the machine's GitHub app (set up once by an admin,
-   walked through here); a token works anywhere. Once connected, GitHub's own MCP server can give
-   the agents its tools with the same sign-in. */
-var PROJ_GH_STEPS=['Choose how','On GitHub','Connected'];
-function projGhBase(c){return String(c.token_page||'https://github.com/settings').replace(/\/settings.*$/,'')}
+/* GitHub is one button. It opens GitHub's own pages in a tab: make this computer's app (once), say who you are, choose the
+   repositories Bento may use. This page follows by itself. With Bento's own app it is a short code instead. A token is the way
+   out for somebody who wants one, folded away. */
 function projGitHub(inWizard){
-  const d=PROJ.d,c=d.connections.github,prim=inWizard?'':'primary';
-  if(c.connected){
-    return kSec({title:'GitHub'},kList([
-      kRow({lead:kMark('k_git','#24292f','sm'),title:'Connected as '+c.login,
-        sub:c.how==='token'?'A token in your vault. New projects get a repository there.':'New projects get a repository there, and the team opens pull requests.',
-        meta:[kBtn('Disconnect',async()=>{if(!await osConfirm('Disconnect GitHub?','The token is taken out of your vault. Your repositories are left as they are.'))return;
-          await projDo('github-off',()=>projApi('/api/projects/github','DELETE'))},{size:'sm'})]}),
-      kRow({lead:kMark('k_puzzle',c.mcp?'#16a34a':'#24292f','sm'),title:'GitHub\'s own tools for your agents',
-        sub:c.mcp?'Issues, reviews and actions, through GitHub\'s MCP server ('+c.mcp+').':'Issues, pull request reviews and actions, through GitHub\'s MCP server. It uses this same sign-in.',
-        meta:[c.mcp?kChip('Set up','ok'):kBtn('Add them',projGhMcp,{size:'sm'})]})]));
-  }
-  const g=PROJ.gh=PROJ.gh||{step:0,way:''};
-  const card=kCard({mark:{icon:'k_git',tint:'#24292f'},title:'Connect GitHub',sub:'Without it a project\'s repository stays on this computer. Three short steps.'});
-  card.append(kStepper(PROJ_GH_STEPS,g.step,i=>{g.step=i;PROJ.device=null;projPaint()}));
-  const base=projGhBase(c);
-  if(g.step===0){
-    card.append(kChoices([
-      {value:'signin',title:'Sign in with GitHub',icon:'k_git',tint:'#24292f',
-        body:c.can_sign_in?'Open GitHub, type a short code, done. Nothing to copy.'
-          :d.is_admin?'This machine needs a GitHub app first. You set it up once, in about five minutes, and then everyone here can sign in.'
-          :'This machine needs a GitHub app first. Ask whoever looks after it, or use a token.'},
-      {value:'token',title:'Paste a token',icon:'keys',tint:'#6d5bd0',body:'Make a token on GitHub and paste it here. Works on any machine.'}],g.way,v=>{
-        if(v==='signin'&&!c.can_sign_in&&!d.is_admin){toast('Ask whoever looks after this machine to set up Sign in with GitHub, or paste a token.');return}
-        g.way=v;g.step=1;projPaint();if(v==='signin'&&c.can_sign_in)projSignIn()},230));
-  }else if(g.way==='signin'&&c.can_sign_in){
-    if(PROJ.device){
-      card.append(kSteps([{label:'Open GitHub\'s device page.',state:'now'},{label:'Type this code and press Continue, then Authorize.'},{label:'Come back here. It connects by itself.'}]),
-        kCode(PROJ.device.user_code,true),
-        kBar({},kBtn('Open '+PROJ.device.verification_uri.replace(/^https?:\/\//,''),null,{href:PROJ.device.verification_uri,kind:prim,out:true}),
-          kBtn('Cancel',()=>{PROJ.device=null;g.step=0;projPaint()},{kind:'quiet'})),kText('Waiting for you…'));
-    }else card.append(kBar({},kBtn('Get a code',projSignIn,{kind:prim})));
-  }else if(g.way==='signin'){
-    const inp=kInput({placeholder:'Client ID (starts with Ov23)',label:'Client ID'});inp.spellcheck=false;
-    const here=location.origin;
-    card.append(kText('Set up once for this machine. Then you and everyone else here sign in with a code.',true),
-      kSteps([
-        {label:'Open GitHub\'s Register a new OAuth app page (button below).'},
-        {label:'Application name: Bento on '+location.hostname+'. Homepage URL and Authorization callback URL: '+here+' (signing in with a code doesn\'t use the callback).'},
-        {label:'Press Register application.'},
-        {label:'On the app\'s page, tick Enable Device Flow and press Update application.'},
-        {label:'Copy the Client ID (it starts with Ov23) and paste it here. It goes into this machine\'s vault.'}]),
-      kBar({},kBtn('Open the page on GitHub',null,{href:base+'/settings/applications/new',out:true})),
-      kField('Client ID',inp),
-      kBar({end:true},kBtn('Back',()=>{g.step=0;projPaint()},{kind:'quiet',icon:'arrowLeft'}),
-        kBtn('Save and sign in',async()=>{const v=inp.value.trim();if(!v)return;
-          const r=await projDo('app',()=>projApi('/api/projects/github/app','PUT',{client_id:v}));if(r!==undefined)projSignIn()},{kind:prim||'primary'})));
-  }else{
-    const inp=kSecret('Paste the token');
-    card.append(kSteps([
-        {label:'Open GitHub\'s new fine-grained token page (button below).'},
-        {label:'Name it Bento, choose when it expires, and pick the repositories it may use. All repositories lets Bento make new ones.'},
-        {label:'Under Repository permissions, set Contents, Pull requests and Administration to Read and write. Metadata is added for you. Administration is only for making new repositories.'},
-        {label:'Press Generate token, copy it and paste it here. It goes into your vault and nothing shows it again.'}]),
-      kBar({},kBtn('Open the page on GitHub',null,{href:c.token_page,out:true})),
-      kField('Token',inp),
-      kBar({end:true},kBtn('Back',()=>{g.step=0;projPaint()},{kind:'quiet',icon:'arrowLeft'}),
-        kBtn('Check and save',async()=>{const v=inp.value.trim();if(!v)return;
-          const r=await projDo('tok',()=>projApi('/api/projects/github/token','POST',{token:v}));if(r)projGhDone(r.login)},{kind:prim||'primary'})));
-  }
+  const d=PROJ.d,c=d.connections.github;
+  if(c.connected)return projGhOn(c,d,inWizard);
+  const g=PROJ.gh=PROJ.gh||{},prim=inWizard?'':'primary',blocked=c.way==='make'&&!d.is_admin;
+  const card=kCard({mark:{icon:'k_git',tint:'#24292f'},title:g.waiting?'Finish on GitHub\'s page':'Keep every version on GitHub',
+    sub:g.waiting?'It opened in another tab. This page follows by itself.':'You choose the repositories, on GitHub\'s own page. Nothing to copy.'});
+  if(c.stopped)card.append(kNote(c.stopped,'warn'));
+  if(PROJ.device)card.append(kText('Type this code on GitHub\'s page.'),kCode(PROJ.device.user_code,true),
+    kBar({},kBtn('Open GitHub',null,{href:PROJ.device.verification_uri,kind:prim,out:true}),kBtn('Stop',()=>{PROJ.device=null;projPaint()},{kind:'quiet'})));
+  else if(g.waiting)card.append(kSteps((c.way==='make'?[{label:'Press Create GitHub App. Once for this computer.',state:'now'}]:[]).concat([{label:'Press Authorize, so GitHub knows it\'s you.',state:c.way==='make'?'':'now'},{label:'Choose the repositories, then Install.'}])),
+    kBar({},kBtn('Open GitHub again',projConnect,{}),kBtn('Stop waiting',()=>{g.waiting=false;projPaint()},{kind:'quiet'})));
+  else if(blocked)card.append(kText('Whoever looks after this computer connects GitHub first. After that it\'s one press for you.'));
+  else{const b=kBtn('Connect GitHub',projConnect,{kind:prim,icon:'k_git'});b.dataset.pj='github';card.append(kBar({},b))}
+  if(!g.waiting&&!PROJ.device)card.append(projGhToken(c,d));
   return kSec({title:'GitHub'},card);
 }
-function projGhDone(login){PROJ.gh=null;PROJ.device=null;toast('✓ Connected to GitHub'+(login?' as '+login:''))}
+function projGhToken(c,d){
+  const inp=kSecret('Paste the token'),kids=[
+    kText('Make a fine-grained token on GitHub. Give it the repositories, with Contents and Pull requests set to Read and write.'),
+    kBar({},kBtn('Open the page on GitHub',null,{href:c.token_page,out:true,size:'sm'})),kField('Token',inp),
+    kBar({},kBtn('Check and save',async()=>{const v=inp.value.trim();if(!v)return;
+      const r=await projDo('tok',()=>projApi('/api/projects/github/token','POST',{token:v}));if(r)projGhDone(r.login)},{size:'sm'}))];
+  if(d.is_admin&&c.way!=='web'){
+    const id=kInput({placeholder:'Client ID (starts with Iv)',label:'Client ID'});id.spellcheck=false;
+    kids.push(kField('Or the client ID of a GitHub app you already have, with Device Flow on',id),
+      kBar({},kBtn('Use this app',async()=>{const v=id.value.trim();if(v)await projDo('app',()=>projApi('/api/projects/github/app','PUT',{client_id:v}))},{size:'sm'})));
+  }
+  return kFold('Use a token instead',{},...kids);
+}
+/* the tab is opened at the tap, or the browser calls it a pop-up */
+function projConnect(){
+  const c=PROJ.d.connections.github;PROJ.gh=PROJ.gh||{};
+  if(c.way==='code'){const t=window.open('about:blank','_blank');return projSignIn(t)}
+  window.open('/api/projects/github/go','_blank');PROJ.gh.waiting=true;projPaint();projGhWatch(Date.now()+15*60000);
+}
+/* a tab on another screen, or a lost message: ask now and then as well */
+function projGhWatch(until){
+  clearTimeout(PROJ.ghT);
+  PROJ.ghT=setTimeout(async()=>{
+    if(!PROJ.gh||!PROJ.gh.waiting||Date.now()>until||!projBody())return;
+    await projLoad();const c=((PROJ.d||{}).connections||{}).github||{};
+    if(c.connected&&!c.pick)projGhDone(c.login);else projGhWatch(until);
+  },4000);
+}
+async function projGhHeard(){
+  const was=(((PROJ.d||{}).connections||{}).github||{}).connected;
+  if(!projBody())return;
+  await projLoad();if(PROJ.vers&&PROJ.view==='one')projVersLoad();
+  const c=((PROJ.d||{}).connections||{}).github||{};if(c.connected&&!was&&!c.pick)projGhDone(c.login);
+}
+function projGhOn(c,d,inWizard){
+  const acc=c.accounts||[],rows=[
+    kRow({lead:kMark('k_git','#24292f','sm'),title:'Connected as '+c.login,
+      sub:c.how==='app'?'It renews by itself. Bento reaches only the repositories you chose.':c.how==='token'?'With a token, kept in your vault.':'New projects get a repository there.',
+      meta:[kBtn('Disconnect',async()=>{if(!await osConfirm('Disconnect GitHub?','Bento forgets the sign-in. Your repositories are left as they are.'))return;
+        await projDo('github-off',()=>projApi('/api/projects/github','DELETE'))},{size:'sm'})]})];
+  if(c.how==='app')rows.push(kRow({lead:kMark('folder','#6d5bd0','sm'),title:c.pick?'Choose the repositories Bento may use':'Repositories',
+    sub:c.pick?'One step is left, on GitHub\'s page.':acc.map(a=>(a.all?'Every one of ':'The ones you chose of ')+a.login+'\'s').join(', ')+'.',
+    meta:[kBtn(c.pick?'Choose repositories':'Change',null,{href:c.pick||acc.length!==1?'/api/projects/github/go?more=1':acc[0].url,out:true,size:'sm',kind:c.pick?'primary':''})]}));
+  if(!inWizard)rows.push(kRow({lead:kMark('k_puzzle',c.mcp?'#16a34a':'#24292f','sm'),title:'GitHub\'s own tools for your agents',sub:'Issues, reviews and actions, with this sign-in.',
+    meta:[c.mcp?kChip('Set up','ok'):kBtn('Add them',projGhMcp,{size:'sm'})]}));
+  return kSec({title:'GitHub'},kList(rows),inWizard||c.pick?null:projKeep(d.keep||{},c));
+}
+/* Files and memory in a private repository of theirs: off until they choose it */
+function projKeep(k,c){
+  const f=PROJ.keep=PROJ.keep||{files:true,memory:true,name:'my-bento',repo:''},open=PROJ.keepOpen;
+  const gone=kFold('Bring files and memory to this computer',{},kText('From the repository another Bento of yours kept them in. What is here already stays as it is.'),(()=>{
+    const i=kInput({placeholder:c.login+'/my-bento',value:k.repo||'',label:'Repository'});
+    return kStack(kField('Repository',i),kBar({},kBtn('Bring them here',async()=>{const v=i.value.trim();if(!v)return;const r=await projDo('back',()=>projApi('/api/github/keep/back','POST',{repo:v}));
+      if(r)toast('\u2713 '+kCount(r.files,'file','files')+', '+kCount(r.memories,'memory','memories')+' and '+kCount(r.facts,'fact','facts')+' came back.')},{size:'sm'})))})());
+  if(k.on&&!open){
+    const what=[k.files?'your files':'',k.memory?'what it remembers':''].filter(Boolean).join(' and ');
+    const left=k.left_out||[];
+    return kCard({mark:{icon:'shield',tint:'#16a34a'},title:'Your files and memory are kept',sub:'Bento keeps '+what+' in '+k.repo+(k.at?', last saved '+jobAgo(k.at):'')+'.'},
+      k.error?kNote(k.error,'err'):null,
+      left.length?kFold(kCount(left.length,'file is','files are')+' left out',{},kList(left.map(x=>({title:x.file,sub:x.why})))):null,
+      kBar({},kBtn('Save now',async()=>{const r=await projDo('keep',()=>projApi('/api/github/keep/save','POST',{}));if(r)toast(r.files||r.memory||r.removed?'\u2713 Saved on GitHub':'\u2713 Everything is there already')},{size:'sm'}),
+        kBtn('See every version',null,{href:k.versions_url,out:true,size:'sm'}),kBtn('Change',()=>{PROJ.keepOpen=true;PROJ.keep={files:k.files,memory:k.memory,name:'my-bento',repo:k.repo};projPaint()},{size:'sm',kind:'quiet'}),
+        kBtn('Stop',async()=>{if(await osConfirm('Stop keeping them on GitHub?','What is in the repository stays there.'))projDo('keep',()=>projApi('/api/github/keep','PUT',{on:false}))},{size:'sm',kind:'quiet'})));
+  }
+  const name=kInput({value:f.name,label:'Name of the repository',on:v=>{f.name=v}});
+  const b=kBtn(k.on?'Save':'Start keeping them',async()=>{
+    const r=await projDo('keep',()=>projApi('/api/github/keep','PUT',{on:true,files:f.files,memory:f.memory,repo:f.repo,new:f.repo?'':f.name.trim()}));
+    if(r){PROJ.keepOpen=false;toast('\u2713 Saving them now. Every change is a version there.');projLoad()}},{kind:'primary'});b.dataset.pj='keep';
+  const mine=(PROJ.repos||[]).filter(r=>r.private);
+  return kCard({mark:{icon:'shield',tint:'#6d5bd0'},title:'Keep your files and memory there too',sub:'In a private repository of yours, as files you can read. Every change is a version you can go back to.'},
+    kCheck('My files (the workspace)',f.files,v=>{f.files=v}),kCheck('What Bento remembers',f.memory,v=>{f.memory=v}),
+    kField('Where',kSelect([{value:'',label:'A new private repository'},...mine.map(r=>({value:r.full,label:r.full}))].concat(f.repo&&!mine.some(r=>r.full===f.repo)?[{value:f.repo,label:f.repo}]:[]),f.repo,v=>{f.repo=v;projPaint()})),
+    f.repo?null:kField('Its name',name),
+    kText('GitHub can read what is in a private repository. Chats, passwords and settings never go.'),
+    kBar({},b,open?kBtn('Cancel',()=>{PROJ.keepOpen=false;projPaint()},{kind:'quiet'}):null),k.on?null:gone);
+}
+function projGhDone(login){PROJ.gh=null;PROJ.device=null;PROJ.repos=null;toast('\u2713 Connected to GitHub'+(login?' as '+login:''));projPaint();projRepos()}
 async function projGhMcp(){
   const r=await projDo('ghmcp',()=>projApi('/api/projects/github/mcp','POST',{}));
-  if(r)toast('✓ Your agents have GitHub\'s tools ('+r.name+'). Every call still goes through the gate.');
+  if(r)toast('\u2713 Your agents have GitHub\'s tools ('+r.name+'). Each call still goes through your permissions.');
 }
-async function projSignIn(){
-  try{PROJ.device=await projApi('/api/projects/github/start','POST',{})}catch(e){toast(e.message,{kind:'err'});return}
+async function projSignIn(tab){
+  try{PROJ.device=await projApi('/api/projects/github/start','POST',{});if(tab)tab.location=PROJ.device.verification_uri}catch(e){if(tab)tab.close();toast(e.message,{kind:'err'});return}
   projPaint();
   const tick=async()=>{
     if(!PROJ.device)return;
     let r;try{r=await projApi('/api/projects/github/poll','POST',{})}catch(e){r={state:'error',words:e.message}}
     if(r.state==='waiting'){setTimeout(tick,(PROJ.device.interval||5)*1000);return}
     PROJ.device=null;
-    if(r.state==='done')projGhDone(r.login);else{toast(r.words||'Sign in with GitHub stopped',{kind:'err'});if(PROJ.gh)PROJ.gh.step=0}
+    if(r.state==='done'){if(r.pick){PROJ.gh=null;toast('Signed in. Now choose the repositories.')}else projGhDone(r.login)}else toast(r.words||'Signing in to GitHub stopped',{kind:'err'});
     projLoad();
   };
   setTimeout(tick,(PROJ.device.interval||5)*1000);
@@ -67415,7 +67508,7 @@ function projEvent(ev){
 }
 
 /* ---- one project ------------------------------------------------------------------------ */
-var PROJ_TABS=[['overview','Overview'],['team','Team'],['knowledge','Knowledge'],['extensions','Extensions'],['missions','Missions'],['code','Code']];
+var PROJ_TABS=[['overview','Overview'],['team','Team'],['knowledge','Knowledge'],['extensions','Extensions'],['missions','Missions'],['code','Versions']];
 function projOne(page){
   const p=PROJ.one;
   if(!p||p.error){page.append(kHead({back:{label:'Projects',on:projBack},title:PROJ.name}),p?kNote(p.error,'err'):kText('loading…'));return}
@@ -67584,22 +67677,47 @@ async function projStartFor(g){
   PROJ.form.goalId=g.id;projPaint();
 }
 
+/* Every change its team made, newest first: what was asked for, who did it, what changed, and one press to go back */
+async function projVersLoad(){
+  const n=PROJ.name;try{const v=await projApi(projUrl(n,'/versions'));if(PROJ.name!==n)return;PROJ.vers={name:n,...v}}catch(e){PROJ.vers={name:n,versions:[],error:e.message}}
+  projPaint();
+}
+async function projVers(what,extra,said){const r=await projDo('vers',()=>projApi(projUrl(PROJ.name,'/versions'),'POST',{do:what,...extra}));if(r){if(said)toast(typeof said==='function'?said(r):said);await projVersLoad()}return r}
+async function projVersShow(v){
+  const box=kStack(kText('loading\u2026')),sh=kSheet({title:v.asked||v.title,sub:jobAgo(v.at)+(v.who?' \u00b7 '+v.who:''),wide:true,actions:[kBtn('Go back to this',()=>{sh.close();projVersBack(v)},{kind:'primary'})]},box);
+  try{const d=await projApi(projUrl(PROJ.name,'/versions/'+v.id));
+    box.replaceChildren(kList(d.files.map(f=>({title:f.file,sub:f.added==null?'A picture or another file without lines':'+'+f.added+' \u2212'+f.removed}))),d.diff?kFold('The lines',{},kCode(d.diff+(d.more?'\n\u2026':''))):kText('No lines to show.'))
+  }catch(e){box.replaceChildren(kNote(e.message,'err'))}
+}
+async function projVersBack(v){
+  if(await osConfirm('Go back to this version?','The files become what they were then. What is here now is kept as a version first, so you can come back to it.',{confirmText:'Go back'}))projVers('back',{id:v.id},r=>'\u2713 '+r.words);
+}
 function projCode(page,p){
-  const lc=p.local||{};
-  const log=(lc.log||[]).map(x=>kRow({lead:kMark('k_git',p.tint,'sm'),title:x[2]||'',sub:(x[0]||'')+(x[1]?' · '+x[1]:'')}));
-  page.append(kSec({title:'Repository',sub:'On this computer: '+p.folder+(p.here?'':' (not here)')+(lc.branch?'. Checked out: '+lc.branch:'')},
-    log.length?kList(log):kEmpty({icon:'k_git',title:'No commits yet'})));
+  const V=PROJ.vers&&PROJ.vers.name===p.name?PROJ.vers:null,gh=PROJ.d.connections.github;
+  if(!V){projVersLoad();page.append(kText('loading\u2026'));return}
+  const rows=(V.versions||[]).map((v,i)=>kRow({lead:kMark(i?'k_git':'check',i?p.tint:'#16a34a','sm'),title:v.asked||v.title,
+    sub:[v.asked?v.title:'',v.who,jobAgo(v.at),i?'':'What is here now'].filter(Boolean).join(' \u00b7 '),
+    meta:[p.repo?kChip(v.sent?'On GitHub':'Here only',v.sent?'ok':''):null,kBtn('See',()=>projVersShow(v),{size:'sm'}),i?kBtn('Go back',()=>projVersBack(v),{size:'sm',kind:'quiet'}):null].filter(Boolean)}));
+  const left=V.left_out||[];
+  page.append(kSec({title:'Every version',sub:p.versions_off?'Bento keeps one when you press Keep a version.':'Bento keeps one a moment after the files change, whoever changed them.',
+      actions:[V.waiting?kBtn('Keep a version',()=>projVers('keep',{},'\u2713 Kept'),{size:'sm'}):null,p.repo&&V.behind?kBtn('Get the latest',()=>projVers('latest',{},r=>'\u2713 '+kCount(r.changes,'change','changes')+' came in from GitHub'),{size:'sm'}):null].filter(Boolean)},
+    V.waiting?kNote(kCount(V.waiting,'file has','files have')+' changed since the last version.'):null,
+    left.length?kNote('Left out: '+left.slice(0,3).map(x=>x.file+' ('+x.why+')').join(', ')+(left.length>3?' and '+(left.length-3)+' more':'')+'.','warn'):null,
+    rows.length?kList(rows):kEmpty({icon:'k_git',title:'No versions yet'}),
+    kCheck('Keep a version after each change',!p.versions_off,v=>projVers('auto',{on:v}))));
   if(p.repo){
-    const prs=p.pulls||[];
-    const kids=[];
+    const prs=p.pulls||[],kids=[];
     if(p.github_error)kids.push(kNote(p.github_error,'err'));
+    if(V.send_error)kids.push(kNote('Not sent to GitHub: '+V.send_error,'warn'));
     kids.push(prs.length?kList(prs.map(pr=>kRow({lead:kMark('k_git','#24292f','sm'),title:'#'+pr.number+' '+pr.title,sub:pr.head,
-      meta:pr.url?[kBtn('Open',null,{href:pr.url,size:'sm',out:true})]:[]}))):kEmpty({icon:'k_git',title:'No open pull requests'}));
-    page.append(kSec({title:'Pull requests on GitHub',sub:p.repo},...kids));
-  }
+      meta:pr.url?[kBtn('Open',null,{href:pr.url,size:'sm',out:true})]:[]}))):kText('No open pull requests. Versions go on the branch '+(V.branch||'')+', and '+(V.main||'main')+' changes when you merge.'));
+    page.append(kSec({title:'On GitHub',sub:p.repo,actions:[kBtn('Open',null,{href:p.repo_url,out:true,size:'sm'}),kBtn('Get the latest',()=>projVers('latest',{},r=>r.changes?'\u2713 '+kCount(r.changes,'change','changes')+' came in':'\u2713 You have the latest'),{size:'sm'}),
+      (V.versions||[]).some(v=>!v.sent)?kBtn('Send to GitHub',()=>projVers('send',{},'\u2713 On GitHub'),{size:'sm'}):null].filter(Boolean)},...kids));
+  }else page.append(gh.connected?kSec({title:'On this computer only',sub:p.github_note||'Put it in a private repository on GitHub, with every version so far.'},
+      kBar({},kBtn('Put it on GitHub',()=>projVers('github',{},r=>'\u2713 It\u2019s at '+r.repo),{kind:'primary',icon:'k_git'}))):projGitHub(true));
   page.append(kSec({title:'What may go ahead on its own',sub:p.autonomy_words},
     kSeg((PROJ.d.autonomy||[]).map(a=>({value:a.id,label:a.id==='previews'?'Its own files, branches and pull requests':'Everything asks'})),p.autonomy,
-      v=>projDo('aut',()=>projApi(projUrl(p.name,'/autonomy'),'PUT',{autonomy:v})))));
+      v=>projDo('aut',()=>projApi(projUrl(p.name,'/autonomy'),'PUT',{autonomy:v})))),kFold('Where its files are',{},kText(p.folder)));
 }
 
 /* change what it's called on screen and its brief; the folder and the repository keep the name */
@@ -67965,6 +68083,7 @@ function goalWorking(main,g){
   const acts=[on?kBtn('Pause',()=>pursuitDo('pause','','Paused. It does nothing until you say carry on.',null,m.id),{size:'sm'}):
       kBtn('Carry on',()=>pursuitDo('resume','','✓ Working again.',null,m.id),{size:'sm',kind:'primary'}),kBtn('See all of it',()=>pursuitOpen(m.id),{size:'sm'})];
   main.append(kSec({title:'Bento works on it',sub:m.say},pursuitNowSmall(m,acts),
+    pursuitRoad(m,true),pursuitFound(m),
     m.reading?kNote('It’s reading what you asked it to change.'):null,
     ...(m.waiting||[]).map(a=>a.kind==='turn'?pursuitTurn(a):pursuitWaiting(a)),
     getting?null:kGrid(200,m.did?kCard({eyebrow:'Just did',title:m.did.title,body:m.did.sub},pursuitFile(m.did)):null,
@@ -68250,7 +68369,10 @@ function goalParts(g,acts){
       kBar({},...t.others.map(k=>kBtn('Show it as '+GB_THINGS[k].toLowerCase(),()=>goalSeen(g,k),{size:'sm'})),kSelect(Object.keys(GB_THINGS).map(k=>({value:k,label:GB_THINGS[k]})),t.thing,k=>goalSeen(g,k)))));
     if((g.log||[]).length)box.append(kSec({title:'What changed'},kList(g.log.slice(0,GOALS.more?40:8).map(l=>({title:l.text,sub:goalWhen(l.at)+(l.who&&l.who!=='you'?' · '+l.who:'')}))),
       g.log.length>8&&!GOALS.more?kBar({},kBtn('Show more',()=>{GOALS.more=true;goalPaint()},{kind:'quiet',size:'sm'})):null));
-  }else goalRoad(box,g,acts);
+  }else{                                                   // a mission's stages are the plan of a goal nobody broke into steps
+    if(g.mission&&!acts.length){const p=pursuitRoad(g.mission,true);if(p)box.append(p)}
+    goalRoad(box,g,acts);
+  }
   return box;
 }
 

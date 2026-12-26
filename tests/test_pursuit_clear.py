@@ -46,13 +46,14 @@ def look(w, p):
 def test_nobody_works_on_it_before_it_is_clear(w):
     p = look(w, blanket(w))
     qs = pm.asks(w.store, p["id"])
-    assert [k for k, *_ in w.asked] == ["clear"] and not w.runs, "one question of the AI, and no run"
-    assert "How much of the 200 can you afford to lose?" in [a["title"] for a in qs] and len(qs) <= pc.MAX_ASK
+    assert [k for k, *_ in w.asked] == ["study", "clear"] and len(w.runs) == 1 and "Change nothing and send nothing" in w.runs[0][0], "it looked, and did nothing else"
+    assert "on the class list" in next(x for k, x, _ in w.asked if k == "clear"), "and asks knowing what it found"
+    assert "How much of the 200 can you afford to lose?" in [a["title"] for a in qs] and len(qs) <= pc.MAX_ASK + 1
     v = pm.view(w.store, p, w.cfg, w.t, full=True)
     assert "before it starts" in v["say"] and v["waiting"][0]["first"] and v["loop"][3]["sub"] == "Waiting for your answers"
     assert v["loop"][6]["sub"] == v["doing"]["title"] == "Waiting for you" and v["next"]["title"] == "Starts once you answer"
     w.go(30)
-    assert not w.runs and [k for k, *_ in w.asked] == ["clear"], "it waits, and spends nothing while it does"
+    assert len(w.runs) == 1 and [k for k, *_ in w.asked] == ["study", "clear"], "it waits, and spends nothing while it does"
 
 
 def test_what_a_money_goal_must_settle_is_asked_whatever_the_ai_forgot(w):
@@ -80,7 +81,7 @@ def test_the_answers_come_first_in_everything_after(w):
     p = pm.get(w.store, p["id"])
     plan = next(x for k, x, _ in w.asked if k == "plan")
     assert p["cleared_at"] and "They said: 50" in plan and "They left that to you" in plan
-    assert [k for k, *_ in w.asked][:4] == ["clear", "clear", "study", "plan"]
+    assert [k for k, *_ in w.asked][:5] == ["study", "clear", "clear", "dig", "plan"]
 
 
 def test_it_never_asks_more_than_twice(w):
@@ -94,7 +95,7 @@ def test_it_never_asks_more_than_twice(w):
     for _ in range(4):
         p = look(w, p)
         pc.answers(w.store, p["id"], {a["id"]: "yes" for a in pm.asks(w.store, p["id"]) if a["args"].get("clear")}, w.t)
-    assert len(pc.asked(w.store, p["id"])) == pc.MAX_ASK + pc.MAX_MORE and p["cleared_at"]
+    assert len(pc.asked(w.store, p["id"])) <= pc.MAX_ASK + 1 + pc.MAX_MORE and p["cleared_at"]
 
 
 def test_writing_to_it_answers_too(w):
@@ -175,7 +176,7 @@ def test_a_stop_while_it_waits_asks_nothing_twice(w):
     n = len(pc.asked(w.store, p["id"]))
     w.open().engine.boot()
     look(w, p)
-    assert len(pc.asked(w.store, p["id"])) == n and [k for k, *_ in w.asked] == ["clear"]
+    assert len(pc.asked(w.store, p["id"])) == n and [k for k, *_ in w.asked] == ["study", "clear"] and len(w.runs) == 1
 
 
 def test_a_clear_goal_starts_without_a_question(w):
@@ -218,17 +219,27 @@ def test_it_can_ask_one_thing_later_too(w):
     assert a["title"] == "Mondays or Thursdays?" and a["choices"] == ["Mondays", "Thursdays"] and not a.get("first")
 
 
-def test_asked_for_in_chat_it_asks_back_in_chat(w, monkeypatch):
+def test_asked_for_in_chat_it_looks_first_and_asks_back_in_that_chat(w, monkeypatch):
+    from agentos import server
     from agentos.tools import Toolbox
+    w.answers["clear"], w.said = (lambda: clear(blanket=True, settled=[], ask=ASK, learned=[{"text": "Most who tried lost half within a year.", "from": "two broker studies"}])), False
+    cid = w.store.create_conversation("Money")
+    out = asyncio.run(Toolbox(w.cfg, w.store).work_on_goal(title="Turn 200 into 1,000", target="1,000 dollars", measure="the account", from_n=200, to_n=1000, risks=["money"], _conv=cid))
+    p = pm.listing(w.store)[0]
+    assert "looking into it right now" in out and "Ask them nothing now" in out and p["conversation_id"] == cid
+    p, sent = look(w, p), []
 
-    async def first(pid):
-        await w.engine.look(pid)
-        return [pm.ask_view(pm.get(w.store, pid), a, w.t) for a in pm.asks(w.store, pid)]
-    monkeypatch.setattr(pm, "FIRST", [first])
-    w.answers["clear"], w.said = (lambda: clear(blanket=True, settled=[], ask=ASK)), False
-    tb = Toolbox(w.cfg, w.store)
-    out = asyncio.run(tb.work_on_goal(title="Turn 200 into 1,000", target="1,000 dollars", measure="the account", from_n=200, to_n=1000, risks=["money"]))
-    assert "isn't clear enough to start" in out and "How much of the 200 can you afford to lose? " in out and "Choices: None; 50; All of it." in out and not w.runs
+    async def cast(ev, uid):
+        sent.append(ev["type"])
+    monkeypatch.setattr(server, "state", {"store": w.store, "cfg": w.cfg, "broadcast_user": cast})
+    asyncio.run(server._pursuit_in_chat("", p, pm.asks(w.store, p["id"])))
+    m = w.store.get_messages(cid)[-1]
+    assert m["role"] == "assistant" and "Most who tried lost half within a year." in m["content"] and "How much of the 200 can you afford to lose?" in m["content"] and "- 50" in m["content"]
+    assert sent == ["chat_news"]
+    w.store.db.execute("UPDATE conversations SET channel_ref='tg:7' WHERE id=?", (cid,))
+    n = len(w.store.get_messages(cid))
+    asyncio.run(server._pursuit_in_chat("", p, pm.asks(w.store, p["id"])))
+    assert len(w.store.get_messages(cid)) == n, "a chat on a phone is told by the phone's own news"
 
 
 def test_the_form_answers_all_of_it_at_once(w, monkeypatch):

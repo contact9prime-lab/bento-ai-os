@@ -346,6 +346,9 @@ async def use(pw, home, start, stop):
 IDS: dict = {}
 
 
+TERMINAL = "WAITING FOR YOU"
+
+
 async def main():
     from playwright.async_api import async_playwright
     home = OUT / "home"
@@ -393,7 +396,7 @@ async def main():
                 await asyncio.gather(shoot(pw, "desk", IDS), shoot(pw, "phone", IDS))
                 t = subprocess.run([PY, "-m", "agentos", "mission", "show", IDS["class"], "--why", "--lines", "6"], cwd=TREE, env=env, capture_output=True, text=True)
                 (OUT / "terminal.txt").write_text(t.stdout + t.stderr)
-                check("WAITING FOR YOU" in t.stdout and "Expected" in t.stdout, "terminal: bento mission show says the same")
+                check(TERMINAL in t.stdout and "Expected" in t.stdout, "terminal: bento mission show says the same")
             if "--photos" not in sys.argv:
                 await use(pw, home, start, stop)
     finally:

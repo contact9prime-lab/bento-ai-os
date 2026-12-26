@@ -1498,7 +1498,7 @@ class Agent:
                         args["_pin"] = str(listed.get("pin") or "?")
                 except Exception:
                     args["_pin"] = "?"
-        if name in ("goal_save", "goal_update", "project_create"):
+        if name in ("goal_save", "goal_update", "project_create", "work_on_goal"):
             # the chat a goal is kept with: the turn's, never the model's
             args = {**{k: v for k, v in args.items() if k != "_conv"}, "_conv": self.conversation_id or ""}
         if name == "create_subagent":

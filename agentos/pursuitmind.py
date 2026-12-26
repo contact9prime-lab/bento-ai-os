@@ -48,7 +48,9 @@ def status(store, p: dict, now: float, live: dict | None = None, cards: list[dic
     out = {"state": "asleep", "title": "", "line": "", "since": 0, "ask": "", "card": "", "also": ""}
     if p["state"] != "active":
         words = {"paused": ("Paused", "Nobody works on it until you say carry on."), "reached": ("Reached", p["end_why"]), "ended": ("Ended", p["end_why"])}[p["state"]]
-        return {**out, "state": p["state"], "title": words[0], "line": words[1], "since": p["ended_at"] or 0}
+        on = next((a for a in pm.asks(store, p["id"]) if a["kind"] == "onward"), None)
+        also = "It has ideas for what comes next." if on else "It's looking back, and says what could come next." if p.get("onward_due") else ""
+        return {**out, "state": p["state"], "title": words[0], "line": words[1], "since": p["ended_at"] or 0, "ask": on["id"] if on else "", "also": also}
     s, waits = _doing(store, p["id"]), pm.asks(store, p["id"]) + pm.asks(store, p["id"], "unsure")
     if cards:                                                  # the step in hand stands still until this is answered
         c = cards[0]

@@ -29,14 +29,16 @@ import contextlib
 import json
 import time
 
-from . import goalwork, pursuit as pm, pursuitallow as allow, pursuitclear as clear, pursuitfree as free, pursuitsteer as steer, pursuitstudy as study, pursuitwatch as watch
+from . import goalwork, pursuit as pm, pursuitallow as allow, pursuitclear as clear, pursuitfree as free, pursuitgrow as grow, pursuitsteer as steer, pursuitstudy as study, pursuitwatch as watch
 
 #: How a run that isn't over reads in fabric_runs.
 RUNNING = ("running", "parked")
 OK = ("ok", "partial")
 #: After the AI couldn't answer, how long before it is asked again, by failures in a row.
-BACKOFF_MIN = (10, 30, 60, 180, 360)
+BACKOFF_MIN = (2, 10, 30, 60, 180, 360)
 JUDGE_SOON_S = 60
+#: Going straight on from one step to the next: how soon, so what came in meanwhile is part of the decision.
+GO_ON_MIN = 1
 
 
 class Engine:
@@ -48,6 +50,7 @@ class Engine:
         self.live: dict[str, dict] = {}          # pid -> what this process is doing for it now
         self.fails: dict[str, int] = {}
         self.turning: set[str] = set()           # changes of direction being read now
+        self.ending: set[str] = set()            # finished ones whose next aims are being thought about
         self.booted = False
 
     async def tell(self, p):
@@ -66,7 +69,7 @@ class Engine:
         if not self.booted:
             self.booted = True
             pm.after_restart(self.store, self.now())
-            goalwork.mend(self.store)
+            goalwork.mend(self.store, self.cfg)
             for p in pm.listing(self.store, "active"):              # studying waits for nothing
                 if not p["prepared_at"] and p["next_look"] > self.now():
                     pm.wake(self.store, p["id"], "To study before it starts", self.now())
@@ -98,6 +101,33 @@ class Engine:
         return [r["id"] for r in self.store.db.execute("SELECT r.id FROM pursuit_steps s JOIN fabric_runs r ON r.id=s.run_id "
                                                        "WHERE s.state='skipped' AND r.status IN ('running','parked')")]
 
+    def over(self) -> list[str]:
+        """The missions that ended and haven't said yet what could come next."""
+        return [p["id"] for p in grow.over(self.store) if p["id"] not in self.ending and self.may_act()]
+
+    async def onward(self, pid: str) -> bool:
+        """What it learned and what could come next, asked once. With no answer from the AI it is worked out in code."""
+        p = pm.get(self.store, pid)
+        if not p or not p["onward_due"] or pid in self.ending:
+            return False
+        self.ending.add(pid)
+        await self.tell(p)
+        try:
+            now = self.now()
+            try:
+                d = await self._think(p, grow.onward_prompt(self.store, p, study.found_text(study.rows(self.store, pid), 600), now), lambda x: grow.read_onward(x, p, now), "")
+            except NoAnswer:
+                d = None
+            if not d or not d["aims"]:
+                d = {**grow.plain_onward(p, now), **({"words": d["words"], "learned": d["learned"]} if d else {})}
+            q = pm.get(self.store, pid)
+            if q and q["onward_due"] and q["state"] in ("reached", "ended"):
+                grow.offer(self.store, q, d, self.now())
+        finally:
+            self.ending.discard(pid)
+            await self.tell(p)
+        return True
+
     async def watch(self, hands) -> int:
         """Check what sleeping missions asked to be woken by. No AI. Returns how many were woken."""
         n = 0
@@ -113,6 +143,8 @@ class Engine:
         n = 0
         for pid in self.turns():
             n += bool(await self.read_turn(pid))
+        for pid in self.over():
+            n += bool(await self.onward(pid))
         for p in self.due():
             n += bool(await self.look(p["id"]))
         return n
@@ -163,6 +195,8 @@ class Engine:
         if not ok:
             if p["look_why"] != why:
                 pm.note(self.store, pid, "limit", why + ".", now)
+            if why == pm.OUT_OF_AI:
+                pm.ask_more(self.store, p, now)
             pm._set(self.store, pid, next_look=max(at, now + 60), look_why=why)
             await self.tell(p)
             return False
@@ -176,7 +210,7 @@ class Engine:
             n = self.fails[pid] = self.fails.get(pid, 0) + 1
             wait = BACKOFF_MIN[min(n, len(BACKOFF_MIN)) - 1]
             if n in (1, 4):
-                pm.note(self.store, pid, "limit", f"The AI didn't answer: {e}. It tries again in {wait} minutes.", self.now())
+                pm.note(self.store, pid, "limit", f"The AI didn't answer: {str(e).rstrip('.')}. It tries again in {wait} minutes.", self.now())
             p = pm.get(self.store, pid)
             pm.sleep_until(self.store, p, wait, "The AI didn't answer last time", self.now())
         finally:
@@ -256,6 +290,14 @@ class Engine:
             if not p:
                 return
         now = self.now()
+        why = grow.due(self.store, p, now)
+        if why and pm.standing(p, [], now)["state"] != "there" and not any(s["state"] in ("doing", "waiting", "planned") for s in pm.steps(self.store, pid, 5)):
+            if not await self._rethink(p, why):
+                return
+            p = self._still(pid)
+            if not p:
+                return
+            now = self.now()
         if p["paper"] and pm.standing(p, [], now)["state"] == "there":  # reached on paper isn't reached
             allow.ask_real(self.store, p, now)
             pm.sleep_until(self.store, p, 24 * 60, "You say whether it goes on with real money", now)
@@ -281,6 +323,8 @@ class Engine:
         ok, why, at = pm.may_look(self.store, p, now)
         if not ok and "looked" not in why:                       # AI ran out while judging
             pm._set(self.store, pid, next_look=at, look_why=why)
+            if why == pm.OUT_OF_AI:
+                pm.ask_more(self.store, p, now)
             return
         for _ in range(3):                                          # what they write while it decides is part of the decision
             self.live[pid]["heard"] = p["wakes"]
@@ -333,11 +377,40 @@ class Engine:
             steer.ask_first(self.store, p, s, now)
             pm.sleep_until(self.store, p, 24 * 60, "Waiting for your go-ahead", now)
             return
-        await self._do(p, s, d["wake_in"], d["wake_why"])
+        await self._do(p, s, GO_ON_MIN if d["go_on"] else d["wake_in"], "To go straight on" + (f": {pm.inside(d['then']['title'])}" if d["then"]["title"] else "") if d["go_on"] else d["wake_why"])
+
+    async def _rethink(self, p, why: str) -> bool:
+        """Step back from the steps: what the results really say, what is worth finding out now, and a better way of
+        working. False when it may not go on to the next step yet."""
+        pid = p["id"]
+        try:
+            d = await self._think(p, grow.prompt(self.store, p, study.found_text(study.rows(self.store, pid), 700), bool(self.look_up), self.now()), grow.read, "Stepping back: what it learned, and what to do better", "judge")
+        except NoAnswer:
+            if not p["rethink"]:                                     # by itself it can wait for the next time; asked for, it is tried again
+                pm._set(self.store, pid, rethink_n=p["rethink_n"] + 1)
+                return True
+            raise
+        p = self._still(pid)
+        if not p:
+            return False
+        if d["questions"]:
+            study.add(self.store, pid, d["questions"], self.now())
+            pm.note(self.store, pid, "plan", f"It went to find out {len(d['questions'])} more thing{'s' if len(d['questions']) != 1 else ''}: " + " ".join(q["q"] for q in d["questions"][:2]), self.now())
+            await self._study(p)
+            study.paper(self.cfg, self.store, p, study.background(self.cfg, self.store, p))
+            p = self._still(pid)
+            if not p:
+                return False
+        if grow.take(self.store, p, d, self.now()) == "held":
+            pm.sleep_until(self.store, p, 24 * 60, "Reading what you wrote as a change of direction", self.now())
+            return False
+        q = pm.get(self.store, pid)
+        self.live[pid]["heard"] = q["wakes"]                         # its own change isn't news to it
+        return True
 
     async def _do(self, p, s, wake, why) -> None:
         """Hand the step out, judge it when it can be judged already, and choose the next wake-up."""
-        pid = p["id"]
+        pid, why = p["id"], why or ""
         done = await self._act(p, s)
         p = self._still(pid)
         if not p:
@@ -351,6 +424,9 @@ class Engine:
                 return
         soon = [x["judge_at"] for x in pm.steps(self.store, pid, 10) if x["state"] == "judging" and not pm.held_back(self.store, x["id"])]
         now = self.now()
+        if why.startswith("To go straight on") and wake == GO_ON_MIN and p["state"] == "active":
+            pm._set(self.store, pid, next_look=now + GO_ON_MIN * 60, look_why=pm.plain(why, 200))
+            return
         if soon and (wake is None or now + wake * 60 > min(soon)):
             wake, why = (min(soon) - now) / 60, f"The result of “{s['title']}” can be judged then"
         pm.sleep_until(self.store, p, wake, why or "To decide the next step", now)
@@ -430,25 +506,44 @@ class Engine:
         await self.tell(p)
         known = study.background(self.cfg, self.store, p)
         text = study.known_text(known)
-        if not study.rows(self.store, pid):
-            if not p["cleared_at"] and not await self._clear(p, text):
-                return False
-            p = self._still(pid)
-            if not p:
-                return False
+        if p["looked"] < 1:                                             # it looks before it asks the person anything
             pm._set(self.store, pid, known=[k["title"] for k in known])
             if known:
                 pm.note(self.store, pid, "plan", "It read what Bento had already: " + "; ".join(k["title"] for k in known) + ".", self.now())
             qs = await self._think(p, study.ask_prompt(self.store, p, text, bool(self.look_up), self.now()), study.read_questions, "Working out what it must know first", "prepare")
             study.add(self.store, pid, qs, self.now())
-            pm.note(self.store, pid, "plan", f"{len(qs)} question{'s' if len(qs) != 1 else ''} to answer before it starts.", self.now())
+            pm._set(self.store, pid, looked=1)
+            pm.note(self.store, pid, "plan", f"{len(qs)} question{'s' if len(qs) != 1 else ''} to find out before it starts.", self.now())
         await self._study(p, text)
+        p = self._still(pid)
+        if not p:
+            return False
+        seen = lambda: study.found_text(study.rows(self.store, pid)) + ("\n\nWHAT BENTO HAD ALREADY:\n" + text if text else "")      # noqa: E731
+        if not p["cleared_at"]:
+            study.paper(self.cfg, self.store, p, known)                 # there to read while they answer
+            if not await self._clear(p, seen()):
+                return False
+            p = self._still(pid)
+            if not p:
+                return False
+        if p["looked"] < 2:                                             # and once more, with what they answered and what turned up
+            with contextlib.suppress(NoAnswer):
+                more = await self._think(p, study.deep_prompt(self.store, p, clear.settled_text(self.store, p) + "\n\n" + seen(), bool(self.look_up), self.now()),
+                                         lambda x: study.read_questions(x, study.MAX_DEEP, True), "Working out what is worth digging into", "prepare")
+                if more:
+                    study.add(self.store, pid, more, self.now())
+                    pm.note(self.store, pid, "plan", f"It digs further: {len(more)} more question{'s' if len(more) != 1 else ''}.", self.now())
+            pm._set(self.store, pid, looked=2)
+            await self._study(p, text)
+            p = self._still(pid)
+            if not p:
+                return False
         rows = study.rows(self.store, pid)
         paper = study.paper(self.cfg, self.store, p, known)
         p = self._still(pid)
         if not p:
             return False
-        found = study.found_text(rows) + ("\n\nWHAT BENTO HAD ALREADY:\n" + text if text else "")
+        found = seen()
         if p["blanket"] and not p["talk"]:
             pm._set(self.store, pid, talk=await self._brainstorm(p, clear.settled_text(self.store, p) + "\n\n" + found))
             p = self._still(pid)
@@ -460,14 +555,15 @@ class Engine:
         now = self.now()
         got = sum(r["state"] == "done" for r in rows)
         pm.note(self.store, pid, "plan", f"It studied: {got} of {len(rows)} questions answered." + (" It's all in one paper." if paper else ""), now)
-        pm._set(self.store, pid, prepared_at=now)
+        pm._set(self.store, pid, prepared_at=now, rethink_at=now, rethink_n=grow._results(self.store, pid))
+        grow.keep(self.store, pid, plan)
         steer.new_plan(self.store, p, plan["approach"], "it", "", now, p["plan_ver"])
         pm.note(self.store, pid, "plan", "The plan: " + plan["approach"], now)
         pm.believe(self.store, p, plan["beliefs"], now)
         if plan["now"]:
             pm.measured(self.store, p, plan["now"]["n"], plan["now"]["source"], now)
         if not plan["reachable"] and plan["reach_why"]:
-            pm.out_of_reach(self.store, p, plan["reach_why"], now)
+            pm.out_of_reach(self.store, p, plan["reach_why"], now, plan["instead"])
         c = plan["count"]
         if c and p["to_n"] is None and c["measure"] != p["measure"]:
             pm.add_ask(self.store, pid, "measure", f"Count it like this? {c['measure']}", f"To reach: {pm.num_words(c['to_n'])} {c['unit']}".strip() if c["to_n"] is not None else "",

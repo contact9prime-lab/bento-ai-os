@@ -47,6 +47,11 @@ def brief(**kw):
     return {"way": "Hold try-out evenings and write to who came.", "ways": [], "people": [{"name": "researcher", "new": False, "job": "Counts names"}], "code": False, "services": [], "keeps": [], "rules": [], "stops": "", "odds": "", **kw}
 
 
+def grown(**kw):
+    return {"road": [{"title": "Find out what brings people", "done_when": "", "state": "done"}, {"title": "Fill the evenings", "done_when": "30 names", "state": "now"}],
+            "learned": [{"text": "Evenings bring two people each.", "from": "the class list"}], "better": None, "questions": [], "words": "", **kw}
+
+
 def judged(actual=2, now=14, **kw):
     return {"actual": actual, "source": "the sign-up sheet", "words": f"{actual} people joined.", "now": {"n": now, "source": "class list"},
             "beliefs": [{"n": 1, "sure": 90, "evidence": "2 more joined after an evening"}], "new_belief": None, **kw}
@@ -61,7 +66,7 @@ class World:
         self.t = NOW
         self.asked, self.runs = [], []
         self.students = 12
-        self.answers = {"study": lambda: {"questions": [{"q": "How many are on the class list, and what worked before?", "why": "It decides where to start", "where": "here"}]}, "clear": clear, "brief": brief, "plan": plan, "next": nxt, "judge": lambda: judged(2, self.students)}
+        self.answers = {"study": lambda: {"questions": [{"q": "How many are on the class list, and what worked before?", "why": "It decides where to start", "where": "here"}]}, "dig": {"questions": []}, "grow": grown, "onward": "nobody answered", "clear": clear, "brief": brief, "plan": plan, "next": nxt, "judge": lambda: judged(2, self.students)}
         self.on_run = None
         self.open()
         self.store.save_subagent({"name": "researcher", "soul": "Finds things out.", "tools": ["fetch_url"], "builtin": 0, "model": ""})
@@ -73,7 +78,7 @@ class World:
         return self
 
     async def ask(self, p, system, prompt):
-        kind = "clear" if "CLEAR ENOUGH TO START" in prompt else "brief" if "HOW WILL THIS BE DONE" in prompt else "study" if "WHAT MUST BE KNOWN" in prompt else "plan" if "Write the working plan" in prompt else "judge" if "JUDGE THIS STEP" in prompt else "next"
+        kind = "clear" if "CLEAR ENOUGH TO START" in prompt else "brief" if "HOW WILL THIS BE DONE" in prompt else "dig" if "dig once more" in prompt else "grow" if "STEP BACK." in prompt else "onward" if "IT IS OVER" in prompt else "study" if "WHAT MUST BE KNOWN" in prompt else "plan" if "Write the working plan" in prompt else "judge" if "JUDGE THIS STEP" in prompt else "next"
         self.asked.append((kind, prompt, self.t))
         got = self.answers[kind]
         got = got() if callable(got) else got
@@ -157,7 +162,8 @@ def test_it_prepares_decides_acts_judges_and_sleeps(w):
     assert asyncio.run(w.engine.tick()) == 1
     p = pm.get(w.store, p["id"])
     assert p["approach"].startswith("Let people") and p["prepared_at"]
-    assert [k for k, _, _ in w.asked] == ["clear", "study", "plan", "brief", "next", "judge"] and len(w.runs) == 2
+    assert [k for k, _, _ in w.asked] == ["study", "clear", "dig", "plan", "brief", "next", "judge"], "it looks before it asks"
+    assert len(w.runs) == 2
     s = pm.steps(w.store, p["id"])[0]
     assert s["state"] == "judged" and s["verdict"]["hit"] == "inside" and s["sound"] == "sound" and s["actual"] == 2
     assert [o["title"] for o in s["options"] if not o["picked"]] == ["Buy an ad"] and s["options"][1]["why"]
@@ -218,9 +224,10 @@ def test_weeks_pass_and_the_goal_is_reached(w):
     w.go(80, until=lambda: pm.get(w.store, p["id"])["state"] != "active")
     p = pm.get(w.store, p["id"])
     assert p["state"] == "reached" and p["now_n"] >= 40 and not w.store.get_flow(p["flow"])["enabled"]
+    w.go(0.01)
     n = len(w.asked)
     w.go(5)
-    assert len(w.asked) == n                                     # over is over
+    assert len(w.asked) == n and [a["kind"] for a in pm.asks(w.store, p["id"])] == ["onward"]      # over, and it asks once what could come next
 
 
 def test_the_date_comes_and_it_ends_with_the_number(w):

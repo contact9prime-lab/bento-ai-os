@@ -663,6 +663,7 @@ function kGallery(){
       pic:kFigures([{src:avatarSrc('@me',{crop:''}),name:'You'},{src:avatarSrc('@agent',{crop:''}),name:'Bento'}])}),
     kNow({tone:'busy',icon:'refresh',eyebrow:'Fill the pottery class \u00b7 Clay Room',title:'Working',line:'Write to people who came once',facts:[kClock(Date.now()/1000-130,'For '),'12 of 40 students'],actions:[kBtn('Pause',noop)],
       track:[{label:'Study',state:'done'},{label:'Think',state:'done'},{label:'Work',state:'now'},{label:'Look back'},{label:'Sleep'}]}),
+    kRoad([{title:'Find out what fills a class',state:'done'},{title:'Fill the Tuesdays',sub:'Done when 20 names are on the list.',state:'now'},{title:'Open a second evening'}]),
     kTrail([{who:'Growth',what:'Read a file',detail:'class-list.csv',came:'41 rows',took:'1 s'},{who:'Growth',what:'Ran a calculation',detail:'Who came once',state:'going',since:Date.now()/1000-9}]),
     kThoughts([{when:'2 min ago',title:'Write to people who came once',open:true,saw:true,parts:[['It saw','Four of eleven visitors joined.'],['Because','They know the room.'],['Expects','1 to 3 new students']],opts:[{title:'Write to people who came once',why:'They know the room',on:true},{title:'Another paid ad',why:'The last one brought nobody'}]}]),
     kTalk([{q:'Why not another ad?',a:'The last one ran three days and nobody joined.'}]),kHold(kText('A card from another part of Bento.')),
@@ -779,6 +780,17 @@ function kNow(o){
 function kTrack(parts){
   const l=kEl('ol','k-track');l.setAttribute('aria-label','Where it is');
   parts.forEach(p=>{const li=kEl('li',p.state||'',p.label);if(p.state==='now')li.setAttribute('aria-current','step');l.append(li)});return l;
+}
+/* a plan as a path of stages: {title, sub, state: done|now|''}. Across on a wide page, down on a narrow one. The one it is
+   on says what shows it is done; the ones after it only their name */
+function kRoad(stages){
+  const l=kEl('ol','k-road');l.setAttribute('aria-label','The plan');
+  stages.forEach((s,i)=>{const li=kEl('li',s.state||''),d=kEl('span','k-road-d'),t=kEl('div','k-road-t');
+    if(s.state==='done')d.append(kIc('check',14));else d.textContent=String(i+1);
+    if(s.state==='now'){li.setAttribute('aria-current','step');t.append(kEl('span','k-eyebrow','Now'))}
+    t.append(kEl('b','',s.title));if(s.sub)t.append(kEl('span','k-road-s',s.sub));
+    li.append(d,t);l.append(li)});
+  return l;
 }
 /* the steps of a piece of work as it happens, oldest first (`newest` turns it round, for one being watched): {face, who, what, detail, came, state: going|ok|bad|wait|todo, since, took}.
    Only the last few show; the ones before are one tap away */
