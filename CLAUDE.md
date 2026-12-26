@@ -4990,6 +4990,17 @@ Asked for as "build it form of a game … becomes like AOE and whatever you leav
 - **An idle agent strolls by its own house** (`24tg-townstroll.js`, asked for as "agents are roaming around next to their house in idle mode"). Only where it is
   DRAWN changes (`p.off`, read through `of3AtOf`); `p.x`/`p.y` stay the desk, so no office logic knows. It opens no building, its tag says off duty, and any
   event brings it home within two seconds. This is the Town's exception to "idle agents sit"; the 3D and flat offices keep that rule.
+**A town is a thing you can open, dress and pass on** (`agentos/townkit.py`, `office.clean_look`, `24th-towns.js`, `37c-towns.css`, `/api/office/towns`,
+`bento office towns`, `island look`; `tests/test_townkit.py`, live run `packaging/dev/towns/run.py --part shelf|look|phone`). Asked for as "build your own
+worlds, with your agents inside … install or put in our own town … customize the worlds inside that". Seven rules:
+- **The look is laid over the setting** (`island.look`, `islSetOf`): parts from `LOOK_PARTS`, colours from `LOOK_COLORS`. No look is the setting's own row,
+  the same object. Painters read `islSet()`, never `ISL_SETS[ISL.set]`, or a dressed town is half dressed (the test checks).
+- **`save` merges the island field by field**, so taking a look away is `look: {}`; a patch without it keeps the look. `current_of` always names it.
+- **One reader for a town** (`townkit.read`), on the way out and in. It carries no department, person, house count or game beyond the age.
+- **Only pieces on the new land travel** (`a:1`): one kept against the plaza could land on somebody else's desk. What is left behind is counted and said.
+- **Opening keeps the way back whole**, look and town, and opening a second one without touching the first keeps the first way back (`_mark`).
+- **A ready-made town is measured, not eyeballed**: every piece passes the game's `tgFits`. Their names and places are Bento's own.
+- **No agent opens one.** `set_office` may dress the place; which town stands is the person's.
 Measured: script 0.56 ms a frame with 31 people and 28 buildings. A headless machine draws the full look at under one frame a second, so drive the
 controls with `--quality low` and take only the pictures in high.
 

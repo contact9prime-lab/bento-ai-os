@@ -242,7 +242,7 @@ function islDress(o){
     else{const a=rnd()*6.283;x=b.x+Math.cos(a)*(b.r+.1);z=b.z+Math.sin(a)*(b.r+.1)}
     if(dist(x,z)>-.2||onPath(x,z)||height(x,z)<top-.02)continue;
     const s=.07+rnd()*.08;islPart(bag,x,z,s,()=>{const g=islLump(s,1,.6,rnd()*9);g.scale(1,.8,1);g.translate(x,top+s*.45,z);
-    islAdd(bag,g,null,['#4f7d3f','#5f8f48','#6c9450'][k%3],'leaf');k++;
+    islAdd(bag,g,null,islSet().leaves?islShade(islSet().leaves,.84+(k%3)*.08):['#4f7d3f','#5f8f48','#6c9450'][k%3],'leaf');k++;
     if(hq&&rnd()<.4)for(let j=0;j<5;j++){const f=new T.IcosahedronGeometry(.016,0),a=rnd()*6.283;f.translate(x+Math.cos(a)*s*.7,top+s*(.6+rnd()*.5),z+Math.sin(a)*s*.7);islAdd(bag,f,null,['#f3d9e3','#f2c14e','#ffffff','#d96f86'][j%4])}});
   }
   // fields behind the districts: rows of green and gold, a low fence round them

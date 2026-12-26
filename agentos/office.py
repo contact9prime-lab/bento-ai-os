@@ -78,6 +78,37 @@ SETTINGS = {"island": "An island in the sea, with a lighthouse and a railway",
             "canals": "A city on canals, like Venice, with gondolas and a bell tower",
             "castle": "A castle town inside walls and a moat, with a keep",
             "forest": "A town in a forest by a river, with a watchtower"}
+#: How the town looks in its setting (`island.look`): parts and colours the page can draw
+#: (islSetOf in 24t-island.js). A field left out is the setting's own, and an empty look is
+#: the setting exactly as it ships. Any part goes with any setting.
+LOOK_PARTS = {
+    "house": {"cottage": "Plaster cottages", "cube": "White cubes with flat roofs", "venetian": "Tall canal houses",
+              "timber": "Half-timbered houses", "cabin": "Log cabins"},
+    "mark": {"lighthouse": "Lighthouse", "windmill": "Windmill", "campanile": "Bell tower", "keep": "Castle keep",
+             "watchtower": "Watchtower"},
+    "tree": {"round": "Round trees", "olive": "Olive trees", "cypress": "Cypresses", "pine": "Pines"}}
+LOOK_COLORS = {"ground": "The ground", "path": "Streets and squares", "wall": "Walls", "roof": "Roofs",
+               "water": "The water", "leaves": "Trees and bushes"}
+_HEX = re.compile(r"^#[0-9a-f]{6}$")
+#: looks that ship: the ready-made towns (townkit.py) and what a word means with no brain to ask
+THEMES = {
+    "bay": {"words": ("harbour", "harbor"), "setting": "islands",
+            "look": {"house": "cottage", "mark": "lighthouse", "ground": "#8fb879", "path": "#efe6d4", "wall": "#f4efe4", "roof": "#2f8a8c",
+                     "water": "#3fa9b5"}},
+    "rose": {"words": ("fairytale", "storybook"), "setting": "castle",
+             "look": {"house": "timber", "mark": "keep", "wall": "#e2b0a4", "roof": "#4a6488", "path": "#d9c3b6"}},
+    "blossom": {"words": ("blossom", "blossoms", "orchard"), "setting": "forest",
+                "look": {"house": "cottage", "mark": "windmill", "tree": "round", "ground": "#9cc27c", "path": "#dccdb0", "wall": "#f3ead9",
+                         "roof": "#7d5a68", "leaves": "#efa9bd", "water": "#6fb4c4"}},
+    "desert": {"words": ("desert", "oasis", "dunes", "sandstone"), "setting": "island",
+               "look": {"house": "cube", "mark": "campanile", "tree": "olive", "ground": "#e2c68e", "path": "#f1dfb8", "wall": "#e4b988",
+                        "roof": "#c7683f", "water": "#3fb3a6"}},
+    "snow": {"words": ("snow", "snowy", "winter", "arctic", "frozen", "christmas"), "setting": "forest",
+             "look": {"house": "cabin", "mark": "watchtower", "tree": "pine", "ground": "#e8eef3", "path": "#a3abb8", "roof": "#a8413a",
+                      "wall": "#8a5a3a", "water": "#8fc3d6", "leaves": "#4f7a6c"}},
+    "copper": {"words": ("copper",), "setting": "canals",
+               "look": {"house": "venetian", "mark": "campanile", "tree": "cypress", "wall": "#e6cfae", "roof": "#5f9d8c", "water": "#4a8f86"}},
+}
 MAX_HOUSES = 12
 ISLAND_DEFAULT: dict = {"houses": {}, "train": True, "trees": "some", "setting": "island"}
 PETS = ("none", "cat", "dog", "robot")
@@ -249,7 +280,7 @@ def clean_island(spec) -> dict:
     TREES, the train on or off. A missing field keeps its default, and a district that is
     not a department any more is simply not drawn (the view skips it), as stale members are."""
     if not isinstance(spec, dict):
-        raise ValueError("the island is a set of fields: setting, houses, train, trees")
+        raise ValueError("the island is a set of fields: setting, houses, train, trees, look")
     out = {"houses": {}, "train": ISLAND_DEFAULT["train"], "trees": ISLAND_DEFAULT["trees"],
            "setting": ISLAND_DEFAULT["setting"]}
     houses = spec.get("houses") or {}
@@ -271,7 +302,47 @@ def clean_island(spec) -> dict:
     if "setting" in spec:
         s = str(spec["setting"] or "").strip().lower()
         out["setting"] = _choice(_SETTING_ALIASES.get(s, s), SETTINGS, "setting")
+    look = clean_look(spec.get("look"))[0]
+    if look:                    # absent is the setting's own look, as every town before this one
+        out["look"] = look
     return out
+
+
+def clean_look(raw, strict: bool = True) -> tuple[dict, list[str]]:
+    """How the town looks, field by field: a part from LOOK_PARTS, a colour as #rrggbb.
+    Returns (look, what was not used). `strict` refuses the first wrong value in a sentence
+    (a person's or the tool's change); a file or a brain's answer keeps what is right."""
+    if raw is None or raw == "":
+        return {}, []
+    if not isinstance(raw, dict):
+        if strict:
+            raise ValueError(f"the town's look is a set of fields: {', '.join([*LOOK_PARTS, *LOOK_COLORS])}")
+        return {}, ["look"]
+    out, lost = {}, []
+    for k, v in list(raw.items())[:40]:
+        s = v.strip().lower() if isinstance(v, str) else v
+        if s in (None, ""):
+            continue
+        if k in LOOK_PARTS and isinstance(s, str) and s in LOOK_PARTS[k]:
+            out[k] = s
+        elif k in LOOK_COLORS and isinstance(s, str) and _HEX.match(s):
+            out[k] = s
+        elif not strict:
+            lost.append(_plain(k, 24) or "look")
+        elif k in LOOK_PARTS:
+            raise ValueError(f"{k} is one of: {', '.join(LOOK_PARTS[k])}")
+        elif k in LOOK_COLORS:
+            raise ValueError(f"{k} is a colour like #3fa9b5")
+        else:
+            raise ValueError(f"the town's look has: {', '.join([*LOOK_PARTS, *LOOK_COLORS])}")
+    return out, lost
+
+
+def setting_words(place: dict) -> str:
+    """Where a town stands, in a few words: "castle, slate roofs" is the page's job; this is the plan's."""
+    look = place.get("look") or {}
+    bits = [str(place.get("setting") or "island")] + [LOOK_PARTS[k][look[k]].lower() for k in ("house", "mark") if k in look]
+    return ", ".join(bits)
 
 
 #: what people call the settings, read only by clean_island (the closed set stays five words)
@@ -400,6 +471,7 @@ def view(cfg: dict, store) -> dict:
     return {"office": office, "rooms": rooms, "agents": [r for r in roster if r.lower() not in away],
             "buddy": one, "zero": is_zero, "brain": _brain_here(cfg, store),
             "looks": LOOKS, "trees": list(TREES), "max_houses": MAX_HOUSES, "settings": SETTINGS,
+            "town_look": {"parts": LOOK_PARTS, "colors": LOOK_COLORS},
             "style": STYLES[office["style"]], "styles": STYLES, "colors": COLORS,
             "decor": list(DECOR), "pets": list(PETS), "max_departments": MAX_DEPTS}
 
@@ -472,7 +544,8 @@ def island_text(v: dict) -> str:
     depts = [r["name"] for r in v["rooms"] if r["kind"] == "dept"]
     houses = ", ".join(f"{d} {houses_of(isl, d, v)}" for d in depts) or "no districts yet"
     return (f"island: {isl.get('setting', 'island')} · houses {houses} · train {'on' if isl.get('train', True) else 'off'}"
-            f" · trees {isl.get('trees', 'some')}")
+            f" · trees {isl.get('trees', 'some')}"
+            + (" · look " + ", ".join(f"{k} {x}" for k, x in isl["look"].items()) if isl.get("look") else ""))
 
 
 def houses_of(isl: dict, dept: str, v: dict) -> int:
@@ -530,7 +603,12 @@ def design_prompt(description: str, v: dict) -> tuple[str, str]:
         f'- "look": one of {", ".join(LOOKS)} ({"; ".join(k + " = " + d for k, d in LOOKS.items())})\n'
         f'- "island" (for the island look): {{"setting": one of {", ".join(SETTINGS)} '
         f'({"; ".join(k + " = " + d for k, d in SETTINGS.items())}), '
-        f'"houses": {{department name: 0 to {MAX_HOUSES}}}, "train": true/false, "trees": one of {", ".join(TREES)}}}. '
+        f'"houses": {{department name: 0 to {MAX_HOUSES}}}, "train": true/false, "trees": one of {", ".join(TREES)}, '
+        f'"look": {{{", ".join(chr(34) + k + chr(34) + ": one of " + "|".join(p) for k, p in LOOK_PARTS.items())}, '
+        f'and colours as "#rrggbb" for {", ".join(LOOK_COLORS)}}}}}. '
+        "The look makes the place theirs: pick parts and a palette that show what they described (a brand's colours, a "
+        "desert, a snowed-in village). Colours soft enough to sit together, the ground lighter than the water. "
+        "Leave the look out when they only name a setting; an empty look goes back to the setting's own. "
         'A place to build (Venice, a castle, a forest, islands) is the island look with that setting.\n'
         "Set only the fields the description is about. Keep the current departments unless "
         f"asked to change them. Currently: {json.dumps(current_of(v))}")
@@ -539,7 +617,8 @@ def design_prompt(description: str, v: dict) -> tuple[str, str]:
 
 def current_of(v: dict) -> dict:
     o = v["office"]
-    return {k: o[k] for k in ("style", "name", "departments", "meeting", "lounge", "decor", "pet", "look", "island")}
+    return {k: o[k] for k in ("style", "name", "departments", "meeting", "lounge", "decor", "pet", "look")} | {
+        "island": {"look": {}, **o["island"]}}       # said even when empty, or Undo would keep a new look
 
 
 def read_design(raw: str, known: list[str]) -> tuple[dict, list[str]]:
@@ -557,10 +636,14 @@ def read_design(raw: str, known: list[str]) -> tuple[dict, list[str]]:
         if k not in data:
             continue
         try:
+            if k == "island" and isinstance(data[k], dict) and "look" in data[k]:
+                look, off = clean_look(data[k]["look"], strict=False)
+                data[k] = {**data[k], "look": look}
+                dropped += [f"town {x}" for x in off]
             got, lost = clean({k: data[k]}, known=known)
             if k == "island" and isinstance(data[k], dict):
                 # only the town fields the model named: the rest stay as the person set them
-                got["island"] = {f: v for f, v in got["island"].items() if f in data[k]}
+                got["island"] = {f: got["island"].get(f, {}) for f in data[k] if f in got["island"] or f == "look"}
             patch.update(got)
             dropped += [f"member {x}" for x in lost]
         except ValueError:
@@ -602,6 +685,12 @@ def from_words(description: str) -> dict:
         # a place said in words: the town look in that setting (the last one named wins)
         patch["look"] = "island"
         patch["island"] = {"setting": named}
+    said = {k: max((t.rfind(f" {w} ") for w in th["words"]), default=-1) for k, th in THEMES.items()}
+    like = max(said, key=lambda k: said[k])
+    if said[like] >= 0:
+        # what it should look like: one of the looks that ship, in the setting named, or its own
+        patch["look"] = "island"
+        patch["island"] = {"setting": THEMES[like]["setting"], **patch.get("island", {}), "look": dict(THEMES[like]["look"])}
     if any(f" {w} " in t for w in ("lots of trees", "many trees", "more trees", "plant trees")):
         patch.setdefault("island", {})["trees"] = "lots"
     elif any(f" {w} " in t for w in ("few trees", "fewer trees", "less trees")):

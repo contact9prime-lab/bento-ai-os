@@ -6908,6 +6908,42 @@ body.has-win .tg.full,body.deck-full .tg.full{display:none}
 /* somebody off duty, strolling by their house */
 .of3-tag.off{background:rgba(255,255,255,.82);color:#454a63;font-weight:600;display:flex;gap:5px}
 .of3-tag.off i{font-style:normal;font-weight:500;color:#7a8098}
+/* The Towns sheet (24th-towns.js): beside the picture on a desktop, under it on a phone, so the
+   town being changed stays in view. The office picture's own dark glass, as the game's panels. */
+.tw{position:fixed;z-index:9000;right:12px;top:52px;bottom:84px;width:min(390px,calc(100vw - 24px));display:flex;flex-direction:column;border-radius:16px;overflow:hidden;outline:none;
+  color:#eef0ff;background:#141829;border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 44px rgba(0,0,0,.42);font:14px/1.4 var(--font,inherit);--tt:max(36px,var(--tap,36px))}
+.tw *{box-sizing:border-box}.tw [hidden]{display:none!important}
+.tw header{display:flex;align-items:center;gap:8px;padding:10px 10px 8px}
+.tw-tabs{display:flex;gap:4px;flex:1}
+.tw-tab{min-height:var(--tt);padding:0 14px;border-radius:10px;border:0;background:none;color:#c3c8e4;font:650 14.5px/1 var(--font,inherit);cursor:pointer}
+.tw-tab.on{background:rgba(255,255,255,.13);color:#fff}
+.tw-b{min-height:var(--tt);padding:0 13px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:inherit;font:600 13px/1.15 var(--font,inherit);cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;text-decoration:none;touch-action:manipulation}
+.tw-b:hover:not(:disabled){background:rgba(255,255,255,.17)}.tw-b:disabled{opacity:.55;cursor:default}
+.tw-b.pri{background:var(--acc,#6d5efc);border-color:transparent;color:var(--on-acc,#fff)}.tw-b.pri:hover:not(:disabled){filter:brightness(1.12);background:var(--acc,#6d5efc)}
+.tw-b.ic{width:var(--tt);padding:0}
+.tw :is(.tw-b,.tw-tab,input,select):focus-visible{outline:2px solid #fff;outline-offset:1px}
+.tw-said{margin:0 14px 8px;padding:9px 12px;border-radius:10px;background:rgba(255,255,255,.1)}
+.tw-body{flex:1;min-height:0;overflow:auto;padding:4px 14px 16px;overscroll-behavior:contain}
+.tw h3{margin:16px 0 8px;font-size:13px;font-weight:700;color:#c3c8e4}
+.tw-keep{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.tw :is(.tw-name,select){min-height:var(--tt);border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(8,10,22,.55);color:#fff;font:inherit;font-size:max(14px,var(--input-fs,14px));padding:0 11px;min-width:0}
+.tw-name{flex:1 1 170px}.tw-name::placeholder{color:#aab0d0}.tw select option{color:#fff;background:#171b30}
+.tw-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.tw-card{border:1px solid rgba(255,255,255,.12);border-radius:13px;overflow:hidden;background:rgba(255,255,255,.045)}
+.tw-pic{display:block;aspect-ratio:160/72}.tw-pic svg{display:block;width:100%;height:100%}
+.tw-t{padding:10px 12px 0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}.tw-t b{font-size:15.5px}.tw-t span{color:#d8dcf2}
+.tw :is(small,.tw-mut){font-size:12.5px;color:#b9bfe0}
+.tw-acts{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px 12px}
+.tw-row{display:flex;align-items:center;gap:10px;min-height:calc(var(--tt) + 8px)}.tw .tw-row label{flex:1;min-width:0;margin:0;color:#eef0ff;font-size:14px;opacity:1}.tw-row select{width:188px}
+.tw-row input[type=color]{width:56px;height:var(--tt);padding:3px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(8,10,22,.55);cursor:pointer}
+@media (max-width:760px){
+  .tw{--tt:44px;left:0;right:0;top:auto;bottom:0;width:auto;height:56dvh;border-radius:18px 18px 0 0;border-width:1px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+  .tw :is(.tw-name,select){font-size:16px}
+  body.tw-on .of3-ui{visibility:hidden}      /* half a screen of town, not half a screen of name cards */
+}
+/* its place on the right is the prompt bar's: that steps aside while the sheet is open */
+body.tw-on :is(#omnibar,#omnicards,#home,#widgets){visibility:hidden!important}
 /* ================= a small machine's own screen =================
    body.lite-screen is set by 01b-immersive.js (liteScreen) on a Pi's own screen and never for
    a phone or laptop looking at it. A decoration that animates forever makes the compositor
@@ -23373,6 +23409,8 @@ var PLACES=[
   ['Companies','settings','Settings → Companies',['companies','company','new company','another company','switch company','company folders','objective','business','businesses'],placeSettings('companies')],
   ['Play the town','office','Town → Play',['play the town','play town','town game','game','games','fun','strategy','build a town','city builder','raid','raiders'],()=>tgOpen('play')],
   ['Edit the town','office','Town → Edit',['edit the town','edit town','town editor','move houses','move a department','place a house','paths','pond','land','trees'],()=>tgOpen('edit')],
+  ['Towns','office','Town → Towns',['towns','ready-made towns','change town','another town','install a town','add a town','my towns','new world','build a world'],()=>twOpen('towns')],
+  ['How the town looks','office','Town → Towns → How it looks',['customise the town','customize the town','town colours','town colors','roof colour','landmark','make the town mine'],()=>twOpen('look')],
   ['Company','office','Office → Company',['company','departments','department','org','organisation','organization','startup','business','hr','finance','sales','marketing','admin','supply','operations'],placeCompany()],
   ['History','jobs','Missions → History',['run','runs','run history','history','what ran','last run','scheduled runs','schedule runs','did it run'],placeMissions('history')],
   ['Schedule','jobs','Missions → Your agent on a schedule',['scheduler','schedule','scheduled','cron','timer','task','tasks','reminder'],placeFold('tasks')],
@@ -23985,13 +24023,14 @@ function buildDesktop(){
       else if(b.dataset.scene)setImmersiveScene(b.dataset.scene);    // this desktop's scene (01b)
       else if(x==='tg-play')tgOpen('play');
       else if(x==='tg-edit')tgOpen('edit');
+      else if(x==='tw-towns')twOpen('towns');
       else if(x==='scenes')deskMenu();         // every scene, the company's and this desktop's company
       else openApp(b.dataset.a)});
     ctxShow(e,m);
   });
 }
 /* On the Town, the two ways into it (24te). */
-function ctxTownHTML(){return typeof tgCanPlay==='function'&&tgCanPlay()&&of3HQ()?'<button data-x="tg-play">Play the town</button><button data-x="tg-edit">Edit the town</button><hr>':''}
+function ctxTownHTML(){return typeof tgCanPlay==='function'&&tgCanPlay()&&of3HQ()?'<button data-x="tg-play">Play the town</button><button data-x="tg-edit">Edit the town</button><button data-x="tw-towns">Towns</button><hr>':''}
 /* Right-click → the scene of THIS desktop: the main scenes as one row, and the desktop's own
    menu for the rest (deskMenu, 03). Only with the immersive look, which is what draws scenes. */
 function ctxSceneHTML(){
@@ -52513,6 +52552,9 @@ function of3Pads(){
   const box=OF3.cv.getBoundingClientRect(),top=box.top,bar=document.getElementById('omnibar'),dock=document.getElementById('taskbar');
   const r=bar&&bar.offsetParent?bar.getBoundingClientRect():null,d=dock&&dock.offsetParent?dock.getBoundingClientRect():null;
   const b=d?Math.max(0,OF3.ch-(d.top-top)+10):100;
+  // the Towns sheet (24th): beside the picture, or under it on a phone
+  const tw=typeof TW==='object'&&TW.el?TW.el.getBoundingClientRect():null;
+  if(tw)return tw.width>innerWidth*.9?{t:52,b:Math.max(0,box.bottom-tw.top+6),l:0,r:0}:{t:40,b,l:0,r:Math.max(0,box.right-tw.left+12)};
   if(of3Docked()){const left=innerWidth-OF3_COL.right-Math.min(OF3_COL.max,innerWidth*OF3_COL.vw);
     return {t:24,b,l:0,r:Math.max(0,box.right-left+16)}}
   if(r&&!of3BarAway())OF3.barT=Math.max(0,r.bottom-top+18);
@@ -56084,7 +56126,7 @@ function zmPhysical(v){
    `var`, not `let`: the bundle is one script. */
 var ISL={tex:null,water:null,train:null,cars:[],curve:null,len:0,stations:{},home:0,carrier:'train',
   windows:null,panes:[],lamp:null,lights:null,hourAt:0,hourShown:-1,busySig:'',queue:[],field:null,height:null,top:.175,ctl:null,
-  shells:[],shellPane:null,spin:null,fitPts:[],set:'island'};
+  shells:[],shellPane:null,spin:null,fitPts:[],set:'island',SET:null};
 var ISL_ROOF=['#e46a4a','#d8644c','#4f8fd0','#5aa878','#efb24a','#d35f5a','#7a8fc9'];
 var ISL_TREES={few:18,some:40,lots:80};
 /* The settings the page can draw (office.py SETTINGS). Each is a palette and a set of
@@ -56101,6 +56143,28 @@ var ISL_SETS={
   forest:{label:'Forest',grass:['#5d8f45','#6fa152'],path:['#a8865c','#b8966a'],cliff:['#7a6248','#5e4a36'],sand:'#9c8a64',bed:'#2c4f48',
     deep:'#2a5a55',shallow:'#4f8a7a',nDeep:'#122826',nShallow:'#1f403c',foam:.35,house:'cabin',shell:'cabin',mark:'watchtower',carrier:'train',tree:'pine',stone:'#8f8a7c'},
 };
+/* The setting as this town looks: its own row, with the parts and colours the person chose laid
+   over it (office.py LOOK_PARTS, LOOK_COLORS). No look, no change: the row itself comes back.
+   A ground, a street or water is several shades in a row, so one colour makes the others. */
+function islHex(h,k,to){const n=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),t=to?[1,3,5].map(i=>parseInt(to.slice(i,i+2),16)):[0,0,0];
+  return '#'+n.map((x,i)=>Math.round(x+(t[i]-x)*k).toString(16).padStart(2,'0')).join('')}
+function islSetOf(isl){
+  const S=ISL_SETS[islSetName(isl)],k=isl&&isl.look,c={};if(!k||typeof k!=='object'||!Object.keys(k).length)return S;
+  ['ground','path','wall','roof','water','leaves'].forEach(n=>{if(/^#[0-9a-f]{6}$/.test(k[n]||''))c[n]=k[n]});
+  const o=Object.assign({},S);
+  if(ISL_SHELL_OF[k.house]){o.house=k.house;o.shell=ISL_SHELL_OF[k.house]}
+  if(ISL_MARKS.includes(k.mark))o.mark=k.mark;
+  if(ISL_LEAF.includes(k.tree))o.tree=k.tree;
+  if(c.ground){o.grass=[c.ground,islHex(c.ground,.22,'#ffffff')];const e=islHex(c.ground,.55,'#8a6a4c');o.cliff=[e,islHex(e,.22)];o.sand=islHex(c.ground,.5,'#efdcae')}
+  if(c.path){o.path=[c.path,islHex(c.path,.3,'#ffffff')];o.stone=islHex(c.path,.12)}
+  if(c.water){o.shallow=islHex(c.water,.12,'#ffffff');o.deep=islHex(c.water,.42);o.bed=islHex(c.water,.38);o.nDeep=islHex(c.water,.76);o.nShallow=islHex(c.water,.56)}
+  ['wall','roof','leaves'].forEach(n=>{if(c[n])o[n]=c[n]});
+  return o;
+}
+var ISL_SHELL_OF={cottage:'cottage',cube:'cube',venetian:'venetian',timber:'stone',cabin:'cabin'};
+var ISL_MARKS=['lighthouse','windmill','campanile','keep','watchtower'],ISL_LEAF=['round','olive','cypress','pine'];
+/* The one row everything in the picture reads: set when the town is built. */
+function islSet(){return ISL.SET||ISL_SETS[ISL.set]||ISL_SETS.island}
 function islSetName(isl){const s=isl&&isl.setting;return ISL_SETS[s]?s:'island'}
 /* The hour the town is lit for: the real one, or the one the person dragged it to. */
 function islHourSet(){try{const h=localStorage.getItem('island.hour');return h!==null&&h!==''&&isFinite(+h)}catch(e){return false}}
@@ -56300,7 +56364,7 @@ function islHouse(st,bag,panes,rnd,x,y0,z,rot,w,d,floors,wall,roof,room,within){
   const chim=(px,py,pz)=>{if(room&&typeof ISL_FX==='object'){const v=new T.Vector3(px,py,pz).applyMatrix4(m);ISL_FX.chims.push({room,x:v.x,y:v.y,z:v.z})}};
   const pane=(px,py,pz,face,big)=>panes.push({m:m.clone().multiply(new T.Matrix4().makeTranslation(px,py,pz)).multiply(new T.Matrix4().makeRotationY(face)).multiply(new T.Matrix4().makeScale(1,big||1,1)),room});
   if(st==='cube'){            // the islands: white cubes, flat roofs, a dome in the district's colour
-    const h=.42*floors+.06,white='#f7f4ee';
+    const h=.42*floors+.06,white=islSet().wall||'#f7f4ee';
     const g=islRound(w,h,d,.05);g.translate(0,h/2,0);islAdd(bag,g,m,white,true);
     islBox(bag,w+.04,.06,d+.04,0,h+.03,0,'#ffffff',m);
     if(rnd()<.55){const top=islRound(w*.55,.34,d*.55,.04);top.translate(-w*.18,h+.2,-d*.14);islAdd(bag,top,m,white,true)}
@@ -56315,7 +56379,7 @@ function islHouse(st,bag,panes,rnd,x,y0,z,rot,w,d,floors,wall,roof,room,within){
     const g=islRound(w,h,d,.025);g.translate(0,h/2,0);islAdd(bag,g,m,wall,true);
     islBox(bag,w+.06,.05,d+.06,0,h+.02,0,'#f1ebe0',m);                       // the cornice
     islBox(bag,w+.02,.035,d+.02,0,fh+.06,0,'#efe6d6',m);                      // a string course
-    const rf=islHip(w+.12,d+.12,.22);rf.translate(0,h+.04,0);islAdd(bag,rf,m,'#b8573c',0,ISL_K.tile);
+    const rf=islHip(w+.12,d+.12,.22);rf.translate(0,h+.04,0);islAdd(bag,rf,m,islSet().roof||'#b8573c',0,ISL_K.tile);
     if(rnd()<.6){const ch=new T.CylinderGeometry(.06,.035,.22,8);ch.translate(w*.25,h+.26,d*.15);islAdd(bag,ch,m,'#c9a487');chim(w*.25,h+.36,d*.15)}
     const nx=Math.max(2,Math.floor(w/.24));
     for(let f=0;f<floors;f++)for(let k=0;k<nx;k++){
@@ -56325,7 +56389,7 @@ function islHouse(st,bag,panes,rnd,x,y0,z,rot,w,d,floors,wall,roof,room,within){
     return;
   }
   if(st==='timber'){          // the castle town: a stone ground floor, a half-timbered upper one
-    const fh=.4,h=fh*floors+.04,beam='#4a3528',upper='#efe3c8';
+    const fh=.4,h=fh*floors+.04,beam='#4a3528',upper=islSet().wall||'#efe3c8';
     islBox(bag,w,fh,d,0,fh/2,0,'#a9a39a',m,true,ISL_K.stone);
     for(let f=1;f<floors;f++){
       islBox(bag,w+.06,fh,d+.06,0,fh*f+fh/2,0,upper,m,0,ISL_K.plaster);
@@ -56342,7 +56406,7 @@ function islHouse(st,bag,panes,rnd,x,y0,z,rot,w,d,floors,wall,roof,room,within){
     return;
   }
   if(st==='cabin'){           // the forest: log cabins, mossy roofs, a stone chimney
-    const h=.4*floors+.06,log='#8b5a33',dark='#6f4627';
+    const h=.4*floors+.06,log=islSet().wall||'#8b5a33',dark=islSet().wall?islShade(log,.78):'#6f4627';
     islBox(bag,w,h,d,0,h/2,0,log,m,true,ISL_K.wood);
     for(let yy=.07;yy<h-.02;yy+=.09){islBox(bag,w+.03,.022,d+.03,0,yy,0,dark,m)}
     [-1,1].forEach(sx=>[-1,1].forEach(sz=>islBox(bag,.06,h,.06,sx*w/2,h/2,sz*d/2,'#5b3a22',m)));
@@ -56371,8 +56435,8 @@ function islHouse(st,bag,panes,rnd,x,y0,z,rot,w,d,floors,wall,roof,room,within){
    The walls are scaled down to a low parapet and the roof lifts away as it opens. */
 var ISL_SHELL_H={cottage:1.05,cube:1,venetian:1.3,stone:1.15,cabin:.98};
 function islShell(S,q,st,col,v){
-  const T=OF3.T,U=OF3_U,r=q.r,W=r.w/U,D=r.h/U,cx=(r.x+r.w/2)/U,cz=(r.y+r.h/2)/U,H=ISL_SHELL_H[st]||1.05;
-  const wall=st==='cube'?'#f7f4ee':st==='venetian'?islMix(ISL_PLASTER[Math.abs(Math.round(q.cx*7+q.cz*3))%ISL_PLASTER.length],col,.38)
+  const T=OF3.T,U=OF3_U,r=q.r,W=r.w/U,D=r.h/U,cx=(r.x+r.w/2)/U,cz=(r.y+r.h/2)/U,H=ISL_SHELL_H[st]||1.05,SW=islSet().wall,SR=islSet().roof;
+  const wall=SW?islMix(SW,col,.12):st==='cube'?'#f7f4ee':st==='venetian'?islMix(ISL_PLASTER[Math.abs(Math.round(q.cx*7+q.cz*3))%ISL_PLASTER.length],col,.38)
     :st==='stone'?'#b8b1a6':st==='cabin'?'#8b5a33':islMix('#efe3cf',col,.16);
   const wb=islBag(),pb=islBag(),rb=islBag(),t=.1;
   // which wall faces the plaza: the door goes there
@@ -56384,7 +56448,7 @@ function islShell(S,q,st,col,v){
     islBox(wb,bw,H,bd,ox,H/2,oz,wall,null,true,st==='stone'?ISL_K.stone:st==='cabin'?ISL_K.wood:ISL_K.plaster);
     islBox(wb,bw+.04,.07,bd+.04,ox,H-.035,oz,st==='cabin'?'#5b3a22':st==='stone'?'#9c958a':'#f6efe2');   // cornice
     islBox(wb,bw+.03,.13,bd+.03,ox,.065,oz,islShade(wall,.8),null,0,ISL_K.stone);                                            // plinth
-    if(st==='cabin')for(let yy=.12;yy<H-.06;yy+=.1)islBox(wb,bw+.025,.022,bd+.025,ox,yy,oz,'#6f4627');
+    if(st==='cabin')for(let yy=.12;yy<H-.06;yy+=.1)islBox(wb,bw+.025,.022,bd+.025,ox,yy,oz,SW?islShade(wall,.78):'#6f4627');
     if(st==='venetian')islBox(wb,bw+.03,.035,bd+.03,ox,H*.5,oz,'#efe6d6');
     // windows along it, and a door on the side facing the plaza
     const n=Math.max(2,Math.floor(along/.55)),isDoor=f===door,mid=Math.floor(n/2),ds=-along/2+(mid+.5)*(along/n);
@@ -56401,23 +56465,23 @@ function islShell(S,q,st,col,v){
   });
   // the roof, in the setting's shape
   // a roof is a roofing colour first and the department's second: the name over it says whose it is
-  const dark=islShade(col,.86),clay=['#a9573b','#8f4a38','#a86a45','#6b5a55','#7c5446'][Math.abs(Math.round(q.cx*3+q.cz*5))%5],tiles=islMix(clay,col,.42);
+  const dark=islShade(col,.86),clay=['#a9573b','#8f4a38','#a86a45','#6b5a55','#7c5446'][Math.abs(Math.round(q.cx*3+q.cz*5))%5],tiles=SR?islMix(SR,col,.18):islMix(clay,col,.42);
   if(st==='cube'){
-    islBox(rb,W+.08,.07,D+.08,0,.035,0,'#ffffff');
+    islBox(rb,W+.08,.07,D+.08,0,.035,0,SW?islMix(SW,'#ffffff',.45):'#ffffff');
     islBox(rb,W+.08,.12,.06,0,.12,(D+.02)/2,'#f7f4ee');islBox(rb,W+.08,.12,.06,0,.12,-(D+.02)/2,'#f7f4ee');
     islBox(rb,.06,.12,D+.08,(W+.02)/2,.12,0,'#f7f4ee');islBox(rb,.06,.12,D+.08,-(W+.02)/2,.12,0,'#f7f4ee');
     const dm=new T.SphereGeometry(Math.min(W,D)*.27,28,14,0,Math.PI*2,0,Math.PI/2);dm.translate(W*.12,.07,-D*.08);islAdd(rb,dm,null,col);
     const cr=new T.CylinderGeometry(.015,.015,.22,6);cr.translate(W*.12,Math.min(W,D)*.27+.16,-D*.08);islAdd(rb,cr,null,'#f4f1ea');
   }else if(st==='venetian'){
-    const rf=islHip(W+.18,D+.18,.38);islAdd(rb,rf,null,'#b8573c',0,ISL_K.tile);
+    const rf=islHip(W+.18,D+.18,.38);islAdd(rb,rf,null,SR?tiles:'#b8573c',0,ISL_K.tile);
     const al=islRound(.7,.06,.5,.02);al.translate(-W*.18,.3,D*.1);islAdd(rb,al,null,'#8a6a4f');      // an altana, the roof terrace
   }else if(st==='stone'){
-    const rf=islHip(W+.2,D+.2,1.15);islAdd(rb,rf,null,islMix('#4a5160',col,.4),0,ISL_K.tile);
-    const tw=new T.CylinderGeometry(.22,.22,.65,16);tw.translate(W/2,.25,D/2);islAdd(rb,tw,null,'#b8b1a6');
+    const rf=islHip(W+.2,D+.2,1.15);islAdd(rb,rf,null,SR?tiles:islMix('#4a5160',col,.4),0,ISL_K.tile);
+    const tw=new T.CylinderGeometry(.22,.22,.65,16);tw.translate(W/2,.25,D/2);islAdd(rb,tw,null,SW?wall:'#b8b1a6');
     const tc=new T.ConeGeometry(.28,.5,16);tc.translate(W/2,.82,D/2);islAdd(rb,tc,null,dark);
   }else{
     const long=W>=D,rise=st==='cabin'?Math.min(W,D)*.5:Math.min(W,D)*.42,g=islGable((long?W:D)+.3,(long?D:W)+.3,rise);
-    if(!long)g.rotateY(Math.PI/2);islAdd(rb,g,null,st==='cabin'?islMix('#4b5a3a',col,.25):tiles,0,ISL_K.tile);
+    if(!long)g.rotateY(Math.PI/2);islAdd(rb,g,null,st==='cabin'&&!SR?islMix('#4b5a3a',col,.25):tiles,0,ISL_K.tile);
     // a ridge along the top
     {const rl=(long?W:D)+.32,rg=new T.CylinderGeometry(.035,.035,rl,8);rg.rotateZ(Math.PI/2);if(!long)rg.rotateY(Math.PI/2);rg.translate(0,rise+.015,0);islAdd(rb,rg,null,islShade(tiles,.7))}
     const ch=islRound(.16,.5,.16,.02);ch.translate(W*.28,rise*.55,-D*.18);islAdd(rb,ch,null,st==='cabin'?'#8f8a7c':'#a98672',0,ISL_K.stone);
@@ -56519,7 +56583,7 @@ function islLandmark(S,bag,st,x,y0,z,accent){
 }
 /* ---------------- trees ---------------- */
 function islTree(bag,kind,rnd,x,y,z,s){
-  const T=OF3.T,leaf=(c)=>'#'+new T.Color(c).offsetHSL(0,0,(rnd()-.5)*.08).getHexString();
+  const T=OF3.T,leaf=(c)=>'#'+new T.Color(islSet().leaves||c).offsetHSL(0,0,(rnd()-.5)*.08).getHexString();
   if(kind==='pine'){
     const t=new T.CylinderGeometry(.035*s,.06*s,.4*s,6);t.translate(x,y+.2*s,z);islAdd(bag,t,null,'#5e4630');
     const c=leaf(rnd()<.5?'#2f5d3a':'#3c6e45');
@@ -56540,10 +56604,10 @@ function islTree(bag,kind,rnd,x,y,z,s){
 /* ---------------- building the town ---------------- */
 function islWorld(S,still,L,v){
   const T=OF3.T,U=OF3_U,top=ISL.top,rnd=of3Rand(7+L.rooms.length*31),isl=(v.office&&v.office.island)||{};
-  const setName=islSetName(isl),SET=ISL_SETS[setName];
+  const setName=islSetName(isl),SET=islSetOf(isl);
   if(ISL.tex){ISL.tex.dispose();ISL.tex=null}
   Object.assign(ISL,{train:null,cars:[],curve:null,stations:{},queue:[],windows:null,panes:[],hourShown:-1,busySig:'',
-    shells:[],spin:null,fitPts:[],parts:[],houses:[],homes:null,walk:null,set:setName,carrier:SET.carrier,lamp:null});
+    shells:[],spin:null,fitPts:[],parts:[],houses:[],homes:null,walk:null,set:setName,SET,carrier:SET.carrier,lamp:null});
   Object.assign(ISL_FX,{mats:{},chims:[]});islUniforms();
   ISL.shellPane=new T.MeshStandardMaterial({color:'#2f3d52',emissive:'#ffb84d',emissiveIntensity:0,roughness:.12,metalness:.15});
   (OFFICE.papers||[]).forEach(pp=>{if(pp)pp._isl=1});   // what was in the air before the town was drawn
@@ -56666,9 +56730,9 @@ function islWorld(S,still,L,v){
       if(!free(x,z,SET.house==='venetian'?.66:.74))continue;
       const low=lowAt(x,z);if(low===null)continue;
       spots.push({x,z});made++;obst.push({x,z,r:.42});
-      const base=new T.Color(col),wall=SET.house==='venetian'?islMix(ISL_PLASTER[Math.floor(rnd()*ISL_PLASTER.length)],col,.22)
+      const base=new T.Color(col),wall=SET.wall?islShade(SET.wall,.93+rnd()*.12):SET.house==='venetian'?islMix(ISL_PLASTER[Math.floor(rnd()*ISL_PLASTER.length)],col,.22)
         :SET.house==='cottage'?islMix(['#efe2cd','#e6d2b5','#f2ebdf','#dcc3a2'][Math.floor(rnd()*4)],col,.14+rnd()*.2):'#'+base.clone().offsetHSL((rnd()-.5)*.04,(rnd()-.5)*.1,(rnd()-.3)*.12+.1).getHexString();
-      const roof=SET.house==='cube'?col:SET.house==='timber'?islMix('#5b4a44',col,.35):SET.house==='cabin'?islMix('#3f5f3a',col,.25):ISL_ROOF[Math.floor(rnd()*ISL_ROOF.length)];
+      const roof=SET.roof?islShade(SET.roof,.88+rnd()*.24):SET.house==='cube'?col:SET.house==='timber'?islMix('#5b4a44',col,.35):SET.house==='cabin'?islMix('#3f5f3a',col,.25):ISL_ROOF[Math.floor(rnd()*ISL_ROOF.length)];
       const rot=Math.atan2(q.cz-z,q.cx-x)+(rnd()-.5)*.4,hi=tall[SET.house]||3;
       ISL.houses.push({room:r.kind+':'+r.name,x:x+Math.sin(rot)*.62,z:z+Math.cos(rot)*.62,yaw:rot});      // its doorstep (24tg)
       islHouse(SET.house,bag,panes,rnd,x,height(x,z)-.04,z,rot,.6+rnd()*.3,.54+rnd()*.24,low?1:Math.min(hi,1+Math.floor(rnd()*(made===1?2:hi))),wall,roof,r);
@@ -56922,7 +56986,7 @@ var ISL_KEYS=[   // hour, sky top, horizon, sun colour, sun strength, ground bou
   [21,'#152050','#2f3b70','#9fb4ff',.6,.65,.95],[24,'#0e1a40','#24326a','#9fb4ff',.55,.62,1]];
 function islLight(){
   const T=OF3.T,Lg=ISL.lights;if(!T||!Lg||!OF3.scene)return;
-  const h=islHour(),SET=ISL_SETS[ISL.set]||ISL_SETS.island;
+  const h=islHour(),SET=islSet();
   let a=ISL_KEYS[0],b=ISL_KEYS[1];
   for(let i=0;i<ISL_KEYS.length-1;i++)if(h>=ISL_KEYS[i][0]&&h<=ISL_KEYS[i+1][0]){a=ISL_KEYS[i];b=ISL_KEYS[i+1];break}
   const k=(h-a[0])/Math.max(1e-6,b[0]-a[0]),mix=(x,y)=>new T.Color(x).lerp(new T.Color(y),k);
@@ -57056,7 +57120,7 @@ function islDesignHTML(v){
       <button class="endbtn isl-hb" data-ih="${esc(r.name)}" data-d="-1" aria-label="One house fewer in ${esc(r.name)}"${n<=0?' disabled':''}>−</button>
       <b class="isl-n" aria-label="${n} houses">${n}</b>
       <button class="endbtn isl-hb" data-ih="${esc(r.name)}" data-d="1" aria-label="One more house in ${esc(r.name)}"${n>=max?' disabled':''}>+</button></div>`}).join('');
-  const train=isl.train!==false,trees=isl.trees||'some',carrier=(ISL_SETS[cur]||ISL_SETS.island).carrier==='train'?'Railway':'Boats';
+  const train=isl.train!==false,trees=isl.trees||'some',carrier=ISL_SETS[cur].carrier==='train'?'Railway':'Boats';
   return `<div class="of-sec">Setting</div>
     <div class="of-chips isl-sets">${Object.keys(ISL_SETS).map(k=>`<button class="of-chip${cur===k?' on':''}" data-iset="${k}" aria-pressed="${cur===k}" title="${esc(sets[k]||'')}">${esc(ISL_SETS[k].label)}</button>`).join('')}</div>
     <div class="of-sec">Districts</div>
@@ -57064,6 +57128,7 @@ function islDesignHTML(v){
     <div class="of-chips"><button class="of-chip${train?' on':''}" data-itrain="1" aria-pressed="${train}">${carrier} ${train?'on':'off'}</button>
       ${(v.trees||['few','some','lots']).map(t=>`<button class="of-chip${trees===t?' on':''}" data-itrees="${t}" aria-pressed="${trees===t}">${t} trees</button>`).join('')}</div>
     <div class="mut of-row">Houses are scenery. Who works where is still the departments' people.</div>
+    <div class="of-chips"><button class="of-chip" data-tw="towns">Ready-made towns</button><button class="of-chip" data-tw="look">Change how it looks</button></div>
     ${typeof tgCanPlay==='function'&&tgCanPlay()?'<div class="of-chips"><button class="of-chip" data-tgo="play">▶ Play the town</button><button class="of-chip" data-tgo="edit">✎ Edit it freely</button></div>':''}`;
 }
 function islDesignWire(el,v){
@@ -57074,6 +57139,7 @@ function islDesignWire(el,v){
     isl.houses[name]=Math.max(0,Math.min(v.max_houses||12,officeHouses(isl,r)+(+b.dataset.d)));save()});
   el.querySelectorAll('[data-iset]').forEach(b=>b.onclick=()=>{isl.setting=b.dataset.iset;save()});
   el.querySelectorAll('[data-tgo]').forEach(b=>b.onclick=()=>{if(OFFICE.design)officeDesign(false);tgOpen(b.dataset.tgo)});
+  el.querySelectorAll('[data-tw]').forEach(b=>b.onclick=()=>{if(OFFICE.design)officeDesign(false);twOpen(b.dataset.tw)});
   const tr=el.querySelector('[data-itrain]');if(tr)tr.onclick=()=>{isl.train=isl.train===false;save()};
   el.querySelectorAll('[data-itrees]').forEach(b=>b.onclick=()=>{isl.trees=b.dataset.itrees;save()});
 }
@@ -57321,7 +57387,7 @@ function islDress(o){
     else{const a=rnd()*6.283;x=b.x+Math.cos(a)*(b.r+.1);z=b.z+Math.sin(a)*(b.r+.1)}
     if(dist(x,z)>-.2||onPath(x,z)||height(x,z)<top-.02)continue;
     const s=.07+rnd()*.08;islPart(bag,x,z,s,()=>{const g=islLump(s,1,.6,rnd()*9);g.scale(1,.8,1);g.translate(x,top+s*.45,z);
-    islAdd(bag,g,null,['#4f7d3f','#5f8f48','#6c9450'][k%3],'leaf');k++;
+    islAdd(bag,g,null,islSet().leaves?islShade(islSet().leaves,.84+(k%3)*.08):['#4f7d3f','#5f8f48','#6c9450'][k%3],'leaf');k++;
     if(hq&&rnd()<.4)for(let j=0;j<5;j++){const f=new T.IcosahedronGeometry(.016,0),a=rnd()*6.283;f.translate(x+Math.cos(a)*s*.7,top+s*(.6+rnd()*.5),z+Math.sin(a)*s*.7);islAdd(bag,f,null,['#f3d9e3','#f2c14e','#ffffff','#d96f86'][j%4])}});
   }
   // fields behind the districts: rows of green and gold, a low fence round them
@@ -57992,9 +58058,10 @@ function tgPen(bag,pb,m){
 }
 var TG_LOOK={cottage:{wall:'#ecdfc9',roof:'#b8573c',k:'plaster'},cube:{wall:'#f7f4ee',roof:'#3f78b5',k:'plaster'},venetian:{wall:'#e0a27f',roof:'#b8573c',k:'plaster'},
   timber:{wall:'#b1aaa0',roof:'#6a4f45',k:'stone'},cabin:{wall:'#8b5a33',roof:'#4b5a3a',k:'wood'}};
+function tgStyle(SET){const L=TG_LOOK[SET.house]||TG_LOOK.cottage;return SET.wall||SET.roof?{wall:SET.wall||L.wall,roof:SET.roof||L.roof,k:L.k}:L}
 /* A plain building in the setting's style: walls, its roof, windows on the sides asked for. */
 function tgBlock(P,SET,w,h,d,x,z,o){
-  o=o||{};const L=TG_LOOK[SET.house]||TG_LOOK.cottage,wall=o.wall||L.wall,roof=o.roof||L.roof,rise=o.rise||Math.min(w,d)*.5;
+  o=o||{};const L=tgStyle(SET),wall=o.wall||L.wall,roof=o.roof||L.roof,rise=o.rise||Math.min(w,d)*.5;
   P.box(w,h,d,x,h/2,z,wall,ISL_K[o.k||L.k],true);P.box(w+.05,.08,d+.05,x,.04,z,islShade(wall,.72),ISL_K.stone);
   if(SET.house==='cube'&&!o.pitched){P.box(w+.06,.06,d+.06,x,h+.03,z,'#ffffff');if(o.dome){const g=new OF3.T.SphereGeometry(Math.min(w,d)*.3,18,10,0,6.284,0,1.571);g.translate(x,h+.05,z);P.raw(g,roof)}}
   else if(SET.house==='venetian'&&!o.pitched)P.hip(w+.14,d+.14,rise*.6,x,h,z,roof);
@@ -58014,7 +58081,7 @@ var TG_DRAW={
     tgBlock(P,c.SET,w,h,d,0,-.1,{floors:c.age>1?2:1,door:1,rise:.42,pitched:1,roof:c.accent2});
     P.box(w+.24,.06,.36,0,.03,.44,'#cfc4b0',ISL_K.stone);
     if(c.age>1)[-.5,-.17,.17,.5].forEach(x=>P.cyl(.035,.045,.62,x,.33,.46,'#efe8da',10,ISL_K.plaster)),P.box(w,.06,.24,0,.66,.42,'#efe8da');
-    const th=[0,.4,.75,1.15][c.age];P.box(.32,th,.32,0,h+.2+th/2,-.1,islShade((TG_LOOK[c.SET.house]||{}).wall||'#ecdfc9',.94),ISL_K[(TG_LOOK[c.SET.house]||{}).k||'plaster'],true);
+    const th=[0,.4,.75,1.15][c.age];P.box(.32,th,.32,0,h+.2+th/2,-.1,islShade(tgStyle(c.SET).wall||'#ecdfc9',.94),ISL_K[tgStyle(c.SET).k||'plaster'],true);
     P.cyl(.1,.1,.03,0,h+.2+th-.16,.07,'#f7f3e8',16);P.box(.012,.07,.02,0,h+.2+th-.13,.09,'#2b2b33');P.box(.05,.012,.02,.02,h+.2+th-.16,.09,'#2b2b33');
     P.hip(.42,.42,c.age>2?.5:.3,0,h+.2+th,-.1,c.accent2);P.flag(0,h+.2+th+(c.age>2?.45:.26),-.1,.34,c.accent)},
   house:(P,c)=>{
@@ -58022,8 +58089,8 @@ var TG_DRAW={
       const g=islGable(.62,.6,.46);P.raw(g,['#e8d9b8','#d8c49a','#e2cfae'][c.v%3]);P.box(.03,.3,.2,.33,.15,0,'#6b4a34');P.beam(-.34,0,0,-.34,.5,0,.014,'#6b4a34');P.beam(.34,0,0,.34,.5,0,.014,'#6b4a34');
       P.box(.14,.1,.14,.2,.05,.32,'#a87a4c',ISL_K.wood);return}
     const hi={cottage:3,cube:2,venetian:4,timber:3,cabin:1}[c.SET.house]||2,col=['#b8573c','#4f8fd0','#5aa878','#efb24a','#7a6fc0','#c8553d'][c.v%6];
-    const wall=c.SET.house==='venetian'?ISL_PLASTER[c.v%ISL_PLASTER.length]:['#efe2cd','#e6d2b5','#f2ebdf','#dcc3a2'][c.v%4];
-    const roof=c.SET.house==='timber'?islMix('#5b4a44',col,.35):c.SET.house==='cabin'?islMix('#3f5f3a',col,.25):col;
+    const wall=c.SET.wall?islShade(c.SET.wall,.94+(c.v%4)*.03):c.SET.house==='venetian'?ISL_PLASTER[c.v%ISL_PLASTER.length]:['#efe2cd','#e6d2b5','#f2ebdf','#dcc3a2'][c.v%4];
+    const roof=c.SET.roof?islShade(c.SET.roof,.88+(c.v%5)*.06):c.SET.house==='timber'?islMix('#5b4a44',col,.35):c.SET.house==='cabin'?islMix('#3f5f3a',col,.25):col;
     islHouse(c.SET.house,P.bag,P.panes,c.rnd,0,0,0,0,.64+(c.v%3)*.05,.54+(c.v%2)*.06,Math.min(hi,Math.max(1,c.age===1?1:c.age===2?1+c.v%2:2+c.v%2)),wall,roof,null,P.m)},
   well:P=>{P.cyl(.17,.19,.17,0,.085,0,'#a09a90',14,ISL_K.stone);P.cyl(.13,.13,.02,0,.17,0,'#3f7fa0',14);[-.15,.15].forEach(x=>P.box(.03,.42,.03,x,.21,0,'#6b4a34',ISL_K.wood));P.gable(.4,.32,.14,0,.42,0,'#8f4a38');P.box(.3,.02,.02,0,.35,0,'#6b4a34');P.cyl(.035,.03,.06,.04,.24,.02,'#8a6442',8)},
   inn:(P,c)=>{tgBlock(P,c.SET,.86,.8,.62,0,-.05,{floors:2,door:1,pitched:1});P.box(.5,.03,.2,0,.42,.35,'#8a6442',ISL_K.wood);[-.22,.22].forEach(x=>P.box(.025,.42,.025,x,.21,.43,'#6b4a34'));
@@ -58032,7 +58099,7 @@ var TG_DRAW={
     [[0,-.49,1.28,0],[0,.49,1.28,0],[-.64,0,0,.98],[.64,0,0,.98]].forEach(f=>{P.box(f[2]||.018,.018,f[3]||.018,f[0],.13,f[1],'#8b6a48');for(let t=-.5;t<=.51;t+=.25)P.box(.026,.17,.026,f[0]+t*f[2],.08,f[1]+t*f[3],'#7a5a3c')});
     P.box(.02,.34,.02,.34,.17,.1,'#7a5a3c');P.box(.2,.02,.02,.34,.27,.1,'#7a5a3c');P.ball(.045,.34,.37,.1,'#e2c48a');P.cone(.07,.07,.34,.43,.1,'#b98a4a',8)},
   store:(P,c)=>{tgBlock(P,c.SET,.74,.44,.52,-.05,-.05,{door:1,pitched:1,wall:'#a87a4c',k:'wood',rise:.3});for(let i=0;i<6;i++)P.beam(.24+(i%3)*.075,.04+Math.floor(i/3)*.065,.18,.24+(i%3)*.075,.04+Math.floor(i/3)*.065,.36,.034,'#8b5a33');[[-.34,.29],[-.22,.3]].forEach(q=>P.box(.11,.11,.11,q[0],.055,q[1],'#9b958b',ISL_K.stone))},
-  mill:(P,c)=>{P.cyl(.24,.32,.95,0,.475,0,(TG_LOOK[c.SET.house]||{}).wall||'#ecdfc9',18,ISL_K[(TG_LOOK[c.SET.house]||{}).k||'plaster'],true);P.cone(.29,.3,0,1.1,0,(TG_LOOK[c.SET.house]||{}).roof||'#b8573c',18,ISL_K.tile);P.door(0,.31,0);P.win(0,.62,.255,0);
+  mill:(P,c)=>{P.cyl(.24,.32,.95,0,.475,0,tgStyle(c.SET).wall||'#ecdfc9',18,ISL_K[tgStyle(c.SET).k||'plaster'],true);P.cone(.29,.3,0,1.1,0,tgStyle(c.SET).roof||'#b8573c',18,ISL_K.tile);P.door(0,.31,0);P.win(0,.62,.255,0);
     for(let k=0;k<4;k++){const a=k*Math.PI/2+.4,s=Math.sin(a),q=Math.cos(a);P.beam(0,.95,.33,s*.52,.95+q*.52,.33,.012,'#6b4a34');const g=new OF3.T.BoxGeometry(.13,.4,.01);g.rotateZ(-a);g.translate(s*.32+q*.06,.95+q*.32-s*.06,.34);P.raw(g,'#fffaf0')}
     P.ball(.04,0,.95,.35,'#6b4a34');[[.33,.2],[.36,.06]].forEach(q=>P.ball(.07,q[0],.06,q[1],'#d9c08a'))},
   dock:P=>{P.box(.42,.04,1.16,0,.02,0,'#a87a52',ISL_K.wood);for(let k=0;k<5;k++)[-.2,.2].forEach(x=>P.cyl(.022,.022,.5,x,-.14,-.5+k*.25,'#6b4a34',6));P.box(.3,.26,.28,0,.17,-.4,'#8b5a33',ISL_K.wood);P.gable(.38,.36,.14,0,.3,-.4,'#7c5446');
@@ -58069,7 +58136,7 @@ function tgPaint(bag,pb,it,SET,m,at){
   P.glow=(r,x,y,z)=>{const g=new OF3.T.SphereGeometry(r,10,8);g.translate(x,y,z);islAdd(pb,g,m,'#ffffff')};
   const accent=(OFFICE.view.colors||{}).teal||'#14b8a6',age=it.age===undefined?tgAge():it.age;
   const draw=TG_DRAW[it.t];if(!draw)return;
-  draw(P,{SET,age,v,rnd:of3Rand(v+3),accent,accent2:islMix('#7a4438',accent,.35),near:it.t==='wall'||it.t==='gate'?tgWallNear(it):null});
+  draw(P,{SET,age,v,rnd:of3Rand(v+3),accent,accent2:SET.roof?islMix(SET.roof,accent,.12):islMix('#7a4438',accent,.35),near:it.t==='wall'||it.t==='gate'?tgWallNear(it):null});
   // islHouse hands back where its windows go; here they are plain boxes that light with the rooms
   panes.forEach(p=>{const f=islRound(.18,.24,.016,.008),g=islRound(.12,.17,.03,.008);islAdd(bag,f,p.m.clone().multiply(new OF3.T.Matrix4().makeTranslation(0,0,-.006)),'#f6f1e8');islAdd(pb,g,p.m,'#ffffff')});
 }
@@ -58084,7 +58151,7 @@ function tgWallNear(it){
 function tgHeightAt(it){return it.t==='bridge'||it.t==='dock'?ISL.top-.02:ISL.top}
 /* While playing: a mesh of its own for each piece, made again when it changes. */
 function tgItemMesh(it){
-  const T=OF3.T,SET=ISL_SETS[ISL.set]||ISL_SETS.island,bag=islBag(),pb=islBag(),g=new T.Group();
+  const T=OF3.T,SET=islSet(),bag=islBag(),pb=islBag(),g=new T.Group();
   tgPaint(bag,pb,Object.assign({},it),SET,null);
   if(bag.pos.length){const m=islMesh(bag,islMat('land'));if(OF3.hq){m.castShadow=true;m.receiveShadow=true}g.add(m)}
   if(pb.pos.length)g.add(islMesh(pb,ISL.shellPane));
@@ -58107,7 +58174,7 @@ function tgScaffold(it){
 /* Called by islWorld once the ground is drawn: put the town's own things on it. */
 function tgWorld(S,ctx){
   if(!TG.build)return;
-  const T=OF3.T,SET=ISL_SETS[ISL.set]||ISL_SETS.island,b=ctx.box;
+  const T=OF3.T,SET=islSet(),b=ctx.box;
   const solid=ctx.obst.filter(o=>!o.tree&&!o.flat),near=(o,x,z,m)=>o.rect?Math.abs(x-o.rect.cx)<o.rect.hx+m&&Math.abs(z-o.rect.cz)<o.rect.hz+m:Math.hypot(x-o.x,z-o.z)<o.r+m*.6;
   ctx.blocked=(x,z,m)=>solid.some(o=>near(o,x,z,m===undefined?.1:m));
   const nodes=tgNodes(ctx);tgNodeMeshes(S,nodes,SET);
@@ -58181,22 +58248,23 @@ var TG_SAVE_S=20;
 function tgCanPlay(){return !!(OF3.island&&OF3.r&&OFFICE.view&&OFFICE.view.town_table&&!document.body.classList.contains('kiosk'))}
 function tgButtons(){
   const t=OF3.ui&&OF3.ui.querySelector('.isl-time');if(!t||t.querySelector('.tg-go')||!tgCanPlay())return;
-  const b=(k,label,title)=>{const e=document.createElement('button');e.className='isl-tb tg-go';e.dataset.tg=k;e.textContent=label;e.title=title;e.onclick=ev=>{ev.stopPropagation();tgEnter(k)};return e};
+  const b=(k,label,title)=>{const e=document.createElement('button');e.className='isl-tb tg-go';e.dataset.tg=k;e.textContent=label;e.title=title;e.onclick=ev=>{ev.stopPropagation();if(k==='towns')twOpen('towns');else tgEnter(k)};return e};
   const row=document.createElement('div');row.className='tg-gos';
-  row.append(b('play','▶ Play','Play the town: gather, build and grow it. What you leave is the town.'),b('edit','✎ Edit','Edit the town: move, build and shape it freely.'));
+  row.append(b('play','▶ Play','Play the town: gather, build and grow it. What you leave is the town.'),b('edit','✎ Edit','Edit the town: move, build and shape it freely.'),b('towns','Towns','Ready-made towns, your own ones, and how this one looks'));
   t.insertBefore(row,t.firstChild);
 }
 /* From anywhere (the prompt bar, the Office's Design panel): bring the Town up, then start. */
-async function tgOpen(mode){
-  if(TG.on)return;
-  if(OFFICE.w&&!OFFICE.w.scene&&OF3.island)return tgEnter(mode);
+async function tgOpen(mode){if(!TG.on&&await tgBring('play'))tgEnter(mode)}
+/* Bring the Town up, wherever the person is; true once it stands there drawn. */
+async function tgBring(why){
+  if(OFFICE.w&&!OFFICE.w.scene&&OF3.island)return true;
   if(!(typeof immersiveSceneNow==='function'&&immersiveSceneNow()==='island')){
-    if(typeof liteScreen==='function'&&liteScreen())return toast('This is a small machine, so its own screen has no 3D Town. Open Bento from a laptop or a phone to play.',{kind:'warn'});
+    if(typeof liteScreen==='function'&&liteScreen()){toast('This is a small machine, so its own screen has no 3D Town. Open Bento from a laptop or a phone to '+(why||'see it')+'.',{kind:'warn'});return false}
     if(typeof setImmersiveScene==='function')setImmersiveScene('island')}
   if(typeof minimiseAll==='function'&&document.body.classList.contains('has-win'))minimiseAll();
   for(let i=0;i<60&&!tgCanPlay();i++)await new Promise(r=>setTimeout(r,150));
-  if(!tgCanPlay())return toast(OF3.why||'The Town needs 3D graphics, and this screen has none.',{kind:'warn'});
-  tgEnter(mode);
+  if(!tgCanPlay()){toast(OF3.why||'The Town needs 3D graphics, and this screen has none.',{kind:'warn'});return false}
+  return true;
 }
 /* ---------------- in and out ---------------- */
 function tgEnter(mode){
@@ -58802,8 +58870,8 @@ function tgSay(t,kind,ms){const s=TGU.el&&TGU.el.querySelector('.tg-say');if(!s)
 function tgWhyPaint(w){const e=TGU.el&&TGU.el.querySelector('.tg-why');if(!e)return;e.hidden=!w;if(w&&e.textContent!==w)e.textContent=w;if(w&&TGU.at){const b=TGU.el.getBoundingClientRect();e.style.transform='translate('+Math.round(Math.min(b.width-190,TGU.at.x-b.left+16))+'px,'+Math.round(TGU.at.y-b.top+18)+'px)'}}
 /* ---------------- a picture of every piece, taken once ---------------- */
 function tgThumbs(){
-  if(!TG.on||!OF3.r)return;const T=OF3.T,todo=Object.keys(TG_T.types).filter(t=>!TGU.thumbs[t+'@'+ISL.set+tgAge()]);
-  if(!todo.length){Object.keys(TG_T.types).forEach(t=>TGU.thumbs[t]=TGU.thumbs[t+'@'+ISL.set+tgAge()]);return tgBarPaint()}
+  if(!TG.on||!OF3.r)return;const T=OF3.T,todo=Object.keys(TG_T.types).filter(t=>!TGU.thumbs[t+'@'+tgPicKey()]);
+  if(!todo.length){Object.keys(TG_T.types).forEach(t=>TGU.thumbs[t]=TGU.thumbs[t+'@'+tgPicKey()]);return tgBarPaint()}
   const N=112,rt=new T.WebGLRenderTarget(N,N,{samples:OF3.hq?4:0}),sc=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,50),px=new Uint8Array(N*N*4),cv=document.createElement('canvas');cv.width=cv.height=N;const cx=cv.getContext('2d');
   sc.add(new T.HemisphereLight(0xffffff,0x9a8f7a,2.1));const sun=new T.DirectionalLight(0xfff2d6,2.6);sun.position.set(-1.5,4,2.5);sc.add(sun);
   const b=of3Basis(),was=OF3.r.shadowMap.enabled,bg=OF3.r.getClearAlpha();
@@ -58812,14 +58880,15 @@ function tgThumbs(){
     cam.left=cam.bottom=-h;cam.right=cam.top=h;cam.position.copy(b.d).multiplyScalar(20);cam.position.y+=tgTall(t)*.42;cam.lookAt(0,tgTall(t)*.42,0);cam.updateProjectionMatrix();
     OF3.r.shadowMap.enabled=false;OF3.r.setRenderTarget(rt);OF3.r.setClearColor(0,0);OF3.r.clear();OF3.r.render(sc,cam);OF3.r.readRenderTargetPixels(rt,0,0,N,N,px);OF3.r.setRenderTarget(null);
     const im=cx.createImageData(N,N),gam=v=>Math.round(255*Math.pow(Math.min(1,v/255),1/2.2));for(let y=0;y<N;y++)for(let x=0;x<N;x++){const s=((N-1-y)*N+x)*4,d=(y*N+x)*4,a=px[s+3];im.data[d]=gam(px[s]);im.data[d+1]=gam(px[s+1]);im.data[d+2]=gam(px[s+2]);im.data[d+3]=a}
-    cx.putImageData(im,0,0);TGU.thumbs[t]=TGU.thumbs[t+'@'+ISL.set+tgAge()]=cv.toDataURL();sc.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose()})});
+    cx.putImageData(im,0,0);TGU.thumbs[t]=TGU.thumbs[t+'@'+tgPicKey()]=cv.toDataURL();sc.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose()})});
   OF3.r.shadowMap.enabled=was;OF3.r.setClearColor(0,bg);rt.dispose();tgBarPaint();setTimeout(tgThumbs,40);
 }
+function tgPicKey(){return ISL.set+JSON.stringify(((OFFICE.view.office||{}).island||{}).look||0)+tgAge()}
 /* ---------------- the small map ---------------- */
 function tgMapPaint(){
   const cv=TGU.el.querySelector('.tg-map'),w=TG.wild,G=TG.G;if(!cv||!w||!cv.offsetParent&&!of3HQ())return;const x=cv.getContext('2d'),W=cv.width,H=cv.height;
   const far=w.q0+w.b*2+1,k=Math.min(W/(Math.max(w.a,9)*2+4),H/((far+7)*.62)),b={of:(wx,wz)=>({x:W/2+(wx*TG_RT[0]+wz*TG_RT[1])*k,y:7*.62*k+(wx*TG_F[0]+wz*TG_F[1])*.62*k}),at:(sx,sy)=>{const p=(sx-W/2)/k,q=(sy-7*.62*k)/(.62*k);return {x:p*TG_RT[0]+q*TG_F[0],z:p*TG_RT[1]+q*TG_F[1]}}};TGU.mapBox=b;
-  if(TGU.mapVer!==TG.ver||!TGU.mapBg){TGU.mapVer=TG.ver;const c=TGU.mapBg=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),im=g.createImageData(W,H),S=ISL_SETS[ISL.set],hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),land=hex(S.grass[0]),sea=hex(S.deep);
+  if(TGU.mapVer!==TG.ver||!TGU.mapBg){TGU.mapVer=TG.ver;const c=TGU.mapBg=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),im=g.createImageData(W,H),S=islSet(),hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),land=hex(S.grass[0]),sea=hex(S.deep);
     for(let j=0;j<H;j++)for(let i=0;i<W;i++){const p=b.at(i,j),d=TG.W.dist(p.x,p.z),q=(j*W+i)*4,c2=d<0?land:sea;im.data[q]=c2[0];im.data[q+1]=c2[1];im.data[q+2]=c2[2];im.data[q+3]=255}g.putImageData(im,0,0);
     g.fillStyle='rgba(245,239,226,.9)';OFFICE.L.rooms.forEach(r=>{const p=b.of(r.cx/OF3_U,r.cy/OF3_U);g.fillRect(p.x-1.5*k,p.y-k*.9,3*k,1.8*k)})}
   x.drawImage(TGU.mapBg,0,0);const dot=(o,c,r)=>{const p=b.of(o.x,o.z);x.fillStyle=c;x.fillRect(p.x-r,p.y-r,r*2,r*2)};
@@ -58915,6 +58984,126 @@ function tgOffTag(p,tags){
   if(tags.some(q=>Math.abs(q.x-f.x)<(q.w+w)/2+3&&Math.abs(q.y-y)<17)||tags.cards.some(c=>X+w/2>c.l-2&&X-w/2<c.r+2&&Y+17>c.t&&Y<c.b+2))return;
   const e=of3Door(of3El('tag:'+p.key,'of3-tag off',esc(text)+(near?'<i>off duty</i>':'')),p.label+', off duty',()=>of3PersonOpen(OFFICE.people[p.key]||p));
   tags.push({x:f.x,y,w});of3Place(e,f.x,y,0,0,'t');
+}
+/* Towns: the ready-made ones, the ones you kept, the ones from a file, and how this one looks.
+
+   A sheet beside the picture (under it on a phone), so every change is seen on the town itself.
+   "Towns" is the shelf (agentos/townkit.py): open one and the office stands in it, people and
+   departments as they were. "How it looks" is office.py's `island.look`: parts and colours laid
+   over the setting (islSetOf in 24t-island.js). Opening a town keeps the way back, so there is an
+   Undo and no question, except where something built here is on no shelf yet.
+
+   A town from a file is somebody else's text: every name is set as text, the little pictures are
+   drawn from the closed table and checked colours, and the server has read it field by field.
+
+   Faces: this sheet, in the Town and from the Office's Design panel; `bento office towns` and
+   `bento office island look` in a terminal; the same sheet on a phone. */
+var TW={el:null,tab:'towns',shelf:null,busy:false,said:'',back:null,prev:null};
+async function twOpen(tab){
+  if(TG.on)return;
+  if(!await tgBring('see it'))return;
+  TW.tab=tab||'towns';TW.said='';TW.prev=null;
+  if(!TW.el){TW.back=document.activeElement;const e=TW.el=tgE('section','tw',null,{role:'dialog','aria-label':'Towns',tabindex:'-1'});
+    e.onkeydown=ev=>{if(ev.key==='Escape'){ev.stopPropagation();twClose()}};document.body.append(e);document.body.classList.add('tw-on');e.focus();twFrame()}
+  twPaint();
+  try{TW.shelf=await apiJSON('/api/office/towns')}catch(e){TW.said='Could not read the towns: '+(e.message||e)}
+  twPaint();
+}
+function twClose(){if(!TW.el)return;TW.el.remove();TW.el=null;document.body.classList.remove('tw-on');twFrame();if(TW.back&&TW.back.isConnected)TW.back.focus()}
+/* The whole town in what the sheet leaves free, and back again. */
+function twFrame(){if(!OF3.view||!OFFICE.L)return;OF3.focus=null;OF3.follow='';OF3.userMoved=false;OF3.padSig=of3PadSig();OF3.fit=of3FitView();of3Go(OF3.fit,450)}
+/* One change at a time: the sheet waits for the answer, and a refusal is said in it. */
+async function twDo(fn){
+  if(TW.busy)return;TW.busy=true;twPaint();
+  try{await fn()}catch(e){TW.said=e.message||String(e)}
+  TW.busy=false;twPaint();
+}
+function twJSON(url,method,body){return apiJSON(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})})}
+function twShow(v){if(v.shelf)TW.shelf=v.shelf;OFFICE.view=v;officeLayout();if(OFFICE.design)officeDesignPaint()}
+/* ---------------- the shelf ---------------- */
+async function twUse(t){
+  if(TW.shelf&&TW.shelf.unkept){
+    const a=await osDialog({icon:'⌂',title:'Open '+t.name+'?',message:'What you built here is not kept under a name. You can put it back until you build on in another town.',confirmText:'Open it',altText:'Keep mine first'});
+    if(!a)return;if(a==='alt'){TW.said='Give your town a name first.';twPaint();const i=TW.el&&TW.el.querySelector('.tw-name');if(i)i.focus();return}}
+  twDo(async()=>{const v=await twJSON('/api/office/towns/'+encodeURIComponent(t.id)+'/open','POST');twShow(v);TW.said='You are in '+t.name+'.';TW.undo=true});
+}
+function twUndo(){twDo(async()=>{twShow(await twJSON('/api/office/towns/undo','POST'));TW.said='The town from before is back.';TW.undo=false})}
+function twKeep(name){if(!name.trim()){TW.said='Give your town a name first.';return twPaint()}
+  twDo(async()=>{const d=await twJSON('/api/office/towns','POST',{name});TW.shelf=d;TW.said=d.name+' is kept.'+twLeft(d.left)})}
+function twLeft(l){return l&&l.length?' Left out: '+l.join(', ')+'.':''}
+function twFile(f){if(!f)return;
+  twDo(async()=>{if(f.size>400000)throw Error('That file is too big to be a town.');let o;try{o=JSON.parse(await f.text())}catch(e){throw Error("That isn't a town file.")}
+    const d=await twJSON('/api/office/towns','POST',{file:o});TW.shelf=d;TW.said=d.name+' is here. Open it when you like.'+twLeft(d.left)})}
+async function twRemove(t){
+  if(await osDialog({title:'Remove '+t.name+'?',message:'It goes off this list for good. The town you are in stays as it is.',confirmText:'Remove',danger:true})!==true)return;
+  twDo(async()=>{TW.shelf=await twJSON('/api/office/towns/'+encodeURIComponent(t.id),'DELETE');TW.said=t.name+' is removed.'})}
+/* A town as a small picture: its own sky, water, ground, houses and landmark. */
+function twPic(place){
+  const S=islSetOf(place),st=S.house,wall=S.wall||{cottage:'#efe2cd',cube:'#f7f4ee',venetian:'#e0a27f',timber:'#efe3c8',cabin:'#8b5a33'}[st],
+    roof=S.roof||{cottage:'#d8644c',cube:'#4f8fd0',venetian:'#b8573c',timber:'#5b4a44',cabin:'#3f5f3a'}[st],leaf=S.leaves||{round:'#5b8f45',olive:'#8a9a5b',cypress:'#3f6b45',pine:'#2f5d3a'}[S.tree],dk=c=>islHex(c,.16);
+  const house=(x,y,w,h)=>{const r=st==='cube'?`<path d="M${x+w*.2} ${y-h}a${w*.3} ${w*.3} 0 0 1 ${w*.6} 0z" fill="${roof}"/>`:`<path d="M${x-3} ${y-h}L${x+w/2} ${y-h-(st==='venetian'?6:12)}L${x+w+3} ${y-h}z" fill="${roof}"/>`;
+    return `<rect x="${x}" y="${y-h}" width="${w}" height="${h}" fill="${wall}"/><rect x="${x+w*.68}" y="${y-h}" width="${w*.32}" height="${h}" fill="${dk(wall)}"/>${r}<rect x="${x+w*.22}" y="${y-h*.62}" width="4" height="6" fill="#33455c"/>`};
+  const tree=(x,y,s)=>S.tree==='pine'?`<path d="M${x-7*s} ${y}L${x} ${y-22*s}L${x+7*s} ${y}z" fill="${leaf}"/>`:S.tree==='cypress'?`<ellipse cx="${x}" cy="${y-10*s}" rx="${3.5*s}" ry="${11*s}" fill="${leaf}"/>`
+    :`<path d="M${x} ${y}v-8" stroke="#6b5038" stroke-width="2"/><circle cx="${x}" cy="${y-12*s}" r="${7*s}" fill="${leaf}"/>`;
+  const mk={lighthouse:`<path d="M96 40L98 12h8l2 28z" fill="#f6f1e8"/><path d="M97 30h10l.5 6h-11z" fill="#d8644c"/><rect x="99" y="7" width="6" height="5" fill="#ffd36b"/>`,windmill:`<path d="M96 40L98 17h8l2 23z" fill="#f7f4ee"/><path d="M91 9L113 27M113 9L91 27" stroke="#6b4a34" stroke-width="2.4"/>`,
+    campanile:`<rect x="98" y="13" width="9" height="27" fill="#b5654e"/><path d="M96 13L102.500 1L109 13z" fill="#5f8f7a"/>`,keep:`<path d="M94 40V13h4v3h3v-3h4v3h3v-3h4v27z" fill="#a9a196"/>`,watchtower:`<path d="M97 40l2-18h8l2 18M98 32h10" stroke="#6f4627" stroke-width="2" fill="none"/><path d="M94 20h18v-7H94z" fill="#8b5a33"/><path d="M92 13L103 4L114 13z" fill="#3f5f3a"/>`}[S.mark];
+  const wallR=S.mark==='keep'&&islSetName(place)==='castle'?`<path d="M22 60q58 18 118 0v7q-60 18-118 0z" fill="#a9a196"/>`:'';
+  return `<svg viewBox="0 0 160 72" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="160" height="84" fill="#cfe4f5"/><rect y="38" width="160" height="46" fill="${S.shallow}"/><rect y="66" width="160" height="18" fill="${S.deep}" opacity=".55"/>`
+    +`<ellipse cx="80" cy="56" rx="70" ry="19" fill="${S.cliff[0]}"/><ellipse cx="80" cy="51" rx="70" ry="18" fill="${S.grass[0]}"/><ellipse cx="80" cy="54" rx="26" ry="7" fill="${S.path[0]}"/>${mk}${tree(26,50,.9)}${tree(135,49,1)}${tree(121,44,.7)}${house(38,50,17,15)}${house(114,57,18,16)}${house(60,46,14,12)}${tree(100,63,.7)}${house(28,61,17,14)}${wallR}</svg>`;
+}
+function twCard(t){
+  const pic=tgE('span','tw-pic');pic.innerHTML=twPic(t.place);      // our own shapes, checked colours, no words
+  const what=t.pieces?t.age+' · '+t.pieces+' pieces':'Nothing built yet',mine=t.from!=='bento';
+  return tgE('li','tw-card',[pic,tgE('div','tw-t',[tgE('b','',t.name),t.blurb&&tgE('span','',t.blurb),tgE('small','',(ISL_SETS[t.place.setting]||{}).label+' · '+what+(t.from==='file'?' · from a file':''))]),
+    tgE('div','tw-acts',[tgE('button','tw-b pri','Open',{type:'button',disabled:TW.busy,'aria-label':'Open '+t.name,onclick:()=>twUse(t)}),
+      tgE('a','tw-b','Save as a file',{href:'/api/office/towns/'+encodeURIComponent(t.id)+'/file',download:'','aria-label':'Save '+t.name+' as a file'}),
+      mine&&tgE('button','tw-b','Remove',{type:'button',disabled:TW.busy,'aria-label':'Remove '+t.name,onclick:()=>twRemove(t)})])],{'data-town':t.id});
+}
+function twTowns(){
+  const s=TW.shelf;if(!s)return [tgE('p','tw-mut','Reading the towns…')];
+  const mine=s.towns.filter(t=>t.from!=='bento'),pick=tgE('input','',null,{type:'file',accept:'.json,application/json',hidden:true,onchange:e=>twFile(e.target.files[0])});
+  const name=tgE('input','tw-name',null,{maxlength:'40',placeholder:'Name this town','aria-label':'A name for this town',onkeydown:e=>{if(e.key==='Enter')twKeep(name.value)}});
+  return [tgE('div','tw-keep',[name,tgE('button','tw-b','Keep this one',{type:'button',disabled:TW.busy,onclick:()=>twKeep(name.value)})]),
+    tgE('div','tw-keep',[tgE('button','tw-b',[ 'Add a town from a file'],{type:'button',disabled:TW.busy,onclick:()=>pick.click()}),pick,s.undo&&tgE('button','tw-b','Put back the one before',{type:'button',disabled:TW.busy,onclick:twUndo})]),
+    ...(mine.length?[tgE('h3','','Yours'),tgE('ul','tw-list',mine.map(twCard))]:[]),tgE('h3','','Ready-made'),tgE('ul','tw-list',s.towns.filter(t=>t.from==='bento').map(twCard)),
+    tgE('p','tw-mut','Your people, departments and their houses come along to any of them.')];
+}
+/* ---------------- how it looks ---------------- */
+function twIsl(){return (OFFICE.view.office||{}).island||{}}
+function twLook(patch,all){
+  const look=all||Object.assign({},twIsl().look,patch);Object.keys(look).forEach(k=>{if(!look[k])delete look[k]});
+  twPlace({look});
+}
+function twPlace(island){twDo(async()=>{twShow(await twJSON('/api/office','PUT',{island}));TW.said='';if(TW.shelf)TW.shelf=await apiJSON('/api/office/towns')})}
+function twDescribe(inp){
+  const t=inp.value.trim();if(t.length<3){TW.said='Say what it should look like first.';return twPaint()}
+  TW.said='Designing it…';
+  twDo(async()=>{const d=await twJSON('/api/office/design','POST',{description:t,only:'town'});twShow(d);TW.prev=d.previous&&d.previous.island;TW.said=(d.how==='brain'?'Designed by '+(d.who||'your agent')+'.':d.said)});
+}
+function twLooks(){
+  const isl=twIsl(),k=isl.look||{},t=OFFICE.view.town_look||{parts:{},colors:{}},S=islSetOf(isl),cur=islSetName(isl);
+  const own={ground:S.grass[0],path:S.path[0],water:S.shallow,wall:'#efe2cd',roof:'#d8644c',leaves:'#5b8f45'};
+  const sel=(label,opts,val,fn)=>{const id='tw-'+label.toLowerCase().replace(/[^a-z]/g,'');return tgE('div','tw-row',[tgE('label','',label,{for:id}),tgE('select','',opts.map(([v,l])=>tgE('option','',l,{value:v,selected:v===val})),{id,disabled:TW.busy,onchange:e=>fn(e.target.value)})])};
+  const ask=tgE('input','tw-name',null,{maxlength:'300',placeholder:'a fishing village in our brand colours','aria-label':'Describe the town',onkeydown:e=>{if(e.key==='Enter')twDescribe(ask)}});
+  return [tgE('h3','','Describe it'),tgE('div','tw-keep',[ask,tgE('button','tw-b pri','Design it',{type:'button',disabled:TW.busy,onclick:()=>twDescribe(ask)}),TW.prev&&tgE('button','tw-b','Undo',{type:'button',disabled:TW.busy,onclick:()=>{const p=TW.prev;TW.prev=null;twPlace(p)}})]),
+    tgE('h3','','Its parts'),sel('Place',Object.keys(OFFICE.view.settings||{}).map(s=>[s,(ISL_SETS[s]||{}).label||s]),cur,v=>twPlace({setting:v})),
+    ...[['house','Houses'],['mark','Landmark'],['tree','Trees']].map(([p,l])=>sel(l,[['','As the place has it'],...Object.entries(t.parts[p]||{})],k[p]||'',v=>twLook({[p]:v}))),
+    sel('How many trees',(OFFICE.view.trees||['few','some','lots']).map(x=>[x,x[0].toUpperCase()+x.slice(1)]),isl.trees||'some',v=>twPlace({trees:v})),
+    tgE('h3','','Its colours'),...Object.entries(t.colors).map(([c,l])=>tgE('div','tw-row',[tgE('label','',l,{for:'tw-c-'+c}),
+      k[c]?tgE('button','tw-b','As it was',{type:'button',disabled:TW.busy,'aria-label':l+': the place\'s own colour',onclick:()=>twLook({[c]:''})}):tgE('small','',"the place's own"),
+      tgE('input','',null,{type:'color',id:'tw-c-'+c,value:k[c]||own[c]||'#cccccc',disabled:TW.busy,onchange:e=>twLook({[c]:e.target.value.toLowerCase()})})])),
+    Object.keys(k).length?tgE('div','tw-keep',[tgE('button','tw-b','All back to the place\'s own look',{type:'button',disabled:TW.busy,onclick:()=>twLook(null,{})})]):null,
+    tgE('div','tw-keep',[tgE('button','tw-b','✎ Move and build things',{type:'button',onclick:()=>{twClose();tgEnter('edit')}})])];
+}
+function twPaint(){
+  const e=TW.el;if(!e)return;const old=e.querySelector('.tw-body'),y=old?old.scrollTop:0,a=document.activeElement,held=a&&e.contains(a)?a.id||a.getAttribute('aria-label')||a.textContent:'',typed=[...e.querySelectorAll('.tw-name')].map(i=>i.value)[0]||'',same=e.dataset.tab===TW.tab;
+  const tab=(k,l)=>tgE('button','tw-tab'+(TW.tab===k?' on':''),l,{type:'button',role:'tab','aria-selected':String(TW.tab===k),onclick:()=>{TW.tab=k;TW.said='';twPaint()}});
+  const body=tgE('div','tw-body',(TW.tab==='look'?twLooks():twTowns()).filter(Boolean),{role:'tabpanel'});
+  e.dataset.tab=TW.tab;e.setAttribute('aria-busy',String(TW.busy));
+  e.replaceChildren(tgE('header','',[tgE('div','tw-tabs',[tab('towns','Towns'),tab('look','How it looks')],{role:'tablist'}),tgE('button','tw-b ic','✕',{type:'button','aria-label':'Close',onclick:twClose})]),
+    tgE('p','tw-said',TW.busy&&!TW.said?'One moment…':TW.said,{'aria-live':'polite',hidden:!(TW.said||TW.busy)}),body);
+  if(same){body.scrollTop=y;const i=e.querySelector('.tw-name');if(i&&typed&&!/ is kept\.| is here\./.test(TW.said))i.value=typed}
+  if(held){const n=[...e.querySelectorAll('button,select,input,a')].find(x=>(x.id||x.getAttribute('aria-label')||x.textContent)===held&&!x.disabled);(n||e).focus({preventScroll:true})}
 }
 /* ---------------- A sensor over time: Devices → Hardware → an item ----------------
    Asked for as "drill further to see the data visualization for the last 90 days". The hub keeps

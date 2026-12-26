@@ -147,8 +147,8 @@ function tgSay(t,kind,ms){const s=TGU.el&&TGU.el.querySelector('.tg-say');if(!s)
 function tgWhyPaint(w){const e=TGU.el&&TGU.el.querySelector('.tg-why');if(!e)return;e.hidden=!w;if(w&&e.textContent!==w)e.textContent=w;if(w&&TGU.at){const b=TGU.el.getBoundingClientRect();e.style.transform='translate('+Math.round(Math.min(b.width-190,TGU.at.x-b.left+16))+'px,'+Math.round(TGU.at.y-b.top+18)+'px)'}}
 /* ---------------- a picture of every piece, taken once ---------------- */
 function tgThumbs(){
-  if(!TG.on||!OF3.r)return;const T=OF3.T,todo=Object.keys(TG_T.types).filter(t=>!TGU.thumbs[t+'@'+ISL.set+tgAge()]);
-  if(!todo.length){Object.keys(TG_T.types).forEach(t=>TGU.thumbs[t]=TGU.thumbs[t+'@'+ISL.set+tgAge()]);return tgBarPaint()}
+  if(!TG.on||!OF3.r)return;const T=OF3.T,todo=Object.keys(TG_T.types).filter(t=>!TGU.thumbs[t+'@'+tgPicKey()]);
+  if(!todo.length){Object.keys(TG_T.types).forEach(t=>TGU.thumbs[t]=TGU.thumbs[t+'@'+tgPicKey()]);return tgBarPaint()}
   const N=112,rt=new T.WebGLRenderTarget(N,N,{samples:OF3.hq?4:0}),sc=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,50),px=new Uint8Array(N*N*4),cv=document.createElement('canvas');cv.width=cv.height=N;const cx=cv.getContext('2d');
   sc.add(new T.HemisphereLight(0xffffff,0x9a8f7a,2.1));const sun=new T.DirectionalLight(0xfff2d6,2.6);sun.position.set(-1.5,4,2.5);sc.add(sun);
   const b=of3Basis(),was=OF3.r.shadowMap.enabled,bg=OF3.r.getClearAlpha();
@@ -157,14 +157,15 @@ function tgThumbs(){
     cam.left=cam.bottom=-h;cam.right=cam.top=h;cam.position.copy(b.d).multiplyScalar(20);cam.position.y+=tgTall(t)*.42;cam.lookAt(0,tgTall(t)*.42,0);cam.updateProjectionMatrix();
     OF3.r.shadowMap.enabled=false;OF3.r.setRenderTarget(rt);OF3.r.setClearColor(0,0);OF3.r.clear();OF3.r.render(sc,cam);OF3.r.readRenderTargetPixels(rt,0,0,N,N,px);OF3.r.setRenderTarget(null);
     const im=cx.createImageData(N,N),gam=v=>Math.round(255*Math.pow(Math.min(1,v/255),1/2.2));for(let y=0;y<N;y++)for(let x=0;x<N;x++){const s=((N-1-y)*N+x)*4,d=(y*N+x)*4,a=px[s+3];im.data[d]=gam(px[s]);im.data[d+1]=gam(px[s+1]);im.data[d+2]=gam(px[s+2]);im.data[d+3]=a}
-    cx.putImageData(im,0,0);TGU.thumbs[t]=TGU.thumbs[t+'@'+ISL.set+tgAge()]=cv.toDataURL();sc.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose()})});
+    cx.putImageData(im,0,0);TGU.thumbs[t]=TGU.thumbs[t+'@'+tgPicKey()]=cv.toDataURL();sc.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose()})});
   OF3.r.shadowMap.enabled=was;OF3.r.setClearColor(0,bg);rt.dispose();tgBarPaint();setTimeout(tgThumbs,40);
 }
+function tgPicKey(){return ISL.set+JSON.stringify(((OFFICE.view.office||{}).island||{}).look||0)+tgAge()}
 /* ---------------- the small map ---------------- */
 function tgMapPaint(){
   const cv=TGU.el.querySelector('.tg-map'),w=TG.wild,G=TG.G;if(!cv||!w||!cv.offsetParent&&!of3HQ())return;const x=cv.getContext('2d'),W=cv.width,H=cv.height;
   const far=w.q0+w.b*2+1,k=Math.min(W/(Math.max(w.a,9)*2+4),H/((far+7)*.62)),b={of:(wx,wz)=>({x:W/2+(wx*TG_RT[0]+wz*TG_RT[1])*k,y:7*.62*k+(wx*TG_F[0]+wz*TG_F[1])*.62*k}),at:(sx,sy)=>{const p=(sx-W/2)/k,q=(sy-7*.62*k)/(.62*k);return {x:p*TG_RT[0]+q*TG_F[0],z:p*TG_RT[1]+q*TG_F[1]}}};TGU.mapBox=b;
-  if(TGU.mapVer!==TG.ver||!TGU.mapBg){TGU.mapVer=TG.ver;const c=TGU.mapBg=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),im=g.createImageData(W,H),S=ISL_SETS[ISL.set],hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),land=hex(S.grass[0]),sea=hex(S.deep);
+  if(TGU.mapVer!==TG.ver||!TGU.mapBg){TGU.mapVer=TG.ver;const c=TGU.mapBg=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),im=g.createImageData(W,H),S=islSet(),hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),land=hex(S.grass[0]),sea=hex(S.deep);
     for(let j=0;j<H;j++)for(let i=0;i<W;i++){const p=b.at(i,j),d=TG.W.dist(p.x,p.z),q=(j*W+i)*4,c2=d<0?land:sea;im.data[q]=c2[0];im.data[q+1]=c2[1];im.data[q+2]=c2[2];im.data[q+3]=255}g.putImageData(im,0,0);
     g.fillStyle='rgba(245,239,226,.9)';OFFICE.L.rooms.forEach(r=>{const p=b.of(r.cx/OF3_U,r.cy/OF3_U);g.fillRect(p.x-1.5*k,p.y-k*.9,3*k,1.8*k)})}
   x.drawImage(TGU.mapBg,0,0);const dot=(o,c,r)=>{const p=b.of(o.x,o.z);x.fillStyle=c;x.fillRect(p.x-r,p.y-r,r*2,r*2)};

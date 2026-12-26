@@ -9258,7 +9258,14 @@ DESKTOP_TOOL_SCHEMAS = [
                        "properties": {"setting": {"type": "string", "enum": ["island", "islands", "canals", "castle", "forest"]},
                                       "houses": {"type": "object", "additionalProperties": {"type": "integer"}},
                                       "train": {"type": "boolean"},
-                                      "trees": {"type": "string", "enum": ["few", "some", "lots"]}}}}},
+                                      "trees": {"type": "string", "enum": ["few", "some", "lots"]},
+                                      "look": {"type": "object",
+                                               "description": "Parts and colours (#rrggbb) of the place; {} is the setting's own.",
+                                               "properties": {
+                                                   "house": {"type": "string", "enum": ["cottage", "cube", "venetian", "timber", "cabin"]},
+                                                   "mark": {"type": "string", "enum": ["lighthouse", "windmill", "campanile", "keep", "watchtower"]},
+                                                   "tree": {"type": "string", "enum": ["round", "olive", "cypress", "pine"]},
+                                                   **{k: {"type": "string"} for k in ("ground", "path", "wall", "roof", "water", "leaves")}}}}}}},
     },
     {
         "name": "list_themes",

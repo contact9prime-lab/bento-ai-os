@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.131.0 — 2026-12-26
+
+**Build your own town, with your agents in it**
+
+- **Six ready-made towns**: a harbour with teal roofs, a pink castle, a valley in blossom, a desert, a village in snow and a city on green canals. Press **Towns** beside Play and Edit and open one. Your people and departments move in, and you can put back the town you had.
+- **Make it look like yours**: describe it ("a fishing village in our brand colours"), or pick the houses, the landmark, the trees and six colours, and watch the town change.
+- **Keep a town under a name, save it as a file, and add one somebody sent you.** A file never holds your departments, your people or how your game was going.
+- **Play and edit any of them**: an opened town is yours to build on.
+- In a terminal: `bento office towns` and `bento office island look`.
+
 ## 0.130.0 — 2026-12-26
 
 **A mission you can walk into, and all of it from your phone**

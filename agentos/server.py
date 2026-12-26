@@ -19378,6 +19378,82 @@ async def api_office_town_undo():
     return {"ok": True, "town": got}
 
 
+@app.get("/api/office/towns")
+async def api_office_towns():
+    """The shelf of towns (agentos/townkit.py): the ones that ship, the ones kept, the ones from a file."""
+    from . import townkit
+    return townkit.view(state["cfg"], state["store"])
+
+
+@app.post("/api/office/towns")
+async def api_office_towns_add(body: dict):
+    """Put a town on the shelf: {name, blurb} keeps the one standing, {file} adds one from a
+    town file. Adding opens nothing."""
+    from . import office, townkit
+    b, cfg, store = body or {}, state["cfg"], state["store"]
+    try:
+        row, left = (townkit.add(store, b["file"]) if "file" in b else
+                     townkit.keep(cfg, store, b.get("name"), b.get("blurb") or ""))
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    office.record(store, f"town {'added from a file' if 'file' in b else 'kept'}: {row['pkg']['name']}")
+    return {**townkit.view(cfg, store), "ok": True, "id": row["id"], "name": row["pkg"]["name"], "left": left}
+
+
+@app.get("/api/office/towns/{ref}/file")
+async def api_office_towns_file(ref: str):
+    """One town as the file somebody else can add."""
+    from . import townkit
+    try:
+        pkg, _ = townkit.export(state["cfg"], state["store"], ref)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    slug = re.sub(r"[^a-z0-9]+", "-", pkg["name"].lower()).strip("-") or "town"
+    return JSONResponse(pkg, headers={"Content-Disposition": f'attachment; filename="{slug}.bento-town.json"'})
+
+
+async def _town_stands(said: str) -> dict:
+    """Another town stands: config is saved, the ledger says it, every open window redraws."""
+    from . import office, townkit
+    cfgmod.save_config(state["cfg"])
+    office.record(state["store"], said)
+    v = _office_view()
+    await state["broadcast_user"]({"type": "office", "town": v["town"]["rev"]}, usersmod.current() or "")
+    return {**v, "ok": True, "shelf": townkit.view(state["cfg"], state["store"])}
+
+
+@app.post("/api/office/towns/undo")
+async def api_office_towns_undo():
+    """The place and the town from before one was opened; asked again, it swaps them back."""
+    from . import townkit
+    if not townkit.undo(state["cfg"], state["store"]):
+        return JSONResponse({"error": "there is no earlier town to go back to"}, status_code=400)
+    return await _town_stands("the town from before is back")
+
+
+@app.post("/api/office/towns/{ref}/open")
+async def api_office_towns_open(ref: str):
+    """Stand the office in a town from the shelf. Departments, people and houses stay as they are."""
+    from . import townkit
+    try:
+        row = townkit.use(state["cfg"], state["store"], ref)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    return await _town_stands(f"town opened: {row['pkg']['name']}")
+
+
+@app.delete("/api/office/towns/{ref}")
+async def api_office_towns_remove(ref: str):
+    """Take a kept or added town off the shelf. The town that stands is not touched."""
+    from . import office, townkit
+    try:
+        name = townkit.remove(state["store"], ref)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    office.record(state["store"], f"town removed from the shelf: {name}")
+    return {**townkit.view(state["cfg"], state["store"]), "ok": True}
+
+
 @app.put("/api/office")
 async def api_office_set(body: dict):
     """Change the office — style, name, departments, shared rooms, decor, pet. The same
@@ -19411,10 +19487,20 @@ async def api_office_design(body: dict):
     v = office.view(cfg, store)
     system, prompt = office.design_prompt(desc, v)
     raw, who = await execmod.ask_once(cfg, system, prompt)
+    # "How it looks" in the Town asks for the place alone: no name, department or pet changes with it
+    town_only = (body or {}).get("only") == "town"
+
+    def wanted(p):
+        return ({"look": "island", "island": {k: x for k, x in p["island"].items() if k != "houses"}}
+                if p.get("island") else {}) if town_only else p
     patch, dropped = office.read_design(raw, v["agents"]) if raw else ({}, [])
+    patch = wanted(patch)
     how = "brain" if patch else "words"
     if not patch:
-        patch = office.from_words(desc)
+        patch = wanted(office.from_words(desc))
+    if not patch and town_only:
+        return JSONResponse({"error": "That named no place this could match. Try a harbour, a desert, a snowed-in village, "
+                                      "a castle, a canal city, or pick the parts below."}, status_code=400)
     if not patch:
         return JSONResponse({"error": "that did not name anything an office can have — try a style "
                                       "(space station, loft, greenhouse…), a pet, decor, or 'called …'"},
