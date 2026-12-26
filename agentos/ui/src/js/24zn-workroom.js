@@ -47,7 +47,7 @@ async function wrLoad(quiet){
 /* the same wall in plain paper: there from the first moment, and all there is where nothing can draw it */
 function wrPlain(){
   const d=WR.d,w=d.wall||{},host=WR.el.querySelector('.wr-pics'),old=host.querySelector('.wr-plain'),p=wrEl('div','wr-plain t'+(w.tint||0));
-  const left=wrEl('div','wr-left'),road=(d.road||[]).slice(0,5);
+  const left=wrEl('div','wr-left'),road=(w.road||[]).slice(0,5);
   left.append(wrEl('div','wr-sheet','',wrEl('b','',d.title),w.now?wrEl('i','',w.now+(w.ends?', of '+w.ends:'')):null,w.over?wrEl('span','wr-stamp',w.over):null));
   if(road.length){const l=wrEl('ol','wr-road');road.forEach(x=>l.append(wrEl('li',x.s||'',x.t)));left.append(l)}
   p.append(left);

@@ -219,3 +219,16 @@ def test_a_screen_that_breaks_never_stops_a_mission_from_starting(box, monkeypat
     monkeypatch.setattr(pm, "LIVE_OF", [broken])
     p = mission(box)
     assert p["id"] and workroom.read(box.store, box.cfg, "mission", p["id"])["title"] == p["title"]
+
+
+def test_what_needs_an_answer_is_never_behind_the_room():
+    css = "\n".join(p.read_text() for p in sorted((Path(workroom.__file__).parent / "ui/src/css").glob("*.css")))
+    room = int(re.search(r"\.wr\{[^}]*z-index:(\d+)", css)[1])
+    for what in (r"body\.wr-on #pops,body\.wr-on \.approval\.ap-float", r"body\.wr-on \.dlg-scrim"):
+        assert int(re.search(what + r"\{z-index:(\d+)", css)[1]) > room
+
+
+def test_the_paper_wall_has_the_plan_too(box):
+    p = mission(box)
+    v = workroom.view(box.store, box.cfg, "mission", p["id"])
+    assert v["wall"]["road"] == workroom.read(box.store, box.cfg, "mission", p["id"])["road"]

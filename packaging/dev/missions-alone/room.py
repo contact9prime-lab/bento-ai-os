@@ -76,6 +76,10 @@ async def use(pw, home, start, stop):
     except Exception:
         check(False, "use: a mission that starts opens its room by itself")
     await p.screenshot(path=str(OUT / "use-first-second.png"))
+    over = await p.evaluate("""()=>{const top=e=>{const r=e.getBoundingClientRect(),x=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return !!x&&(e.contains(x)||x.contains(e)&&x!==document.body&&!x.closest('#workroom'))};
+      toast('A card that needs you');const t=[...document.querySelectorAll('#toasts .toast')].pop();
+      const c=document.createElement('div');c.className='approval ap-float';c.textContent='May I send this?';document.body.append(c);const got=[top(t),top(c)];c.remove();return got}""")
+    check(all(over), f"use: an approval and a notice come over the room {over}")
     for i in range(3):
         await p.wait_for_timeout(9000)
         await p.screenshot(path=str(OUT / f"use-start-{i}.png"))

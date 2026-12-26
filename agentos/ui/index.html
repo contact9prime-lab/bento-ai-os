@@ -10673,6 +10673,8 @@ body.gb-inside .gb-img.now,.gb-ph .gb-img.now{-webkit-mask-image:none;mask-image
 @media (prefers-reduced-motion:reduce){.gb-in{animation:none}.gb-img,.gb-frame{transition:none}}
 /* The room a mission is worked in, on the whole screen (24zn-workroom.js). Its words are light on the picture's own
    dark foot whatever the theme, because the picture is the ground here and not a surface of Bento's. */
+/* what somebody has to answer is never behind the picture: approvals, notices and dialogs come over it */
+body.wr-on #pops,body.wr-on .approval.ap-float{z-index:1000500}body.wr-on .dlg-scrim{z-index:1000600}
 .wr{position:fixed;inset:0;z-index:1000400;background:#17110c;color:#fff7ea;opacity:0;transition:opacity .5s ease;overflow:hidden;outline:none}
 .wr[hidden]{display:none}.wr.in{opacity:1}
 .wr-pics,.wr-shade{position:absolute;inset:0}
@@ -62156,7 +62158,7 @@ async function wrLoad(quiet){
 /* the same wall in plain paper: there from the first moment, and all there is where nothing can draw it */
 function wrPlain(){
   const d=WR.d,w=d.wall||{},host=WR.el.querySelector('.wr-pics'),old=host.querySelector('.wr-plain'),p=wrEl('div','wr-plain t'+(w.tint||0));
-  const left=wrEl('div','wr-left'),road=(d.road||[]).slice(0,5);
+  const left=wrEl('div','wr-left'),road=(w.road||[]).slice(0,5);
   left.append(wrEl('div','wr-sheet','',wrEl('b','',d.title),w.now?wrEl('i','',w.now+(w.ends?', of '+w.ends:'')):null,w.over?wrEl('span','wr-stamp',w.over):null));
   if(road.length){const l=wrEl('ol','wr-road');road.forEach(x=>l.append(wrEl('li',x.s||'',x.t)));left.append(l)}
   p.append(left);

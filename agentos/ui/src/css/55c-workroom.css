@@ -1,5 +1,7 @@
 /* The room a mission is worked in, on the whole screen (24zn-workroom.js). Its words are light on the picture's own
    dark foot whatever the theme, because the picture is the ground here and not a surface of Bento's. */
+/* what somebody has to answer is never behind the picture: approvals, notices and dialogs come over it */
+body.wr-on #pops,body.wr-on .approval.ap-float{z-index:1000500}body.wr-on .dlg-scrim{z-index:1000600}
 .wr{position:fixed;inset:0;z-index:1000400;background:#17110c;color:#fff7ea;opacity:0;transition:opacity .5s ease;overflow:hidden;outline:none}
 .wr[hidden]{display:none}.wr.in{opacity:1}
 .wr-pics,.wr-shade{position:absolute;inset:0}

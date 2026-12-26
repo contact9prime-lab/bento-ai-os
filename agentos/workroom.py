@@ -165,7 +165,7 @@ def sig(d: dict) -> str:
 
 def view(store, cfg: dict, kind: str, id_: str) -> dict:
     d = read(store, cfg, kind, id_)
-    return {**{k: d[k] for k in ("kind", "id", "title", "state", "waits", "status")}, "sig": sig(d), "chapters": chapters(d), "wall": {k: d[k] for k in ("now", "ends", "cards", "over", "tint")}, "own": own_picture(store, d), "cant": cant(cfg)}
+    return {**{k: d[k] for k in ("kind", "id", "title", "state", "waits", "status")}, "sig": sig(d), "chapters": chapters(d), "wall": {k: d[k] for k in ("now", "ends", "cards", "over", "tint", "road")}, "own": own_picture(store, d), "cant": cant(cfg)}
 
 
 def own_picture(store, d: dict) -> dict | None:
