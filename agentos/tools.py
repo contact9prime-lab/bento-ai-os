@@ -9263,7 +9263,7 @@ DESKTOP_TOOL_SCHEMAS = [
                                       "train": {"type": "boolean"},
                                       "trees": {"type": "string", "enum": ["few", "some", "lots"]},
                                       "look": {"type": "object", "description":
-                                               "house, mark, tree; #rrggbb ground, path, wall, roof, water, leaves. {} resets"}}}}},
+                                               "house, mark, tree, view; #rrggbb ground, path, wall, roof, water, leaves. {} resets"}}}}},
     },
     {
         "name": "list_themes",

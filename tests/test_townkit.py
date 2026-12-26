@@ -98,8 +98,26 @@ def test_the_page_draws_every_part_and_nothing_changes_without_a_look():
                 "o.bad=S.roof===undefined;o.clean=ISL_SETS.island.wall===undefined;console.log(JSON.stringify(o))", json.dumps(office.LOOK_PARTS))
     assert all(got.values()), got
     # one row is read by everything in the picture: no painter goes back to the setting's own
-    for f in ("24t-island.js", "24tb-townlook.js", "24td-townbuild.js"):
+    for f in ("24t-island.js", "24tb-townlook.js", "24td-townbuild.js", "24tj-towngrand.js", "24tl-townviews.js"):
         assert "ISL_SETS[ISL.set]" not in (JS / f).read_text().replace("return ISL.SET||ISL_SETS[ISL.set]", "")
+
+
+def test_a_view_is_a_place_to_stand_and_only_who_asks_gets_one():
+    """`look.view`: the same names in Python and in the page, any of them with any setting, and a
+    town that never chose one is not grand, whatever else it wears."""
+    views = (JS / "24tl-townviews.js").read_text()
+    cut = (ISLAND[ISLAND.index("var ISL_SETS={"):ISLAND.index("/* The hour the town is lit for")]
+           + views[views.index("var GV={"):views.index("function gvCyl")])
+    got = _node(cut + ";const v=JSON.parse(process.argv[1]),o={};"
+                "o.names=JSON.stringify(Object.keys(GV).filter(k=>k!=='ember').sort())===JSON.stringify(v.slice().sort());"
+                "o.any=v.every(w=>Object.keys(ISL_SETS).every(s=>{const S=islSetOf({setting:s,look:{view:w}});return S.grand===1&&S.view===w&&S.own.hour===GV[w].hour&&S.house}));"
+                "o.hours=new Set(v.map(w=>GV[w].hour)).size===v.length;"
+                "o.worn=(S=>S.roof==='#112233'&&S.house==='cube')(islSetOf({setting:'islands',look:{view:'bay',roof:'#112233',house:'cube'}}));"
+                "o.plain=Object.keys(ISL_SETS).filter(s=>s!=='citadel').every(s=>!islSetOf({setting:s,look:{roof:'#112233',house:'cube'}}).grand);"
+                "o.junk=!islSetOf({setting:'islands',look:{view:'__proto__'}}).grand;console.log(JSON.stringify(o))", json.dumps(list(office.LOOK_PARTS["view"])))
+    assert all(got.values()), got
+    worn = {k: t["look"].get("view") for k, t in office.THEMES.items()}
+    assert worn.pop("emberwick") is None and sorted(worn.values()) == sorted(office.LOOK_PARTS["view"])      # one each
 
 
 # ---- the file ------------------------------------------------------------------------

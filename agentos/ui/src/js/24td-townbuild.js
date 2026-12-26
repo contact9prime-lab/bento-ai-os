@@ -38,7 +38,7 @@ function tgWildAt(sh,set,line,age){
   if(set==='island'||set==='islands')line.forEach(p=>see(p[0],p[1],.5));
   if(set==='canals')near=Math.max(near,sh.rmax+1.4);
   if((set==='castle'||set==='citadel')&&sh.wallR)near=Math.max(near,islWallAt(sh,Math.PI/4)+.4);
-  const gap={island:-.5,islands:1.25,canals:-.8,castle:1.25,citadel:1.6,forest:.4}[set]||0,q0=near+gap;
+  const gap={island:-.5,islands:1.25,canals:-.8,castle:1.25,citadel:1.6,forest:.4}[sh.walled?'citadel':set]||0,q0=near+gap;
   return {q0,a,b,o:[TG_F[0]*(q0+TG_LAND[0][1]),TG_F[1]*(q0+TG_LAND[0][1])]};
 }
 function tgWildDist(w,x,z){
@@ -50,7 +50,7 @@ function tgDist(sh,x,z,d){
   const w=sh.wild,n=w?(islNoise(x*.45+9,z*.45)-.5)*.5+(islNoise(x*1.4,z*1.4)-.5)*.12:0;
   if(w){d=Math.min(d,tgWildDist(w,x,z)+n);
     // the island's new land is one with the old: a broad neck, not two shores that touch
-    if(sh.set==='citadel')d=Math.min(d,islSeg(x,z,TG_F[0]*2,TG_F[1]*2,TG_F[0]*(w.q0+1.5),TG_F[1]*(w.q0+1.5))-1.5+n);
+    if(sh.walled||sh.grand&&sh.set==='forest')d=Math.min(d,islSeg(x,z,TG_F[0]*2,TG_F[1]*2,TG_F[0]*(w.q0+1.5),TG_F[1]*(w.q0+1.5))-1.5+n);
     if(sh.set==='island')d=Math.min(d,islSeg(x,z,0,0,TG_F[0]*(w.q0+1.5),TG_F[1]*(w.q0+1.5))-2.2+n)}
   if(sh.dabs)for(const b of sh.dabs){const e=Math.hypot(x-b[0],z-b[1])-b[2];
     if(b[4]>0)d=Math.min(d,e+n*.25);else if(e<.4)d=Math.max(d,Math.min(-e,islCore(sh,x,z)-.45))}
@@ -247,12 +247,12 @@ var TG_DRAW={
 function tgPaint(bag,pb,it,SET,m,at){
   const v=Math.floor(islHash(it.x*3.1+(it.v||0),it.z*2.3)*997),panes=[],P=tgPen(bag,pb,m);
   P.bag=bag;P.panes=panes;P.m=m;P.at=at;P.raw=(g,c,k)=>islAdd(bag,g,m,c,0,k);
-  P.glow=(r,x,y,z)=>{const g=new OF3.T.SphereGeometry(r,10,8);g.translate(x,y,z);islAdd(pb,g,m,'#ffffff')};
+  P.glow=(r,x,y,z)=>{const g=new OF3.T.SphereGeometry(r,10,8);g.translate(x,y,z);islAdd(pb,g,m,'#ffffff');if(islSet().grand&&!GR.pts)grGlow(m,x,y,z,1.2)};
   const accent=(OFFICE.view.colors||{}).teal||'#14b8a6',age=it.age===undefined?tgAge():it.age;
   const draw=TG_DRAW[it.t];if(!draw)return;
   draw(P,{SET,age,v,rnd:of3Rand(v+3),accent,accent2:SET.roof?islMix(SET.roof,accent,.12):islMix('#7a4438',accent,.35),near:it.t==='wall'||it.t==='gate'?tgWallNear(it):null});
   // islHouse hands back where its windows go; here they are plain boxes that light with the rooms
-  panes.forEach(p=>{const f=islRound(.18,.24,.016,.008),g=islRound(.12,.17,.03,.008);islAdd(bag,f,p.m.clone().multiply(new OF3.T.Matrix4().makeTranslation(0,0,-.006)),'#f6f1e8');islAdd(pb,g,p.m,'#ffffff')});
+  panes.forEach(p=>{const a=islSet().grand,f=a?grArch(.18,.31,.02):islRound(.18,.24,.016,.008),g=a?grArch(.12,.24,.03):islRound(.12,.17,.03,.008);if(a){f.translate(0,-.14,0);g.translate(0,-.115,0)}islAdd(bag,f,p.m.clone().multiply(new OF3.T.Matrix4().makeTranslation(0,0,-.006)),'#f6f1e8');islAdd(pb,g,p.m,'#ffffff')});
 }
 /* The neighbours a piece of wall joins: other wall and gates one step away. */
 function tgWallNear(it){
