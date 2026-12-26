@@ -47,6 +47,16 @@ PLACE = ("setting", "look", "trees", "train")
 _ID = re.compile(r"^[a-z0-9-]{1,60}$")
 
 
+#: Where a town on the shelf came from. Only "mine" is the person's own to publish.
+SOURCES = ("mine", "file", "registry")
+
+
+def is_look(pkg: dict) -> bool:
+    """A look (a skin): the place and its parts and colours, with nothing built in it. Opening one
+    changes how the town looks and leaves what stands in it."""
+    return not any(pkg["town"].get(k) for k in ("items", "land", "paths", "clear"))
+
+
 def _words(v, limit: int) -> str:
     return officemod._plain(v if isinstance(v, str) else "", limit)
 
@@ -104,7 +114,7 @@ def _portable(t: dict) -> tuple[dict, int]:
     return out, away
 
 
-def export(cfg: dict, store, ref: str = "now", name: str = "", blurb: str = "") -> tuple[dict, list[str]]:
+def export(cfg: dict, store, ref: str = "now", name: str = "", blurb: str = "", look: bool = False) -> tuple[dict, list[str]]:
     """The file for one town: "now" is the one standing, anything else is one on the shelf."""
     if ref != "now":
         return read(dict(find(store, ref)["pkg"]))
@@ -112,7 +122,7 @@ def export(cfg: dict, store, ref: str = "now", name: str = "", blurb: str = "") 
     g = t.get("game") or {}
     isl = officemod.current(cfg)["island"]
     return read({"format": FORMAT, "name": name or "My town", "blurb": blurb,
-                 "place": {k: isl[k] for k in PLACE if k in isl}, "town": t,
+                 "place": {k: isl[k] for k in PLACE if k in isl}, "town": {} if look else t,
                  "age": g.get("age", 1), "seed": g.get("seed", 7)})
 
 
@@ -150,7 +160,7 @@ def shelf(store) -> list[dict]:
     out = [{"id": k, "from": "bento", "pkg": read(p)[0]} for k, p in starters().items()]
     for r in _load(store)["towns"]:
         try:
-            out.append({"id": r["id"], "from": "file" if r.get("from") == "file" else "mine", "pkg": read(r.get("pkg"))[0]})
+            out.append({"id": r["id"], "from": r["from"] if r.get("from") in SOURCES else "mine", "pkg": read(r.get("pkg"))[0]})
         except ValueError:
             continue
     return out
@@ -167,15 +177,20 @@ def find(store, ref: str) -> dict:
     return hit
 
 
+def _free(store, name: str) -> str:
+    taken = {r["pkg"]["name"].lower() for r in shelf(store)}
+    base, n = name, 2
+    while name.lower() in taken:
+        name = f"{base[:NAME_MAX - 4]} {n}"
+        n += 1
+    return name
+
+
 def _put(store, pkg: dict, source: str) -> dict:
     doc = _load(store)
     if len(doc["towns"]) >= MAX_TOWNS:
         raise ValueError(f"You already keep {MAX_TOWNS} towns. Remove one first.")
-    taken = {r["pkg"]["name"].lower() for r in shelf(store)}
-    base, n = pkg["name"], 2
-    while pkg["name"].lower() in taken:
-        pkg["name"] = f"{base[:NAME_MAX - 4]} {n}"
-        n += 1
+    pkg["name"] = _free(store, pkg["name"])
     slug = re.sub(r"[^a-z0-9]+", "-", pkg["name"].lower()).strip("-")[:40] or "town"
     row = {"id": f"{slug}-{secrets.token_hex(3)}", "from": source, "at": int(time.time()), "pkg": pkg}
     doc["towns"].append(row)
@@ -183,15 +198,16 @@ def _put(store, pkg: dict, source: str) -> dict:
     return row
 
 
-def keep(cfg: dict, store, name: str, blurb: str = "") -> tuple[dict, list[str]]:
-    """Put the town that stands now on the shelf, under a name."""
+def keep(cfg: dict, store, name: str, blurb: str = "", look: bool = False) -> tuple[dict, list[str]]:
+    """Put the town that stands now on the shelf, under a name; `look` keeps only how it looks."""
     if not _words(name, NAME_MAX):
         raise ValueError("give the town a name first")
-    pkg, left = export(cfg, store, "now", name, blurb)
+    pkg, left = export(cfg, store, "now", name, blurb, look)
     row = _put(store, pkg, "mine")
-    doc = _load(store)
-    doc["kept"][townmod._cid(cfg)] = _mark(cfg, store)
-    _write(store, doc)
+    if not look:                    # a kept look has not kept what is built
+        doc = _load(store)
+        doc["kept"][townmod._cid(cfg)] = _mark(cfg, store)
+        _write(store, doc)
     return row, left
 
 
@@ -232,13 +248,16 @@ def _stands(cfg: dict, store) -> dict:
             "town": {k: t[k] for k in townmod.blank()}}
 
 
-def _stand(cfg: dict, store, look: str, place: dict, built: dict) -> None:
+def _stand(cfg: dict, store, look: str, place: dict, built: dict | None) -> None:
+    """`built` None leaves what is built as it stands."""
     officemod.save(cfg, store, {"look": look, "island": {**place, "look": place.get("look") or {}}})
-    townmod.save(cfg, store, built, start=True, force=True)
+    if built is not None:
+        townmod.save(cfg, store, built, start=True, force=True)
 
 
-def use(cfg: dict, store, ref: str) -> dict:
-    """Open a town: the office stands in it from now on. The caller saves config."""
+def use(cfg: dict, store, ref: str, look: bool = False) -> dict:
+    """Open a town: the office stands in it from now on. A look, or `look`, changes only how it
+    looks. The caller saves config."""
     row = find(store, ref)
     pkg, doc, was, cid = row["pkg"], _load(store), _stands(cfg, store), townmod._cid(cfg)
     # looking through the shelf: opening another without touching this one keeps the first way back
@@ -248,9 +267,13 @@ def use(cfg: dict, store, ref: str) -> dict:
         # the land in front is as big as the town had grown (24td TG_LAND), so its age comes along
         built["game"] = {"age": pkg["age"], "seed": pkg["seed"], "day": 1, "clock": 9, "raid_in": 240,
                          "stock": {"food": 120, "wood": 140, "stone": 60, "gold": 20}, "folk": {"idle": 6}}
-    _stand(cfg, store, "island", pkg["place"], built)
+    look = look or is_look(pkg)
+    _stand(cfg, store, "island", pkg["place"], None if look else built)
     if not looking:
-        doc["before"][cid] = was
+        # after a look, the way back is the look alone: what is built meanwhile stays
+        doc["before"][cid] = {k: was[k] for k in ("look", "place")} if look else was
+    elif not look:
+        doc["before"][cid].setdefault("town", was["town"])       # a look first, now a whole town
     doc["opened"][cid] = _mark(cfg, store)
     _write(store, doc)
     return row
@@ -262,8 +285,11 @@ def undo(cfg: dict, store) -> bool:
     was = doc["before"].get(cid)
     if not isinstance(was, dict) or not isinstance(was.get("place"), dict):
         return False
-    now = _stands(cfg, store)
-    _stand(cfg, store, was.get("look") or "island", was["place"], was.get("town") or townmod.blank())
+    now, built = _stands(cfg, store), was.get("town")
+    if not isinstance(built, dict):
+        now.pop("town")
+        built = None
+    _stand(cfg, store, was.get("look") or "island", was["place"], built)
     doc["before"][cid] = now
     doc["opened"].pop(cid, None)
     _write(store, doc)
@@ -275,7 +301,7 @@ def undo(cfg: dict, store) -> bool:
 def card(row: dict) -> dict:
     p = row["pkg"]
     return {"id": row["id"], "from": row["from"], "name": p["name"], "blurb": p["blurb"], "place": p["place"],
-            "age": townmod.AGES[p["age"]]["label"] if p["town"]["items"] else "", "pieces": len(p["town"]["items"])}
+            "skin": is_look(p), "age": townmod.AGES[p["age"]]["label"] if p["town"]["items"] else "", "pieces": len(p["town"]["items"])}
 
 
 def view(cfg: dict, store) -> dict:
@@ -285,15 +311,73 @@ def view(cfg: dict, store) -> dict:
 
 
 def text(cfg: dict, store) -> str:
-    who, lines = {"bento": "ships with Bento", "mine": "yours", "file": "from a file"}, []
+    who, lines = {"bento": "ships with Bento", "mine": "yours", "file": "from a file", "registry": "from the registry"}, []
     for r in shelf(store):
         c = card(r)
-        built = f"{c['age'].lower()}, {c['pieces']} pieces" if c["pieces"] else "nothing built yet"
+        built = f"{c['age'].lower()}, {c['pieces']} pieces" if c["pieces"] else "a look"
         lines += [f"  {c['name']:<20} {officemod.setting_words(c['place'])} · {built} · {who[c['from']]}"]
         if c["blurb"]:
             lines.append(f"    {c['blurb']}")
-    lines += ["", "  bento office towns use NAME · keep NAME · add FILE · export NAME|now FILE · rm NAME · undo"]
+    lines += ["", "  bento office towns use NAME · look NAME · keep NAME · keeplook NAME · add FILE · export NAME|now FILE · rm NAME · undo",
+              "  Share one of yours: bento registry push town NAME"]
     return "\n".join(lines)
+
+
+# ---- in the registry -----------------------------------------------------------------
+# Kind `town` (registryhub.KINDS): a town or a look, as the same package a file is. Preview and
+# install are one computation, a new row on the shelf, never opened by itself.
+
+def publishable(store) -> list[dict]:
+    """Only what this person kept: not Bento's, and not what somebody else made."""
+    return [{"id": r["id"], "name": r["pkg"]["name"] + (" (a look)" if is_look(r["pkg"]) else "")}
+            for r in shelf(store) if r["from"] == "mine"]
+
+
+def package(cfg: dict, store, ref: str) -> dict:
+    row = find(store, ref)
+    if row["from"] != "mine":
+        raise ValueError(f"{row['pkg']['name']} " + ("ships with Bento" if row["from"] == "bento" else
+                         "was made by somebody else") + ". Keep a town of your own and publish that")
+    return {**row["pkg"], "description": row["pkg"]["blurb"]}
+
+
+def words(pkg: dict) -> list[str]:
+    """What it is, in sentences, for the card, the terminal and the report."""
+    place, n = pkg["place"], len(pkg["town"]["items"])
+    look = place.get("look") or {}
+    out = ["A look: it changes how your town looks and keeps everything you built." if is_look(pkg) else
+           f"A whole town: {n} {'piece' if n == 1 else 'pieces'}, as far as the {townmod.AGES[pkg['age']]['label']} age.",
+           f"Place: {officemod.setting_words(place)}."]
+    if any(k in look for k in officemod.LOOK_COLORS):
+        out.append("Its own colours for: " + ", ".join(k for k in officemod.LOOK_COLORS if k in look) + ".")
+    return out + ["It carries no people, departments or work."]
+
+
+def preview(store, raw) -> dict:
+    """What getting it would put on the shelf. Writes nothing."""
+    pkg, left = read(raw)
+    name, full = _free(store, pkg["name"]), len(_load(store)["towns"]) >= MAX_TOWNS
+    return {**card({"id": "", "from": "registry", "pkg": {**pkg, "name": name}}), "words": words(pkg), "dropped": left,
+            "renamed": name != pkg["name"], "fits": not full,
+            "why_not": f"You already keep {MAX_TOWNS} towns. Remove one first." if full else ""}
+
+
+def install(store, raw) -> tuple[dict, list[str]]:
+    pkg, left = read(raw)
+    return _put(store, pkg, "registry"), left
+
+
+def update(store, tid: str, raw) -> tuple[dict, list[str]]:
+    """A newer version of one from the registry: the same row, under the name it has here."""
+    pkg, left = read(raw)
+    doc = _load(store)
+    row = next((r for r in doc["towns"] if r["id"] == tid and r.get("from") == "registry"), None)
+    if not row:
+        raise ValueError("the town this listing put here is gone, so there is nothing to update")
+    pkg["name"] = read(row["pkg"])[0]["name"]
+    row["pkg"] = pkg
+    _write(store, doc)
+    return row, left
 
 
 # ---- the ones that ship --------------------------------------------------------------

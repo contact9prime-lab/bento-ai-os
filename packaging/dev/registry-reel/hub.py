@@ -121,6 +121,17 @@ def seed():
     put("scene", "snow-lanterns", {"format": hub.KINDS["scene"], "name": d["name"], "description": d["blurb"],
                                    "world": {k: d[k] for k in scenepack.FIELDS}, "licence": licences.stamp("MIT")},
         "Snow Lanterns", "A canal town on a snowy night with blue lanterns, for the World scene")
+    # a town and a look (townkit.py)
+    from agentos import townkit
+    base = townkit.starters()["rosewall"]
+    put("town", "rose-garden", {**base, "name": "Rose Garden", "description": base["blurb"], "licence": licences.stamp("MIT")},
+        "Rose Garden", "A walled town of pink stone, for the Town")
+    put("town", "mint-harbour", {"format": hub.KINDS["town"], "name": "Mint Harbour", "blurb": "Mint roofs and a lighthouse.",
+                                 "description": "Mint roofs and a lighthouse.", "town": {},
+                                 "place": {"setting": "islands", "trees": "some", "train": False,
+                                           "look": {"house": "cottage", "mark": "lighthouse", "roof": "#4fb79a", "wall": "#fbf6ea"}},
+                                 "licence": licences.stamp("MIT")},
+        "Mint Harbour", "A look for your town: mint roofs and a lighthouse")
     for e in mcp_catalog.CATALOG:
         if e["key"] in ("notion", "linear"):
             conf = {"transport": "http", "url": e["remote_url"]}
@@ -187,7 +198,7 @@ class H(BaseHTTPRequestHandler):
                                                      "publisher", "updated_at")}
                                 | {"latest": ls["versions"][0]["version"], "verdict": "pass",
                                    "version_count": len(ls["versions"])})
-                order = {"app": 0, "company": 1, "scene": 2, "skill": 3, "tool": 4, "soul": 5, "agent": 6}
+                order = {"app": 0, "company": 1, "scene": 2, "town": 2, "skill": 3, "tool": 4, "soul": 5, "agent": 6}
                 rows.sort(key=lambda r: (-r["downloads"], order.get(r["kind"], 9)))
                 return self._send(rows[: int(q.get("limit") or 50)])
             if path == "/rest/v1/listings":

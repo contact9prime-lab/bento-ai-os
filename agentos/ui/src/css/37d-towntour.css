@@ -1,0 +1,17 @@
+/* The tour's card (24ti-towntour.js): under the picture's middle, above the dock, in the Towns
+   sheet's own dark glass and buttons (.tw-b). */
+.tt{position:fixed;z-index:9000;left:50%;bottom:92px;transform:translateX(-50%);width:min(560px,calc(100vw - 24px));max-height:min(44dvh,320px);display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:16px;outline:none;
+  color:#eef0ff;background:#141829;border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 44px rgba(0,0,0,.42);font:14.5px/1.45 var(--font,inherit);--tt:max(36px,var(--tap,36px))}
+.tt *{box-sizing:border-box}
+.tt header{display:flex;align-items:center;gap:10px}.tt-h{flex:1;min-width:0;font-size:17px;line-height:1.25;overflow-wrap:anywhere}
+.tt small{font-size:12.5px;color:#b9bfe0;white-space:nowrap}
+.tt-say{flex:1;min-height:0;overflow:auto;display:grid;gap:4px;align-content:start}
+.tt-say p{margin:0;overflow-wrap:anywhere}.tt-say p.you{color:#ffd58a}
+.tt-acts{display:flex;flex-wrap:wrap;gap:8px}.tt-acts [data-k=next]{margin-left:auto}
+.tt .tw-b[aria-pressed=true]{background:#eef0ff;color:#141829}
+.tt .tw-b:focus-visible{outline:2px solid #fff;outline-offset:1px}
+body.tt-on :is(#omnibar,#omnicards,#home,#widgets,.of3-zoom,.isl-time){visibility:hidden!important}
+@media (max-width:760px){
+  .tt{--tt:44px;left:0;right:0;bottom:0;width:auto;transform:none;max-height:50dvh;border-radius:18px 18px 0 0;border-width:1px 0 0;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+  .tt-acts .tw-b{flex:1 1 auto;padding:0 10px}.tt-acts [data-k=next]{margin-left:0}
+}

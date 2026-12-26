@@ -6944,6 +6944,23 @@ body.has-win .tg.full,body.deck-full .tg.full{display:none}
 }
 /* its place on the right is the prompt bar's: that steps aside while the sheet is open */
 body.tw-on :is(#omnibar,#omnicards,#home,#widgets){visibility:hidden!important}
+/* The tour's card (24ti-towntour.js): under the picture's middle, above the dock, in the Towns
+   sheet's own dark glass and buttons (.tw-b). */
+.tt{position:fixed;z-index:9000;left:50%;bottom:92px;transform:translateX(-50%);width:min(560px,calc(100vw - 24px));max-height:min(44dvh,320px);display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:16px;outline:none;
+  color:#eef0ff;background:#141829;border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 44px rgba(0,0,0,.42);font:14.5px/1.45 var(--font,inherit);--tt:max(36px,var(--tap,36px))}
+.tt *{box-sizing:border-box}
+.tt header{display:flex;align-items:center;gap:10px}.tt-h{flex:1;min-width:0;font-size:17px;line-height:1.25;overflow-wrap:anywhere}
+.tt small{font-size:12.5px;color:#b9bfe0;white-space:nowrap}
+.tt-say{flex:1;min-height:0;overflow:auto;display:grid;gap:4px;align-content:start}
+.tt-say p{margin:0;overflow-wrap:anywhere}.tt-say p.you{color:#ffd58a}
+.tt-acts{display:flex;flex-wrap:wrap;gap:8px}.tt-acts [data-k=next]{margin-left:auto}
+.tt .tw-b[aria-pressed=true]{background:#eef0ff;color:#141829}
+.tt .tw-b:focus-visible{outline:2px solid #fff;outline-offset:1px}
+body.tt-on :is(#omnibar,#omnicards,#home,#widgets,.of3-zoom,.isl-time){visibility:hidden!important}
+@media (max-width:760px){
+  .tt{--tt:44px;left:0;right:0;bottom:0;width:auto;transform:none;max-height:50dvh;border-radius:18px 18px 0 0;border-width:1px 0 0;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+  .tt-acts .tw-b{flex:1 1 auto;padding:0 10px}.tt-acts [data-k=next]{margin-left:0}
+}
 /* ================= a small machine's own screen =================
    body.lite-screen is set by 01b-immersive.js (liteScreen) on a Pi's own screen and never for
    a phone or laptop looking at it. A decoration that animates forever makes the compositor
@@ -8911,6 +8928,7 @@ body.mb-rail #ccpop,body.mb-rail #netpop,body.mb-rail #notifpanel,body.mb-rail #
 .reg-scene-strip .rs-lamp{bottom:30%;left:22%;width:14px;height:20px;border-radius:5px;background:var(--acc2);box-shadow:0 0 18px 4px color-mix(in srgb,var(--acc2) 70%,transparent)}
 .reg-scene-strip .rs-lamp.b{left:50%;bottom:38%}
 .reg-scene-strip .rs-lamp.c{left:76%;bottom:32%}
+.reg-town-pic{border-radius:10px;overflow:hidden;max-width:460px}
 .reg-scene-t{display:grid;gap:3px}
 .reg-scene-t>b{font-size:var(--fs-lg,17px)}
 .reg-scene-w{margin:0;padding-left:20px;display:grid;gap:3px;font-size:var(--fs-sm,13px)}
@@ -23410,6 +23428,7 @@ var PLACES=[
   ['Play the town','office','Town → Play',['play the town','play town','town game','game','games','fun','strategy','build a town','city builder','raid','raiders'],()=>tgOpen('play')],
   ['Edit the town','office','Town → Edit',['edit the town','edit town','town editor','move houses','move a department','place a house','paths','pond','land','trees'],()=>tgOpen('edit')],
   ['Towns','office','Town → Towns',['towns','ready-made towns','change town','another town','install a town','add a town','my towns','new world','build a world'],()=>twOpen('towns')],
+  ['Tour of the town','office','Town → Tour',['take the tour','tour','take a tour','office tour','town tour','show me around','what is everybody doing','what is happening in the office'],()=>ttOpen()],
   ['How the town looks','office','Town → Towns → How it looks',['customise the town','customize the town','town colours','town colors','roof colour','landmark','make the town mine'],()=>twOpen('look')],
   ['Company','office','Office → Company',['company','departments','department','org','organisation','organization','startup','business','hr','finance','sales','marketing','admin','supply','operations'],placeCompany()],
   ['History','jobs','Missions → History',['run','runs','run history','history','what ran','last run','scheduled runs','schedule runs','did it run'],placeMissions('history')],
@@ -24024,13 +24043,14 @@ function buildDesktop(){
       else if(x==='tg-play')tgOpen('play');
       else if(x==='tg-edit')tgOpen('edit');
       else if(x==='tw-towns')twOpen('towns');
+      else if(x==='tt-tour')ttOpen();
       else if(x==='scenes')deskMenu();         // every scene, the company's and this desktop's company
       else openApp(b.dataset.a)});
     ctxShow(e,m);
   });
 }
 /* On the Town, the two ways into it (24te). */
-function ctxTownHTML(){return typeof tgCanPlay==='function'&&tgCanPlay()&&of3HQ()?'<button data-x="tg-play">Play the town</button><button data-x="tg-edit">Edit the town</button><button data-x="tw-towns">Towns</button><hr>':''}
+function ctxTownHTML(){return typeof tgCanPlay==='function'&&tgCanPlay()&&of3HQ()?'<button data-x="tg-play">Play the town</button><button data-x="tg-edit">Edit the town</button><button data-x="tw-towns">Towns</button><button data-x="tt-tour">Take the tour</button><hr>':''}
 /* Right-click → the scene of THIS desktop: the main scenes as one row, and the desktop's own
    menu for the rest (deskMenu, 03). Only with the immersive look, which is what draws scenes. */
 function ctxSceneHTML(){
@@ -52555,6 +52575,9 @@ function of3Pads(){
   // the Towns sheet (24th): beside the picture, or under it on a phone
   const tw=typeof TW==='object'&&TW.el?TW.el.getBoundingClientRect():null;
   if(tw)return tw.width>innerWidth*.9?{t:52,b:Math.max(0,box.bottom-tw.top+6),l:0,r:0}:{t:40,b,l:0,r:Math.max(0,box.right-tw.left+12)};
+  // the tour's card (24ti): under the picture
+  const tt=typeof TT==='object'&&TT.el?TT.el.getBoundingClientRect():null;
+  if(tt)return {t:52,b:Math.max(0,box.bottom-tt.top+8),l:0,r:0};
   if(of3Docked()){const left=innerWidth-OF3_COL.right-Math.min(OF3_COL.max,innerWidth*OF3_COL.vw);
     return {t:24,b,l:0,r:Math.max(0,box.right-left+16)}}
   if(r&&!of3BarAway())OF3.barT=Math.max(0,r.bottom-top+18);
@@ -58248,9 +58271,9 @@ var TG_SAVE_S=20;
 function tgCanPlay(){return !!(OF3.island&&OF3.r&&OFFICE.view&&OFFICE.view.town_table&&!document.body.classList.contains('kiosk'))}
 function tgButtons(){
   const t=OF3.ui&&OF3.ui.querySelector('.isl-time');if(!t||t.querySelector('.tg-go')||!tgCanPlay())return;
-  const b=(k,label,title)=>{const e=document.createElement('button');e.className='isl-tb tg-go';e.dataset.tg=k;e.textContent=label;e.title=title;e.onclick=ev=>{ev.stopPropagation();if(k==='towns')twOpen('towns');else tgEnter(k)};return e};
+  const b=(k,label,title)=>{const e=document.createElement('button');e.className='isl-tb tg-go';e.dataset.tg=k;e.textContent=label;e.title=title;e.onclick=ev=>{ev.stopPropagation();if(k==='towns')twOpen('towns');else if(k==='tour')ttOpen();else tgEnter(k)};return e};
   const row=document.createElement('div');row.className='tg-gos';
-  row.append(b('play','▶ Play','Play the town: gather, build and grow it. What you leave is the town.'),b('edit','✎ Edit','Edit the town: move, build and shape it freely.'),b('towns','Towns','Ready-made towns, your own ones, and how this one looks'));
+  row.append(b('play','▶ Play','Play the town: gather, build and grow it. What you leave is the town.'),b('edit','✎ Edit','Edit the town: move, build and shape it freely.'),b('towns','Towns','Ready-made towns, your own ones, and how this one looks'),b('tour','Tour','Walk the town and hear what everybody is doing right now'));
   t.insertBefore(row,t.firstChild);
 }
 /* From anywhere (the prompt bar, the Office's Design panel): bring the Town up, then start. */
@@ -59021,15 +59044,15 @@ async function twDo(fn){
 function twJSON(url,method,body){return apiJSON(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})})}
 function twShow(v){if(v.shelf)TW.shelf=v.shelf;OFFICE.view=v;officeLayout();if(OFFICE.design)officeDesignPaint()}
 /* ---------------- the shelf ---------------- */
-async function twUse(t){
-  if(TW.shelf&&TW.shelf.unkept){
+async function twUse(t,look){
+  if(!look&&!t.skin&&TW.shelf&&TW.shelf.unkept){
     const a=await osDialog({icon:'⌂',title:'Open '+t.name+'?',message:'What you built here is not kept under a name. You can put it back until you build on in another town.',confirmText:'Open it',altText:'Keep mine first'});
     if(!a)return;if(a==='alt'){TW.said='Give your town a name first.';twPaint();const i=TW.el&&TW.el.querySelector('.tw-name');if(i)i.focus();return}}
-  twDo(async()=>{const v=await twJSON('/api/office/towns/'+encodeURIComponent(t.id)+'/open','POST');twShow(v);TW.said='You are in '+t.name+'.';TW.undo=true});
+  twDo(async()=>{const v=await twJSON('/api/office/towns/'+encodeURIComponent(t.id)+'/open','POST',{look:!!look});twShow(v);TW.said=look||t.skin?'Your town looks like '+t.name+' now. What you built is still here.':'You are in '+t.name+'.';TW.undo=true});
 }
 function twUndo(){twDo(async()=>{twShow(await twJSON('/api/office/towns/undo','POST'));TW.said='The town from before is back.';TW.undo=false})}
-function twKeep(name){if(!name.trim()){TW.said='Give your town a name first.';return twPaint()}
-  twDo(async()=>{const d=await twJSON('/api/office/towns','POST',{name});TW.shelf=d;TW.said=d.name+' is kept.'+twLeft(d.left)})}
+function twKeep(name,look){if(!name.trim()){TW.said='Give your town a name first.';return twPaint()}
+  twDo(async()=>{const d=await twJSON('/api/office/towns','POST',{name,look:!!look});TW.shelf=d;TW.said=d.name+' is kept.'+twLeft(d.left)})}
 function twLeft(l){return l&&l.length?' Left out: '+l.join(', ')+'.':''}
 function twFile(f){if(!f)return;
   twDo(async()=>{if(f.size>400000)throw Error('That file is too big to be a town.');let o;try{o=JSON.parse(await f.text())}catch(e){throw Error("That isn't a town file.")}
@@ -59053,18 +59076,20 @@ function twPic(place){
 }
 function twCard(t){
   const pic=tgE('span','tw-pic');pic.innerHTML=twPic(t.place);      // our own shapes, checked colours, no words
-  const what=t.pieces?t.age+' · '+t.pieces+' pieces':'Nothing built yet',mine=t.from!=='bento';
-  return tgE('li','tw-card',[pic,tgE('div','tw-t',[tgE('b','',t.name),t.blurb&&tgE('span','',t.blurb),tgE('small','',(ISL_SETS[t.place.setting]||{}).label+' · '+what+(t.from==='file'?' · from a file':''))]),
-    tgE('div','tw-acts',[tgE('button','tw-b pri','Open',{type:'button',disabled:TW.busy,'aria-label':'Open '+t.name,onclick:()=>twUse(t)}),
+  const what=t.skin?'A look: keeps what you built':t.age+' · '+t.pieces+' pieces',mine=t.from!=='bento';
+  return tgE('li','tw-card',[pic,tgE('div','tw-t',[tgE('b','',t.name),t.blurb&&tgE('span','',t.blurb),tgE('small','',(ISL_SETS[t.place.setting]||{}).label+' · '+what+({file:' · from a file',registry:' · from the registry'}[t.from]||''))]),
+    tgE('div','tw-acts',[tgE('button','tw-b pri',t.skin?'Wear it':'Open',{type:'button',disabled:TW.busy,'aria-label':(t.skin?'Wear ':'Open ')+t.name,onclick:()=>twUse(t)}),
+      !t.skin&&tgE('button','tw-b','Just its look',{type:'button',disabled:TW.busy,title:'Changes how your town looks and keeps what you built','aria-label':'Just the look of '+t.name,onclick:()=>twUse(t,true)}),
       tgE('a','tw-b','Save as a file',{href:'/api/office/towns/'+encodeURIComponent(t.id)+'/file',download:'','aria-label':'Save '+t.name+' as a file'}),
+      t.from==='mine'&&tgE('button','tw-b','Publish',{type:'button','aria-label':'Publish '+t.name+' to the registry',onclick:()=>{twClose();regPublishFrom('town',t.id)}}),
       mine&&tgE('button','tw-b','Remove',{type:'button',disabled:TW.busy,'aria-label':'Remove '+t.name,onclick:()=>twRemove(t)})])],{'data-town':t.id});
 }
 function twTowns(){
   const s=TW.shelf;if(!s)return [tgE('p','tw-mut','Reading the towns…')];
   const mine=s.towns.filter(t=>t.from!=='bento'),pick=tgE('input','',null,{type:'file',accept:'.json,application/json',hidden:true,onchange:e=>twFile(e.target.files[0])});
   const name=tgE('input','tw-name',null,{maxlength:'40',placeholder:'Name this town','aria-label':'A name for this town',onkeydown:e=>{if(e.key==='Enter')twKeep(name.value)}});
-  return [tgE('div','tw-keep',[name,tgE('button','tw-b','Keep this one',{type:'button',disabled:TW.busy,onclick:()=>twKeep(name.value)})]),
-    tgE('div','tw-keep',[tgE('button','tw-b',[ 'Add a town from a file'],{type:'button',disabled:TW.busy,onclick:()=>pick.click()}),pick,s.undo&&tgE('button','tw-b','Put back the one before',{type:'button',disabled:TW.busy,onclick:twUndo})]),
+  return [tgE('div','tw-keep',[name,tgE('button','tw-b','Keep this one',{type:'button',disabled:TW.busy,onclick:()=>twKeep(name.value)}),tgE('button','tw-b','Keep only its look',{type:'button',disabled:TW.busy,title:'A skin: the place, parts and colours, without what is built',onclick:()=>twKeep(name.value,true)})]),
+    tgE('div','tw-keep',[tgE('button','tw-b',[ 'Add a town from a file'],{type:'button',disabled:TW.busy,onclick:()=>pick.click()}),pick,tgE('button','tw-b','Find more in the registry',{type:'button',onclick:()=>{twClose();regTownBrowse()}}),s.undo&&tgE('button','tw-b','Put back the one before',{type:'button',disabled:TW.busy,onclick:twUndo})]),
     ...(mine.length?[tgE('h3','','Yours'),tgE('ul','tw-list',mine.map(twCard))]:[]),tgE('h3','','Ready-made'),tgE('ul','tw-list',s.towns.filter(t=>t.from==='bento').map(twCard)),
     tgE('p','tw-mut','Your people, departments and their houses come along to any of them.')];
 }
@@ -59104,6 +59129,74 @@ function twPaint(){
     tgE('p','tw-said',TW.busy&&!TW.said?'One moment…':TW.said,{'aria-live':'polite',hidden:!(TW.said||TW.busy)}),body);
   if(same){body.scrollTop=y;const i=e.querySelector('.tw-name');if(i&&typed&&!/ is kept\.| is here\./.test(TW.said))i.value=typed}
   if(held){const n=[...e.querySelectorAll('button,select,input,a')].find(x=>(x.id||x.getAttribute('aria-label')||x.textContent)===held&&!x.disabled);(n||e).focus({preventScroll:true})}
+}
+/* The tour: the camera walks the Town, room by room, and says what is happening in each.
+
+   Asked for as "people should be able to take the tour of what's happening". What is said comes
+   from /api/office/tour (agentos/towntour.py): the runs, approvals and schedules the board counts,
+   so the tour is never a script. It is asked again at every stop, so a stop says what is true when
+   you reach it. The rooms with something on come first.
+
+   It moves on by itself, and Pause, Back and Next are always there; with reduced motion it waits
+   for Next. Reading aloud is off until pressed, because the tour names your work. It changes
+   nothing: "Look inside" opens the room the way a tap does. Every word is set as text.
+
+   Faces: this, in the Town; "take the tour" in the prompt bar or by voice (05b-places.js);
+   `bento office tour` in a terminal. */
+var TT={el:null,stops:[],i:0,on:false,play:false,loud:false,timer:0,n:0,back:null};
+async function ttOpen(){
+  if(TG.on||TT.on||!await tgBring('take the tour'))return;
+  if(TW.el)twClose();
+  let d;try{d=await apiJSON('/api/office/tour')}catch(e){toast('The tour could not start: '+(e.message||e),{kind:'err'});return}
+  if(TT.on||TG.on)return;
+  TT.on=true;TT.stops=d.stops||[];TT.i=0;TT.play=!OFFICE.static;TT.loud=false;TT.back=document.activeElement;
+  const e=TT.el=tgE('section','tt',null,{role:'dialog','aria-label':'Tour of the town',tabindex:'-1'});
+  e.onkeydown=ev=>{const k={Escape:ttClose,ArrowRight:()=>ttGo(1),ArrowLeft:()=>ttGo(-1)}[ev.key];if(k){ev.preventDefault();ev.stopPropagation();k()}};
+  document.body.append(e);document.body.classList.add('tt-on');ttPaint();e.focus();ttStand();
+}
+function ttClose(){
+  if(!TT.on)return;TT.on=false;TT.n++;clearTimeout(TT.timer);if(TT.loud)speechStop();TT.loud=false;
+  TT.el.remove();TT.el=null;document.body.classList.remove('tt-on');OF3.padSig=of3PadSig();OF3.fit=of3FitView();of3Focus(null);
+  if(TT.back&&TT.back.isConnected)TT.back.focus();
+}
+/* To another stop, with what is true there now. The order stays the one the tour began with. */
+async function ttGo(d){
+  const to=TT.i+d;if(!TT.on||to<0)return;if(to>=TT.stops.length)return ttClose();
+  clearTimeout(TT.timer);if(TT.loud)speechStop();TT.i=to;const n=++TT.n;ttStand();
+  try{const now=await apiJSON('/api/office/tour');if(!TT.on||n!==TT.n)return;
+    TT.stops=TT.stops.map(s=>(now.stops||[]).find(x=>x.room===s.room&&x.kind===s.kind)||s)}catch(e){}
+  if(TT.on&&n===TT.n){ttPaint();ttTime()}
+}
+function ttStand(){
+  const s=TT.stops[TT.i];if(!s)return ttClose();
+  ttPaint();
+  OF3.focus=null;OF3.userMoved=true;OF3.follow=s.room||'';OF3.padSig=of3PadSig();OF3.fit=of3FitView();
+  of3Go(s.room?of3RoomView(s.room,true):OF3.fit,1100);ttTime();
+}
+/* Somebody answering a chat right now is work the rows don't hold yet: the page sees it. */
+function ttSay(s){
+  const busy=s.people.filter(m=>{const p=OFFICE.people[m];return p&&p.busy}).map(officeName);
+  return busy.length&&!s.running?[...s.say.filter(x=>x!=='Nothing is running here right now.'),busy.join(' and ')+(busy.length>1?' are':' is')+' busy in a chat right now.']:s.say;
+}
+/* Long enough to read it, or until it has been read out. */
+function ttTime(){
+  clearTimeout(TT.timer);const s=TT.stops[TT.i];if(!s||!TT.on)return;
+  const text=[s.title+'.',...ttSay(s)].join(' '),n=TT.n;
+  if(TT.loud){speechStop();speakAs('@agent',text,()=>{if(TT.on&&TT.loud&&n===TT.n&&TT.play)TT.timer=setTimeout(()=>ttGo(1),500)});return}
+  if(TT.play)TT.timer=setTimeout(()=>ttGo(1),2600+text.split(/\s+/).length*300);
+}
+function ttPlay(){TT.play=!TT.play;if(!TT.play){clearTimeout(TT.timer);if(TT.loud)speechStop()}ttPaint();if(TT.play)ttTime()}
+function ttLoud(){TT.loud=!TT.loud;if(!TT.loud)speechStop();ttPaint();ttTime()}
+function ttInside(){const s=TT.stops[TT.i];ttClose();if(s&&s.room)of3Focus(s.room)}
+function ttPaint(){
+  const e=TT.el,s=TT.stops[TT.i];if(!e||!s)return;
+  const held=document.activeElement&&e.contains(document.activeElement)?document.activeElement.dataset.k:'',last=TT.i===TT.stops.length-1;
+  const b=(k,label,fn,o)=>tgE('button','tw-b'+(k==='next'?' pri':''),label,Object.assign({type:'button','data-k':k,onclick:fn},o||{}));
+  e.replaceChildren(tgE('header','',[tgE('b','tt-h',s.title),tgE('small','',`${TT.i+1} of ${TT.stops.length}`),b('close','✕',ttClose,{'aria-label':'End the tour'})]),
+    tgE('div','tt-say',ttSay(s).map(x=>tgE('p',/^Waiting for you|for your answer/.test(x)&&s.waiting?'you':'',x)),{'aria-live':'polite'}),
+    tgE('div','tt-acts',[b('back','Back',()=>ttGo(-1),{disabled:!TT.i}),b('play',TT.play?'Pause':'Play',ttPlay),b('loud','Read aloud',ttLoud,{'aria-pressed':String(TT.loud)}),
+      s.room&&s.people.length&&b('in','Look inside',ttInside),b('next',last?'Finish':'Next',()=>ttGo(1))].filter(Boolean)));
+  if(held){const n=e.querySelector(`[data-k="${held}"]:not(:disabled)`);(n||e).focus({preventScroll:true})}
 }
 /* ---------------- A sensor over time: Devices → Hardware → an item ----------------
    Asked for as "drill further to see the data visualization for the last 90 days". The hub keeps
@@ -62584,10 +62677,10 @@ function galPick(){
    this same page. State lives in REG (var: the bundle loads this file after 25). */
 var REG = REG || {kind:'', q:'', st:null, items:[], pub:null, rep:null, got:null, step:'', email:'', err:'', open:false,
                   src:'', sources:[], warning:'', adding:false};
-var REG_KINDS = [['','All'],['app','Apps'],['agent','Agents'],['skill','Skills'],['soul','Souls'],['tool','Tools'],['dataset','Datasets'],['company','Companies'],['scene','Scenes']];
-var REG_ICON = {app:'▦', agent:'◈', skill:'✎', soul:'☼', tool:'⚙', dataset:'▤', company:'⌂', scene:'◐'};
+var REG_KINDS = [['','All'],['app','Apps'],['agent','Agents'],['skill','Skills'],['soul','Souls'],['tool','Tools'],['dataset','Datasets'],['company','Companies'],['scene','Scenes'],['town','Towns']];
+var REG_ICON = {app:'▦', agent:'◈', skill:'✎', soul:'☼', tool:'⚙', dataset:'▤', company:'⌂', scene:'◐', town:'⌂'};
 
-var REG_KIND_ONE = {app:'App', agent:'Agent', skill:'Skill', soul:'Soul', tool:'Tool', dataset:'Dataset', company:'Company', scene:'Scene'};
+var REG_KIND_ONE = {app:'App', agent:'Agent', skill:'Skill', soul:'Soul', tool:'Tool', dataset:'Dataset', company:'Company', scene:'Scene', town:'Town'};
 
 async function renderStoreRegistry(box){
   box.innerHTML = `<div class="reg">
@@ -62605,7 +62698,7 @@ async function renderStoreRegistry(box){
     <div id="reg-acct" class="reg-acct"><p class="mut">Checking your registry sign-in…</p></div>
     <div class="reg-pub" id="reg-pub">
       <button class="reg-pub-open" id="reg-pub-open"><span class="reg-pub-ico" aria-hidden="true">⇪</span>
-        <span class="reg-pub-t"><b>Publish to the registry</b><span>Share an app, an agent, a company, a scene, a skill, a soul or a tool. It's checked for secrets first.</span></span>
+        <span class="reg-pub-t"><b>Publish to the registry</b><span>Share an app, an agent, a company, a scene, a town, a skill, a soul or a tool. It's checked for secrets first.</span></span>
         <span class="reg-chev" aria-hidden="true">›</span></button>
     </div>
   </div>`;
@@ -63003,6 +63096,7 @@ async function regGet(it, version, into, opts){
     return;
   }
   if(d.kind==='company'){ regCompanyGet(d, it, out, head); return }
+  if(d.kind==='town'){ regTownGet(d, it, out, head); return }
   if(d.kind==='scene'){ regSceneGet(d, it, out, head); return }
   const p = d.preview||{};
   const body = d.kind==='tool'
@@ -63091,7 +63185,7 @@ async function regPubPaint(){
   // what to show: a request from elsewhere, taken now and only now; else what you had chosen
   const want = REG.want; REG.want = null;
   if(want){ REG.form = {kind: want.kind, item: want.item, lic: ''}; REG.rep = null }
-  const kinds = ['app','agent','skill','soul','tool','dataset','company','scene'];
+  const kinds = ['app','agent','skill','soul','tool','dataset','company','scene','town'];
   el.innerHTML = `<div class="reg-pubwin-in">
     <div class="reg-pubwin-head"><span class="reg-pub-ico" aria-hidden="true">⇪</span>
       <div><b>Publish to the Bento Registry</b><span class="sub mut">You publish as ${esc(st.handle||'you')}. Nothing is sent until you press Publish.</span></div></div>
@@ -63614,6 +63708,8 @@ function regSceneStripHTML(pv){
     <i class="rs-sky"></i><i class="rs-lamp"></i><i class="rs-lamp b"></i><i class="rs-lamp c"></i><i class="rs-ground"></i></div>`;
 }
 function regSceneShownHTML(rep){
+  if(rep.kind==='town' && (rep.town_words||[]).length) return `<div class="reg-needs"><b>What its page will say</b>
+    <ul>${rep.town_words.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>`;
   if(rep.kind!=='scene' || !(rep.scene_words||[]).length) return '';
   return `<div class="reg-needs"><b>What its page will say</b>
     <ul>${rep.scene_words.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>
@@ -63650,6 +63746,35 @@ function regSceneGet(d, it, out, head){
     if(o) o.onclick = ()=>regSceneOpen(w.id);
   };
 }
+/* ---- towns and looks (townkit.py) ----
+   A town somebody built, or only how it looks (a skin). Getting one puts it on the Towns list,
+   under its own name; opening it is the person's tap. The picture is the Towns sheet's own. */
+function regTownGet(d, it, out, head){
+  const pv = d.preview||{}, can = it.update || pv.fits;
+  out.innerHTML = `<div class="ghint">${head}${regReportHTML(d.local,'Checked again here')}
+    <div class="reg-scene"><div class="tw-pic reg-town-pic">${twPic(pv.place||{})}</div>
+      <div class="reg-scene-t"><b>${esc(pv.name||d.name||'')}</b>${pv.blurb?`<span>${esc(pv.blurb)}</span>`:''}</div>
+      <ul class="reg-scene-w">${(pv.words||[]).map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>
+    ${pv.renamed&&!it.update?`<p class="sub">You have a town by that name already, so it arrives as ${esc(pv.name)}.</p>`:''}
+    ${(pv.dropped||[]).length?`<p class="sub">Left out, because this Bento can’t draw it: ${esc(pv.dropped.join('; '))}.</p>`:''}
+    <p class="sub mut">${it.update?'This replaces the one you got from this listing. The town you are in stays as it is until you open it again.'
+      :'It joins your Towns list. The town you are in stays as it is until you open this one.'}</p>
+    <div class="prow">${can?`<button class="save" id="reg-inst">${it.update?'Update it':'Add it to my towns'}</button>`:`<span class="mut">${esc(pv.why_not||'It can’t be added here.')}</span>`}</div></div>`;
+  const b = out.querySelector('#reg-inst');
+  if(b) b.onclick = async()=>{
+    b.disabled = true;
+    const r = await regCall('install',{sha256:d.sha256, update:!!it.update});
+    if(r.error){ b.disabled = false; return toast(r.error,{kind:'err'}) }
+    regUpdDone(it);
+    const t = r.town||{};
+    out.innerHTML = `<div class="ghint"><b>${r.updated?'Updated':'Added'} ${esc(t.name||'the town')}</b><p class="sub">It’s on your Towns list now.</p>
+      <div class="prow"><span class="grow"></span><button class="pact" id="reg-town-open">${t.skin?'Wear it':'Open it'}</button></div></div>`;
+    const o = out.querySelector('#reg-town-open');
+    if(o) o.onclick = async()=>{ await twOpen('towns'); const row = TW.shelf&&TW.shelf.towns.find(x=>x.id===t.id); if(TW.el&&row) twUse(row) };
+  };
+}
+/* The registry's towns, from the Towns sheet. */
+function regTownBrowse(){ REG.kind = 'town'; REG.q = ''; STORE_TAB = 'registry'; if(typeof winsOf==='function' && winsOf('store').length){ openApp('store'); refreshApp('store') } else openApp('store') }
 /* Open a world on the desktop in front: the World scene, on that world. The person's tap. */
 function regSceneOpen(id){
   if(!id) return;
@@ -63674,7 +63799,7 @@ function regSceneOpen(id){
    GUI by drawing; the terminal face is `bento registry outdated|updates`, and SUI is this
    page. State lives in REGUPD (var: 26-studio reads it). */
 var REGUPD = REGUPD || {outdated:[], updates:[], checked_at:0, error:'', open:{}, loaded:false, queue:[], qn:0};
-var REGUPD_KIND = {app:'app', skill:'skill', tool:'tool', soul:'soul', agent:'agent', scene:'scene'};
+var REGUPD_KIND = {app:'app', skill:'skill', tool:'tool', soul:'soul', agent:'agent', scene:'scene', town:'town'};
 
 /* Update starts the checked download for that one thing. Update all puts every waiting update
    in a queue and opens them one after another: each still shows its own consent screen or

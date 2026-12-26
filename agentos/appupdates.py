@@ -408,8 +408,8 @@ def plain_notes(o: dict) -> str:
 #: What a registry install leaves here, so a newer version can be offered for it. An agent is
 #: a fork of several things, so it is offered as long as it is pinned; the rest only while the
 #: thing it became is still here.
-UPDATABLE = ("app", "skill", "tool", "soul", "agent", "scene")
-KIND_NAMES = {"app": "app", "skill": "skill", "tool": "tool", "soul": "soul", "agent": "agent", "scene": "scene"}
+UPDATABLE = ("app", "skill", "tool", "soul", "agent", "scene", "town")
+KIND_NAMES = {"app": "app", "skill": "skill", "tool": "tool", "soul": "soul", "agent": "agent", "scene": "scene", "town": "town"}
 
 
 def _local_present(kind: str, local: str, cfg: dict, store) -> bool:
@@ -419,6 +419,9 @@ def _local_present(kind: str, local: str, cfg: dict, store) -> bool:
         return local in (cfg.get("mcp_servers") or {})
     if kind == "scene":                                 # the world it became (scenepack.py)
         return store is None or bool(store.world_row(local))
+    if kind == "town":                                  # its row on the shelf (townkit.py)
+        from . import townkit
+        return store is None or any(r["id"] == local for r in townkit._load(store)["towns"])
     return True                                         # a soul is a file beside yours; an agent a fork
 
 

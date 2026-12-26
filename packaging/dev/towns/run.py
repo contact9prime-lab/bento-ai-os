@@ -5,7 +5,9 @@
 A throwaway home gets the same small company as town-game. shelf: every ready-made town is opened
 and drawn, the way back is exact, one is kept, saved as a file and added again. look: a part and a
 colour are changed and seen, then the place's own look comes back; Play starts in an opened town.
-phone: the sheet by touch. Every state is a picture. BAD lines are failures."""
+phone: the sheet and the tour by touch.
+tour: every stop, with two pieces of work put in the database. skins: a look keeps what is built, is
+kept, checked for publishing, and one is got from the stand-in registry (registry-reel/hub.py). Every state is a picture. BAD lines are failures."""
 import argparse
 import json
 import os
@@ -19,7 +21,7 @@ from pathlib import Path
 ap = argparse.ArgumentParser()
 ap.add_argument("--out", required=True)
 ap.add_argument("--port", type=int, default=8751)
-ap.add_argument("--part", default="shelf", choices=["shelf", "look", "phone"])
+ap.add_argument("--part", default="shelf", choices=["shelf", "look", "phone", "tour", "skins"])
 ap.add_argument("--quality", default="high")
 ap.add_argument("--only", default="", help="shelf: these towns, comma separated")
 a = ap.parse_args()
@@ -38,6 +40,19 @@ def check(ok, what):
 
 def get(path):
     return json.load(urllib.request.urlopen(B + path, timeout=30))
+
+
+def work(plain):
+    """Two pieces of work as the fabric writes them: one running, one asking the person."""
+    import sqlite3
+    rooms = [r for r in plain["rooms"] if r["kind"] == "dept" and r["members"]]
+    found = [p for p in HOME.rglob("*.db") if p.open("rb").read(15) == b"SQLite format 3"]
+    db = next(d for d in (sqlite3.connect(p, timeout=20) for p in found)
+              if d.execute("SELECT 1 FROM sqlite_master WHERE name='fabric_runs'").fetchone())
+    now = time.time()
+    for i, (r, st, t) in enumerate([(rooms[0], "running", "Draw the launch poster in two sizes"), (rooms[1], "parked", "Send the offer to the bakery")]):
+        db.execute("INSERT INTO fabric_runs (id, kind, ref, input, status, started_at) VALUES (?,?,?,?,?,?)", (f"tour{i}", "delegate", r["members"][0], t, st, now - 40))
+    db.commit()
 
 
 def main():
@@ -154,6 +169,79 @@ def main():
             check(p.evaluate("()=>getComputedStyle(document.querySelector('.tw-row label')).color==='rgb(238, 240, 255)'"), "its labels can be read")
             check(p.evaluate("()=>document.documentElement.scrollWidth<=390"), "nothing runs off the side")
             shot(p, "10-phone-look")
+            p.tap(".tw [aria-label=Close]")
+            p.tap(".tg-go[data-tg=tour]")
+            p.wait_for_selector(".tt-say p")
+            p.tap(".tt [data-k=next]")
+            p.wait_for_timeout(1800)
+            small = p.evaluate("()=>[...document.querySelectorAll('.tt button')].map(e=>{const r=e.getBoundingClientRect();return [r.width,r.height,r.right,e.textContent]}).filter(r=>r[0]<43.5||r[1]<43.5||r[2]>390.5)")
+            check(not small, f"the tour's buttons are 44px and on the screen: {small[:4]}")
+            shot(p, "11-phone-tour")
+        if a.part == "tour":
+            work(plain)
+            p.click(".tg-go[data-tg=tour]")
+            p.wait_for_selector(".tt-say p")
+            p.click(".tt [data-k=play]")
+            n = p.evaluate("()=>TT.stops.length")
+            said, views = [], []
+            for i in range(n):
+                p.wait_for_function("(i)=>TT.i===i&&!OF3.anim", arg=i, timeout=20000)
+                p.wait_for_timeout(700)
+                said.append(p.inner_text(".tt-say"))
+                views.append(p.evaluate("()=>[OF3.view.x,OF3.view.z,OF3.view.h].map(v=>+v.toFixed(2)).join()"))
+                if i < 4:
+                    shot(p, f"12-tour-{i}")
+                    r = p.evaluate("()=>{const s=TT.stops[TT.i],c=document.querySelector('.tt').getBoundingClientRect();if(!s.room)return true;"
+                                   "const m=OFFICE.L.rooms.find(q=>q.name===s.room),q=of3Project(of3W(m.cx,m.cy,OF3_SLAB)),b=OF3.cv.getBoundingClientRect();return q.y*b.height/OF3.ch+b.top<c.top&&q.x>0&&q.x<OF3.cw}")
+                    check(r, f"stop {i + 1}: the room is in the picture, over the card")
+                if i < n - 1:
+                    p.click(".tt [data-k=next]")
+            check(any("is working on: Draw the launch" in s for s in said[2:4]), "work that is running is said, and comes first")
+            check(any("Waiting for you: Send the" in s for s in said), "work that waits for the person is said")
+            check(any("Nothing is running here" in s for s in said), "a quiet room is said to be quiet")
+            check(len(set(views)) == n, "the camera goes to every room")
+            p.click(".tt [data-k=next]")
+            check(p.evaluate("()=>!TT.on&&!document.querySelector('.tt')&&!OF3.userMoved"), "Finish ends it and the whole town is back")
+            p.click(".tg-go[data-tg=tour]")
+            p.wait_for_selector(".tt-say p")
+            p.wait_for_function("()=>TT.i===1", timeout=25000)
+            check(True, "it moves on by itself")
+            p.keyboard.press("Escape")
+            check(p.evaluate("()=>!TT.on"), "Escape ends it")
+        if a.part == "skins":
+            p.click(".tw-card[data-town=rosewall] .pri")
+            settled(p, "Rosewall")
+            built = get("/api/office")["town"]["items"]
+            p.click("[aria-label='Just the look of Frostlight']")
+            settled(p, "looks like Frostlight")
+            v = get("/api/office")
+            check(v["town"]["items"] == built and v["office"]["island"]["setting"] == "forest", "only the look changed")
+            p.wait_for_timeout(2500)
+            shot(p, "13-look-kept-buildings")
+            p.fill(".tw-name", "Our winter")
+            p.click("text=Keep only its look")
+            settled(p, "is kept")
+            t = next(t for t in get("/api/office/towns")["towns"] if t["from"] == "mine")
+            check(t["skin"] and not t["pieces"], "kept as a look")
+            shot(p, "14-yours")
+            p.click("text=Find more in the registry")
+            p.wait_for_selector(".reg-kinds button[data-k=town].on", timeout=15000)
+            p.wait_for_selector("text=Mint Harbour", timeout=15000)
+            shot(p, "15-registry")
+            p.evaluate("()=>{const c=[...document.querySelectorAll('.reg-card,.reg-row,[data-ref],.reg *')].filter(e=>/Mint Harbour/.test(e.textContent)&&e.querySelector('button')).pop();c.querySelector('button').click()}")
+            p.wait_for_selector("#reg-inst", timeout=25000)
+            p.locator("#reg-inst").scroll_into_view_if_needed()
+            p.wait_for_timeout(500)
+            shot(p, "16-get")
+            p.click("#reg-inst")
+            p.wait_for_selector("#reg-town-open", timeout=15000)
+            check(get("/api/office")["office"]["island"]["setting"] == "forest", "getting one opens nothing")
+            p.click("#reg-town-open")
+            p.wait_for_function("()=>TW.el&&TW.said.includes('Mint Harbour')", timeout=30000)
+            p.wait_for_timeout(5000)
+            v = get("/api/office")
+            check(v["town"]["items"] == built and v["office"]["island"]["look"]["roof"] == "#4fb79a", "worn: its roofs, our buildings")
+            shot(p, "17-worn")
         b.close()
 
 
@@ -165,11 +253,16 @@ ROOT = Path(__file__).resolve().parents[3]
 SRV = subprocess.Popen([os.environ.get("BENTO_PY", sys.executable), str(SEED), "--serve", "--out", str(OUT), "--port", str(a.port)],
                        cwd=ROOT, stdout=open(OUT / f"server-{a.part}.log", "w"), stderr=subprocess.STDOUT,
                        env={**os.environ, "AGENTOS_HOME": str(HOME), "HOME": str(HOME), "AGENTOS_VAULT_KEYRING": "0",
-                            "AGENTOS_NO_ACCOUNT_STEP": "1", "PYTHONPATH": str(ROOT)})
+                            "AGENTOS_NO_ACCOUNT_STEP": "1", "PYTHONPATH": str(ROOT),
+                            **({"AGENTOS_REGISTRY_BASE": f"http://127.0.0.1:{a.port + 100}"} if a.part == "skins" else {})})
+HUB = subprocess.Popen([os.environ.get("BENTO_PY", sys.executable), str(ROOT / "packaging/dev/registry-reel/hub.py"), str(a.port + 100)],
+                       cwd=ROOT, stdout=open(OUT / "hub.log", "w"), stderr=subprocess.STDOUT, env={**os.environ, "PYTHONPATH": str(ROOT)}) if a.part == "skins" else None
 try:
     main()
 finally:
     SRV.terminate()
+    if HUB:
+        HUB.terminate()
     SRV.wait(20)
 print("FINDINGS", BAD)
 sys.exit(1 if BAD else 0)

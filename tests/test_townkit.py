@@ -3,6 +3,7 @@
 What holds: a file is read through the closed sets and carries nothing of anybody's company; a town
 with no look is drawn as before; every ready-made town obeys the game's own rule for what fits; opening
 one leaves the people where they are and keeps an exact way back; no agent can open one."""
+import copy
 import json
 import os
 import re
@@ -27,6 +28,14 @@ class Store:
 
     def list_subagents(self, *a, **k):
         return []
+
+    def list_apps(self, *a, **k):
+        return []
+
+
+def _new(folder):
+    folder.mkdir(exist_ok=True)
+    return folder
 
 
 @pytest.fixture
@@ -224,3 +233,74 @@ def test_the_agents_tool_names_every_part_and_colour():
     said = next(t for t in TOOL_SCHEMAS if t["name"] == "set_office")["parameters"]["properties"]["island"]["properties"]["look"]["description"]
     assert all(w in said for w in (*office.LOOK_PARTS, *office.LOOK_COLORS))
     assert "of.LOOK_PARTS.items()" in (ROOT / "agentos/tools.py").read_text()
+
+
+def _built(cfg, store):
+    from agentos import town
+    t = town.blank()
+    t["items"] = copy.deepcopy(townkit.starters()["rosewall"]["town"]["items"][:9])
+    town.save(cfg, store, t, start=True, force=True)
+    return town.load(cfg, store)["items"]
+
+
+def test_a_look_changes_how_it_looks_and_keeps_what_is_built(tmp_path):
+    from agentos import town
+    cfg, store = {"office": {"look": "island"}}, Store(tmp_path)
+    items = _built(cfg, store)
+    first = copy.deepcopy(office.current(cfg)["island"])
+    townkit.use(cfg, store, "frostlight", look=True)
+    assert town.load(cfg, store)["items"] == items
+    assert office.current(cfg)["island"]["look"] == townkit.starters()["frostlight"]["place"]["look"]
+    # what is built after a look stays when the look is undone
+    t = town.load(cfg, store)
+    town.save(cfg, store, {**{k: t[k] for k in town.blank()}, "items": t["items"][:5]}, start=True, force=True)
+    assert townkit.undo(cfg, store) and office.current(cfg)["island"] == first
+    assert len(town.load(cfg, store)["items"]) == 5
+    # a look and then a whole town: the way back still has what was built
+    townkit.use(cfg, store, "frostlight", look=True)
+    townkit.use(cfg, store, "rosewall")
+    assert len(town.load(cfg, store)["items"]) > 5
+    assert townkit.undo(cfg, store) and len(town.load(cfg, store)["items"]) == 5
+
+
+def test_a_kept_look_has_nothing_built_in_it_and_says_so(tmp_path):
+    cfg, store = {"office": {"look": "island"}}, Store(tmp_path)
+    _built(cfg, store)
+    office.save(cfg, store, {"island": {"look": {"roof": "#4fb79a"}}})
+    row, _ = townkit.keep(cfg, store, "Mint", look=True)
+    assert townkit.is_look(row["pkg"]) and townkit.card(row)["skin"] and not row["pkg"]["town"]["items"]
+    assert townkit.unkept(cfg, store), "keeping the look has not kept what is built"
+    assert "keeps everything you built" in townkit.words(row["pkg"])[0]
+
+
+def test_a_town_and_a_look_travel_through_the_registry(tmp_path):
+    from agentos import appupdates, registryhub as hub
+    cfg, store = {"office": {"look": "island"}, "agent_name": "zz-secret-name"}, Store(tmp_path)
+    _built(cfg, store)
+    with pytest.raises(hub.HubError, match="ships with Bento"):
+        hub.package("town", store, cfg, name="rosewall")
+    mine, _ = townkit.keep(cfg, store, "Our yard", "Nine houses")
+    pkg = hub.package("town", store, cfg, name="Our yard")
+    assert pkg["format"] == hub.KINDS["town"] == townkit.FORMAT and pkg["description"] == "Nine houses"
+    assert "zz-secret-name" not in hub.text_of(pkg)
+    assert [r["id"] for r in townkit.publishable(store)] == [mine["id"]]
+    rep = hub.report("town", hub.text_of(pkg))
+    assert rep["town_words"] and not [b for b in rep["blocking"] if "town can't" in b["what"]]
+    assert hub.report("town", hub.text_of({**pkg, "place": {"setting": "atlantis"}}))["blocking"]
+    # the other machine
+    (tmp_path / "b").mkdir()
+    cfg2, there = {}, Store(_new(tmp_path / "b"))
+    got = {"kind": "town", "slug": "our-yard", "version": "1.0.0", "package": pkg, "name": "Our yard", "sha256": "a" * 64,
+           "key_id": "k", "publisher": "ada"}
+    pv = townkit.preview(there, pkg)
+    out = hub.install_checked(got, there, cfg2)
+    assert out["town"]["name"] == pv["name"] == "Our yard" and out["town"]["from"] == "registry"
+    assert "island" not in str(cfg2), "getting one opens nothing"
+    assert townkit.publishable(there) == [] and pytest.raises(hub.HubError, hub.package, "town", there, cfg2, name="Our yard")
+    assert [r["kind"] for r in appupdates.installed(cfg2, there)] == ["town"]
+    assert townkit.preview(there, pkg)["renamed"]
+    newer = {**pkg, "blurb": "Ten now", "name": "Renamed by them"}
+    up = hub.install_checked({**got, "version": "1.1.0", "package": newer}, there, cfg2, update=True)
+    assert up["town"]["name"] == "Our yard" and up["town"]["blurb"] == "Ten now" and up["town"]["id"] == out["town"]["id"]
+    townkit.remove(there, out["town"]["id"])
+    assert appupdates.installed(cfg2, there) == []

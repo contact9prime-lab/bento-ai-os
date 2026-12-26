@@ -48,6 +48,7 @@ HUB_URL = (os.environ.get("AGENTOS_REGISTRY_BASE") or "").rstrip("/") or "https:
 HUB_KEY = "sb_publishable_AtJAikkezFxL1lZQKZUUBQ_WJ-WXn5R"
 SITE = "https://bentoboxos.com/registry/"
 
+FORMAT_TOWN = "bento-town/1"
 KINDS = {
     "app": "agentos-app/1",
     "agent": "agentos-agent/1",
@@ -57,9 +58,10 @@ KINDS = {
     "dataset": "bento-dataset/1",       # datapublish.py: rows, tags and the publisher's claims
     "company": "bento-company/1",       # companypack.py: departments, people, their looks and licences
     "scene": "bento-scene/1",           # scenepack.py: one World (setting, look, feelings), closed sets only
+    "town": FORMAT_TOWN,                # townkit.py: a town, or only its look (a skin), closed sets only
 }
 KIND_WORDS = {"app": "App", "agent": "Agent", "skill": "Skill", "soul": "Soul", "tool": "Tool", "dataset": "Dataset",
-              "company": "Company", "scene": "Scene"}
+              "company": "Company", "scene": "Scene", "town": "Town"}
 MAX_BYTES = 2 * 1024 * 1024
 SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}[a-z0-9]$")
 HANDLE = re.compile(r"^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$")
@@ -477,6 +479,12 @@ def package(kind: str, store, cfg: dict, name: str = "", **kw) -> dict:
             return scenepack.export(store, name or "")
         except ValueError as e:
             raise HubError(str(e)) from None
+    if kind == "town":
+        from . import townkit
+        try:
+            return townkit.package(cfg, store, name or "")
+        except ValueError as e:
+            raise HubError(str(e)) from None
     if kind == "company":
         from . import companypack
         try:
@@ -644,6 +652,13 @@ def report(kind: str, text: str, pkg: dict | None = None) -> dict:
                 blocking.append({"what": "a scene can't carry " + w, "line": 0, "excerpt": ""})
         except ValueError as e:
             blocking.append({"what": str(e), "line": 0, "excerpt": ""})
+    elif kind == "town":
+        from . import townkit
+        try:
+            for w in townkit.read(pkg)[1][:8]:
+                blocking.append({"what": "a town can't carry " + w, "line": 0, "excerpt": ""})
+        except ValueError as e:
+            blocking.append({"what": str(e), "line": 0, "excerpt": ""})
     elif kind == "tool":
         mcp = pkg.get("mcp") or {}
         if mcp.get("command"):
@@ -672,9 +687,18 @@ def report(kind: str, text: str, pkg: dict | None = None) -> dict:
             **(_company_fields(pkg) if kind == "company" else {}),
             # a scene, in sentences: the setting, the look, the feelings it names
             **(_scene_fields(pkg) if kind == "scene" else {}),
+            **(_town_fields(pkg) if kind == "town" else {}),
             # Bento's own clause, beside the publisher's words on every kind, never inside them
             "bento_terms": _ap.BENTO_CLAUSE,
             "ok": not blocking}
+
+
+def _town_fields(pkg: dict) -> dict:
+    from . import townkit
+    try:
+        return {"town_words": townkit.words(townkit.read(pkg)[0])}
+    except ValueError:
+        return {"town_words": []}
 
 
 def _scene_fields(pkg: dict) -> dict:
@@ -802,7 +826,8 @@ def publish(kind: str, slug: str, version: str, text: str, *, ack: str, name: st
                    # a company: each person's licence and its departments, for the registry's pages
                    **({k: rep.get(k) for k in ("people_licences", "departments", "look")}
                       if kind == "company" else {}),
-                   **({k: rep.get(k) for k in ("scene_words", "scene_kit")} if kind == "scene" else {})},
+                   **({k: rep.get(k) for k in ("scene_words", "scene_kit")} if kind == "scene" else {}),
+                   **({"town_words": rep.get("town_words")} if kind == "town" else {})},
     }
     out = _call("POST", "/functions/v1/publish", body, token=_token())
     if isinstance(out, dict) and files and not out.get("media"):
@@ -960,7 +985,7 @@ def own_address(kind: str, slug: str, handle: str) -> tuple[str, str]:
 def parse_ref(ref: str) -> tuple[str, str, str]:
     """`kind/slug[@version]` → (kind, slug, version)."""
     ref = (ref or "").strip()
-    m = re.fullmatch(r"(app|agent|skill|soul|tool|dataset|company|scene)/([a-z0-9][a-z0-9-]{0,62}[a-z0-9])(?:@([0-9.]+))?", ref)
+    m = re.fullmatch(r"(app|agent|skill|soul|tool|dataset|company|scene|town)/([a-z0-9][a-z0-9-]{0,62}[a-z0-9])(?:@([0-9.]+))?", ref)
     if not m:
         raise HubError("name it as kind/name, like app/hello-notes or skill/pdf-tables@1.2")
     return m.group(1), m.group(2), m.group(3) or ""
@@ -1099,6 +1124,16 @@ def install_checked(got: dict, store, cfg: dict, update: bool = False, souls: Pa
         pin(cfg, got, local=nm)
         return {"ok": True, "installed": where, "updated": bool(update), "world": made["world"],
                 "dropped": made["dropped"]}
+    elif kind == "town":
+        # a town or a look (townkit.py): on the shelf beside yours, never opened by itself
+        from . import townkit
+        try:
+            row, left = townkit.update(store, mine, p) if update else townkit.install(store, p)
+        except ValueError as e:
+            raise HubError(str(e), 409) from None
+        pin(cfg, got, local=row["id"])
+        return {"ok": True, "installed": f"'{row['pkg']['name']}', on the Towns list", "updated": bool(update),
+                "town": townkit.card(row), "dropped": left}
     else:
         raise HubError("apps, agents and companies install through their own screens", 400)
     pin(cfg, got, local=nm)

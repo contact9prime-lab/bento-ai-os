@@ -10,10 +10,10 @@
    this same page. State lives in REG (var: the bundle loads this file after 25). */
 var REG = REG || {kind:'', q:'', st:null, items:[], pub:null, rep:null, got:null, step:'', email:'', err:'', open:false,
                   src:'', sources:[], warning:'', adding:false};
-var REG_KINDS = [['','All'],['app','Apps'],['agent','Agents'],['skill','Skills'],['soul','Souls'],['tool','Tools'],['dataset','Datasets'],['company','Companies'],['scene','Scenes']];
-var REG_ICON = {app:'▦', agent:'◈', skill:'✎', soul:'☼', tool:'⚙', dataset:'▤', company:'⌂', scene:'◐'};
+var REG_KINDS = [['','All'],['app','Apps'],['agent','Agents'],['skill','Skills'],['soul','Souls'],['tool','Tools'],['dataset','Datasets'],['company','Companies'],['scene','Scenes'],['town','Towns']];
+var REG_ICON = {app:'▦', agent:'◈', skill:'✎', soul:'☼', tool:'⚙', dataset:'▤', company:'⌂', scene:'◐', town:'⌂'};
 
-var REG_KIND_ONE = {app:'App', agent:'Agent', skill:'Skill', soul:'Soul', tool:'Tool', dataset:'Dataset', company:'Company', scene:'Scene'};
+var REG_KIND_ONE = {app:'App', agent:'Agent', skill:'Skill', soul:'Soul', tool:'Tool', dataset:'Dataset', company:'Company', scene:'Scene', town:'Town'};
 
 async function renderStoreRegistry(box){
   box.innerHTML = `<div class="reg">
@@ -31,7 +31,7 @@ async function renderStoreRegistry(box){
     <div id="reg-acct" class="reg-acct"><p class="mut">Checking your registry sign-in…</p></div>
     <div class="reg-pub" id="reg-pub">
       <button class="reg-pub-open" id="reg-pub-open"><span class="reg-pub-ico" aria-hidden="true">⇪</span>
-        <span class="reg-pub-t"><b>Publish to the registry</b><span>Share an app, an agent, a company, a scene, a skill, a soul or a tool. It's checked for secrets first.</span></span>
+        <span class="reg-pub-t"><b>Publish to the registry</b><span>Share an app, an agent, a company, a scene, a town, a skill, a soul or a tool. It's checked for secrets first.</span></span>
         <span class="reg-chev" aria-hidden="true">›</span></button>
     </div>
   </div>`;
@@ -429,6 +429,7 @@ async function regGet(it, version, into, opts){
     return;
   }
   if(d.kind==='company'){ regCompanyGet(d, it, out, head); return }
+  if(d.kind==='town'){ regTownGet(d, it, out, head); return }
   if(d.kind==='scene'){ regSceneGet(d, it, out, head); return }
   const p = d.preview||{};
   const body = d.kind==='tool'
@@ -517,7 +518,7 @@ async function regPubPaint(){
   // what to show: a request from elsewhere, taken now and only now; else what you had chosen
   const want = REG.want; REG.want = null;
   if(want){ REG.form = {kind: want.kind, item: want.item, lic: ''}; REG.rep = null }
-  const kinds = ['app','agent','skill','soul','tool','dataset','company','scene'];
+  const kinds = ['app','agent','skill','soul','tool','dataset','company','scene','town'];
   el.innerHTML = `<div class="reg-pubwin-in">
     <div class="reg-pubwin-head"><span class="reg-pub-ico" aria-hidden="true">⇪</span>
       <div><b>Publish to the Bento Registry</b><span class="sub mut">You publish as ${esc(st.handle||'you')}. Nothing is sent until you press Publish.</span></div></div>
@@ -1040,6 +1041,8 @@ function regSceneStripHTML(pv){
     <i class="rs-sky"></i><i class="rs-lamp"></i><i class="rs-lamp b"></i><i class="rs-lamp c"></i><i class="rs-ground"></i></div>`;
 }
 function regSceneShownHTML(rep){
+  if(rep.kind==='town' && (rep.town_words||[]).length) return `<div class="reg-needs"><b>What its page will say</b>
+    <ul>${rep.town_words.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>`;
   if(rep.kind!=='scene' || !(rep.scene_words||[]).length) return '';
   return `<div class="reg-needs"><b>What its page will say</b>
     <ul>${rep.scene_words.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>
@@ -1076,6 +1079,35 @@ function regSceneGet(d, it, out, head){
     if(o) o.onclick = ()=>regSceneOpen(w.id);
   };
 }
+/* ---- towns and looks (townkit.py) ----
+   A town somebody built, or only how it looks (a skin). Getting one puts it on the Towns list,
+   under its own name; opening it is the person's tap. The picture is the Towns sheet's own. */
+function regTownGet(d, it, out, head){
+  const pv = d.preview||{}, can = it.update || pv.fits;
+  out.innerHTML = `<div class="ghint">${head}${regReportHTML(d.local,'Checked again here')}
+    <div class="reg-scene"><div class="tw-pic reg-town-pic">${twPic(pv.place||{})}</div>
+      <div class="reg-scene-t"><b>${esc(pv.name||d.name||'')}</b>${pv.blurb?`<span>${esc(pv.blurb)}</span>`:''}</div>
+      <ul class="reg-scene-w">${(pv.words||[]).map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>
+    ${pv.renamed&&!it.update?`<p class="sub">You have a town by that name already, so it arrives as ${esc(pv.name)}.</p>`:''}
+    ${(pv.dropped||[]).length?`<p class="sub">Left out, because this Bento can’t draw it: ${esc(pv.dropped.join('; '))}.</p>`:''}
+    <p class="sub mut">${it.update?'This replaces the one you got from this listing. The town you are in stays as it is until you open it again.'
+      :'It joins your Towns list. The town you are in stays as it is until you open this one.'}</p>
+    <div class="prow">${can?`<button class="save" id="reg-inst">${it.update?'Update it':'Add it to my towns'}</button>`:`<span class="mut">${esc(pv.why_not||'It can’t be added here.')}</span>`}</div></div>`;
+  const b = out.querySelector('#reg-inst');
+  if(b) b.onclick = async()=>{
+    b.disabled = true;
+    const r = await regCall('install',{sha256:d.sha256, update:!!it.update});
+    if(r.error){ b.disabled = false; return toast(r.error,{kind:'err'}) }
+    regUpdDone(it);
+    const t = r.town||{};
+    out.innerHTML = `<div class="ghint"><b>${r.updated?'Updated':'Added'} ${esc(t.name||'the town')}</b><p class="sub">It’s on your Towns list now.</p>
+      <div class="prow"><span class="grow"></span><button class="pact" id="reg-town-open">${t.skin?'Wear it':'Open it'}</button></div></div>`;
+    const o = out.querySelector('#reg-town-open');
+    if(o) o.onclick = async()=>{ await twOpen('towns'); const row = TW.shelf&&TW.shelf.towns.find(x=>x.id===t.id); if(TW.el&&row) twUse(row) };
+  };
+}
+/* The registry's towns, from the Towns sheet. */
+function regTownBrowse(){ REG.kind = 'town'; REG.q = ''; STORE_TAB = 'registry'; if(typeof winsOf==='function' && winsOf('store').length){ openApp('store'); refreshApp('store') } else openApp('store') }
 /* Open a world on the desktop in front: the World scene, on that world. The person's tap. */
 function regSceneOpen(id){
   if(!id) return;

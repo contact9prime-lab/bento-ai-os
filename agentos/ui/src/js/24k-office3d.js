@@ -851,6 +851,9 @@ function of3Pads(){
   // the Towns sheet (24th): beside the picture, or under it on a phone
   const tw=typeof TW==='object'&&TW.el?TW.el.getBoundingClientRect():null;
   if(tw)return tw.width>innerWidth*.9?{t:52,b:Math.max(0,box.bottom-tw.top+6),l:0,r:0}:{t:40,b,l:0,r:Math.max(0,box.right-tw.left+12)};
+  // the tour's card (24ti): under the picture
+  const tt=typeof TT==='object'&&TT.el?TT.el.getBoundingClientRect():null;
+  if(tt)return {t:52,b:Math.max(0,box.bottom-tt.top+8),l:0,r:0};
   if(of3Docked()){const left=innerWidth-OF3_COL.right-Math.min(OF3_COL.max,innerWidth*OF3_COL.vw);
     return {t:24,b,l:0,r:Math.max(0,box.right-left+16)}}
   if(r&&!of3BarAway())OF3.barT=Math.max(0,r.bottom-top+18);
