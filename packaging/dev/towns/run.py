@@ -44,15 +44,14 @@ def get(path):
 
 def work(plain):
     """Two pieces of work as the fabric writes them: one running, one asking the person."""
-    import sqlite3
     rooms = [r for r in plain["rooms"] if r["kind"] == "dept" and r["members"]]
-    found = [p for p in HOME.rglob("*.db") if p.open("rb").read(15) == b"SQLite format 3"]
-    db = next(d for d in (sqlite3.connect(p, timeout=20) for p in found)
-              if d.execute("SELECT 1 FROM sqlite_master WHERE name='fabric_runs'").fetchone())
-    now = time.time()
-    for i, (r, st, t) in enumerate([(rooms[0], "running", "Draw the launch poster in two sizes"), (rooms[1], "parked", "Send the offer to the bakery")]):
-        db.execute("INSERT INTO fabric_runs (id, kind, ref, input, status, started_at) VALUES (?,?,?,?,?,?)", (f"tour{i}", "delegate", r["members"][0], t, st, now - 40))
-    db.commit()
+    rows = [(f"tour{i}", "delegate", r["members"][0], t, st, time.time() - 40) for i, (r, st, t) in
+            enumerate([(rooms[0], "running", "Draw the launch poster in two sizes"), (rooms[1], "parked", "Send the offer to the bakery")])]
+    # the database is encrypted on disk, so it is Bento's own store that writes them
+    subprocess.run([os.environ.get("BENTO_PY", sys.executable), "-c", "import json,sys\nfrom agentos import config\nfrom agentos.memory import Store\n"
+                    "db=Store(config.DB_PATH).db\ndb.executemany('INSERT INTO fabric_runs (id,kind,ref,input,status,started_at) VALUES (?,?,?,?,?,?)',"
+                    "json.loads(sys.argv[1]))\ndb.commit()", json.dumps(rows)], cwd=ROOT, check=True,
+                   env={**os.environ, "AGENTOS_HOME": str(HOME), "HOME": str(HOME), "AGENTOS_VAULT_KEYRING": "0", "PYTHONPATH": str(ROOT)})
 
 
 def main():

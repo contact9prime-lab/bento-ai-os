@@ -193,7 +193,11 @@ def test_every_ready_made_town_fits_by_the_games_own_rule():
                 JS / "24tc-towngame.js", re.search(r"var TG_LAND=(\[\[.*?\]\]);", (JS / "24td-townbuild.js").read_text())[1],
                 json.dumps({"table": town.table(), "towns": {k: v[0] for k, v in towns.items()}}))
     assert out == []
+    # the castle is a place to put your own town in: opening it keeps what somebody built
+    assert [k for k, (p, _) in towns.items() if townkit.is_look(p)] == ["emberwick"]
     for k, (p, _) in towns.items():
+        if townkit.is_look(p):
+            continue
         kinds = [i["t"] for i in p["town"]["items"]]
         assert kinds[0] == "hall" and kinds.count("house") >= 10, k
 

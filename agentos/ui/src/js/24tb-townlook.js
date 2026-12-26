@@ -27,6 +27,7 @@ function islWeather(){
   let w='auto';try{w=localStorage.getItem('island.weather')||'auto'}catch(e){}
   if(!ISL_WX[w])w='auto';
   if(w!=='auto')return w;
+  const own=typeof grOwn==='function'?grOwn('weather'):undefined;if(own)return own;
   const d=new Date(),h=islHour(),r=islHash(d.getFullYear()*372+d.getMonth()*31+d.getDate(),Math.floor(h/4));
   return r<.12&&h>4.5&&h<9.5?'mist':r>.68?'cloudy':'clear';
 }
@@ -54,7 +55,7 @@ function islUniforms(){
   const n=256,d=new Uint16Array(n*n);let q=7;for(let i=0;i<d.length;i++){q=(q+0x6D2B79F5)|0;let r=Math.imul(q^(q>>>15),1|q);r=(r+Math.imul(r^(r>>>7),61|r))^r;d[i]=T.DataUtils.toHalfFloat(((r^(r>>>14))>>>0)/4294967296)}
   const nz=new T.DataTexture(d,n,n,T.RedFormat,T.HalfFloatType);nz.wrapS=nz.wrapT=T.RepeatWrapping;nz.magFilter=nz.minFilter=T.LinearFilter;nz.needsUpdate=true;
   if(ISL_FX.nz)ISL_FX.nz.dispose();ISL_FX.nz=nz;
-  return ISL_FX.u={uNz:{value:nz},uT:{value:0},uCover:{value:.3},uSnow:{value:0},uWet:{value:0},uDay:{value:1},uWind:{value:.5},uMist:{value:0},uMistCol:{value:new T.Color('#cfe0ea')}};
+  return ISL_FX.u={uNz:{value:nz},uT:{value:0},uCover:{value:.3},uSnow:{value:0},uSea:{value:0},uWet:{value:0},uDay:{value:1},uWind:{value:.5},uMist:{value:0},uMistCol:{value:new T.Color('#cfe0ea')}};
 }
 /* ---------------- what things are made of ----------------
    Works on object positions, so a roof that lifts keeps its tiles. */
@@ -69,7 +70,7 @@ function islSurface(mat){
         if(aK>3.5&&aK<4.5){float sw=uT*(1.1+uWind)+position.x*1.9+position.z*1.3;
           transformed.xz+=vec2(sin(sw),cos(sw*.8))*.03*uWind*clamp((position.y-.25)*1.6,0.,1.);}
         vWo=(modelMatrix*vec4(transformed,1.)).xyz;`);
-    s.fragmentShader='varying float vK;varying vec3 vP,vNo,vWo;uniform float uT,uCover,uSnow,uWet,uDay,uMist;uniform vec3 uMistCol;\n'+ISL_GLSL+s.fragmentShader
+    s.fragmentShader='varying float vK;varying vec3 vP,vNo,vWo;uniform float uT,uCover,uSnow,uSea,uWet,uDay,uMist;uniform vec3 uMistCol;\n'+ISL_GLSL+s.fragmentShader
       .replace('#include <color_fragment>',`#include <color_fragment>
         float bh=0.,rgh=0.,k=floor(vK+.5);vec3 N0=normalize(vNo);vec3 cc=diffuseColor.rgb;
         vec2 tn=normalize(vec2(-N0.z,N0.x)+1e-4);float al=dot(vP.xz,tn);
@@ -87,8 +88,8 @@ function islSurface(mat){
           float joint=smoothstep(.02,.13,d2-d1);pave=cc*(.78+.34*id)*(.62+.42*joint)*(.9+.2*n2);bh+=(1.-gr)*up*joint*.018;
           `:''}
           float st=iF(vec2(al*1.6,vP.y*7.+al*.35)),cr=iF(vec2(al*4.6,vP.y*3.2));
-          rock=cc*(.62+.68*st);rock=mix(rock,rock*.55,smoothstep(.56,.72,cr));rock=mix(rock,vec3(.2,.27,.11),smoothstep(-.16,.12,vP.y)*smoothstep(.5,.66,cr)*.55);
-          rock*=mix(.5,1.,smoothstep(-.3,-.02,vP.y));bh+=(1.-up)*(st*.05+cr*.03);
+          rock=cc*(.62+.68*st);rock=mix(rock,rock*.55,smoothstep(.56,.72,cr));rock=mix(rock,vec3(.2,.27,.11),smoothstep(-.16,.12,vP.y-uSea)*smoothstep(1.3,.3,vP.y-uSea)*smoothstep(.5,.66,cr)*.55);
+          rock*=mix(.5,1.,smoothstep(-.3,-.02,vP.y-uSea));bh+=(1.-up)*(st*.05+cr*.03);
           cc=mix(rock,mix(pave,grass,gr),up);rgh=up*(1.-gr)*-.08;
         }else if(k==2.){
           float sl=vP.y/max(.25,sqrt(1.-N0.y*N0.y));
@@ -108,13 +109,13 @@ function islSurface(mat){
           float r=vP.y*7.5,ri=floor(r),rf=fract(r),c=al*4.2+iH(vec2(ri,2.))*.9,ci=floor(c),cf=fract(c);
           if(abs(N0.y)>.7){r=vP.z*4.;ri=floor(r);rf=fract(r);c=vP.x*4.+iH(vec2(ri,5.));ci=floor(c);cf=fract(c);}
           float jo=smoothstep(0.,.13,min(rf,1.-rf))*smoothstep(0.,.07,min(cf,1.-cf));
-          cc*=(.74+.4*iH(vec2(ci,ri)))*(.6+.42*jo)*(.86+.26*iF(vec2(al,vP.y)*6.));bh+=jo*.016;
+          float cm=step(1.,-uSea);cc*=mix(.74+.4*iH(vec2(ci,ri)),.88+.2*iH(vec2(ci,ri)),cm)*(mix(.6,.8,cm)+mix(.42,.21,cm)*jo)*(.86+.26*iF(vec2(al,vP.y)*6.));bh+=jo*.016;
         }else if(k==6.){
           float g=iN(vec2(al*2.+vP.y*30.,vP.y*4.+al*1.2));cc*=.72+.5*g;bh+=g*.006;
         }else if(k==7.){cc*=.6+.75*iN(vP.xz*17.);bh+=iN(vP.xz*17.)*.05;}
         else{cc*=.92+.14*iN(vP.xz*9.+vP.y*7.);}
         // rain darkens and shines, snow lies on whatever faces up
-        cc*=1.-.3*uWet;float sn=uSnow*smoothstep(.42,.74,N0.y+.22*iF(vWo.xz*3.1)-.1)*step(-.18,vP.y);cc=mix(cc,vec3(.86,.9,.96),sn*(k==2.||k==6.?.66:.94));bh*=1.-sn*.8;
+        cc*=1.-.3*uWet;float sn=uSnow*smoothstep(.42,.74,N0.y+.22*iF(vWo.xz*3.1)-.1)*step(-.18,vP.y-uSea);if(k==1.)sn*=mix(.34,1.,max(smoothstep(-.07,.06,diffuseColor.g-diffuseColor.r),step(1.,-uSea)*(1.-smoothstep(-.05,.1,vP.y))));cc=mix(cc,vec3(.86,.9,.96),sn*(k==2.||k==6.?.66:.94));bh*=1.-sn*.8;
         diffuseColor.rgb=cc;`)
       .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
         roughnessFactor=clamp(roughnessFactor+rgh-uWet*.42*smoothstep(.2,.9,N0.y)*(1.-sn)+sn*.1,.12,1.);`)
@@ -136,7 +137,7 @@ function islMat(key,o){
 
 /* ---------------- the water ---------------- */
 var ISL_WATER_V='varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.0);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}';
-function islWaterF(){return `uniform sampler2D uField;uniform vec4 uBox;uniform float uTime,uNight,uFoam,uCover,uDay,uWind,uRain,uMist;uniform vec3 uDeep,uShallow,uSky,uSun,uSunCol,uMistCol,uSand;varying vec3 vW;
+function islWaterF(){return `uniform sampler2D uField;uniform vec4 uBox;uniform float uTime,uNight,uFoam,uCover,uDay,uWind,uRain,uMist,uFogD;uniform vec3 uDeep,uShallow,uSky,uSun,uSunCol,uMistCol,uSand,uFogC;varying vec3 vW;
   ${ISL_GLSL}
   float wv(vec2 p,float t){float a=0.;
     a+=iN(p*.62+vec2(t*.21,t*.13))*.9;a+=iN(p*1.35+vec2(-t*.24,t*.19))*.5;a+=iN(p*2.9+vec2(t*.4,-t*.27))*.26;a+=iN(p*6.1-vec2(t*.5,t*.42))*.13;return a;}
@@ -175,12 +176,13 @@ function islWaterF(){return `uniform sampler2D uField;uniform vec4 uBox;uniform 
     if(uRain>.01){vec2 g=p*2.6,gi=floor(g),gf=fract(g)-.5;float s=iH(gi),a=fract(uTime*.9+s*7.);float r=length(gf-(vec2(iH(gi+3.),iH(gi+9.))-.5)*.5);
       c+=vec3(.75,.85,.95)*smoothstep(.035,.0,abs(r-a*.32))*(1.-a)*.4*uRain*step(.35,s);}
     c=mix(c,uMistCol,uMist*(.3+.45*iF(p*.16+uTime*.03)));
+    float fg=uFogD*length(cameraPosition-vW);c=mix(c,uFogC,1.-exp(-fg*fg));
     gl_FragColor=vec4(c,1.);
     #include <colorspace_fragment>
   }`}
 
 /* software drawing and small screens: the first town's water, two noise reads a pixel */
-function islWaterLite(){return `uniform sampler2D uField;uniform vec4 uBox;uniform float uTime,uNight,uFoam;uniform vec3 uDeep,uShallow,uSky,uSun,uSunCol;varying vec3 vW;
+function islWaterLite(){return `uniform sampler2D uField;uniform vec4 uBox;uniform float uTime,uNight,uFoam,uFogD;uniform vec3 uDeep,uShallow,uSky,uSun,uSunCol,uFogC;varying vec3 vW;
         float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
         float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
         void main(){
@@ -200,7 +202,7 @@ function islWaterLite(){return `uniform sampler2D uField;uniform vec4 uBox;unifo
           float foam=smoothstep(.55,.2,d)*(1.0-smoothstep(.2,.05,d));
           foam*=.6+.4*sin(uTime*1.6+d*28.0);
           c=mix(c,vec3(1.0),foam*uFoam);
-          gl_FragColor=vec4(c,1.0);
+          float fg=uFogD*length(cameraPosition-vW);c=mix(c,uFogC,1.-exp(-fg*fg));gl_FragColor=vec4(c,1.0);
           #include <colorspace_fragment>
         }`}
 

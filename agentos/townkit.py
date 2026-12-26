@@ -509,6 +509,7 @@ def _gardens():
 
 #: id -> (name, what it is, the look in office.THEMES, layout, how far it has grown)
 _STARTERS = {
+    "emberwick": ("Emberwick", "A castle school over a winter lake: spires, lit halls and the Ember tower.", "emberwick", None, 0),
     "lantern-bay": ("Lantern Bay", "White houses under teal roofs, on small islands with lamps along the square.", "bay", _square, 2),
     "rosewall": ("Rosewall", "Pink stone inside a wall, slate-blue roofs and a yard for the guard.", "rose", _walled, 2),
     "blossom-vale": ("Blossom Vale", "Farms and a mill between trees in flower.", "blossom", _fields, 2),
@@ -521,5 +522,5 @@ _STARTERS = {
 def starters() -> dict[str, dict]:
     return {k: {"format": FORMAT, "name": name, "blurb": blurb, "age": age, "seed": 7,
                 "place": {"setting": officemod.THEMES[theme]["setting"], "look": officemod.THEMES[theme]["look"],
-                          "trees": "some", "train": True}, "town": lay()}
+                          "trees": "some", "train": True}, "town": lay() if lay else {}}
             for k, (name, blurb, theme, lay, age) in _STARTERS.items()}

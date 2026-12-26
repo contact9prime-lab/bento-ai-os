@@ -404,6 +404,7 @@ function of3BuildNow(){
   // the island (24t-island.js): land, sea, houses, the railway and its own light by the hour
   if(island){islWorld(S,still,L,v);L.rooms.forEach((r,i)=>of3Room(still,r,i,v));if(typeof wlBake==='function')wlBake(T,still);of3Fit();return}
   if(typeof islControlsOff==='function')islControlsOff();
+  OF3.r.toneMappingExposure=1.05;
   S.add(new T.HemisphereLight(0xcfd8ff,0x1a1b30,1.25));
   const sun=new T.DirectionalLight(0xfff1dc,1.55);
   const span=(L.R+300)/OF3_U;
@@ -809,24 +810,26 @@ function of3BoardPaint(){
 }
 
 /* ---------------- the camera: the whole ring, or one room ---------------- */
-function of3Basis(){
-  const T=OF3.T,d=new T.Vector3(...OF3_DIR).normalize();
+/* `h` is how much is in the picture: a grand town (24tj) is seen from low down when all of it is. */
+function of3Basis(h){
+  const T=OF3.T,d=new T.Vector3(...(typeof grDir==='function'?grDir(h):OF3_DIR)).normalize();
   const right=new T.Vector3(d.z,0,-d.x).normalize(),up=new T.Vector3().crossVectors(d,right).normalize();
   return {d,right,up};
 }
 /* The point on the floor that, looked at, moves the picture by (sx, sy) world units on
    screen. Orthographic, so a pan is exactly this. */
-function of3Ground(sx,sy){
-  const b=of3Basis(),a=b.right.x,c=b.right.z,e=b.up.x,f=b.up.z,det=a*f-c*e||1;
+function of3Ground(sx,sy,at){
+  const b=at||of3Basis(),a=b.right.x,c=b.right.z,e=b.up.x,f=b.up.z,det=a*f-c*e||1;
   return {x:(sx*f-c*sy)/det,z:(a*sy-sx*e)/det};
 }
 function of3Frame(view){
-  const T=OF3.T,asp=OF3.cw/Math.max(1,OF3.ch),b=of3Basis();
-  if(!OF3.cam)OF3.cam=new T.OrthographicCamera(-1,1,1,-1,.1,400);
-  const c=OF3.cam,h=view.h;
-  c.left=-h*asp;c.right=h*asp;c.top=h;c.bottom=-h;
-  const t=new T.Vector3(view.x,0,view.z);
-  c.position.copy(t).addScaledVector(b.d,80);c.lookAt(t);c.updateProjectionMatrix();c.updateMatrixWorld();
+  const T=OF3.T,asp=OF3.cw/Math.max(1,OF3.ch),h=view.h,b=of3Basis(h),t=new T.Vector3(view.x,0,view.z);
+  if(typeof grOn==='function'&&grOn())grFrame(t,h,asp,b);
+  else{
+    if(!OF3.cam||!OF3.cam.isOrthographicCamera)OF3.cam=new T.OrthographicCamera(-1,1,1,-1,.1,400);
+    const o=OF3.cam;o.left=-h*asp;o.right=h*asp;o.top=h;o.bottom=-h;o.position.copy(t).addScaledVector(b.d,80);o.lookAt(t);
+  }
+  const c=OF3.cam;c.updateProjectionMatrix();c.updateMatrixWorld();
   OF3.view={x:view.x,z:view.z,h};OF3.dirty=true;
 }
 /* What covers the picture, in pixels: in Office HQ the dock below, and the prompt bar
@@ -861,9 +864,9 @@ function of3Pads(){
 }
 /* The whole office in the window, with room above each room for its card. */
 function of3FitView(){
-  const L=OFFICE.L,b=of3Basis(),asp=OF3.cw/Math.max(1,OF3.ch);
+  const L=OFFICE.L,b=of3Basis(1e9),asp=OF3.cw/Math.max(1,OF3.ch),all=[];
   let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
-  const see=(x,y,z)=>{const sx=x*b.right.x+z*b.right.z,sy=x*b.up.x+y*b.up.y+z*b.up.z;
+  const see=(x,y,z)=>{all.push([x,y,z]);const sx=x*b.right.x+z*b.right.z,sy=x*b.up.x+y*b.up.y+z*b.up.z;
     x0=Math.min(x0,sx);x1=Math.max(x1,sx);y0=Math.min(y0,sy);y1=Math.max(y1,sy)};
   L.rooms.forEach(r=>[[r.x,r.y],[r.x+r.w,r.y],[r.x,r.y+r.h],[r.x+r.w,r.y+r.h]].forEach(q=>{
     see(q[0]/OF3_U,-.1,q[1]/OF3_U);see(q[0]/OF3_U,OF3_SLAB+OF3_WALL+.75,q[1]/OF3_U)}));
@@ -876,6 +879,7 @@ function of3FitView(){
   const more=OF3.island&&typeof tgFitPts==='function'?tgFitPts():[];
   if(more.length){const b0=[x0,x1,y0,y1],size=b=>Math.max((b[3]-b[2])/2,(b[1]-b[0])/2/asp);more.forEach(p=>see(p[0],p[1],p[2]));
     const s0=size(b0),s1=size([x0,x1,y0,y1]),k=s1>s0*1.5?(s0*.5)/(s1-s0):1,mix=(a,b)=>a+(b-a)*k;[x0,x1,y0,y1]=[mix(b0[0],x0),mix(b0[1],x1),mix(b0[2],y0),mix(b0[3],y1)]}
+  if(typeof grOn==='function'&&grOn())return grFit(all,of3Pads());
   y1+=(y1-y0)*.05;      // the top rooms' cards stand above their walls
   const mx=(x1-x0)*.06;x0-=mx;x1+=mx;   // and the side rooms' cards stick out past them
   const pad=of3Pads(),fh=Math.max(.3,(OF3.ch-pad.t-pad.b)/Math.max(1,OF3.ch));
@@ -890,7 +894,7 @@ function of3FitView(){
    conversation docked on the right, the list goes on the left. */
 function of3RoomView(name,bare){
   const r=OFFICE.L.rooms.find(q=>q.name===name);if(!r)return OF3.fit;
-  const b=of3Basis(),cw=OF3.cw,ch=OF3.ch,asp=cw/Math.max(1,ch);
+  const b=of3Basis(0),cw=OF3.cw,ch=OF3.ch,asp=cw/Math.max(1,ch);
   let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   [[r.x,r.y],[r.x+r.w,r.y],[r.x,r.y+r.h],[r.x+r.w,r.y+r.h]].forEach(q=>[0,OF3_SLAB+OF3_WALL+.25].forEach(h=>{
     const x=q[0]/OF3_U,z=q[1]/OF3_U,sx=x*b.right.x+z*b.right.z,sy=x*b.up.x+h*b.up.y+z*b.up.z;
@@ -900,9 +904,9 @@ function of3RoomView(name,bare){
   const pad=of3Pads(),phone=cw<=640,list=phone||bare?0:Math.min(280,cw*.3),under=(phone&&!bare?ch*.46:0)+pad.b,over=pad.t;
   const L=pad.l+(of3Docked()?list:0),R=pad.r+(of3Docked()?0:list);
   const fw=Math.max(.25,(cw-L-R-24)/cw),fh=Math.max(.25,(ch-under-over-16)/ch);
-  const h=Math.max((y1-y0)/2/fh,(x1-x0)/2/(asp*fw))*(bare?1.3:1.08);
+  const h=Math.max((y1-y0)/2/fh,(x1-x0)/2/(asp*fw))*(bare?1.3:1.08)*(typeof grOn==='function'&&grOn()?1.14:1);
   const k=2*h/ch;   // world units per pixel
-  const g=of3Ground((x0+x1)/2+(R-L)/2*k,(y0+y1)/2-(under-over)/2*k);
+  const g=of3Ground((x0+x1)/2+(R-L)/2*k,(y0+y1)/2-(under-over)/2*k,b);
   return {x:g.x,z:g.z,h};
 }
 function of3PadSig(){const p=of3Pads();return [p.t,p.b,p.l,p.r].map(Math.round).join(',')}
