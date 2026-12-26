@@ -85,15 +85,19 @@ asked for is a poll loop for nothing.
 
 | | can |
 |---|---|
-| **executor** | everything inside their own home: agents, flows, jobs, apps, channels, MCP, credentials, their own permissions |
-| **admin** | all of that, plus the machine: accounts, providers and models, components, remote access |
+| **Member** (`executor` in the terminal) | everything inside their own home: agents, flows, jobs, apps, channels, MCP, credentials, their own permissions |
+| **Admin** | all of that, plus the machine: accounts, providers and models, components, remote access |
 
-![The Users app: two accounts, Ada Lovelace marked admin and "this is you", Bob Kahn with a role dropdown set to Executor, and Password / Remove buttons](screenshots/users-two-accounts.png)
+![The Users app with two people: who is a Member and who is an Admin, and what each can do](screenshots/users-two-accounts.png)
 
 Two roles, and the form says what each one means rather than offering a grid of
 checkboxes:
 
-![The "add somebody" form: username, display name, password, and two role cards — Executor ("everything inside their own home") and Admin ("all of that, plus the machine")](screenshots/users-add.png)
+![Adding somebody: a username, a name, a password, and Member or Admin with what each can do](screenshots/users-add.png)
+
+When it's done, Bento shows what to tell them: the address to open, the name to type, and that nobody, an admin
+included, can read their chats from Bento. A Member isn't shown the computer's own controls (restart, factory reset,
+Host Screen), and hears about the computer's own problems only through you.
 
 There is deliberately no per-user grid of capabilities. **Grants** already answer
 *what may this principal do* in far more detail than a role could, and they are

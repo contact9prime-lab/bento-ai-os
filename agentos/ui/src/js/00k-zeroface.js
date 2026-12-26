@@ -11,7 +11,10 @@ var ZERO_APPS=['chat','office','files','settings','docs'];
 var ZERO_TABS_HIDDEN=['ai','executors','channels','accounts','network','companies'];
 function zeroFace(){try{return !!(PLATFORM&&PLATFORM.zero&&PLATFORM.zero.on_hub)}catch(e){return false}}
 function zeroHub(){try{return (PLATFORM.zero||{}).hub||''}catch(e){return ''}}
-function zeroAllows(id){return !zeroFace()||ZERO_APPS.indexOf(id)>=0}
+/* Apps that drive the computer itself, which the server gives to an admin only (machineroutes.py). Somebody
+   else's launchers leave them out: Ben could open "Host Screen" and take a snapshot that was never saved. */
+var ADMIN_APPS=['hostscreen','remotedesk','apps','appwindow','snapshots','syssettings','control'];
+function zeroAllows(id){return (!zeroFace()||ZERO_APPS.indexOf(id)>=0)&&(ADMIN_APPS.indexOf(id)<0||placeAdmin())}
 function zeroTabHidden(tab){return zeroFace()&&ZERO_TABS_HIDDEN.indexOf(tab)>=0}
 function zeroPlaceOk(pl){return zeroAllows(pl.app)&&!(pl.tab&&zeroTabHidden(pl.tab))}
 /* PLATFORM arrives after the dock and the deck were first drawn, so redraw them once */

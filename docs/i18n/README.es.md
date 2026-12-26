@@ -446,7 +446,7 @@ memoria, agentes, oficina, canales, correo y vault. Es un directorio separado po
 cláusula `WHERE` olvidada no puede filtrar la memoria de nadie. Los administradores también gestionan
 la máquina, y el mismo usuario y contraseña funcionan desde un teléfono. [Usuarios →](../users.md)
 
-![La app Users: dos cuentas, una de administrador y otra con el rol Executor](../screenshots/users-two-accounts.png)
+![La app Users: dos cuentas, una de administrador y otra con el rol Member](../screenshots/users-two-accounts.png)
 
 ### Copias de seguridad y una máquina de reserva en la nube
 

@@ -49,6 +49,7 @@ BURST_N, BURST_S = 25, 600    # refusals in ten minutes that may hold it by itse
 ALERT_S = DAY                 # how long a security alert stays a finding
 KEEP_REPORTS = 60
 VERIFY_TTL = 600              # the ledger's chain is walked at most this often here
+JAIL_DOOR = "settings:executors"                 # where its switch and its button are
 STATE = "oversight.json"      # in the person's home: what they acknowledged, what was told
 FOLDER = "oversight"          # in the person's home: kept reports
 PAUSE = "oversight-pause.json"
@@ -346,14 +347,15 @@ def systems(cfg: dict, store, live: dict | None = None, uid: str = "") -> list[d
         on, _root = tools.sandbox_conf(cfg)
         if not on:
             return _sys("jail", "Sandbox", "Protection", "bad",
-                        "The folder sandbox is off, so agents' file tools reach the whole disk.",
-                        "settings:permissions")
+                        "The folder sandbox is off, so agents' file tools reach the whole disk.", JAIL_DOOR)
         if j.get("working"):
             return _sys("jail", "Sandbox", "Protection", "ok",
-                        f"Commands run in a jail ({j.get('mechanism')}).", "settings:permissions")
+                        f"Commands run in a jail ({j.get('mechanism')}).", JAIL_DOOR)
+        # what it means and what mends it, for somebody who has never heard of either word
         return _sys("jail", "Sandbox", "Protection", "bad",
-                    _plain(j.get("words") or j.get("why") or "No working jail on this machine.", 240),
-                    "settings:permissions")
+                    "Commands your agents run aren't boxed in on this computer yet, so each one asks you first. "
+                    "One small program mends it: Settings has the button. ("
+                    + _plain(j.get("why") or "Nothing here can box them in.", 160) + ")", JAIL_DOOR)
 
     def _autonomy():
         a = (cfg or {}).get("autonomy") or "balanced"
@@ -848,6 +850,8 @@ def findings(cfg: dict, store, sysrows: list[dict], prows: list[dict], exps: lis
     for s in sysrows:
         if s["state"] not in ("bad", "warn"):
             continue
+        if s["id"] == "jail" and not machine:
+            continue            # installing it is an admin's; somebody else had an alarm they could never clear
         lv = _SYS_LEVEL.get(s["id"], ("medium", "low"))[0 if s["state"] == "bad" else 1]
         if s["group"] == "Services":
             lv = "medium" if s["state"] == "bad" else "low"
@@ -1290,6 +1294,11 @@ def to_tell(snap: dict, cfg: dict, uid: str = "") -> list[dict]:
         return []
     st = load_state(uid)
     told = st["told"]
+    # What was already so the first time Bento looked isn't news: two minutes into a new account the
+    # first thing it heard from its machine was "Oversight: 2 new findings". Something critical is told
+    # all the same, and every finding is on the page.
+    first = not st.get("looked") and not told
+    st["looked"] = True
     out = []
     live_ids = set()
     for f in snap["findings"]:
@@ -1299,7 +1308,8 @@ def to_tell(snap: dict, cfg: dict, uid: str = "") -> list[dict]:
         if f["id"] in told:
             continue
         told[f["id"]] = snap["at"]
-        out.append(f)
+        if not first or f["level"] == "critical":
+            out.append(f)
     # a finding that went away and comes back is news again
     for fid in [k for k in told if k not in live_ids]:
         told.pop(fid, None)

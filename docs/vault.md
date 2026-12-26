@@ -177,7 +177,8 @@ Every revoke and reinstate is a row in the ledger. No agent can do either.
 
 Settings → Accounts → Your secrets → Recovery code → **New code** makes a new one and shows it
 once; the old one stops working. It asks for your password first. If you change your own
-password, your recovery code keeps working. If an admin resets your password, your next sign-in
+password, your recovery code keeps working. Forgot it? Press **Forgot your password?** on the sign-in page:
+your name, the code and a new password let you back in, and you get a new code. If an admin resets your password, your next sign-in
 asks for the recovery code. From a terminal: `bento vault code`.
 
 ## From a terminal

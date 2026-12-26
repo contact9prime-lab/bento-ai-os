@@ -77,7 +77,7 @@ const APPS={
   goals:{id:'goals',title:'Goals',icon:'',w:1180,h:780,desc:'What you want to reach, the plan, and today\'s step',render:renderGoals},
   projects:{id:'projects',title:'Projects',icon:'',w:1120,h:760,desc:'Apps you build: a GitHub repository, Netlify and Supabase, a team and its missions',render:renderProjects},
   train:{id:'train',title:'Train',icon:'',w:1100,h:720,desc:'Make a small language model of your own: examples, a fine-tune, a check',render:renderTrain},
-  mission:{id:'mission',title:'Mission Control',icon:'◎',w:860,h:600,desc:'The whole lifecycle: Train · Test · Operate · Build · Ship · Manage',
+  mission:{id:'mission',title:'Tests & builds',icon:'◎',w:860,h:600,desc:'The whole lifecycle: Train · Test · Operate · Build · Ship · Manage',
     render:renderMission},
   evals:{id:'evals',title:'Evals',icon:'🧪',w:820,h:620,desc:'Behavioural evals — does the agent still behave after a change?',
     render:renderEvals,onClose(w){if(w._onEval)EVAL_LISTENERS.delete(w._onEval);return true}},

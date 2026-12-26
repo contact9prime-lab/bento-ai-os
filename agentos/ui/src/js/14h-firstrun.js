@@ -16,7 +16,7 @@ var OB1_LABELS=['You','Its brain','What you came for'];
 /* The first run's frame, or false when this is the Setup app or somebody asked for every step. */
 function obFirst(){
   const S=OB.state;
-  return !!(S&&!S.complete&&!OB.all&&OB.host&&OB.host.id==='ob-wiz');
+  return !!(S&&(!S.complete||OB.solo)&&!OB.all&&OB.host&&OB.host.id==='ob-wiz');
 }
 function obFirstAt(id){return id==='account'?0:id==='model'?1:2}
 
@@ -27,7 +27,7 @@ function obFirstRender(){
   const top=kInline(kStepper(labels,at,i=>{
     const id=['account','model','outcome'][i];if(obStep(id)){OB.open=id;obRender()}}));
   top.classList.add('ob1-top');
-  const out=S.needs_account?null:kBtn(innerWidth<560?'Later':'Finish later',()=>{markSetupComplete();OB.done()},{kind:'quiet',size:'sm'});
+  const out=S.needs_account?null:kBtn(OB.solo?'Close':innerWidth<560?'Later':'Finish later',()=>{markSetupComplete();OB.done()},{kind:'quiet',size:'sm'});
   const bar=kEl('div','ob1-bar');bar.append(top);if(out)bar.append(kInline(out));
   OB.host.replaceChildren(bar,pane);
   OB.host.classList.add('ob1');
@@ -99,6 +99,8 @@ function obBuildNow(text){
   ws.send(JSON.stringify({type:'chat',text:ask,conversation_id:null,images:[],model:'',surface:'gui',origin:'user',title:text}));
   return true;
 }
+/* What they typed is a plain request: setup ends and it is asked in Chat, so nobody types it twice. */
+function obAskFirst(text){if(obFirst())obDoneNow();else obClose();setTimeout(()=>homeSay(null,text),250)}
 /* Setup is over: written down, and the desktop underneath is Home. */
 function obDoneNow(){
   markSetupComplete().then(()=>{if(OB.state)OB.state.complete=true;if(typeof homeLoad==='function')homeLoad(true)});
@@ -107,6 +109,16 @@ function obDoneNow(){
 /* After a step on the first run: on to what's left, or out to Home when nothing is. */
 function obFirstNext(){
   const S=OB.state;
-  if(S.next){OB.open=S.next;return obRender()}
+  if(OB.owed&&obStep('model')&&obStep('model').status==='done'){obDoneNow();return obAskOwed()}
+  if(S.next&&!(OB.solo&&!['account','model','outcome'].includes(S.next))){OB.open=S.next;return obRender()}
   obDoneNow();
 }
+/* A question asked before there was anything to answer it. It was never saved, so it is kept here and
+   asked again in its own chat the moment there is a brain, rather than typed twice. */
+function obAskOwed(){
+  const q=OB.owed;OB.owed=null;
+  if(q&&q.text)setTimeout(()=>homeSay(q.cid,q.text),300);
+}
+/* "Give it a brain", from an error, Home or the empty chat: that one question, not the list of every
+   setting setup knows about, which is where it used to land. */
+function obBrainAsk(){return obShow({step:'model',solo:true})}

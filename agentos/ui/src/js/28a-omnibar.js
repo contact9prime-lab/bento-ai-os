@@ -103,20 +103,24 @@ function omniRender(q){
     fuzzy=fuzzy.map(x=>x.it);
   }else fuzzy=items.slice(0,7);
   OMNI.matches=[...direct,...fuzzy];
-  if(q)OMNI.matches.push({icon:'▲',label:`Ask ${agentName()}: “${q}”`,hint:'send to the agent · ⇧⏎',
+  // a sentence is for the agent: it comes first, with at most three places under it
+  const talk=q&&omniTalks(q)&&!direct.length;if(talk)OMNI.matches=OMNI.matches.slice(0,3);
+  if(q)OMNI.matches[talk?'unshift':'push']({icon:'▲',label:`Ask ${agentName()}: “${q}”`,hint:'send to the agent · ⇧⏎',
     ask:true,run:()=>omniAsk(q)});
   OMNI.idx=omniDefaultIdx(q,direct);
   omniPaint();
   if(q&&!direct.length&&typeof palIntentAsync==='function')palIntentAsync(q);
 }
 /* What should Enter do? Launch, unless the query reads like something to ask. */
+function omniTalks(q){
+  return q.split(/\s+/).length>3||/\?$/.test(q)||/^(what|who|why|how|when|where|is|are|can|should|do|does|tell|explain|summar|write|find out)\b/i.test(q);
+}
 function omniDefaultIdx(q,direct){
   if(!q)return 0;
   if(direct.length)return 0;                                    // a command → run it
   const top=OMNI.matches[0];
-  const words=q.split(/\s+/).length;
-  const asks=/\?$/.test(q)||/^(what|who|why|how|when|where|is|are|can|should|do|does|tell|explain|summar|write|find out)\b/i.test(q);
-  if(top&&!top.ask&&(top._t>=2)&&words<=3&&!asks)return 0;       // a name → launch it
+  if(omniTalks(q))return 0;                                      // the ask is first
+  if(top&&!top.ask&&(top._t>=2))return 0;       // a name → launch it
   return OMNI.matches.length-1;                                 // otherwise → ask
 }
 function omniPaint(){
@@ -262,9 +266,9 @@ async function omniAsk(q,automation){
     stopBtn.style.display='none';
     card.dataset.done='1';
     if(typeof devChatNews==='function')devChatNews();
-    // linger, then fade — unless the pointer is on it or an approval is pending
+    // it stays until they do something else (omniCardsYield) or five minutes pass, unless the pointer is on it or an approval is pending
     setTimeout(()=>{if(card.isConnected&&!card.matches(':hover')&&!card.querySelector('.approval:not(.resolved)')
-      &&!(typeof devChatKeeps==='function'&&devChatKeeps()))close()},30000);
+      &&!(typeof devChatKeeps==='function'&&devChatKeeps()))close()},300000);
   }});
   const ok=agentTurn({text:q,cid:OMNI.cid,origin:'omni',title:omniTitle(q),images:imgs,
     context:omniContext(),sink,automation,onCid:id=>{OMNI.cid=id;card.dataset.cid=id},
@@ -355,6 +359,13 @@ async function omniAsk(q,automation){
     if(t&&(/^(input|textarea|select)$/i.test(t.tagName)||t.isContentEditable))return;
     // a terminal and a live window (the shared browser, a projected app) take their own keys
     if(e.target.closest&&(e.target.closest('.xterm')||e.target.closest('.sv')||e.target.closest('#setup-wiz')))return;
+    // setup covers the bar: a key pressed before the first field has the caret goes into that field, not into
+    // the bar behind it, where a name somebody typed at once ended up. A dialog keeps its keys the same way
+    const over=document.querySelector('#ob-wiz')||[...document.querySelectorAll('.dlg-scrim')].pop();
+    if(over){const f=[...over.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea')].find(x=>!x.value&&!x.disabled&&x.offsetParent);if(f)f.focus();return}
+    // with Chat in front, what you type is for the chat you are looking at, not for the bar over it
+    const cw=document.querySelector('.win.active .chatwrap #input');
+    if(cw&&cw.offsetParent&&!document.body.classList.contains('deck-full'))return cw.focus();
     omniSummon(true);
     inp.focus();                                                  // the keypress lands in the bar
   });

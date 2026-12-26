@@ -3,6 +3,7 @@
 .obb-now{margin:0 0 var(--sp-2);padding:10px 14px;border-radius:var(--r-md);font-size:var(--fs-sm);
   background:color-mix(in srgb,var(--ok) 12%,var(--bg2));border:1px solid color-mix(in srgb,var(--ok) 35%,transparent)}
 .obb-ways .job-card{position:relative}
+.obb-ways .job-mark{color:var(--acc);line-height:0}
 .obb-ways.obb-n3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .obb-ways.obb-n2,.obb-ways.obb-n4{grid-template-columns:repeat(2,minmax(0,1fr))}
 .obb-rec{position:absolute;top:12px;right:12px;padding:2px 9px;border-radius:999px;font-size:var(--fs-2xs);
@@ -25,7 +26,8 @@
 .obb-steps a.endbtn{text-decoration:none;min-height:var(--tap,44px);display:inline-flex;align-items:center}
 .obb-key{display:flex;gap:8px;align-items:stretch}
 .obb-key input{flex:1;min-width:0;min-height:var(--tap,44px);font-family:var(--mono);font-size:var(--fs-sm)}
-.obb-key .wiz-next{white-space:nowrap}
+.obb-key .wiz-next{white-space:nowrap;margin:0}
+.ob .obb-steps a.endbtn{color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 45%,transparent);background:color-mix(in srgb,var(--acc) 8%,var(--bg2));font-weight:600}
 .obb-res{min-height:1.4em;margin:10px 0 0;font-size:var(--fs-sm);line-height:1.45}
 .obb-res.ok{color:var(--ok)}
 .obb-res.bad{color:var(--err)}
@@ -43,4 +45,10 @@
 @media (max-width:560px){
   .obb-key{flex-direction:column}
   .obb-prov{flex:1 1 calc(50% - 8px)}
+}
+/* a phone: the picture beside the words, so all the ways and the button for the one picked fit nearer one screen */
+@media (max-width:640px){
+  .obb-ways .job-card{display:grid;grid-template-columns:28px minmax(0,1fr);gap:3px 8px;align-items:center}
+  .obb-ways .job-blurb{grid-column:2}
+  .obb-ways .obb-rec{position:static;grid-column:2;justify-self:start}
 }

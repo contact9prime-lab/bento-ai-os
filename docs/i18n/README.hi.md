@@ -430,7 +430,7 @@ Remote Desktop मशीन की असली स्क्रीन, native �
 लीक नहीं कर सकता। Admins मशीन को भी संभालते हैं, और वही username और password फ़ोन से भी काम करते हैं।
 [Users →](../users.md)
 
-![Users ऐप: दो accounts, एक admin और एक Executor भूमिका वाला](../screenshots/users-two-accounts.png)
+![Users ऐप: दो accounts, एक admin और एक Member भूमिका वाला](../screenshots/users-two-accounts.png)
 
 ### बैकअप और क्लाउड में एक स्टैंडबाय मशीन
 

@@ -530,3 +530,32 @@ def test_an_old_profile_with_a_dead_chromes_locks_moves_in(tmp_path, monkeypatch
     assert not (run / "Default" / "Cache").exists()
     assert not any(os.path.lexists(run / n) for n in ("SingletonLock", "SingletonCookie", "SingletonSocket"))
     assert sealed == [["Default"]] and not plain.exists(), "sealed, and the clear copy removed"
+
+
+def test_a_forgotten_password_is_reset_with_the_recovery_code_and_nothing_less(api):
+    """The code was called "the only way back in" and no page took it. It sets a new password, opens what
+    was sealed, works once, and a wrong one says no more than a wrong password does."""
+    code = api.post("/api/users", json={"name": "ada", "password": PW}).json()["recovery_code"]
+    u = usersmod.by_name("ada")["id"]
+    with usersmod.as_user(u):
+        vault.put("mail.password", "her-secret")
+    old = dict(api.cookies)
+    api.cookies.clear()
+    new = "a brand new one 9"
+    bad = api.post("/api/users/forgot", json={"name": "ada", "code": "AAAAA-AAAAA-AAAAA-AAAAA-AAAAA", "password": new})
+    who = api.post("/api/users/forgot", json={"name": "nobody", "code": code, "password": new})
+    assert bad.status_code == who.status_code == 401 and bad.json() == who.json()
+    assert api.post("/api/users/forgot", json={"name": "ada", "code": code, "password": "short"}).status_code == 400
+    r = api.post("/api/users/forgot", json={"name": "ada", "code": code.lower(), "password": new})
+    assert r.status_code == 200 and r.json()["recovery_code"] not in ("", code)
+    assert api.get("/api/seal").json()["open"]                    # signed in, and what was sealed opens
+    assert not usersmod.verify_login("ada", PW) and usersmod.verify_login("ada", new)
+    assert api.post("/api/users/forgot", json={"name": "ada", "code": code, "password": PW}).status_code == 401
+    api.cookies.clear()
+    api.cookies.update(old)
+    assert api.get("/api/config").status_code == 401              # the other devices are out
+
+
+def test_the_sign_in_page_has_a_way_back_in():
+    page = (Path(__file__).parent.parent / "agentos/ui/login.html").read_text()
+    assert "Forgot your password?" in page and "/api/users/forgot" in page and "Recovery code" in page

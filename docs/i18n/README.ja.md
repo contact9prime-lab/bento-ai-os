@@ -426,7 +426,7 @@ Remote Desktop は、ネイティブアプリも含めたマシンの実際の�
 書き忘れたせいで誰かの記憶が漏れる、ということは起こりません。管理者はマシンの管理もでき、同じユーザー名と
 パスワードでスマートフォンからも使えます。[ユーザー →](../users.md)
 
-![Users アプリ：2 つのアカウント。1 つは管理者、もう 1 つは Executor ロール](../screenshots/users-two-accounts.png)
+![Users アプリ：2 つのアカウント。1 つは管理者、もう 1 つは Member ロール](../screenshots/users-two-accounts.png)
 
 ### バックアップとクラウドの待機マシン
 

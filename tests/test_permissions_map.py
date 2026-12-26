@@ -31,7 +31,7 @@ def test_each_rule_reads_as_a_sentence():
         ({"action": "net.fetch", "resource": "net:https://query1.finance.yahoo.com/*", "effect": "allow"},
          "may fetch query1.finance.yahoo.com/…"),
         ({"action": "agent.message", "resource": "agent:subagent/writer", "effect": "allow"}, "may ask writer"),
-        ({"action": "agent.invoke", "resource": "agent:main", "effect": "allow"}, "may start your agent"),
+        ({"action": "agent.invoke", "resource": "agent:main", "effect": "allow"}, "may ask your agent to do things"),
         ({"action": "memory.write", "resource": "memory:*", "effect": "deny"}, "may not write memory"),
         ({"action": "mcp.use", "resource": "mcp:github/*", "effect": "allow"}, "may use every tool of github"),
         ({"action": "*", "resource": "*", "effect": "allow"}, "may do anything"),

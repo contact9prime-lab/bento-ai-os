@@ -134,3 +134,24 @@ def test_every_chat_surface_offers_open_and_download():
     assert "/api/files/recent" in of and "officeCabinetBg" in of and "OF_WRITES" in of
     css = (ROOT / "agentos/ui/src/css/24b-filechips.css").read_text()
     assert "body.dev-touch .fc-main" in css and "var(--tap)" in css
+
+
+def test_finding_a_file_finds_mine_and_never_the_manual(tmp_path):
+    """"invoice" answered with Bento's own manual and left the invoice out, 19 minutes after it was made: only
+    text files were ever read, and a Word file was not one."""
+    from agentos import maker
+    from agentos.memory import Store
+    home, ws = tmp_path / "home", tmp_path / "ws"
+    (ws / "documents").mkdir(parents=True)
+    (ws / "builds" / "app").mkdir(parents=True)
+    (ws / "builds" / "app" / "SPEC.md").write_text("mugs")
+    doc = ws / "documents" / "Invoice-Dana-Cole.docx"
+    doc.write_bytes(b"x")
+    maker.keep(home, doc, "document", {"title": "Invoice", "body": "Twelve handmade mugs for **Dana**"}, b"x")
+    (ws / "notes.txt").write_text("the kiln")
+    store = Store(home / "agentos.db")
+    names = lambda q: [f["name"] for f in outputs.find(home, store, [ws], q)]          # noqa: E731
+    assert names("invoice") == names("dana mugs") == names("cole invoice") == ["Invoice-Dana-Cole.docx"]
+    assert "handmade mugs" in outputs.find(home, store, [ws], "mugs")[0]["snippet"]
+    assert names("notes") == ["notes.txt"] and names("ledger") == [] and names("  ") == []
+    assert "SPEC.md" not in [f["name"] for f in outputs.recent([ws])]

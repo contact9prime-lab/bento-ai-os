@@ -255,3 +255,25 @@ def test_the_catalogue_defaults_to_needing_root():
         if comp["method"] == "system":
             assert comp.get("needs_root", True) is True, \
                 f"{cid} installs a system package but is marked user-space"
+
+
+def test_the_sandbox_is_a_component_and_knows_ubuntus_rule(monkeypatch, tmp_path):
+    """The one-line install never offered bubblewrap, so on Linux every command asked and a second account ran nothing."""
+    from agentos import osdetect, ownbrowser
+    monkeypatch.setattr(components.shutil, "which", lambda n: None)
+    monkeypatch.setattr(osdetect, "install_argv", lambda p: ["apt-get", "install", "-y", p])
+    monkeypatch.setattr(components, "packages_for", lambda c: "bubblewrap")
+    monkeypatch.setattr(ownbrowser, "userns_restricted", lambda: False)
+    assert components._sandbox_argv() == ["apt-get", "install", "-y", "bubblewrap"]
+    monkeypatch.setattr(ownbrowser, "userns_restricted", lambda: True)
+    monkeypatch.setattr(components, "BWRAP_RULE_FILE", str(tmp_path / "rule"))
+    sh = components._sandbox_argv()
+    assert sh[:2] == ["sh", "-c"] and sh[2].startswith("apt-get install -y bubblewrap && printf") and "apparmor_parser -r" in sh[2] and "/usr/bin/bwrap" in sh[2]
+    monkeypatch.setattr(components.shutil, "which", lambda n: "/usr/bin/bwrap" if n == "bwrap" else None)
+    assert "apt-get" not in components._sandbox_argv()[2], "already there: only the rule is missing"
+
+
+def test_a_machine_with_no_sudo_is_handed_the_command_not_a_crash():
+    import asyncio
+    rc, said = asyncio.run(components._run(["no-such-program-here"], 5))
+    assert rc == 127 and "isn't on this machine" in said

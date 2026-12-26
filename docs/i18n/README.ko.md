@@ -419,7 +419,7 @@ Remote Desktop(원격 데스크톱)은 네이티브 앱까지 포함한 컴퓨�
 없습니다. 관리자는 컴퓨터도 관리하며, 같은 사용자 이름과 비밀번호로 휴대폰에서도 접속할 수 있습니다.
 [사용자 →](../users.md)
 
-![Users 앱: 관리자 하나와 Executor 역할을 가진 계정 하나, 두 개의 계정](../screenshots/users-two-accounts.png)
+![Users 앱: 관리자 하나와 Member 역할을 가진 계정 하나, 두 개의 계정](../screenshots/users-two-accounts.png)
 
 ### 백업과 클라우드 대기 머신
 

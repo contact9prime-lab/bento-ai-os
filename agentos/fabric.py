@@ -1359,7 +1359,8 @@ class ControlPlane(usersmod.Scoped):
     def _persona(self, defn: dict, context: str, flow: str = "", task: str = "",
                  space_id: str = "") -> str:
         from . import maker as _maker
-        parts = ["=== You are a SUBAGENT ===",
+        from .executors import now_line
+        parts = ["=== You are a SUBAGENT ===", now_line(),
                  f"You are '{defn['name']}', a specialist subagent of Bento. Do ONLY the task "
                  "you are given and return the result as your final message. No small talk. "
                  "You cannot ask the user questions — decide and proceed.",

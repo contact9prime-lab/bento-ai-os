@@ -99,7 +99,7 @@ function osDialog(o){
   return new Promise(res=>{
     const scr=document.createElement('div');scr.className='dlg-scrim';
     scr.innerHTML=`<div class="dlg" role="alertdialog" aria-modal="true">
-      <div class="dlg-icn">${o.danger?'!':'?'}</div>
+      <div class="dlg-icn">${esc(o.icon||(o.danger?'!':o.cancelText===null?'i':'?'))}</div>
       <div class="dlg-t">${esc(o.title||'')}</div>
       ${o.message?`<div class="dlg-m">${esc(o.message)}</div>`:''}
       <div class="dlg-b">

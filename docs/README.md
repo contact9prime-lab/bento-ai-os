@@ -30,7 +30,7 @@ Code, Gemini CLI or Codex, and each specialist can run on a different one. The
 |---|---|
 | [Installation](installation.md) | Requirements, running from source, the `.deb` package, boot & login autostart |
 | [Getting Started](getting-started.md) | First launch, choosing a model, autonomy, your first tasks |
-| [The Lifecycle](lifecycle.md) | **Train · Test · Operate · Build · Ship · Manage** — the six pillars and Mission Control |
+| [The Lifecycle](lifecycle.md) | **Train · Test · Operate · Build · Ship · Manage** — the six pillars and Tests & builds |
 | [The Desktop](desktop.md) | Windows, the dock, the prompt bar and the places it finds inside apps, virtual desktops, widgets, themes and the immersive look, characters, keyboard shortcuts, the app catalog |
 | [The session UI (SUI)](session-ui.md) | Bento **as** your Linux desktop: the layer-shell surface, native window management, installing applications, and what to install |
 | [Bento as your DE](desktop-environment.md) | The Bento **login session** — boot into Bento, run modes, System Settings, notifications, lock screen, licences |

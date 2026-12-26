@@ -182,6 +182,20 @@ CATALOG: dict[str, dict] = {
                    "on 127.0.0.1 and nothing new is exposed to the network.",
         "detect": lambda: _novnc_present(),
     },
+    "sandbox": {
+        # The one extra that changes what every agent may do without asking. The install line
+        # never offered it (only the .deb recommended it), so a new Linux machine asked before
+        # each command and a second account could run nothing at all.
+        "packages": _same("bubblewrap"),
+        "method": "script", "argv": lambda: _sandbox_argv(),
+        "licence": "LGPL-2.0+",
+        "group": "recommended", "for_session": False,
+        "title": "Sandbox for commands (bubblewrap)",
+        "unlocks": "Keeps the commands your agents run inside your Bento folder. Without it each "
+                   "command asks you first, and a second account can't run programs. On Ubuntu "
+                   "23.10 and newer it also adds the AppArmor rule that lets it start.",
+        "detect": lambda: _sandbox_works(),
+    },
     "ffmpeg": {
         "packages": _same("ffmpeg"),
         "method": "system",
@@ -777,6 +791,32 @@ def packages_for(comp: dict, family: str = "") -> str:
     return (comp.get("packages") or {}).get(family, "")
 
 
+def _sandbox_works() -> bool:
+    from . import tools
+    tools._JAIL["mech"] = tools._JAIL["mech"] or None          # a "no" is looked at again: this may be what fixed it
+    return bool(tools.sandbox_mechanism())
+
+
+#: Ubuntu lets only a program with a rule make the namespaces a sandbox is built on (ownbrowser.py has the browser's).
+BWRAP_RULE = ("abi <abi/4.0>,\ninclude <tunables/global>\n\nprofile bento-sandbox /usr/bin/bwrap flags=(unconfined) {\n"
+              "  userns,\n\n  include if exists <local/bento-sandbox>\n}\n")
+BWRAP_RULE_FILE = "/etc/apparmor.d/bento-sandbox"
+
+
+def _sandbox_argv() -> list[str]:
+    """The distribution's own package, then the rule where this machine wants one."""
+    import shlex
+    from . import ownbrowser
+    pkgs = packages_for(CATALOG["sandbox"])
+    get = osdetect.install_argv(pkgs) if pkgs and not shutil.which("bwrap") else []
+    if not get and not shutil.which("bwrap"):
+        return []
+    if not ownbrowser.userns_restricted() or os.path.exists(BWRAP_RULE_FILE):
+        return get
+    rule = f"printf '%s' {shlex.quote(BWRAP_RULE)} > {BWRAP_RULE_FILE} && apparmor_parser -r {BWRAP_RULE_FILE}"
+    return ["sh", "-c", (shlex.join(get) + " && " if get else "") + rule]
+
+
 def install_argv(comp: dict) -> list[str]:
     """Exact argv that installs this component here, or [] if we cannot say.
 
@@ -884,8 +924,11 @@ def missing(session_only: bool = True, groups: tuple = ("required",)) -> list[di
 
 
 async def _run(argv: list[str], timeout: float) -> tuple[int, str]:
-    proc = await asyncio.create_subprocess_exec(
-        *argv, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            *argv, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
+    except FileNotFoundError:                    # a machine with no sudo at all: a container, a small Debian
+        return 127, f"{argv[0]} isn't on this machine"
     try:
         out, _ = await asyncio.wait_for(proc.communicate(), timeout=timeout)
     except asyncio.TimeoutError:
@@ -904,9 +947,10 @@ async def refresh_index() -> tuple[bool, str]:
     argv = osdetect.detect()["refresh_argv"]
     if not argv:
         return True, ""
-    rc, _ = await _run(["sudo", "-n", "true"], 10)
-    prefix = ["sudo", "-n"] if rc == 0 else (["pkexec"] if shutil.which("pkexec") else [])
-    if not prefix:
+    root = hasattr(os, "geteuid") and os.geteuid() == 0
+    rc = 0 if root else (await _run(["sudo", "-n", "true"], 10))[0]
+    prefix = [] if root else ["sudo", "-n"] if rc == 0 else (["pkexec"] if shutil.which("pkexec") else [])
+    if not prefix and not root:
         return False, "no root access to refresh the package index"
     rc, out = await _run(prefix + argv, 300)
     return rc == 0, ("" if rc == 0 else out[-300:])
@@ -975,10 +1019,11 @@ async def _install(component_id: str) -> dict:
     manual = {"ok": False, "needs_terminal": True, "command": f"sudo {cmd}",
               "message": "Root access is needed — run this in the Terminal:"}
 
-    # 1) passwordless sudo
-    rc, _ = await _run(["sudo", "-n", "true"], 10)
+    # 1) root already, or passwordless sudo
+    root = hasattr(os, "geteuid") and os.geteuid() == 0
+    rc = 0 if root else (await _run(["sudo", "-n", "true"], 10))[0]
     if rc == 0:
-        rc, out = await _run(["sudo", "-n"] + argv, 900)
+        rc, out = await _run((argv if root else ["sudo", "-n"] + argv), 900)
         if rc == 0 and comp["detect"]():
             _refresh_platform()
             return {"ok": True, "message": f"{comp['title']} installed.",

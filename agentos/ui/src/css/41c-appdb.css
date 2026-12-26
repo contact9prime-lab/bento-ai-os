@@ -14,3 +14,5 @@
 .st-db-r .c{grid-column:1/-1;color:var(--dim);font-family:var(--mono);font-size:11px;overflow-wrap:anywhere}
 .st-db-w{font-size:11.5px;color:var(--warn,#e8b04b);margin-top:6px}
 .st-db .mut{font-size:11.5px}
+summary.consent-db-h{display:list-item;cursor:pointer;margin:0;min-height:28px;list-style-position:inside}
+.consent-db[open]>summary{margin-bottom:6px}

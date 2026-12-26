@@ -131,7 +131,9 @@ function immersiveSceneOf(n){
     if(!IMMERSIVE.chosen)return n===1?'devices':n===2?'island':IMMERSIVE.scene;
     if(n===2&&IMMERSIVE.scene!=='devices')return 'devices';
   }
-  // with a goal kept, the second desktop shows it: the Town is who works, this is what for
+  // somebody who never chose a scene and keeps a goal lands on it; the Town is one desktop along
+  else if(!IMMERSIVE.chosen&&goalDesk()&&!zeroScreen()&&n<3)return n===1?'goals':'island';
+  // chose one: the second desktop shows the goals. The Town is who works, this is what for
   else if(n===2&&goalDesk()&&IMMERSIVE.scene!=='goals'&&!zeroScreen())return 'goals';
   return IMMERSIVE.scene;
 }
@@ -399,7 +401,7 @@ function homeRender(){
   const h=document.getElementById('home');if(!h)return;
   if(!IMMERSIVE.on){h.hidden=true;clearInterval(IMMERSIVE.homeT);IMMERSIVE.homeT=0;return}
   const now=new Date(),hr=now.getHours();
-  const part=hr<5?'Good night':hr<12?'Good morning':hr<17?'Good afternoon':hr<22?'Good evening':'Good night';
+  const part=dayHello(hr);
   const me=(typeof USERS!=='undefined'&&USERS.me&&USERS.me.multiuser)?String(USERS.me.display||USERS.me.name||'').trim().split(/\s+/)[0]:'';
   h.querySelector('.hm-hi').textContent=part+(me?', '+me:'');
   let date='';try{date=now.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})}catch(e){date=now.toDateString()}

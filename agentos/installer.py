@@ -1,6 +1,6 @@
 """The AgentOS installer — a terminal UI that sets this machine up.
 
-    agentos installer
+    bento installer
 
 WHY IT IS A PLAIN TERMINAL UI AND NOT THE TEXTUAL TUI
 =====================================================
@@ -34,7 +34,7 @@ GUI  — the same catalogue is already Settings -> Components, and it now shows
        installed here (see components.catalog).
 TUI  — this file. The only face that works before anything is set up.
 SUI  — not applicable as a separate surface: when AgentOS IS the desktop it is
-       already installed. Running `agentos installer` from a terminal inside the
+       already installed. Running `bento installer` from a terminal inside the
        session is a supported way to add components afterwards, and it behaves
        identically.
 """
@@ -179,7 +179,7 @@ def _pick(selectable: list[dict], default_all: bool) -> list[dict]:
     raw = _ask("Install which?", "all" if default_all else "none")
     if raw is None:
         print(f" {_c('dim')}No terminal to ask on — nothing was installed. "
-              f"Run `agentos installer` from a terminal, or `--yes` to accept "
+              f"Run `bento installer` from a terminal, or `--yes` to accept "
               f"everything listed above.{_c('r')}")
         return []
     raw = raw.lower()
@@ -251,14 +251,14 @@ def _offer_session(d: dict) -> None:
     if not d["session_capable"]:
         print(f" {_c('dim')}The login session is Linux-only, so there is nothing to add "
               f"here. Bento itself runs on this machine as an app window "
-              f"— `agentos serve`.{_c('r')}")
+              f"— `bento serve`.{_c('r')}")
         return
 
     if not shutil.which("sway"):
         print(f" {_c('warn')}!{_c('r')} The compositor is still missing, so a session entry "
               f"would fail at login.")
         print(f"   {_c('dim')}Install the required components above first, then run "
-              f"`agentos installer` again.{_c('r')}")
+              f"`bento installer` again.{_c('r')}")
         return
 
     installed = False
@@ -287,13 +287,13 @@ def _offer_session(d: dict) -> None:
                 "you use now. Nothing is replaced and nothing is removed — you pick "
                 "it, or don't, at every login.", 3))
     if not _yes("   Add it?", False):
-        print(f"   {_c('dim')}Later: agentos install-session{_c('r')}")
+        print(f"   {_c('dim')}Later: bento install-session{_c('r')}")
         return
     try:
         session.install(wayland=True)
     except Exception as e:                                  # pragma: no cover
         print(f"   {_c('err')}could not add the session: {e}{_c('r')}")
-        print(f"   {_c('dim')}Try `agentos install-session` for the full output.{_c('r')}")
+        print(f"   {_c('dim')}Try `bento install-session` for the full output.{_c('r')}")
 
 
 def _summary(d: dict, manual: list[str]) -> None:
@@ -306,7 +306,7 @@ def _summary(d: dict, manual: list[str]) -> None:
     #
     # And it says NOTHING here rather than repeating it: `_offer_session` has just
     # printed the same sentence two lines up, with the useful half attached ("AgentOS
-    # runs here as an app window — `agentos serve`"). Saying it twice more is how a
+    # runs here as an app window — `bento serve`"). Saying it twice more is how a
     # true sentence turns into noise people learn to skip.
     if not d.get("session_capable"):
         pass
@@ -324,14 +324,49 @@ def _summary(d: dict, manual: list[str]) -> None:
         for cmd in manual:
             print(f"   {cmd}")
     print()
-    print(f" {_c('dim')}`agentos doctor` checks the whole environment. "
-          f"Re-run `agentos installer` any time.{_c('r')}")
+    print(f" {_c('dim')}`bento doctor` checks the whole environment. "
+          f"Re-run `bento installer` any time.{_c('r')}")
     print()
 
 
 # ---------------------------------------------------------------------------
 # entry point
 # ---------------------------------------------------------------------------
+
+def run_only(cid: str) -> int:
+    """One component, agreed to by whoever typed its name (install.sh asked them). In a terminal the
+    password is asked for right there: `components.install` only tries sudo without one, then a
+    desktop prompt an SSH session hasn't got."""
+    import os
+    import subprocess
+    comp = components.CATALOG.get(cid)
+    if not comp:
+        print(f"   no component is called {cid}. The list: bento installer")
+        return 2
+    if comp["detect"]():
+        print(f"   {_c('ok')}✓{_c('r')} {comp['title']} is already here")
+        return 0
+    argv = components.install_argv(comp)
+    if argv and sys.stdin.isatty() and comp.get("needs_root", True) and os.geteuid() != 0 and shutil.which("sudo"):
+        print(f"   {_c('dim')}sudo {components.install_command(comp)}{_c('r')}")
+        fresh = osdetect.detect()["refresh_argv"]
+        if fresh:
+            subprocess.run(["sudo", *fresh], stdout=subprocess.DEVNULL, check=False)
+        subprocess.run(["sudo", *argv], stdout=subprocess.DEVNULL, check=False)
+        got = {"ok": bool(comp["detect"]()), "command": f"sudo {components.install_command(comp)}", "message": "It didn't finish."}
+    else:
+        async def go():
+            await components.refresh_index()
+            return await components.install(cid)
+        got = asyncio.run(go())
+    if got.get("ok"):
+        print(f"   {_c('ok')}✓{_c('r')} {comp['title']}")
+        return 0
+    print(f"   {_c('warn')}!{_c('r')} {(got.get('message') or '').strip()}")
+    if got.get("command"):
+        print(f"     {got['command']}")
+    return 1
+
 
 def run(session_only: bool = False, assume_yes: bool = False,
         groups: tuple = ()) -> int:

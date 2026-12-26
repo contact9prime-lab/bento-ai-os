@@ -308,6 +308,15 @@ ask() {   # ask "question" -> 0 for yes. Non-interactive installs answer no.
   case "$a" in y|Y|yes|YES) return 0 ;; *) return 1 ;; esac
 }
 
+# The same, where Enter is yes: for the one extra worth having, asked about by name.
+ask_yes() {
+  [ -n "$ASSUME_YES" ] && return 0
+  [ -n "$INTERACTIVE" ] || return 1
+  printf '\033[36m?  %s [Y/n] \033[0m' "$1"
+  read -r a </dev/tty 2>/dev/null || return 1
+  case "$a" in ''|y|Y|yes|YES) return 0 ;; *) return 1 ;; esac
+}
+
 # A question `--yes` does NOT answer, and the only one in this script.
 #
 # "answer yes to every optional install" is consent to install THINGS. Opening a
@@ -478,14 +487,24 @@ fi
 # nothing suitable. That is the whole reason uv is the bootstrap here.
 # ---------------------------------------------------------------------------
 if ! command -v uv >/dev/null 2>&1; then
-  say "installing uv (Python package manager)"
-  curl -fsSL https://astral.sh/uv/install.sh | sh
+  say "getting uv, which brings Python"
+  # Downloaded first, run second: piped straight into sh, a refused download was an empty script
+  # that "worked", and the next line blamed the PATH of a uv that had never arrived.
+  UVGET="$(mktemp "${TMPDIR:-/tmp}/bento-uv.XXXXXX")"
+  if ! curl -fsSL https://astral.sh/uv/install.sh -o "$UVGET"; then
+    rm -f "$UVGET"
+    die "uv couldn't be downloaded from astral.sh, so nothing was installed.
+   A proxy, a firewall or a filter may be in the way. Install uv another way (pipx install uv,
+   brew install uv, or your package manager), then run this line again."
+  fi
+  sh "$UVGET" >"$UVGET.log" 2>&1 || { cat "$UVGET.log"; rm -f "$UVGET" "$UVGET.log"; die "uv didn't install. Its own words are above."; }
+  rm -f "$UVGET" "$UVGET.log"
 fi
 # Both locations, because the installer's choice has changed across versions and
 # a PATH that is missing it turns every command below into "uv: not found".
 PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 export PATH
-command -v uv >/dev/null 2>&1 || die "uv installed but is not on PATH — open a new terminal and run this again"
+command -v uv >/dev/null 2>&1 || die "uv installed, but this terminal can't find it. Open a new terminal and run this line again"
 
 # A directory is only an install if the SOURCE is in it. `[ -d "$DIR/.git" ]` was
 # the test, and a `.git` with nothing beside it is exactly what an interrupted or
@@ -832,36 +851,22 @@ fi
 # below is a choice — and offering somebody a Wayland login session on a Mac, or
 # silently not mentioning it on Linux, are the same failure in two directions.
 # ---------------------------------------------------------------------------
-OS_ID=""; OS_PRETTY=""; OS_MANAGER=""; OS_SESSION=""; OS_WHY=""
+OS_ID=""; OS_PRETTY=""; OS_MANAGER=""
 eval "$(uv run python - <<'PY' 2>/dev/null || true
 import shlex
 from agentos import osdetect
 d = osdetect.detect()
 for k, v in (("OS_ID", d.get("os") or ""),
              ("OS_PRETTY", d.get("pretty") or ""),
-             ("OS_MANAGER", d.get("manager") or ""),
-             ("OS_SESSION", "1" if d.get("session_capable") else ""),
-             ("OS_WHY", d.get("why") or "")):
+             ("OS_MANAGER", d.get("manager") or "")):
     print("%s=%s" % (k, shlex.quote(str(v))))
 PY
 )"
 
-echo
 say "this machine: ${OS_PRETTY:-$(uname -s)}"
-if [ -n "$OS_MANAGER" ]; then
-  echo "   packages via ${OS_MANAGER}"
-else
-  echo "   no package manager Bento knows — optional components will be listed, not installed"
+if [ -z "$OS_MANAGER" ]; then
+  echo "   no package manager Bento knows, so extras will be listed and not installed"
 fi
-echo "   ✓ the desktop, in a browser or an app window   (every OS)"
-echo "   ✓ the TUI — the whole OS in a terminal          (every OS)"
-if [ -n "$OS_SESSION" ]; then
-  echo "   ✓ Bento AS your login session                 (this OS can)"
-else
-  # Never silence. A capability that is missing says why, in a sentence.
-  echo "   – Bento as your login session: ${OS_WHY:-Linux only}"
-fi
-echo
 
 # ---------------------------------------------------------------------------
 # 3. hand off to the AgentOS installer
@@ -879,26 +884,23 @@ echo
 # is agreed to — and it is the same catalogue the desktop's Settings panel uses,
 # so there is one list to keep true instead of three.
 # ---------------------------------------------------------------------------
-say "checking what this machine needs"
+# What a new person met here was the whole catalogue: thirty-two extras with their licences and
+# their shell scripts, about 400 lines, and with the script piped in (the documented way) nobody
+# was even asked. One of them matters on the first day, so that one is asked about, by name.
+# The rest wait in `bento installer` and in Settings, and are offered when something needs them.
 if [ -n "$ASSUME_YES" ]; then
   uv run bento installer --yes || true
-elif [ -t 0 ]; then
-  uv run bento installer < /dev/tty || true
-else
-  # No terminal to ask on: report, change nothing, and say how to finish.
-  uv run bento installer < /dev/null || true
-  say "run 'bento installer' from a terminal to install what is missing"
+elif [ "$(uname -s)" = "Linux" ] && ! uv run python -c 'from agentos import tools; raise SystemExit(0 if tools.sandbox_mechanism() else 1)' 2>/dev/null; then
+  echo
+  say "one thing worth adding: a sandbox for the commands your agents run"
+  echo "   It keeps them inside your Bento folder. Without it, they ask you every time."
+  if ask_yes "add it? (bubblewrap, a small package. It may ask for your password)"; then
+    uv run bento installer --only sandbox </dev/tty || gap "no sandbox yet, so each command asks you first. Later: bento installer --only sandbox"
+  else
+    gap "no sandbox, so each command your agents run asks you first. Later: bento installer --only sandbox"
+  fi
 fi
 
-# Optional, and each one is a feature that silently does nothing without it. Say
-# so here rather than letting it be discovered later as a broken button.
-#
-# Asked of AgentOS rather than of this shell. `command -v node` is the wrong test:
-# the server resolves binaries over an EXTENDED path, because a GUI-launched
-# process does not inherit nvm — so this script's own PATH says "missing" for a
-# Node the product can see perfectly well, and a false gap is worse than none.
-wa_gap=$(uv run python -c 'from agentos import wa_baileys as w; print(w.why_not())' 2>/dev/null || true)
-[ -n "$wa_gap" ] && gap "WhatsApp (QR link): $wa_gap"
 if command -v claude >/dev/null 2>&1; then
   # Several installs of the CLI on one machine is normal (Homebrew, the official
   # installer, \`claude migrate-installer\`) and AgentOS picks the newest itself.
@@ -1304,8 +1306,13 @@ fi
 # 4. install the launcher
 # ---------------------------------------------------------------------------
 if [ "$SERVICE" = 1 ]; then
-  say "installing launcher + login service"
-  uv run bento install || warn "the launcher/login step reported a problem — Bento still runs with 'bento'"
+  say "adding Bento to your apps, and starting it when you log in"
+  if LAUNCH="$(uv run bento install 2>&1)" && ! printf '%s' "$LAUNCH" | grep -q '✗'; then
+    ok "done"
+  else
+    printf '%s\n' "$LAUNCH"
+    warn "that step reported a problem. Bento still runs with 'bento'"
+  fi
 else
   say "skipping the launcher and login service (--no-service)"
 fi
@@ -1439,8 +1446,14 @@ fi
 # every clean install teaches people to ignore the one tool that tells them when
 # something is genuinely wrong.
 # ---------------------------------------------------------------------------
-say "environment check"
-uv run bento doctor || true
+# Its whole report was printed here: some thirty lines, most of them things a new machine simply
+# hasn't got yet, right where somebody looks for "it worked". What is broken is still said.
+DOCTOR="$(uv run bento doctor 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | grep -A1 '^ *✗' | grep -v '^--' || true)"
+if [ -n "$DOCTOR" ]; then
+  warn "the health check found something to fix:"
+  printf '%s\n' "$DOCTOR"
+  echo "   everything it looked at:  bento doctor"
+fi
 
 # ---------------------------------------------------------------------------
 # done
@@ -1461,7 +1474,7 @@ if [ -n "$RUNNING" ]; then
     setsid uv run bento screen run >/dev/null 2>&1 </dev/null &
   fi
 elif [ "$SERVICE" = 1 ]; then
-  ok "Bento is installed — but nothing is listening yet."
+  ok "Bento is installed, and not running yet."
 else
   ok "Bento is installed (nothing was started — --no-service)."
 fi
@@ -1473,9 +1486,18 @@ fi
 # — which on a machine that has never been set up is exactly one thing. The rest of
 # the catalogue is one command away and now says so in one line.
 echo
-printf '\033[1m▲ next:  bento setup\033[0m   — name it, give it a brain, put it to work\n'
+# Somebody at a screen is sent to the page, which is where three questions finish it; a machine
+# with no screen is finished right here.
+AT_SCREEN=""
+if [ "$(uname -s)" = Darwin ] || [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then [ -n "${SSH_CONNECTION:-}" ] || AT_SCREEN=1; fi
+if [ -n "$RUNNING" ] && [ -n "$AT_SCREEN" ]; then
+  printf '\033[1m▲ next:  open http://%s:%s\033[0m   Three questions and it is yours\n' "$PROBE_HOST" "$PORT"
+  echo "   or here in the terminal:  bento setup"
+else
+  printf '\033[1m▲ next:  bento setup\033[0m   Three questions and it is yours\n'
+  if [ -n "$RUNNING" ]; then echo "   or open the desktop:  http://${PROBE_HOST}:${PORT}"; fi
+fi
 if [ -n "$RUNNING" ]; then
-  echo "   or open the desktop:  http://${PROBE_HOST}:${PORT}"
   # The address that will actually work from the laptop this was typed on. `bento
   # remote` already computes it (it knows the interfaces and the port); reprinting
   # its answer is how the two never disagree.
@@ -1492,19 +1514,11 @@ else
   echo "   start it first:  bento service start"
 fi
 echo
-echo "   everything else:  bento help    — the ten commands you need, and where the rest are"
+echo "   everything else:  bento help"
 if [ -z "$REMOTE_ON" ]; then
   # Printed, never done — widening this is the user's decision and it needs a
   # passphrase they choose. Asked for above when there was somebody to ask.
   echo "   reach it from your phone:  bento remote --on"
-fi
-# `session_capable`, not `command -v sway`. The old test asked whether a
-# compositor happened to be installed, so a Linux box that had simply not been
-# offered one yet was told nothing — the option existed and was never mentioned.
-# Whether the OS can host a login session at all is a different question, and it
-# is the one `osdetect` answers.
-if [ -n "$OS_SESSION" ]; then
-  echo "   as your desktop:  bento install-session   (then pick Bento at login)"
 fi
 # Last, and on its own, because every `bento …` line above is unreachable until it is
 # done — so it reads as the step that unlocks the rest, which is what it is. A script
@@ -1520,6 +1534,6 @@ fi
 
 if [ -n "$GAPS" ]; then
   echo
-  warn "working, with these gaps:"
+  warn "worth knowing:"
   printf '%s\n' "$GAPS"
 fi

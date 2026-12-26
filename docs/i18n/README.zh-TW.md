@@ -390,7 +390,7 @@ VNC 伺服器從不離開 `127.0.0.1`。[工作階段介面 →](../session-ui.m
 每個人都是一個獨立的目錄，所以就算少寫了一個 `WHERE` 條件，也不會洩漏別人的記憶。管理員另外負責管理整台機器，
 同一組使用者名稱和密碼在手機上也能用。[使用者 →](../users.md)
 
-![Users 應用程式：兩個帳號，一個是管理員，另一個是 Executor 角色](../screenshots/users-two-accounts.png)
+![Users 應用程式：兩個帳號，一個是管理員，另一個是 Member 角色](../screenshots/users-two-accounts.png)
 
 ### 備份與雲端備用機
 

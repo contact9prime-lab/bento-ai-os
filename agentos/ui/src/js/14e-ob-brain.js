@@ -38,15 +38,18 @@ function obBrainPaint(){
   const rec=apps.length?'app':have.length?'local':'free';
   const now=d.default_model?`<p class="obb-now">✓ ${esc(agentName())} thinks with <b>${esc(obBrainName(d.default_model))}</b> now. Pick another way below to change it.</p>`:'';
   const card=(way,mark,title,blurb,off)=>`<button class="job-card${OB_BRAIN.way===way?' on':''}${off?' needs':''}" data-way="${way}">
-      ${rec===way?'<span class="obb-rec">Recommended</span>':''}<span class="job-mark">${mark}</span><b>${title}</b>
+      ${rec===way?'<span class="obb-rec">Recommended</span>':''}<span class="job-mark">${uiIcon(mark,20)}</span><b>${title}</b>
       <span class="job-blurb">${blurb}</span></button>`;
+  // what Bento recommends is the first thing read: on a phone it was the last of four, with its button under the screen
+  const ways=[['free','sparkles','Free, in the cloud','No AI yet? Sign in to Gemini, Groq or OpenRouter and paste the key they give you. No card needed.'],
+    ['service','zap','A paid AI service','The smartest answers. Add a little credit with Claude, GPT or others and paste the key.'],
+    ['local','home','Free, on this computer',have.length?`Already here: ${esc(have.slice(0,2).join(', '))}.`
+      :L.fits?'Private and free, no account. Slower than a service, and it downloads once.':esc(L.why||''),!have.length&&!L.fits],
+    ...(apps.length?[['app','terminal','An AI app you already have',`${esc(apps.map(a=>a.name).join(', '))} ${apps.length>1?'are':'is'} on this computer. Bento uses it, signed in as you.`]]:[])]
+    .sort((x,y)=>(y[0]===rec)-(x[0]===rec)).map(x=>card(...x));
   box.innerHTML=`${now}
     <div class="job-cards obb-ways obb-n${apps.length?4:3}">
-      ${card('free','✦','Free, in the cloud','No AI yet? Sign in to Gemini, Groq or OpenRouter and paste the key they give you. No card needed.')}
-      ${card('service','⚡','A paid AI service','The smartest answers. Add a little credit with Claude, GPT or others and paste the key.')}
-      ${card('local','⌂','Free, on this computer', have.length?`Already here: ${esc(have.slice(0,2).join(', '))}.`
-        :L.fits?'Private and free, no account. Slower than a service, and it downloads once.':esc(L.why||''), !have.length&&!L.fits)}
-      ${apps.length?card('app','▣','An AI app you already have',`${esc(apps.map(a=>a.name).join(', '))} ${apps.length>1?'are':'is'} on this computer. Bento uses it, signed in as you.`):''}
+      ${ways.join('')}
     </div>
     <div id="obb-detail" class="obb">${obBrainDetail()}</div>`;
   box.querySelectorAll('.obb-ways .job-card').forEach(c=>c.onclick=()=>{OB_BRAIN.way=c.dataset.way;OB_BRAIN.res=null;OB_BRAIN.backup=false;obBrainPaint()});

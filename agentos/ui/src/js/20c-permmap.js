@@ -46,7 +46,7 @@ function pmSay(g){
     :a==='fs.read'?'read files in '+glob(v)
     :a==='fs.write'?'write files in '+glob(v)
     :a==='net.fetch'?(v==='*'?'fetch any web address':'fetch '+glob(v.replace(/^https?:\/\//,'')))
-    :a==='agent.invoke'?(v==='main'?'start your agent':'hand work to '+glob(v.replace(/^subagent\//,'')))
+    :a==='agent.invoke'?(v==='main'?'ask your agent to do things':'hand work to '+glob(v.replace(/^subagent\//,'')))
     :a==='agent.message'?'ask '+glob(v.replace(/^subagent\//,''))
     :a==='memory.read'?'read memory':a==='memory.write'?'write memory'
     :a==='kg.read'?'read the knowledge graph':a==='kg.write'?'write the knowledge graph'
@@ -116,7 +116,7 @@ function pmDoes(g){
   if(a==='fs.write')return 'change '+pmFiles(v,1);
   if(a==='net.fetch')return all?'open any web address':'open '+at.replace(/^https?:\/\//,'').replace(/\/$/,'');
   if(a==='net.connect')return 'connect to '+(all?'anywhere':v.replace(/^\*\./,'').replace(/:\*?$/,''));
-  if(a==='agent.invoke')return at==='main'?'start your agent':at.startsWith('flow/')?'start '+agent(at):'hand work to '+agent(at);
+  if(a==='agent.invoke')return at==='main'?'ask your agent to do things':at.startsWith('flow/')?'start '+agent(at):'hand work to '+agent(at);
   if(a==='agent.message')return 'ask '+agent(at);
   if(a==='mcp.use'){const [s,...t]=v.split('/'),n=t.join('/').replace(/\*$/,'');return !n?'use everything in '+(s||'any connected service'):n.replace(/_/g,' ')+' in '+s}
   if(a==='skill.use')return all?'use any skill':'use the skill '+at;

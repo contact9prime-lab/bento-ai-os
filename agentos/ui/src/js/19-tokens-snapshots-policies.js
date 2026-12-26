@@ -20,7 +20,8 @@ async function renderSnapshots(body){
 }
 async function snapCreate(){
   const label=$('#snap-label').value.trim();
-  await fetch('/api/snapshots',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({label})});
+  try{await apiJSON('/api/snapshots',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({label})})}
+  catch(e){return toast(e.message||String(e),{kind:'err'})}
   toast('snapshot saved');refreshApp('snapshots');
 }
 async function snapRestore(id){

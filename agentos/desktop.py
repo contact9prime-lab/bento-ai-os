@@ -5,10 +5,10 @@ Cross-platform:
   macOS   — app bundle in ~/Applications + LaunchAgents (server at login, app at login)
   Windows — Start Menu shortcut + Startup-folder entries
 
-`agentos app`      — open the UI in its own window (no browser chrome). Starts the
+`bento app`      — open the UI in its own window (no browser chrome). Starts the
                      server in-process if one isn't already running.
-`agentos install`  — launcher + background service so the server starts on boot/login.
-`agentos uninstall`— remove both.
+`bento install`  — launcher + background service so the server starts on boot/login.
+`bento uninstall`— remove both.
 """
 
 import os
@@ -1163,7 +1163,7 @@ exec "{python}" -m agentos app
     if open_at_login:
         enable_login_app(True)
 
-    print("\n▲ Bento installed. It will start automatically at login, or run `agentos app`.")
+    print("\n▲ Bento installed. It will start automatically at login, or run `bento app`.")
 
 
 def _install_windows(autostart: bool, open_at_login: bool):
@@ -1188,7 +1188,7 @@ def _install_windows(autostart: bool, open_at_login: bool):
     if open_at_login:
         enable_login_app(True)
 
-    print("\n▲ Bento installed. It will start automatically at login, or run `agentos app`.")
+    print("\n▲ Bento installed. It will start automatically at login, or run `bento app`.")
 
 
 def _install_linux(autostart: bool, open_at_login: bool):
@@ -1261,7 +1261,7 @@ Keywords=agent;ai;assistant;
         if shutil.which(cmd[0]):
             _run(cmd)
 
-    print("\n▲ Bento installed. It will open automatically at login, or run `agentos app`.")
+    print("\n▲ Bento installed. It will open automatically at login, or run `bento app`.")
 
 
 def install(autostart: bool = True, open_at_login: bool = True):

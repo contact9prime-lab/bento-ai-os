@@ -30,7 +30,7 @@ function ovLevel(l){const k=OV_LEVEL[l]?l:'info';return kChip(OV_LEVEL[k],{criti
    uses, so a door that names nothing real goes nowhere and says so. */
 var OV_APPS={mcp:'mcp',mission:'jobs',permissions:'permissions',users:'users'};
 var OV_PERM_TABS={ledger:'ledger',quarantine:'quarantine'};
-var OV_SETTINGS={providers:'ai',agents:'agent',channels:'channels',network:'network',permissions:'permissions',system:'system',accounts:'accounts'};
+var OV_SETTINGS={providers:'ai',agents:'agent',channels:'channels',network:'network',permissions:'permissions',system:'system',accounts:'accounts',executors:'executors'};
 var OV_SUBS={'permissions:Security':'Security','system:Backup':'Backup & cloud','system:Encryption':'Encryption'};
 /* a door whose thing lives in another app */
 var OV_ELSEWHERE={'system:Remote access':()=>{
@@ -39,7 +39,7 @@ var OV_ELSEWHERE={'system:Remote access':()=>{
   openApp('syssettings');if(had)refreshApp('syssettings')}};
 var OV_NAMES={'oversight:connections':'Connections','app:mcp':'Connectors','app:mission':'Missions','app:permissions':'Permissions','app:permissions:ledger':'What happened',
   'app:permissions:quarantine':'Quarantine','oversight:exposure':'Exposure','app:users':'Users','settings:system:Remote access':'Remote access','oversight:pause':'the pause',
-  'settings:providers':'AI providers','settings:agents':'Agents','settings:channels':'Channels','settings:network':'Network','settings:accounts':'Accounts','settings:system':'System','settings:permissions':'Permission settings',
+  'settings:providers':'AI providers','settings:agents':'Agents','settings:executors':'Executors','settings:channels':'Channels','settings:network':'Network','settings:accounts':'Accounts','settings:system':'System','settings:permissions':'Permission settings',
   'settings:permissions:Security':'Security','settings:system:Backup':'Backup','settings:system:Encryption':'Encryption'};
 function ovDoorName(door){return OV_NAMES[door]||(String(door||'').startsWith('settings:')?'Settings':'it')}
 function ovGo(door){

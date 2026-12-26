@@ -153,6 +153,7 @@ function pushTop(st,short){
       kBar({},tail?kBtn('Use the https address',e=>tailHttpsGo('/',e.currentTarget),{kind:'primary'})
         :kBtn('Open Remote access',()=>placeSys(1)(),{})));
   }
+  if(st==='home'&&short)return;                       // the card above it says the same thing, with the button
   if(st==='home')return card({title:'Put Bento on your Home Screen first',
     sub:'An iPhone or iPad only lets an app on the Home Screen notify you. Tap Share, then Add to Home Screen, and open Bento from its icon. It needs iOS 16.4 or newer.'});
   if(st==='none')return card({title:'This browser can’t show them',

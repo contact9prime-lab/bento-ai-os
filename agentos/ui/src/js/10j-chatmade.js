@@ -27,6 +27,12 @@ async function madeState(items){
     if(!r.ok)return items;return (await r.json()).items||items}
   catch(e){return items}
 }
+/* Something it made was approved, switched on or deleted somewhere else: the cards on screen are asked again.
+   "asks for 4 permissions before it can work" stood under an app that was open and working. */
+function madeFresh(){
+  clearTimeout(MADE.t);
+  MADE.t=setTimeout(()=>document.querySelectorAll('.made-row').forEach(r=>{if(r._items&&r.querySelector('.made-card.wait'))madePut(r.parentElement,r._items)}),400);
+}
 /* One row under one answer. `msgEl` is the answer; the row is drawn again in place after a step. */
 async function madePut(msgEl,items){
   if(!msgEl||!items||!items.length)return;

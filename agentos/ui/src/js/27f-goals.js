@@ -76,7 +76,9 @@ async function goalsChanged(){
   goalsElsewhere();
 }
 function goalOpen(id){openApp('goals');GOALS.view='one';GOALS.id=id;GOALS.one=null;GOALS.more=false;GOALS.tab='plan';goalLoad()}
-function goalStartNew(said){openApp('goals');GOALS.view='new';GOALS.form={text:said||'',start:'',due:''};GOALS.draft=GOALS.ask=GOALS.ways=null;goalLoad()}
+function goalStartNew(said){openApp('goals');GOALS.view='new';GOALS.form={text:said||'',start:'',due:''};GOALS.draft=GOALS.ask=GOALS.ways=null;return goalLoad()}
+/* The same, planned at once: what setup hands over (14b), so a goal is planned in one place. */
+function goalPlanNow(said){return goalStartNew(said).then(()=>goalMakeDraft())}
 function goalBack(){GOALS.view='list';GOALS.id='';GOALS.one=null;goalPaint()}
 
 function goalPaint(){
@@ -197,7 +199,7 @@ function goalSay(page){
     const at=GOALS.drafting;
     page.append(kCard({tint:GOAL_TINTS[0],mark:{icon:'sparkles',tint:GOAL_TINTS[0]},title:{clear:'Reading what you want',ways:'Looking for ways that suit you',plan:'Working out a plan'}[at]||'Working out a plan',sub:f.text},
       kSteps([{label:'What only you can say',state:at==='clear'?'now':'done'},...(at==='ways'||GOALS.ways?[{label:'Ways to get there',state:at==='ways'?'now':'done'}]:[]),{label:'The steps, the dates and who does what',state:at==='plan'?'now':''},{label:'You check it'}]),
-      kBar({},kClock(Date.now()/1000,'At it for '))));
+      kBar({},kClock(GOALS.draftAt||Date.now()/1000,'At it for '))));
     return;
   }
   const t=kInput({rows:3,placeholder:'I want to…',label:'What you want to reach',value:f.text,max:1200,on:v=>{f.text=v}});
@@ -209,7 +211,7 @@ function goalSay(page){
 }
 async function goalMakeDraft(){
   const f=GOALS.form,a=GOALS.ask,w=GOALS.ways,said=goalSaid();
-  GOALS.drafting=w||a&&(a.straight||!a.open)?'plan':a?'ways':'clear';goalPaint();
+  GOALS.draftAt=Date.now()/1000;GOALS.drafting=w||a&&(a.straight||!a.open)?'plan':a?'ways':'clear';goalPaint();
   try{
     const r=await goalApi('/api/goals/draft','POST',{text:f.text,start:f.start,due:f.due,answers:said,open:!!(a&&a.open),way:w?w.took:'',straight:!!(a&&a.straight)});
     if(r.stage==='ask')GOALS.ask={...r,at:0,got:[]};
@@ -237,13 +239,13 @@ function goalDraft(page){
   if((d.dropped||[]).length)page.append(kNote('Left out: '+d.dropped.join('; '),''));
   const o=d.offer&&d.offer.worth?d.offer:null;
   if(o)page.append(kCard({selected:true,mark:{icon:'sparkles',tint:GOAL_TINTS[1]},title:'Bento can start on its part now',sub:goalShare(o)},...goalAgree(o)));
-  page.append(kBar({end:true},kBtn('Say it differently',()=>{GOALS.draft=GOALS.ask=GOALS.ways=null;goalPaint()},{kind:'quiet'}),
+  page.append(kBar({end:true,stay:true},kBtn('Say it differently',()=>{GOALS.draft=GOALS.ask=GOALS.ways=null;goalPaint()},{kind:'quiet'}),
     kBtn('Keep this goal',()=>goalKeep(false),o?{}:{kind:'primary',icon:'check'}),o?kBtn('Keep it and let Bento start',()=>goalKeep(true),{kind:'primary',icon:'sparkles'}):null));
 }
 function goalDrop(on,what){const b=kBtn('',on,{kind:'quiet',size:'sm',icon:'x',title:'Leave this out'});b.setAttribute('aria-label','Leave out '+what);return b}
 function goalPart(s,drop,on){
   const mine=s.kind==='work';
-  return {title:s.title,sub:[s.when,s.kind==='checkpoint'?'checkpoint':'',s.late>=2&&['todo','doing'].includes(s.state)?s.late+' days late':''].filter(Boolean).join(' · '),
+  return {title:s.title,sub:[s.state==='done'?'✓ Done':s.when,s.kind==='checkpoint'?'checkpoint':'',s.late>=2&&['todo','doing'].includes(s.state)?s.late+' days late':''].filter(Boolean).join(' · '),
     lines:[s.detail],tint:mine?GOAL_TINTS[1]:s.kind==='checkpoint'?GOAL_TINTS[2]:GOAL_TINTS[0],on,label:on?'Change '+s.title:undefined,
     state:s.state==='done'?'done':s.state==='doing'?'now':'',
     side:drop?kBar({},mine?kChip(goalWho(s),'acc'):null,goalDrop(drop,s.title)):mine?kChip(goalWho(s),'acc'):s.state==='missed'?kChip('Not reached','warn'):null};

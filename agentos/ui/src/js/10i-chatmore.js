@@ -71,11 +71,12 @@ function chatPop(cls){
   box.appendChild(p);CMORE.pop=p;return p;
 }
 /* one copy for every surface: the Clipboard API where the page is secure, a hidden field elsewhere */
-async function chatClip(text){
-  try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);toast('Copied');return}}catch(e){}
+async function chatClip(text){toast(await copyWords(text)?'Copied':'Copying is blocked here. Select the text instead.')}
+async function copyWords(text){
+  try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);return true}}catch(e){}
   const t=document.createElement('textarea');t.value=text;t.style.cssText='position:fixed;left:-9999px;top:0';
   document.body.appendChild(t);t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}t.remove();
-  toast(ok?'Copied':'Copying is blocked here. Select the text instead.');
+  return ok;
 }
 
 /* ---- ＋ ---- */

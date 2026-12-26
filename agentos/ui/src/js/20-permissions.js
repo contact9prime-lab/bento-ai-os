@@ -163,9 +163,9 @@ function showConsent(manifest,missing,onApprove,trust){
 function consentDbHTML(db){
   const t=(db&&db.tables)||{},names=Object.keys(t);
   if(!names.length)return'';
-  return `<div class="consent-db"><div class="consent-db-h">▦ Its own database${pInfo('A separate file on this machine, apart from Bento\'s own data. Only this app can read or change it, and only the rows of these tables. It can\'t add tables by itself: a new one asks you again.')}</div>`
+  return `<details class="consent-db"><summary class="consent-db-h">What it keeps${pInfo('A separate file on this machine, apart from Bento\'s own data. Only this app can read or change it, and only the rows of these tables. It can\'t add tables by itself: a new one asks you again.')}</summary>`
     +names.map(n=>{const cols=Object.keys(t[n]||{}).map(c=>c.replace(/_/g,' ').replace(/ cents$/,''));
-      return `<div class="consent-db-t"><b>${esc(n.replace(/_/g,' '))}</b><span title="${esc(cols.map((c,i)=>c+': '+Object.values(t[n])[i]).join(', '))}">${esc(cols.join(', '))}</span></div>`}).join('')+'</div>';
+      return `<div class="consent-db-t"><b>${esc(n.replace(/_/g,' '))}</b><span title="${esc(cols.map((c,i)=>c+': '+Object.values(t[n])[i]).join(', '))}">${esc(cols.join(', '))}</span></div>`}).join('')+'</details>';
 }
 function reloadAppFrames(){ // a revoked capability shouldn't live on in an open iframe
   // the attribute as written, so the next lookup by "/api/apps/<id>/page" still finds it (05d-appver.js)

@@ -82,7 +82,7 @@ async function renderBrief(body){
     const s=kSec({title:(BRIEF_KIND[g.kind]||[g.label])[0]},its.length>1?kGrid(420,its.map(i=>briefCard(i))):briefCard(its[0]));
     s.dataset.kind=g.kind;main.push(s)});
   if(rest.length)main.push(kFold(rest.length+' handled',{},kGrid(420,rest.map(i=>briefCard(i,true)))));
-  const h=new Date().getHours(),greet=(h<5?'Good evening':h<12?'Good morning':h<17?'Good afternoon':'Good evening')
+  const h=new Date().getHours(),greet=dayHello(h)
     +(pg.person?', '+pg.person:'');      // by name, as the delivered Brief greets (server._brief_person)
   const c=pg.counts||{};
   const root=kRoot(kPage({},selfTabs('today'),

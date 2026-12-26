@@ -103,6 +103,11 @@ def test_one_account_never_sees_another_accounts_work(store):
 def test_the_heaviest_thing_comes_first_and_not_now_puts_it_away(store, tmp_path):
     rows = nextup.candidates({}, store, [{"id": "build", "app_id": "a1", "ended": 5, "title": "Spending"}],
                              extra={"brain": False, "phone": False, "offsite": False})
+    assert [r["key"] for r in rows] == ["machine:brain", "machine:phone"], "backups aren't raised in the first two days"
+    store.create_conversation("an old chat")
+    store.db.execute("UPDATE conversations SET created_at=0")
+    rows = nextup.candidates({}, store, [{"id": "build", "app_id": "a1", "ended": 5, "title": "Spending"}],
+                             extra={"brain": False, "phone": False, "offsite": False})
     assert [r["key"] for r in rows] == ["machine:brain", "machine:phone", "machine:copy"]
     nextup.put_away(tmp_path, "machine:brain")
     nextup.put_away(tmp_path, "machine:phone", never=True)

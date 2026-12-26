@@ -130,6 +130,47 @@ def mentioned(text: str, rts: list[Path], limit: int = MAX_PER_REPLY) -> list[di
     return out
 
 
+def find(home: Path, store, rts: list[Path], q: str, limit: int = 20) -> list[dict]:
+    """The person's own files that match every word of `q`, best first: by name, by what a document Bento made
+    says, by what a text file says. Looking for "invoice" used to answer with Bento's own manual and leave the
+    invoice out, because only text files and the manual were ever read."""
+    words = [w for w in re.split(r"[^\w]+", str(q or "").lower()) if w][:8]
+    if not words:
+        return []
+    from . import maker
+    text: dict[str, str] = {}
+    try:
+        for r in store.db.execute("SELECT path, text FROM search_index WHERE " + " AND ".join("LOWER(text) LIKE ?" for _ in words),
+                                  [f"%{w}%" for w in words]):
+            text.setdefault(str(Path(r["path"]).resolve()), r["text"])
+    except Exception:                                                # noqa: BLE001  (nothing has been indexed yet)
+        pass
+    out = []
+    for f in recent(rts, limit=WALK_CAP):
+        name = re.sub(r"[^\w]+|_", " ", f["name"].lower())
+        said = text.get(f["path"], "")
+        if not said and f["name"].lower().endswith(MADE_EXT):
+            row = maker.kept(home, f["path"])
+            said = " ".join(_strings((row or {}).get("spec")))
+        where = said.lower()
+        if not all(w in name or w in where for w in words):
+            continue
+        at = min((i for w in words if (i := where.find(w)) >= 0), default=-1)
+        snip = " ".join(re.sub(r"<[^>]*>|[#*`]", " ", said[max(0, at - 40):at + 120]).split()) if at >= 0 else ""
+        out.append((sum(2 for w in words if w in name), {**f, "snippet": snip}))
+    out.sort(key=lambda x: -x[0])                                    # recent() came newest first, and this keeps that order
+    return [f for _, f in out[:limit]]
+
+
+MADE_EXT = (".docx", ".pdf", ".pptx", ".xlsx", ".png")
+
+
+def _strings(v) -> list[str]:
+    if isinstance(v, str):
+        return [v]
+    return [s for x in (v.values() if isinstance(v, dict) else v if isinstance(v, (list, tuple)) else ()) for s in _strings(x)]
+
+
 def recent(rts: list[Path], limit: int = 30, since: float = 0.0) -> list[dict]:
     """Files in `rts`, newest first. Hidden files and tool caches are skipped, and the
     walk stops at WALK_CAP entries."""
@@ -137,7 +178,8 @@ def recent(rts: list[Path], limit: int = 30, since: float = 0.0) -> list[dict]:
     walked = 0
     for r in rts:
         for dirpath, dirnames, filenames in os.walk(r):
-            dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS and not d.startswith(".")]
+            # `builds` is where an app is worked on, with its notes: the app is in Applications
+            dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS and not d.startswith(".") and not (d == "builds" and Path(dirpath) == r)]
             for f in filenames:
                 walked += 1
                 if walked > WALK_CAP:

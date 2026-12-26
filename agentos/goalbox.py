@@ -304,7 +304,7 @@ def _goal_cell(v: dict, had: dict) -> dict:
         point, sub = words or "No plan yet", ". ".join(x for x in (how, _cap(v["left"])) if x)
     ask = {"question": "Bento has a question for you", "fit": "Who should do this?", "mission": "Bento needs a yes from you"}.get((v.get("now") or {}).get("kind"))
     if ask and v["state"] == "active":
-        sub = ". ".join(x for x in (ask, _cap(v["left"])) if x)
+        sub = " ".join(_stop(x) for x in (ask, _cap(v["left"])) if x)
     return _cell(ref, "goal", v["title"], point, _stop(sub), p.get("thing") or guess(v["title"], v.get("target"), unit), done, total, unit,
                  _n=v.get("to_n") is not None, _from=v.get("from_n"), _up=(v.get("to_n") or 0) >= (v.get("from_n") or 0),
                  id=v["id"], who=p.get("who") or "", said=words, tone="warn" if ask else st["tone"],

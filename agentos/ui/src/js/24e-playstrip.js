@@ -93,13 +93,13 @@ function playSay(s,key,text){
   clearTimeout(m.sayT);m.sayT=setTimeout(()=>b.remove(),6000);
 }
 /* The turn is over: the strip keeps who took part and how many steps each took, and
-   stops saying anybody is working. A strip where only the lead appeared and nothing
-   happened is removed — it would be a record of nothing. */
+   stops saying anybody is working. A strip where only the lead appeared is removed: it is a
+   picture of people working together, and there was nobody else. */
 function playEnd(cid){
   const s=PLAY.strips.get(cid);if(!s)return;
   s.done=true;s.el.classList.add('done');
   s.cast.forEach(m=>{m.el.classList.remove('on');m.el.querySelectorAll('.ps-say,.ps-burst,.ps-pop').forEach(x=>x.remove())});
-  if(s.cast.size<=1&&![...s.cast.values()].some(m=>m.steps))s.el.remove();
+  if(s.cast.size<=1)s.el.remove();            // one agent alone: the line under the answer already counts its steps
   PLAY.strips.delete(cid);
 }
 /* Which conversation a colleague's run belongs to: the one that last handed it work or

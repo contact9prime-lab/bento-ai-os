@@ -211,10 +211,11 @@ function miniFeed(box,opts){
       const card=toolCardOf(box,`.tool[data-mf="${CSS.escape(ev.call_id)}"]`);
       if(card){delete card.dataset.ap;const st=card.querySelector('.tstat');
         const t0=+st.dataset.t0||0;st.removeAttribute('data-t0');
-        st.className='tstat '+(ev.ok?'ok':'fail');
-        st.textContent=(ev.ok?'done':'failed')+(t0?' · '+actDur(Date.now()-t0):'');
-        card.querySelector('.out').textContent=ev.output||'(no output)';
-        if(!ev.ok)card.classList.add('open')}
+        const no=toolNotRun(ev);
+        st.className='tstat '+(ev.ok?'ok':no?'':'fail');
+        st.textContent=(ev.ok?'done':no?no.st:'failed')+(t0&&!no?' · '+actDur(Date.now()-t0):'');
+        card.querySelector('.out').textContent=no?no.out:ev.output||'(no output)';
+        if(!ev.ok&&!no)card.classList.add('open')}
       mfPaint();
       if(opts.onTool)opts.onTool(ev);
     },
@@ -358,6 +359,13 @@ function toggleCopilot(w){
   if(open&&!panel.dataset.ready)initCopilot(w,panel);
   if(open)setTimeout(()=>{const i=panel.querySelector('.cp-in');if(i)i.focus()},250);
 }
+/* A turn in a pinned panel's conversation that the panel didn't start: Bento answering an answer given on the
+   goal's page, a look it took by itself. "Bento replied" was said and the chat right there stayed as it was. */
+function copilotHear(cid,on){
+  if(!cid)return;
+  document.querySelectorAll('.cp-pinned').forEach(p=>{if(p._pinned!==cid||CHAT_SINKS.has(cid))return;
+    if(on)p._attach();else setTimeout(()=>{if(p.isConnected)p._replay()},500)});
+}
 async function initCopilot(w,panel){
   panel.dataset.ready='1';
   panel.innerHTML=`<div class="cp-head"><span class="cp-ava">✦</span><span class="cp-name">${esc(agentName())}</span>
@@ -489,6 +497,7 @@ async function initCopilot(w,panel){
     replay(OFFICE_CHAT.cid);
   }else if(pinned){
     panel._replay=()=>{if(!RUNNING.has(pinned))replay(pinned)};
+    panel._pinned=pinned;panel._attach=()=>replay(pinned);panel.classList.add('cp-pinned');
     replay(pinned);
   }else{
     const k0=panel._key;
@@ -574,11 +583,11 @@ async function initCopilot(w,panel){
    is no brain and the button opens the step that gives it one. Used by Chat,
    the prompt-bar cards and every copilot panel, so one shape everywhere. */
 function errBox(ev){
-  const d=document.createElement('div');d.className='errmsg';
+  const d=document.createElement('div');d.className='errmsg'+(ev.action==='brain'?' ask':'');   // nothing broke: it isn't set up yet
   const t=document.createElement('span');t.textContent=ev.message||'the turn failed';
   d.appendChild(t);
   const doors={
-    brain:{label:'Give it a brain',go:()=>{if(typeof obShow==='function')obShow({step:'model'});else openApp('setup')}},
+    brain:{label:'Give it a brain',go:()=>{if(ev.asked)OB.owed={cid:ev.conversation_id||'',text:ev.asked};obBrainAsk()}},
     providers:{label:'Open AI providers',go:()=>placeSettings('ai')()},
     models:{label:'Models on this computer',go:()=>openApp('models')},
   };

@@ -22,7 +22,7 @@
    whoever opens the second one.
 
    `var`, not `let` — concatenated bundle, and 14-docs-setup calls into it. */
-var OB={state:null,open:'',busy:false,done:null,host:null,all:false,coDraft:null};
+var OB={state:null,open:'',busy:false,done:null,host:null,all:false,coDraft:null,solo:false,owed:null};
 
 /* State is state only if it HAS STEPS. A server older than these routes answers
    404 with a JSON body, `{"detail":"Not Found"}` parses fine and is truthy, so the
@@ -71,6 +71,7 @@ function obHost(el,opts){
 
 async function obShow(opts){
   opts=opts||{};
+  OB.solo=!!opts.solo;if(OB.solo)OB.all=false;
   await obLoad();
   let ov=$('#ob-wiz');
   if(!ov){
@@ -94,7 +95,7 @@ async function obShow(opts){
   obRender();
 }
 function obClose(){
-  const ov=$('#ob-wiz');if(!ov)return;
+  const ov=$('#ob-wiz');OB.solo=false;if(!ov)return;
   if(OB.host===ov)OB.host=null;
   Motion.run(ov,[{opacity:1},{opacity:0}],{duration:200,easing:EASE.in})
     .finished.then(()=>ov.remove());
@@ -147,7 +148,7 @@ function obRender(){
       <span class="ob-tick">${s.status==='done'?'✓':s.status==='skipped'?'–':esc(s.icon)}</span>
       <span class="ob-t">${esc(s.title)}
         ${s.detail?`<em>${esc(s.detail)}</em>`
-          :s.blocked.length?`<em>needs ${esc(s.blocked.join(', '))}</em>`:''}</span>
+          :s.blocked.length?`<em>${esc(s.waits||'')}</em>`:''}</span>
     </button>`).join('')}
     ${/* The steps the first answer left out are one tap away, never gone: each still
           lives in Settings, and somebody with one agent may want a channel or a crew. */''}
@@ -192,6 +193,8 @@ function obPane(pane,s){
   const body=blocked?needs
     :OB_PANES[s.id]?OB_PANES[s.id](s):'<p class="mut">Nothing to do here.</p>';
   const first=obFirst();
+  // a new question starts at its top: the third one arrived scrolled past its own title on a phone
+  if(first&&pane.dataset.at!==s.id){pane.dataset.at=s.id;requestAnimationFrame(()=>{pane.scrollTop=0;if(OB.host)OB.host.scrollTop=0})}
   pane.innerHTML=first?`<div class="ob-step" data-step="${esc(s.id)}">
     <h1 class="ob-kicker">${esc(s.title)}</h1>
     <p class="ob-blurb">${esc(s.blurb)}</p>
@@ -471,6 +474,7 @@ var OB_OUTCOMES=[
   {value:'project',title:'Make something',icon:'k_layout',tint:'#6d5bd0',body:'A project: a website, a product, a campaign, with a team and a repository.'},
   {value:'app',title:'Have a small tool',icon:'grid',tint:'#0369a1',body:'An app: a tracker, a calculator, a board, on your desktop.'},
   {value:'company',title:'Run a company',icon:'bag',tint:'#b45309',body:'Departments of agents with a lead, drafted from your sentence.'},
+  {value:'ask',title:'Just ask',icon:'k_chat',tint:'#6d5bd0',body:'A question, or something to write or find. Bento starts on it now.'},
   {value:'look',title:'Just look around',icon:'globe',tint:'#8a94a6',body:'Nothing yet. Ask for anything when you\'re ready.'}];
 function obSaid(){return (((OB.state||{}).outcome)||{}).text||''}
 var OB_WIRE={
@@ -481,55 +485,40 @@ var OB_WIRE={
     const was=((OB.state||{}).outcome)||{},st={kind:was.kind||'',text:was.text||'',mine:!!was.kind};
     let t=0;
     const cards=kStack(),go=kBtn('Start',async()=>{
-      if(!st.kind)return obMsg('pick the one that fits, or say it in a sentence','warn');
+      if(!st.kind&&st.text.trim().length>1)st.kind='ask';     // an ordinary sentence is an answer: it is asked
+      if(!st.kind||(st.kind==='ask'&&!st.text.trim())){inp.focus();return obMsg('Say what you want in a sentence, or pick a card','warn')}
       go.disabled=true;let d;
       try{d=await apiJSON('/api/onboarding/outcome',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:st.kind,text:st.text,all:OB.all})})}
       catch(e){go.disabled=false;return obMsg(e.message,'warn')}
       OB.state=d;
       if(st.kind==='app'&&obFirst()&&st.text.trim()&&obBuildNow(st.text.trim()))return;
+      if(st.kind==='goal'&&st.text.trim().length>3){if(obFirst())obDoneNow();else obClose();return setTimeout(()=>goalPlanNow(st.text.trim()),250)}
+      if((st.kind==='ask'||(st.kind==='look'&&!st.mine))&&st.text.trim())return obAskFirst(st.text.trim());
       if(st.kind==='look'&&obFirst())return obFirstNext();
-      OB.goal=null;OB.begin=st.kind;           // the step it opens starts on the sentence by itself
+      OB.begin=st.kind;           // the step it opens starts on the sentence by itself
       OB.open=st.kind==='look'?(d.next||'outcome'):st.kind;obRender();
     },{kind:'primary'});
     const paint=()=>cards.replaceChildren(kChoices(OB_OUTCOMES,st.kind,v=>{st.kind=v;st.mine=true;paint()},210));
     const inp=kInput({rows:2,max:600,value:st.text,label:'What you want to get done',placeholder:'I want to run a half marathon in March. Or: a website for my bakery. Or: something that tracks what I spend.',
       on:v=>{st.text=v;clearTimeout(t);if(st.mine)return;t=setTimeout(async()=>{
         try{const g=await apiJSON('/api/onboarding/outcome',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({guess:true,text:v})});
-          if(!st.mine&&g.kind!==st.kind){st.kind=g.kind;paint()}}catch(e){}},350)}});
+          const k=g.kind||(v.trim().length>5?'ask':'');if(!st.mine&&k!==st.kind){st.kind=k;paint()}}catch(e){}},350)}});
     paint();
-    box.replaceChildren(kInline(kField('In your own words',inp),cards,kBar({},go)));
+    box.replaceChildren(kInline(kField('In your own words',inp),cards,kBar({stay:true},go)));
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&st.text.trim()){e.preventDefault();go.click()}});
   },
-  /* The first goal: the Goals app's own draft and save, with the plan shown before it is kept. */
+  /* The first goal is planned in the Goals app, with the sentence they gave. Setup drew that answer itself once,
+     and when planning learned to ask a question first, it showed the question as an empty plan. */
   goal(s){
     const box=$('#ob-goal');if(!box)return;
-    const st=OB.goal||(OB.goal={text:obSaid(),draft:null,busy:false});
-    const put=(...k)=>{const b=$('#ob-goal');if(b)b.replaceChildren(kInline(...k))};
-    const paint=()=>{
-      if(st.busy)return put(kCard({mark:{icon:'sparkles',tint:'#0f766e'},title:'Working out a plan',sub:st.text},kText('This usually takes less than a minute.')));
-      const d=st.draft;
-      if(!d){
-        const i=kInput({rows:2,max:600,value:st.text,label:'What you want to reach',placeholder:'I want to…',on:v=>{st.text=v}});
-        return put(kField('What do you want to reach?',i,'A finish line helps: a number, a date, a thing that exists.'),
-          kBar({},kBtn('Make a plan',async()=>{if(st.text.trim().length<4)return i.focus();
-            st.busy=true;paint();
-            try{st.draft=await apiJSON('/api/goals/draft',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:st.text})})}
-            catch(e){obMsg(e.message,'warn')}
-            st.busy=false;paint()},{kind:'primary',icon:'sparkles'})));
-      }
-      const steps=(d.plan||[]).filter(x=>x.kind!=='question');
-      put(kCard({tint:'#0f766e',mark:{icon:'k_flag',tint:'#0f766e'},title:d.title,sub:d.target||'',foot:[d.due?'By '+(d.due_words||d.due):'',d.company_name].filter(Boolean)}),
-        d.no_plan?kNote('No plan yet: '+d.no_plan+'. Keep the goal and ask for one in Chat.','warn'):null,
-        steps.length?kFlow(steps.slice(0,6).map(x=>goalPart(x))):null,
-        steps.length>6?kText('and '+(steps.length-6)+' more. You can change any of it in Goals.'):null,
-        kBar({},kBtn('Keep this goal',async()=>{
-          try{await apiJSON('/api/goals',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)})}
-          catch(e){return obMsg(e.message,'warn')}
-          OB.goal=null;obMsg('✓ Kept. Its next step comes to you on the day.');goalsList(true).then(goalsElsewhere);obRefresh(true)},{kind:'primary',icon:'check'}),
-          kBtn('Say it differently',()=>{st.draft=null;paint()},{kind:'quiet'})));
-    };
-    if(OB.begin==='goal'&&st.text.trim().length>3&&!st.draft&&!st.busy&&s.status!=='done'){OB.begin='';paint();const b=box.querySelector('.k-btn.primary');if(b)b.click();return}
-    if(s&&s.status==='done'&&!st.draft&&!st.busy)return put(kNote('Kept: '+s.detail,'ok'),kBar({},kBtn('Open Goals',()=>{obClose();openApp('goals')}),kBtn('Plan another',()=>{OB.goal={text:'',draft:null,busy:false};this.goal({status:'todo'})},{kind:'quiet'})));
-    paint();
+    const st={text:obSaid()},go=()=>{if(st.text.trim().length<4)return i.focus();
+      if(obFirst())obDoneNow();else obClose();setTimeout(()=>goalPlanNow(st.text.trim()),250)};
+    if(OB.begin==='goal'&&st.text.trim().length>3&&s.status!=='done'){OB.begin='';return go()}
+    const i=kInput({rows:2,max:600,value:s.status==='done'?'':st.text,label:'What you want to reach',placeholder:'I want to\u2026',on:v=>{st.text=v}});
+    box.replaceChildren(kInline(s.status==='done'?kNote('Kept: '+s.detail,'ok'):null,
+      kField('What do you want to reach?',i,'A finish line helps: a number, a date, a thing that exists.'),
+      kBar({},kBtn('Make a plan',go,{kind:'primary',icon:'sparkles'}),
+        s.status==='done'?kBtn('Open Goals',()=>{obClose();openApp('goals')},{kind:'quiet'}):null)));
   },
   /* Pick a kind, name it, make it: the Projects app's own routes, with a team of its own and the
      repository on GitHub when it's connected (here otherwise). The rest is on the project page. */

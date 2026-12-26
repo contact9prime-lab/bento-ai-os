@@ -3762,6 +3762,14 @@ async def api_files_recent(limit: int = 30):
             "roots": [str(r) for r in rts]}
 
 
+@app.get("/api/files/find")
+async def api_files_find(q: str = "", limit: int = 20):
+    """The person's own files by name or by what they say (outputs.find)."""
+    from . import outputs
+    store = state["store"]
+    return {"files": await asyncio.to_thread(outputs.find, Path(store.path).parent, store, _output_roots(), q[:200], max(1, min(int(limit or 20), 50)))}
+
+
 @app.get("/api/files/get")
 async def api_files_get(path: str, download: int = 0, view: int = 0):
     """One file by its full path, from the folders outputs.roots allows. Images, PDFs
@@ -9799,7 +9807,7 @@ def _scan_app_permissions(html: str) -> list[dict]:
             ("agent.invoke", "agent:main") not in seen:
         seen.add(("agent.invoke", "agent:main"))
         perms.append({"action": "agent.invoke", "resource": "agent:main",
-                      "reason": "asks your agent to do things inside the app",
+                      "reason": "it can ask your agent for help from inside the app, and each step still follows your rules",
                       "required": False})
     if _re.search(r"appData\.(get|set)", html or ""):
         perms.append({"action": "app.data.*", "resource": "app:self/data",
@@ -13947,6 +13955,9 @@ async def standby_gate(request: Request, call_next):
 # ---------------------------------------------------------------------------
 
 REMOTE_OPEN_PATHS = ("/login", "/api/remote/login", "/api/users/login",
+                     # A forgotten password: the recovery code (125 random bits) in its place, behind the
+                     # same counts of wrong tries as signing in (api_users_forgot)
+                     "/api/users/forgot",
                      # Coming back from a locked screen. Open for the same reason
                      # the sign-in routes are: the gate is what it has to get past.
                      # Its own defence is the password plus the same per-address
@@ -18011,6 +18022,7 @@ def _me() -> dict:
             # an Isolated Tenant's admin manages its people and its keys, never the machine's
             "tenant_admin": bool(uid) and usersmod.is_tenant_admin(uid),
             "scope": "isolated" if tid else "shared", "tenant": tid,
+            "others": len(usersmod.list_users()) > 1,          # is anybody else here: only then does "admin" say something
             "multiuser": usersmod.enabled()}
 
 
@@ -18108,6 +18120,47 @@ async def api_users_login(body: dict, request: Request):
     priv = None
     usersmod.store_for(u["id"]).log("system", f"signed in: {u['name']}")
     asyncio.create_task(_note_sign_in(u["id"], u["name"], request))
+    return resp
+
+
+@app.post("/api/users/forgot")
+async def api_users_forgot(body: dict, request: Request):
+    """A forgotten password, with the recovery code shown when the account was made. The code opens the
+    account's seal, which is the proof: then a new password, a new code shown once, every other device signed
+    out, and a notice. Everybody was told that code is "the only way back in" and no page took it."""
+    b = body or {}
+    name, pw = str(b.get("name") or "").strip().lower(), str(b.get("password") or "")
+    addr = _login_source(request)
+    wait = remotemod.locked_for(addr) or (0 if _at_machine(request) else remotemod.target_locked_for(name))
+    if wait:
+        return JSONResponse({"error": f"too many attempts, wait {wait}s"}, status_code=429)
+    if (problem := usersmod.password_problem(pw)):
+        return JSONResponse({"error": problem}, status_code=400)
+    u, priv = usersmod.by_name(name), None
+    try:
+        # somebody who isn't there takes as long and reads the same
+        priv = await asyncio.to_thread(sealmod.open_with_code, u["id"] if u else "nobody", str(b.get("code") or ""))
+    except sealmod.Sealed:
+        pass
+    if not u or priv is None:
+        _login_failed(addr, name, f"recovery code of {name}")
+        return JSONResponse({"error": "that username and recovery code do not match"}, status_code=401)
+    remotemod.note_success(addr)
+    remotemod.note_target_success(name)
+    uid = u["id"]
+    usersmod.set_password(uid, pw)          # ends every session this account had
+    _end_account_tokens(uid)
+    sealmod.drop_user(uid)
+    await asyncio.to_thread(sealmod.rewrap, uid, priv, pw)
+    code = await asyncio.to_thread(sealmod.new_recovery, uid, priv)
+    with usersmod.as_user(uid):
+        _ledger("account.password", f"user:{uid}", "a new password set with the recovery code; a new code shown once")
+    tok = remotemod.issue_session(state.machine_cfg(), uid)
+    resp = JSONResponse({"ok": True, "id": uid, "name": u["name"], "role": u["role"], "recovery_code": code})
+    _set_session_cookie(resp, request, tok)
+    _lend_seal(resp, request, uid, tok, priv)
+    priv = None
+    asyncio.create_task(_note_sign_in(uid, u["name"], request))
     return resp
 
 
@@ -25603,8 +25656,16 @@ async def api_add_task(body: dict):
     msg = state["scheduler"].create_task(
         body.get("prompt", ""), body.get("schedule_type", "once"),
         int(body.get("interval_minutes") or 0), body.get("at_time", ""),
-        int(body.get("delay_minutes") or 0), weekday=int(body.get("weekday", -1) or -1))
+        int(body.get("delay_minutes") or 0), weekday=int(body.get("weekday", -1) if body.get("weekday") not in (None, "") else -1),
+        **({"remind": _rm} if (_rm := _reminder_words(body)) else {}), **({"day": str(body["day"])} if body.get("day") else {}))
+    if msg.startswith("[error]"):
+        return JSONResponse({"error": msg[8:]}, status_code=400)
     return {"ok": True, "message": msg}
+
+
+def _reminder_words(body: dict) -> str:
+    from . import reminders
+    return reminders.clean(body.get("remind"))
 
 
 @app.get("/api/suggestions")
@@ -25632,6 +25693,13 @@ async def api_update_task(tid: str, body: dict):
         fields["enabled"] = 1 if body["enabled"] else 0
     if fields:
         state["store"].update_task(tid, **fields)
+    if any(k in body for k in ("at_time", "schedule_type", "interval_minutes", "prompt", "remind", "day")):
+        got = state["scheduler"].change_task(tid, str(body.get("prompt") or ""), str(body.get("schedule_type") or ""),
+                                             str(body.get("at_time") or ""), int(body.get("interval_minutes") or 0),
+                                             int(body.get("weekday", -1) if body.get("weekday") not in (None, "") else -1),
+                                             _reminder_words(body), str(body.get("day") or ""))
+        if got.startswith("[error]"):
+            return JSONResponse({"error": got[8:]}, status_code=400)
     return {"ok": True}
 
 
@@ -28709,8 +28777,9 @@ def _terminal_argv(uid: str) -> tuple[list, str, str]:
 
     if usersmod.enabled():
         if not sandbox_mechanism():
-            return [], "", ("This machine has accounts, so the Terminal must run in a per-account "
-                            "jail. Install bubblewrap to enable it.")
+            return [], "", ("The Terminal needs one free tool first, so that nobody with an account here can reach "
+                            "somebody else's files from it. Whoever looks after this computer can run: "
+                            "sudo apt install bubblewrap")
         ucfg = usersmod.cfg_for(uid, state.machine_cfg())
         root = account_root(ucfg, uid)
         # the first account keeps ~/AgentOS as its workspace, shared into the jail: it opens there
@@ -29256,7 +29325,7 @@ async def _run_chat(cid: str, data: dict):
     # localhost and the first message on every fresh install was answered with
     # "ConnectError: All connection attempts failed".
     if engine == "aria" and not model:
-        await evsend({"type": "error", **turnerrors.no_brain()})
+        await evsend({"type": "error", **turnerrors.no_brain(str(data.get("text") or "")[:4000])})
         await evsend({"type": "turn_end", "conversation_id": cid})
         turns.pop(cid, None)
         return
@@ -31060,7 +31129,7 @@ async def _run_build(data: dict):
             store.log("system", f"app build in {co['dir']}", {"app": app_name})
             await bcast({"type": "build_text",
                          "text": (f"\n{who} is {'changing' if existing else 'building'} "
-                                  "it." + (f" This build can spend up to ${env.budget_usd:.2f}."
+                                  "it." + (f" It stops by itself if the AI's bill for it reaches ${env.budget_usd:.0f}."
                                            if model == "claude-code" else "") + "\n")})
 
             async def erelay(ev: dict):
@@ -31100,11 +31169,11 @@ async def _run_build(data: dict):
                     await bcast({"type": "build_status",
                                  "message": f"{where} · step {run.steps} · "
                                             f"{secs // 60}m {secs % 60:02d}s"
-                                            + (f" · ${run.cost_usd:.2f}" if run.cost_usd else "")})
+                                            + (f" · ${spent + run.cost_usd:.2f}" if spent + run.cost_usd else "")})
 
             pulse = asyncio.create_task(epulse())
             relay_failed = first_id = early = ""
-            building = False
+            building, spent = False, 0.0
 
             async def first_version() -> None:
                 """Save what holds together so far as the person's app. The first time is the
@@ -31156,7 +31225,7 @@ async def _run_build(data: dict):
                 on disk. Note it and go on to the next one; only the file at the end
                 decides whether there is an app.
                 """
-                nonlocal relay_failed
+                nonlocal relay_failed, spent
                 await bcast({"type": "build_status", "message": label})
                 await bcast({"type": "build_text", "text": f"\n— {label} —\n"})
                 try:
@@ -31168,6 +31237,14 @@ async def _run_build(data: dict):
                     relay_failed = f"{type(exc).__name__}: {exc}"
                     store.log("error", f"executor stream failed ({label}): {relay_failed}"[:400])
                     return relay_failed
+                finally:
+                    # each stage is a bill of its own: the last one used to replace the ones before it, so the
+                    # money on screen went down, and none of it ever reached Usage
+                    usagemod.record(store, cfg, f"{model}/{run.model}" if run.model else model,
+                                    {"input": run.tokens_in, "output": run.tokens_out}, surface="studio",
+                                    kind="build", conversation_id=cid, cost_usd=run.cost_usd or None)
+                    spent += run.cost_usd or 0.0
+                    run.cost_usd, run.tokens_in, run.tokens_out = 0.0, 0, 0
 
             try:
                 # 1. SPEC — decide what it is before writing any of it.
@@ -31258,7 +31335,7 @@ async def _run_build(data: dict):
                 store.rename_app(built["id"], name=want_name if not existing else "",
                                  icon=want_icon)
             store.add_message(cid, "assistant",
-                              f"Built with Claude Code (${run.cost_usd:.2f})." + sched_note(),
+                              f"Built with Claude Code (${spent:.2f})." + sched_note(),
                               {"engine": "claude-code", "engine_model": run.model})
             if not existing:
                 _build_title(store, cid, built["name"])
@@ -31273,7 +31350,7 @@ async def _run_build(data: dict):
             await terminal({"type": "build_done", "app_id": built["id"],
                             "name": built["name"], "model": "claude-code",
                             "summary": f"Built with Claude Code in {run.steps} steps "
-                                       f"(${run.cost_usd:.2f}).",
+                                       f"(${spent:.2f}).",
                             "manifest_status": manifest_status,
                             "warnings": remaining})
             return

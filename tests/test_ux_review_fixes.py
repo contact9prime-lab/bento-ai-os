@@ -36,7 +36,7 @@ def js(name):
 def test_no_brain_is_a_sentence_with_a_door():
     from agentos import turnerrors
     ev = turnerrors.no_brain()
-    assert "brain" in ev["message"].lower()
+    assert "need an AI" in ev["message"] and "brain" not in ev["message"].lower()      # words somebody new knows
     assert ev["action"] == "brain"            # the UI opens the setup step
     assert "Error" not in ev["message"]
 
@@ -92,9 +92,9 @@ def test_the_server_prechecks_the_brain_before_the_turn_runs():
     src = (ROOT / "agentos" / "server.py").read_text()
     i = src.index("async def _run_chat(")
     body = src[i:i + 6000]
-    assert "turnerrors.no_brain()" in body, "the no-brain precheck left _run_chat"
+    assert "turnerrors.no_brain(" in body, "the no-brain precheck left _run_chat"
     # and the precheck comes BEFORE the user message is saved or anything is billed
-    assert body.index("turnerrors.no_brain()") < body.index("store.add_message(cid")
+    assert body.index("turnerrors.no_brain(") < body.index("store.add_message(cid")
     # the whole function, not a fixed window: a window broke every time the handler grew
     end = min((j for j in (src.find("\nasync def ", i + 1), src.find("\ndef ", i + 1)) if j > 0),
               default=len(src))
@@ -106,7 +106,7 @@ def test_the_page_renders_the_door_everywhere_an_error_lands():
     assert "function errBox(" in js("04a-copilot.js")
     assert "errBox(ev)" in js("09-websocket.js")
     assert "errBox(ev)" in js("04a-copilot.js")
-    assert "brain:" in js("04a-copilot.js") and "step:'model'" in js("04a-copilot.js")
+    assert "brain:" in js("04a-copilot.js") and "obBrainAsk()" in js("04a-copilot.js") and "step:'model'" in js("14h-firstrun.js")
 
 
 def test_an_error_turn_is_not_announced_as_a_reply():

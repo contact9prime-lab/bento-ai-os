@@ -257,7 +257,7 @@ def test_app_studio_sets_up_a_schedule_for_the_app_it_is_changing():
     assert 'tf.append("schedule_task")' in build and "agent.app_id = build_app_id" in build
     assert '("schedule_task",) if build_app_id' in build and "mcpbridge.close_session(door)" in build
     # the closing message says it, because that is what the Builder shows after a reload
-    assert 'f"Built with Claude Code (${run.cost_usd:.2f})." + sched_note()' in build
+    assert 'f"Built with Claude Code (${spent:.2f})." + sched_note()' in build
     assert '(result["content"] or "") + sched_note()' in build
     # the CLI's own copy of a door call is not shown twice
     assert 'startswith("mcp__bento__")' in build
@@ -268,7 +268,7 @@ def test_app_studio_sets_up_a_schedule_for_the_app_it_is_changing():
 def test_the_builder_line_is_a_sentence_without_a_folder(tmp_path):
     assert "building with Claude Code in {co['dir']}" not in SERVER
     assert "{who} is {'changing' if existing else 'building'}" in SERVER
-    assert "This build can spend up to $" in SERVER
+    assert "It stops by itself if the AI's bill for it reaches $" in SERVER
     studio = (JS / "26-studio.js").read_text()
     assert "EXEC_TITLES[ev.engine]" in studio and "STUDIO._engShown" in studio
 

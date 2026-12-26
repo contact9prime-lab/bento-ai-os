@@ -57,6 +57,9 @@ async function usersBoot(){
     if(who){who.textContent=(d.display||d.name)+(d.admin?' · admin':'');who.hidden=false}
     if(out)out.hidden=false;
     if(hr)hr.hidden=false;
+    // the computer's own switches are an admin's: a button that only says no isn't offered
+    document.querySelectorAll('#powermenu .pm-mach').forEach(b=>{b.hidden=!d.admin});
+    if(!d.admin){try{buildDeck();buildDock();rebuildLaunchers()}catch(e){}}
     // And on the bar itself: an initial disc plus the name, so whose desktop this
     // is reads at a glance next to which brain is answering. Only here on a
     // multi-user machine — the early return above keeps it off a single-user one.
@@ -65,7 +68,7 @@ async function usersBoot(){
       const nm=String(d.display||d.name||'').trim();
       const ini=(nm[0]||'?').toUpperCase();
       chip.innerHTML='<span class="ini">'+esc(ini)+'</span><span class="nm">'+esc(nm)+'</span>'
-        +(d.admin?'<span class="badge">admin</span>':'');
+        +(d.admin&&d.others?'<span class="badge">admin</span>':'');   // alone, there is nobody to be admin of
       chip.hidden=false;
     }
   }catch(e){}
@@ -117,12 +120,12 @@ function usersOffer(){
    in their own tenant (the roster only lists those). users.can_manage is the real rule. */
 function usersManages(){const me=USERS.me||{};return !!(me.admin||(me.tenant_admin&&me.scope==='isolated'))}
 function usersTenantName(tid){
-  if(!tid)return 'Shared Tenant';
+  if(!tid)return "this computer's AI";
   const t=(USERS.tenants||[]).find(x=>x.id===tid);return t?t.name:'Isolated Tenant';
 }
 /* The machine's admin moves an account between tenants (users.set_scope). */
 function usersScopeSelect(u){
-  const opts=[['shared|','Shared Tenant'],['isolated|','New Isolated Tenant']]
+  const opts=[['shared|',"Uses this computer's AI"],['isolated|','A new group of its own']]
     .concat((USERS.tenants||[]).map(t=>['isolated|'+t.id,t.name]));
   const cur=u.tenant?('isolated|'+u.tenant):'shared|';
   return `<select class="usr-scope" data-uid="${esc(u.id)}" aria-label="Scope of ${esc(u.name)}">${opts.map(([v,t])=>
@@ -157,6 +160,9 @@ function usersRoster(){
       <button class="usr-out" id="usr-signout">Sign out</button>
     </div>
     ${rows}
+    <p class="usr-priv"><b>Everybody's things are their own.</b> Nobody here can open somebody else's chats, files, memory,
+      apps or reminders in Bento, and no agent can either. An admin sees who is here and how much AI they use, never
+      what was said.${pInfo('Things you share on purpose are listed below. Somebody who has full control of the computer itself could still reach files on its disk. Saved passwords and website sign-ins are locked with each person\'s own password.')}</p>
     ${me.scope==='isolated'?`<p class="dim usr-foot">Your tenant uses its own LLM keys (Settings → AI
       providers${me.tenant_admin?', set up by you':', set up by its admin'}). Nobody outside it sees its people,
       keys or data.</p>`:''}
@@ -168,7 +174,7 @@ function usersRoster(){
 }
 
 function usersRoleName(r){
-  return r==='admin'?'Admin':'Executor';
+  return r==='admin'?'Admin':'Member';
 }
 
 /* One form, both places. Two roles and one sentence each — this is the entire
@@ -186,17 +192,15 @@ function usersForm(cta,first){
         autocomplete="new-password"></label>
     ${first?'':`<div class="usr-roles">
       <label class="usr-pick"><input type="radio" name="usr-role" value="executor" checked>
-        <b>Executor</b><em>Everything inside their own home: agents, flows, jobs, apps,
-          channels, MCP, credentials, permissions.</em></label>
+        <b>Member</b><em>Their own Bento: chats, files, apps, reminders and agents.</em></label>
       <label class="usr-pick"><input type="radio" name="usr-role" value="admin">
-        <b>Admin</b><em>${(USERS.me||{}).admin?`All of that, plus the machine: accounts, providers and models,
-          components, remote access.`:`All of that, plus your tenant: its people and its LLM keys.`}</em></label></div>`}
-    ${first||!(USERS.me||{}).admin?'':`<div class="usr-roles">
+        <b>Admin</b><em>${(USERS.me||{}).admin?`The same, and they look after this computer: people, AI services, updates.`:`The same, and they look after your group's people and AI keys.`}</em></label></div>`}
+    ${first||!(USERS.me||{}).admin?'':`<details class="usr-more"><summary>Which AI they use: this computer's</summary><div class="usr-roles">
       <label class="usr-pick"><input type="radio" name="usr-scope" value="shared" checked>
-        <b>Shared Tenant</b><em>Uses this machine's LLM keys. Their data is their own.</em></label>
+        <b>This computer's</b><em>They use the AI set up here. Nothing for them to do, and their chats and files stay theirs.</em></label>
       <label class="usr-pick"><input type="radio" name="usr-scope" value="isolated">
-        <b>Isolated Tenant</b><em>Their own tenant from the ground up: they're its admin, add its people
-          and set up its own LLM keys.</em></label></div>`}
+        <b>Their own</b><em>A separate group with its own admin, people and AI keys (an Isolated Tenant). For another
+          household or business on this computer.</em></label></div></details>`}
     <div class="usr-go"><button class="wiz-next" id="usr-save">${esc(cta)}</button>
       <span class="usr-msg" id="usr-msg"></span></div>
   </form>`;
@@ -214,14 +218,11 @@ function usersShareBox(){
       <button class="usr-take" data-kind="${esc(s.kind)}" data-slug="${esc(s.slug)}">Install a copy</button>
       <button class="usr-unshare" data-kind="${esc(s.kind)}" data-slug="${esc(s.slug)}">Remove</button>
     </div>`).join('')
-    :`<p class="dim">Nothing shared yet. Share an agent from Missions, or an app
-       from App Studio — it goes out as a <b>copy</b>, so editing yours afterwards
-       never reaches anybody who took it.</p>`;
+    :`<p class="dim">Nothing yet. Share an app from App Studio, or an agent from Settings, Agents.</p>`;
   return `<div class="usr-shared">
-    <div class="usr-head"><span><b>Shared library</b></span></div>
-    <p class="dim">The one place anything crosses between accounts, and it crosses
-      as a copy. A shared app that changed under the people using it would be a
-      supply-chain problem living in a filesystem.</p>
+    <div class="usr-head"><span><b>Shared with everybody</b></span></div>
+    <p class="dim">Apps and agents people here have shared. Everybody who takes one gets their own copy,
+      with their own data in it.</p>
     ${items}</div>`;
 }
 
@@ -272,15 +273,13 @@ function usersFolderBox(){
       </select>
       <button type="submit">Share it</button>
       <div class="usr-fwho"><span class="dim">with</span> ${picker}
-        <span class="dim">— none ticked means everyone</span></div>
+        <span class="dim">Tick nobody to share it with everyone.</span></div>
       <div id="usr-frisk" class="usr-warn" hidden></div>
     </form>`:'';
   return `<div class="usr-shared usr-folders">
     <div class="usr-head"><span><b>Shared folders</b></span></div>
-    <p class="dim">Where the agent may work besides its own workspace — its file
-      tools, <b>and</b> the Terminal. Everything else stays read-only, and a folder
-      holding another account is refused outright.</p>
-    ${rows||'<p class="dim">Nothing shared. The agent works in its workspace only.</p>'}
+    <p class="dim">Folders agents may use besides their own. ${pInfo('This covers their file tools and the Terminal. Everything else stays read-only, and a folder that holds another account is refused.')}</p>
+    ${rows||'<p class="dim">Nothing shared. Agents work in their own folder only.</p>'}
     ${bad}${form}</div>`;
 }
 
@@ -378,8 +377,12 @@ function usersWire(pb,w){
       if(b.dataset.me){current=await osPrompt('Your current password',{placeholder:'••••••••',password:true,confirmText:'Next'});
         if(!current)return}
       const pw=await osPrompt('New password',{message:'At least 8 characters.',
-        placeholder:'••••••••',password:true,confirmText:'Change it'});
+        placeholder:'••••••••',password:true,confirmText:'Next'});
       if(!pw)return;
+      const again=await osPrompt('The new password again',{placeholder:'••••••••',password:true,confirmText:'Change it'});
+      if(again===null)return;
+      if(again!==pw)return toast('Those two are different. Nothing was changed.',{kind:'warn'});
+      USERS.pwAt=Date.now();          // the notice about it is for other screens: this one knows
       const r=await usersPut(b.dataset.uid,current?{password:pw,current}:{password:pw});
       toast(r.error||'✓ password changed');
     };
@@ -443,14 +446,24 @@ async function usersCreate(pb,w){
       headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     const d=await r.json().catch(()=>({}));
     if(!r.ok){msg.textContent=d.error||'could not create the account';msg.className='usr-msg warn';return}
-    toast(d.signed_in?'✓ accounts are on — you are signed in as '+body.name
-                     :'✓ '+body.name+' can sign in now');
+    if(d.signed_in)toast('✓ You are signed in as '+body.name);
+    else await usersHowTo(body);
     if(d.recovery_code&&typeof sealShowCode==='function')await sealShowCode(d.recovery_code,
       'Your saved passwords and website sign-ins are now locked with your password. Nobody else can open them, not even an admin. If you forget your password, this code is the only way back in.');
     usersBoot();   // the power menu now has a name to show and a way out
     renderUsers(w?w.el.querySelector('.wbody'):pb,w);
   }catch(e){msg.textContent=String(e);msg.className='usr-msg warn';}
   finally{USERS.busy=false;btn.disabled=false}
+}
+
+/* "ben can sign in now" left out how. On this computer, and from his own phone when it can be reached. */
+async function usersHowTo(b){
+  let at='';try{const r=await apiJSON('/api/remote');at=r.enabled?((r.addresses||[])[0]||''):''}catch(e){}
+  const who=b.display||b.name;
+  await osDialog({title:who+' can sign in now',icon:'✓',confirmText:'Got it',cancelText:null,message:'On this computer: click your name at the top, then Sign out. '+who+' signs in with the username '
+    +b.name+' and the password you set.\n\n'+(at?'On their own phone or computer, on the same network: open '+(at.url||at)+' and sign in the same way.'
+      :'To let them in from their own phone or computer, turn on Settings, Remote access first.')
+    +'\n\n'+who+' won\'t see your chats, files or apps, and you won\'t see theirs.'});
 }
 
 /* Lock the desktop. One fetch, then the page goes to the sign-in door, which

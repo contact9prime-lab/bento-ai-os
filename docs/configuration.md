@@ -274,5 +274,5 @@ change prices without telling anyone. Correct it, or price a model it does not k
 
 Local models are priced at `0` explicitly — "free" and "unpriced" are different answers, and
 a turn on an unpriced model is counted in tokens and reported as unpriced rather than folded
-into the total as zero. Mission Control shows the last 24 hours; `/api/usage` serves the same
+into the total as zero. Tests & builds shows the last 24 hours; `/api/usage` serves the same
 report to anything else.

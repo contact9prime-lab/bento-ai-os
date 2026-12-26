@@ -290,15 +290,15 @@ def serve(host: str, port: int, open_browser: bool, if_running: str = "ask"):
     # Binding off-loopback is the one thing this program will not do on a flag
     # alone. AgentOS hands whoever loads it a real shell, so listening on the
     # network requires the passphrase that guards it — set it in
-    # Settings → Remote access (or `agentos remote --passphrase ...`).
+    # Settings → Remote access (or `bento remote --passphrase ...`).
     if host == "127.0.0.1" and remotemod.enabled(cfg):
         host = remotemod.bind_host(cfg)          # the setting opts in; honour it
     if not remotemod.is_loopback(host) and not remotemod.enabled(cfg):
         print(f"Refusing to serve on {host}: remote access is off.\n"
               f"  Bento has no login until you give it one, and the agent has a real\n"
               f"  shell — an open port here is an open shell.\n"
-              f"  Turn it on:  agentos serve   (then Settings → Remote access)\n"
-              f"  or headless: agentos remote --on --passphrase '<something long>'")
+              f"  Turn it on:  bento serve   (then Settings → Remote access)\n"
+              f"  or headless: bento remote --on --passphrase '<something long>'")
         sys.exit(4)
     # Resolve a collision BEFORE anything binds or writes. The old code bailed here
     # too, and for the right reason — a doomed instance must not spawn MCP servers,
@@ -462,7 +462,7 @@ def ask(prompt: str, model: str | None, full: bool):
     cfg = cfgmod.load_config()
     cfgmod.ensure_dirs(cfg)
     if cfgmod.is_first_run():
-        print("Tip: run `agentos setup` for first-time setup (model, autonomy, boot autostart).\n")
+        print("Tip: run `bento setup` for first-time setup (model, autonomy, boot autostart).\n")
     if full:
         cfg["autonomy"] = "full"
     store = Store(cfgmod.DB_PATH)
@@ -520,7 +520,7 @@ def ask(prompt: str, model: str | None, full: bool):
             from . import providers
             models = await providers.available_models(cfg)
             if not models:
-                print("No models available. Start Ollama or add an API key via the UI (`agentos`).")
+                print("Bento has no brain yet, so it can't answer. `bento setup` adds one: there are free ways.")
                 return
             model_id = models[0]["id"]
         agent = Agent(cfg, toolbox, model_id, emit, approver, surface="tui")
@@ -1313,7 +1313,7 @@ def delegate(prompt: str, workdir: str | None, tools: str | None,
     print(f"\n\n— {run.turns} turn(s), ${run.cost_usd:.4f}")
 
 
-def doctor(fix: bool = False, session: bool = False):
+def doctor(fix: bool = False, session: bool = False, every: bool = False):
     """Environment sanity: the checks that catch every 'it hangs' class of incident.
     With fix=True, auto-remediate what is safe to fix and print sudo steps for the rest."""
     import json as _json
@@ -1327,6 +1327,10 @@ def doctor(fix: bool = False, session: bool = False):
     ok = lambda m: print(f"  \033[32m✓\033[0m {m}")           # noqa: E731
     warn = lambda m: print(f"  \033[33m!\033[0m {m}")         # noqa: E731
     bad = lambda m: print(f"  \033[31m✗\033[0m {m}")          # noqa: E731
+    # An extra this machine simply hasn't got isn't a fault: a dozen of them, marked as warnings, met
+    # everybody who ran this on a healthy new machine. They are counted, and shown with --all.
+    extras: list = []
+    extra = warn if every or fix or session else extras.append
     fixed = lambda m: print(f"  \033[36m⚑ fixed:\033[0m {m}")  # noqa: E731
     todo = lambda m: print(f"  \033[35m→ do:\033[0m {m}")     # noqa: E731
 
@@ -1368,14 +1372,14 @@ def doctor(fix: bool = False, session: bool = False):
             if s.connect_ex(("127.0.0.1", port)) == 0:
                 bad(f"port {port} is taken but does not answer like Bento — another app owns it")
             else:
-                warn(f"no server on port {port} (start with: agentos serve)")
+                warn(f"no server on port {port} (start with: bento serve)")
 
     # 2. duplicate instances (the crash-loop incident class)
     try:
         out = subprocess.run(["pgrep", "-fc", "agentos serve"], capture_output=True, text=True)
         n = int(out.stdout.strip() or 0)
         if n > 1:
-            bad(f"{n} 'agentos serve' processes are running — they will fight over the port and the DB")
+            bad(f"{n} 'bento serve' processes are running — they will fight over the port and the DB")
         elif n == 1:
             ok("exactly one server process")
     except Exception:
@@ -1396,11 +1400,11 @@ def doctor(fix: bool = False, session: bool = False):
                 else:
                     todo("systemctl --user stop agentos   (couldn't stop it automatically)")
             else:
-                todo("agentos doctor --fix   (or: systemctl --user stop agentos)")
+                todo("bento doctor --fix   (or: systemctl --user stop agentos)")
         elif st == "active":
             ok("systemd user service active")
         else:
-            warn(f"systemd user service: {st}")
+            warn(f"the background service isn't running ({st or 'no user services here'}): bento service start")
 
     # 3. Ollama + VRAM pressure
     base = cfg["providers"]["ollama"]["base_url"]
@@ -1426,7 +1430,7 @@ def doctor(fix: bool = False, session: bool = False):
                 except Exception:
                     todo(f"ollama stop {m['name']}")
     except Exception:
-        warn(f"ollama not reachable at {base} (local models unavailable)")
+        (warn if str(cfg.get("default_model") or "").startswith("ollama/") else extra)(f"ollama not reachable at {base} (local models unavailable)")
     # exposure check: an unauthenticated Ollama on 0.0.0.0 is reachable by the whole LAN
     r = run(["ss", "-tln"])
     if r is not None:
@@ -1467,7 +1471,7 @@ def doctor(fix: bool = False, session: bool = False):
             bad(f"set to answer with {_ex['name']}, which cannot: {_ex['reason']}")
         else:
             warn("no brain set — nothing can answer a turn yet")
-            todo("bento brain            # what could answer, and what would fix it")
+            todo("bento setup            # adds one, step by step")
         if _hidden and _cur["executor"] != "claude-code":
             warn(_exec.signin_words("claude-code", _hidden))
     except Exception as exc:
@@ -1570,6 +1574,8 @@ def doctor(fix: bool = False, session: bool = False):
         ok(f"sandbox can run ({js['mechanism']})")
     elif js["enabled"]:
         warn(js["words"])
+        if "not installed" in js["why"]:
+            todo("bento installer --only sandbox")
     else:
         warn("the sandbox is off, and could not start here anyway: " + js["why"])
     # Safe folders, and — the point of saying anything here — the ones that are
@@ -1588,7 +1594,7 @@ def doctor(fix: bool = False, session: bool = False):
     if slm.ready():
         ok(f"training stack installed: {slm.hardware().get('words')}  (bento train)")
     else:
-        warn("training your own small models is not installed: bento train install")
+        extra("training your own small models is not installed: bento train install")
 
     # 6. the desktop (AgentOS-as-the-DE)
     if sys.platform == "linux":
@@ -1606,10 +1612,10 @@ def doctor(fix: bool = False, session: bool = False):
         if wl_entry.exists():
             ok("Bento Wayland session installed (pick it at the login screen)")
         elif x_entry.exists():
-            warn("only the legacy X11 Bento session is installed — "
-                 "`agentos install-session` adds the Wayland one")
+            extra("only the legacy X11 Bento session is installed — "
+                 "`bento install-session` adds the Wayland one")
         else:
-            warn("Bento is not installed as a login session — `agentos install-session`")
+            extra("Bento is not installed as a login session — `bento install-session`")
 
         if shutil.which("sway"):
             if compmod.available():
@@ -1626,7 +1632,7 @@ def doctor(fix: bool = False, session: bool = False):
         elif wl_entry.exists() or effective == runmode.DE:
             bad("sway is not installed but the Bento session expects it — apt install sway")
         else:
-            warn("sway not installed — needed only for the Bento Wayland session")
+            extra("sway not installed — needed only for the Bento Wayland session")
 
         # How the desktop gets DRAWN, which decides whether it is a real desktop
         # surface or a window pretending to be one.
@@ -1644,7 +1650,7 @@ def doctor(fix: bool = False, session: bool = False):
                 _lsfail.unlink()
                 fixed("cleared the flag — the next login will try the native surface again")
             else:
-                todo(f"agentos doctor --fix   (or: rm {_lsfail})   to try it again")
+                todo(f"bento doctor --fix   (or: rm {_lsfail})   to try it again")
         _py, _wk = _sh.python_with_gi()
         if _py and not _lsfail.is_file():
             ok(f"native desktop surface available (WebKit2GTK {_wk} via {_py})")
@@ -1653,16 +1659,17 @@ def doctor(fix: bool = False, session: bool = False):
         elif _py:
             pass                        # already reported as disabled above
         else:
-            warn("no native desktop surface — the session will draw the desktop in a "
+            extra("no native desktop surface — the session will draw the desktop in a "
                  "Chromium window instead, which has to fake the stacking order")
-            todo(_sh.install_hint())
+            if extra is warn:
+                todo(_sh.install_hint())
         if desktopmod.find_browser():
             ok("Chromium-family browser found (the fallback renderer, and the Web app)")
         elif not _py:
             bad("nothing can draw the desktop: no WebKitGTK layer-shell stack and no "
                 "chromium-family browser")
         else:
-            warn("no chromium-family browser (only needed as the fallback renderer)")
+            extra("no chromium-family browser (only needed as the fallback renderer)")
 
         # The browser remote desktop: reachable from a phone with nothing on it.
         from . import remotedesktop as _rd
@@ -1673,7 +1680,7 @@ def doctor(fix: bool = False, session: bool = False):
             warn("wayvnc is installed but noVNC is not — remote control needs a VNC "
                  "client app until you add it (apt install novnc)")
         else:
-            warn("Remote Desktop not installed (apt install wayvnc novnc) — optional")
+            extra("Remote Desktop not installed (apt install wayvnc novnc) — optional")
 
         try:
             from . import session as _sess
@@ -1686,7 +1693,7 @@ def doctor(fix: bool = False, session: bool = False):
                         "Window rules shipped since you installed the session are not "
                         "active — that is what 'no window controls' and 'apps always on "
                         "top' look like")
-                    todo("agentos doctor --fix   (or `agentos install-session` again)")
+                    todo("bento doctor --fix   (or `bento install-session` again)")
             elif _sess.SWAY_CONF.is_file():
                 ok("compositor config matches this version of Bento")
         except Exception:
@@ -1719,10 +1726,12 @@ def doctor(fix: bool = False, session: bool = False):
             if avail_ok:
                 ok(label)
             else:
-                warn(f"{label}: {why}")
+                extra(f"{label}: {why}")
     print()
+    if extras:
+        print(f"  \033[90m{len(extras)} extras this machine doesn't have (a login session, bluetooth and so on): bento doctor --all\033[0m")
     if not fix:
-        print("  \033[90mrun `agentos doctor --fix` to auto-repair the fixable items above\033[0m\n")
+        print("  \033[90mrun `bento doctor --fix` to auto-repair the fixable items above\033[0m\n")
 
 
 
@@ -2749,7 +2758,7 @@ def _remote_desktop_cli(args):
         except urllib.error.HTTPError as e:
             return {"error": json.loads(e.read() or b"{}").get("error", str(e))}
         except Exception as e:                                    # noqa: BLE001
-            return {"error": f"{e} — is Bento running? (agentos serve)"}
+            return {"error": f"{e} — is Bento running? (bento serve)"}
 
     if args.on or args.off:
         if args.on and not (have["wayvnc"] and have["novnc"]):
@@ -3402,7 +3411,7 @@ def _registry_cli(args):
             apps = json.loads(urllib.request.urlopen(base + "/api/apps", timeout=10).read())
         except Exception:
             print("✗ the server is not running — packaging goes through it "
-                  "(`agentos serve`) so the CLI and the UI produce identical packages")
+                  "(`bento serve`) so the CLI and the UI produce identical packages")
             sys.exit(1)
         match = [a for a in apps.get("apps", []) if a["name"].lower() == target.lower()]
         if not match:
@@ -3893,7 +3902,7 @@ def _flow_cli(args):
         except urllib.error.HTTPError as e:
             return {"error": json.loads(e.read() or b"{}").get("error", str(e))}
         except Exception as e:                                    # noqa: BLE001
-            return {"error": f"{e} — is Bento running? (agentos serve)"}
+            return {"error": f"{e} — is Bento running? (bento serve)"}
 
     act = args.action
     if act == "list":
@@ -12905,7 +12914,7 @@ def _port_change_epilogue(port: int) -> None:
 
 
 def _remote_cli(args):
-    """`agentos remote` — the headless equivalent of Settings → Remote access,
+    """`bento remote` — the headless equivalent of Settings → Remote access,
     for machines you only ever reach over SSH (a Pi, a server)."""
     import getpass
 
@@ -14678,6 +14687,7 @@ def main():
 
     verb("app", help="open Bento as a desktop app window")
     p_doctor = verb("doctor", help="check the environment: port conflicts, duplicate instances, Ollama/VRAM, DB health")
+    p_doctor.add_argument("--all", action="store_true", help="also list the extras this machine doesn't have")
     p_doctor.add_argument("--fix", action="store_true", help="auto-repair what's safe; print sudo steps for the rest")
     p_doctor.add_argument("--session", action="store_true",
                           help="probe what can actually draw the desktop on this machine "
@@ -14775,10 +14785,12 @@ def main():
     # The installer is the one entry point that has to work BEFORE anything is
     # set up — on a machine where the session packages are missing and the
     # server has never run. That is why it is a plain terminal UI rather than a
-    # screen in `agentos tui`, which needs Textual and a live server.
+    # screen in `bento tui`, which needs Textual and a live server.
     p_inst = verb("installer",
                             help="terminal installer — detect this OS and install what "
                                  "Bento needs (re-runnable; shows what is missing)")
+    p_inst.add_argument("--only", metavar="NAME", default="",
+                        help="install one component by name, e.g. sandbox")
     p_inst.add_argument("--session", action="store_true",
                         help="only what the login session needs")
     p_inst.add_argument("--yes", action="store_true",
@@ -15711,7 +15723,7 @@ def main():
     if args.cmd == "help":
         raise SystemExit(_help_cli(parser, sub, VERBS, EVERYDAY, args))
     if args.cmd == "doctor":
-        doctor(fix=getattr(args, "fix", False), session=getattr(args, "session", False))
+        doctor(fix=getattr(args, "fix", False), session=getattr(args, "session", False), every=getattr(args, "all", False))
     elif args.cmd == "ask":
         ask(" ".join(args.prompt), args.model, args.full)
     elif args.cmd == "eval":
@@ -15768,7 +15780,7 @@ def main():
             _ob.restart(cfg)
             _cfgmod.save_config(cfg)
             print("  Walking every step again — nothing has been deleted. (A wipe is `bento reset`.)")
-        setup_tui.run(cfg, store)
+        setup_tui.run(cfg, store, guide=True)
     elif args.cmd == "reset":
         _reset_cli(args)
     elif args.cmd == "backup":
@@ -15823,7 +15835,7 @@ def main():
         from . import config as cfgmod
         if cfgmod.is_first_run():
             from . import setup_tui
-            setup_tui.run()
+            setup_tui.run(guide=True)
         try:
             from . import tui_app          # full-screen Textual UI
             tui_app.run()
@@ -15836,6 +15848,8 @@ def main():
                 pass
     elif args.cmd == "installer":
         from . import installer
+        if args.only:
+            raise SystemExit(installer.run_only(args.only))
         raise SystemExit(installer.run(session_only=args.session, assume_yes=args.yes))
     elif args.cmd == "install":
         from . import desktop
