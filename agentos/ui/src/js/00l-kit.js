@@ -88,7 +88,7 @@ function kHeadPic(o){
   w.append(kEl('h1','k-title'+(o.say?' say':''),o.title));
   if(o.sub)w.append(kEl('p','k-sub',o.sub));
   const facts=(o.facts||[]).map(f=>f instanceof Node?f:kChip(f)),acts=o.actions||[];
-  if(o.strip?facts.length+acts.length:facts.length)w.append(kKids(kEl('div','k-facts'),o.strip?[...facts,...acts]:facts));
+  if(o.strip?facts.length+acts.length:facts.length)w.append(kKids(kEl('div','k-facts'),o.strip&&acts.length?[...facts,kKids(kEl('div','k-acts'),acts)]:facts));
   if(acts.length&&!o.strip)w.append(kKids(kEl('div','k-acts'),acts));
   p.append(o.pic);h.append(w,p);return h;
 }
@@ -347,6 +347,16 @@ function kChat(w,cid,title,height,placeholder){
   box.addEventListener('input',()=>{box._typed=Date.now()},true);
   return box;
 }
+/* A page is never drawn again under a finger or a mouse button that is down: the button would be another one by the time it is let
+   go, and the press would be lost. `kHeld(fn)` says so and draws once it is up. Leaving a field to press something was enough. */
+var K_PRESS={down:false,owed:new Map(),t:0};
+(function(){
+  if(typeof document==='undefined'||!document.addEventListener)return;
+  const up=()=>{clearTimeout(K_PRESS.t);K_PRESS.t=setTimeout(()=>{K_PRESS.down=false;const all=[...K_PRESS.owed.values()];K_PRESS.owed.clear();all.forEach(f=>f())},60)};
+  document.addEventListener('pointerdown',()=>{K_PRESS.down=true;clearTimeout(K_PRESS.t);K_PRESS.t=setTimeout(up,2500)},true);
+  ['pointerup','pointercancel','dragend'].forEach(e=>document.addEventListener(e,up,true));
+})();
+function kHeld(key,fn){if(!K_PRESS.down)return false;K_PRESS.owed.set(key,fn);return true}
 /* A page with a chat beside it may be drawn again while the chat has the cursor, only not under a hand that is typing:
    true says wait, and `redo` is called when the hand has rested. Before, a cursor resting in the chat held back all news. */
 function kChatBusy(box,redo){

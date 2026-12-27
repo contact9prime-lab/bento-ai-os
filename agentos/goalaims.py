@@ -61,9 +61,14 @@ def road(store, gid: str) -> list[dict]:
     return [{k: a[k] for k in ("id", "title", "done_when", "state", "came", "unit", "n", "to_n", "due")} for a in listing(store, gid)]
 
 
+def _one(unit: str, n) -> str:
+    """"1 book", never "1 books"."""
+    return unit[:-1] if n == 1 and len(unit) > 3 and unit.endswith("s") and not unit.endswith(("ss", "us", "is", "ies")) else unit
+
+
 def words(a: dict) -> str:
     """Its finish in a few words: its number and its date, else what shows it is done."""
-    n = (f"{gm.num_words(a['n'])} of {gm.num_words(a['to_n'])}" if a["n"] is not None else f"{gm.num_words(a['to_n'])}") + (f" {a['unit']}" if a["unit"] else "") if a["to_n"] is not None else ""
+    n = (f"{gm.num_words(a['n'])} of {gm.num_words(a['to_n'])}" if a["n"] is not None else f"{gm.num_words(a['to_n'])}") + (f" {_one(a['unit'], a['to_n'])}" if a["unit"] else "") if a["to_n"] is not None else ""
     return ", ".join(x for x in (n, f"by {gm.day_words(a['due'])}" if a["due"] else "") if x)
 
 

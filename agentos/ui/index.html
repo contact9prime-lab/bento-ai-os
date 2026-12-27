@@ -13460,7 +13460,7 @@ function kHeadPic(o){
   w.append(kEl('h1','k-title'+(o.say?' say':''),o.title));
   if(o.sub)w.append(kEl('p','k-sub',o.sub));
   const facts=(o.facts||[]).map(f=>f instanceof Node?f:kChip(f)),acts=o.actions||[];
-  if(o.strip?facts.length+acts.length:facts.length)w.append(kKids(kEl('div','k-facts'),o.strip?[...facts,...acts]:facts));
+  if(o.strip?facts.length+acts.length:facts.length)w.append(kKids(kEl('div','k-facts'),o.strip&&acts.length?[...facts,kKids(kEl('div','k-acts'),acts)]:facts));
   if(acts.length&&!o.strip)w.append(kKids(kEl('div','k-acts'),acts));
   p.append(o.pic);h.append(w,p);return h;
 }
@@ -13719,6 +13719,16 @@ function kChat(w,cid,title,height,placeholder){
   box.addEventListener('input',()=>{box._typed=Date.now()},true);
   return box;
 }
+/* A page is never drawn again under a finger or a mouse button that is down: the button would be another one by the time it is let
+   go, and the press would be lost. `kHeld(fn)` says so and draws once it is up. Leaving a field to press something was enough. */
+var K_PRESS={down:false,owed:new Map(),t:0};
+(function(){
+  if(typeof document==='undefined'||!document.addEventListener)return;
+  const up=()=>{clearTimeout(K_PRESS.t);K_PRESS.t=setTimeout(()=>{K_PRESS.down=false;const all=[...K_PRESS.owed.values()];K_PRESS.owed.clear();all.forEach(f=>f())},60)};
+  document.addEventListener('pointerdown',()=>{K_PRESS.down=true;clearTimeout(K_PRESS.t);K_PRESS.t=setTimeout(up,2500)},true);
+  ['pointerup','pointercancel','dragend'].forEach(e=>document.addEventListener(e,up,true));
+})();
+function kHeld(key,fn){if(!K_PRESS.down)return false;K_PRESS.owed.set(key,fn);return true}
 /* A page with a chat beside it may be drawn again while the chat has the cursor, only not under a hand that is typing:
    true says wait, and `redo` is called when the hand has rested. Before, a cursor resting in the chat held back all news. */
 function kChatBusy(box,redo){
@@ -28373,6 +28383,7 @@ function liveRepaint(w){
     a.addEventListener('focusout', () => setTimeout(() => liveRepaint(w), 50), {once: true});
     return;
   }
+  if(typeof kHeld === 'function' && kHeld(w, () => liveRepaint(w))) return;   // a press in progress lands first
   if(!liveGuard(el, () => liveRepaint(w))) return;
   const back = liveKeepScroll(body);
   Promise.resolve().then(() => w.app.render(body, w)).then(back, back);
@@ -39204,6 +39215,7 @@ function jobOldTab(){
 }
 /* the app's root, kept across repaints so a repaint keeps its scroll; `kids` replaces what's in it */
 function jobPaint(body,...kids){
+  if(kHeld('jobs',()=>{if(body.isConnected)refreshApp('jobs')}))return;
   body.style.cssText='padding:0;height:100%';
   let root=body.querySelector(':scope > .k');
   if(!root){root=kRoot();body.replaceChildren(root)}
@@ -41759,8 +41771,8 @@ function pursuitSay(a){
 /* the buttons that answer something ready to go: on its own card, and beside its mission in a list */
 function pursuitYes(a,small){
   const say=pursuitSay(a),w=pursuitYesNo(a.kind),size=small?{size:'sm'}:{},yes=kBtn(w[0],()=>say(true),{kind:'primary',...size});yes.dataset.ask='yes';
-  const read=a.body?kBtn('Read it',()=>{const sh=kSheet({title:a.title,sub:'Exactly what goes out if you say yes.',actions:[kBtn(w[1],()=>{sh.close();say(false)}),kBtn(w[0],()=>{sh.close();say(true)},{kind:'primary'})]},kWords(a.body,true))},size):null;
-  if(small)return [read,yes].filter(Boolean);
+  const read=a.body?kBtn('Read it',()=>{const sh=kSheet({title:a.title,sub:'Exactly what goes out if you say yes.',actions:[a.allow?kBtn('Allow this kind\u2026',()=>{sh.close();pursuitAllow(a)},{kind:'quiet'}):null,kBtn(w[1],()=>{sh.close();say(false)}),kBtn(w[0],()=>{sh.close();say(true)},{kind:'primary'})].filter(Boolean)},kWords(a.body,true))},size):null;
+  if(small)return [read||kBtn(w[1],()=>say(false),size),yes];              // the rest is in Read it, and on the mission's own page
   return [read,a.allow?kBtn('Allow this kind\u2026',()=>pursuitAllow(a),{kind:'quiet'}):null,kBtn(w[1],()=>say(false)),yes];
 }
 function pursuitWaiting(a){
@@ -70065,7 +70077,7 @@ function goalHear(cid,on){
 function goalBack(){GOALS.view='list';GOALS.id='';GOALS.one=null;goalPaint()}
 
 function goalPaint(){
-  const root=goalRoot();if(!root)return;
+  const root=goalRoot();if(!root||kHeld('goals',goalPaint))return;
   if(GOALS.view==='mind'&&!GOALS.mind&&GOALS.one&&!GOALS.err)goalLoad();
   if(GOALS.view==='one'&&kChatBusy(GOALS.chatEl,goalPaint))return;   // not under somebody typing in its chat
   const cursor=kChatCursor(GOALS.chatEl);
@@ -70696,10 +70708,14 @@ function goalThought(main,g){
   // a mission that waits for a yes comes before the banner that says so: the button is what they came for
   // one card says what is going on: while it does what they just asked, that one
   const theirs=said&&m.asked&&said.dataset.asked===m.asked.state&&['working','starting'].includes(m.asked.state)&&['working','thinking'].includes(s.state);
-  const pulse=theirs?null:goalPulse(g,m),work=goalAtWork(g,m);
-  main.append(...(s.state==='yes'&&(m.missions||[]).some(x=>x.standing.state==='yes')?[work,pulse]:s.state==='studying'?[pulse,goalStudying(m),work]:[pulse,work]).filter(Boolean),goalWay(g,m));
+  const shown=s.state==='yes'&&(m.missions||[]).some(x=>x.standing.state==='yes'),pulse=theirs?null:shown?goalQuiet(m):goalPulse(g,m),work=goalAtWork(g,m);
+  main.append(...(shown?[work,pulse]:s.state==='studying'?[pulse,goalStudying(m),work]:[pulse,work]).filter(Boolean),goalWay(g,m));
 }
 function goalPause(){return kBtn('Pause',()=>pursuitDo('pause','','Paused. It does nothing until you say carry on.'),{size:'sm',kind:'quiet',icon:'k_pause'})}
+/* the mission above has the question and its buttons, so all that is left to say is what happens meanwhile */
+function goalQuiet(m){
+  const c=kBar({},kText(m.status.also||'Nothing else goes out until you\u2019ve said.'),m.state==='active'?goalPause():null);c.dataset.pulse=m.status.state;return c;
+}
 /* what it is doing this minute, in a line, with what stops it and what wakes it */
 function goalPulse(g,m){
   const s=m.status,[tone,icon]=PURSUIT_NOW[s.state]||PURSUIT_NOW.asleep,on=m.state==='active',nx=s.state==='asleep'?m.next:null;
@@ -70763,7 +70779,7 @@ function goalBelief(g){
   const m=goalThinkOpen(g);if(!m)return null;
   const b=(m.beliefs||[]).filter(x=>x.mark!=='wrong').sort((x,y)=>(x.source==='you')-(y.source==='you')||y.sure-x.sure)[0];
   const right=b&&b.source!=='you'&&g.state==='active',all=kBtn('All of its thinking',()=>goalMind(),{size:'sm',kind:right?'quiet':''});all.dataset.mind='open';
-  if(!b)return kCard({eyebrow:'What Bento thinks',title:m.approach||(m.state==='active'?'It is still finding out.':'It never got that far.')},kBar({},all));
+  if(!b)return kCard({eyebrow:'What Bento thinks',title:m.approach||(m.state==='active'?'It is still finding out.':m.state==='reached'?'How it got there, step by step.':'It never got that far.')},kBar({},all));
   const you=b.source==='you',c=kCard({eyebrow:'What Bento thinks',title:b.text,sub:[you?'You told it this.':b.label+(b.evidence?': '+pursuitSoft(b.evidence):'')+'.',b.wrong_if&&!you?'It changes its mind if '+pursuitSoft(b.wrong_if)+'.':''].filter(Boolean).join(' ')},
     kBar({},!right?null:kBtn('That\u2019s wrong',()=>pursuitBelief({id:b.id,mark:'wrong'},'\u2713 It works as if that isn\u2019t true.'),{size:'sm'}),all));
   c.dataset.belief=b.id;return c;

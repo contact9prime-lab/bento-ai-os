@@ -238,6 +238,7 @@ function jobOldTab(){
 }
 /* the app's root, kept across repaints so a repaint keeps its scroll; `kids` replaces what's in it */
 function jobPaint(body,...kids){
+  if(kHeld('jobs',()=>{if(body.isConnected)refreshApp('jobs')}))return;
   body.style.cssText='padding:0;height:100%';
   let root=body.querySelector(':scope > .k');
   if(!root){root=kRoot();body.replaceChildren(root)}

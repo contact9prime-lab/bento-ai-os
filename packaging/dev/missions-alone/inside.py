@@ -225,7 +225,7 @@ async def main():
             async def both(name, wait=900):
                 await d.wait_for_timeout(wait)
                 for p, z in ((d, "desk"), (m, "phone")):
-                    await p.evaluate("()=>{" + R.CLEAR + "document.querySelector('.win .k').scrollTop=0}")
+                    await p.evaluate("()=>{" + R.CLEAR + "goalRoot().scrollTop=0}")
                     await p.wait_for_timeout(250)
                     await p.screenshot(path=str(OUT / f"{name}-{z}.png"))
                     x = await p.evaluate(R.MEASURE, ["none", 43.5])

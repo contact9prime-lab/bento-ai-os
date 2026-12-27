@@ -108,9 +108,12 @@ async def walk(b, book, env):
     v = one()
     check((v.get("study") or {}).get("questions") and not v["did"] and "before it starts" in v["say"], "it looked into it first, and nobody works on it yet: " + v["say"])
     check(any(x["from"] == "from the company" for x in v["clear"]["settled"]), "what the company already says isn't asked")
-    await both(f"JOBS.tab='run';winRoom(openApp('jobs'),1240);pursuitOpen('{pid}')", 2600)
+    await both(f"winRoom(openApp('goals'),1240);pursuitOpen('{pid}')", 2600)
     await shot("asks")
     had = people()
+    for p in (desk, phone):                                           # its room opened by itself, as it should; now the page
+        await p.evaluate("()=>{if(typeof WR==='object'&&WR.on)wrClose()}")
+    await phone.wait_for_timeout(700)
     f = phone.locator("[data-first]").first
     for c in ("50 dollars", "No hurry"):
         await f.locator(f"[data-choice='{c}']").click()
@@ -118,11 +121,13 @@ async def walk(b, book, env):
     await shot("answered", ("phone",))
     await f.get_by_label("In your own words: Small orders often, or a few shares held for months?").fill("Whatever does best on last year's prices")
     await phone.locator("[data-first=send]").click()
+    await phone.wait_for_timeout(1200)
+    print("       toasts:", await phone.evaluate("()=>[...document.querySelectorAll('#toasts .toast')].map(t=>t.textContent)"), "busy:", await phone.evaluate("()=>PURSUIT.busy"))
     await until("it gets ready once they are answered", lambda: "answer" not in one()["say"], 20)
     a = await until("one brief waits for a yes", lambda: next((x for x in one()["waiting"] if x["kind"] == "brief"), None), 60)
     br = one()["clear"]["brief"]
     check(any(x.startswith("Add backtester") for x in br["needs"]) and people() == had and not one()["did"], "and nothing it names exists yet")
-    await both(f"pursuitOpen('{pid}');document.querySelector('.win .k').scrollTop=0", 2400)
+    await both(f"pursuitOpen('{pid}');goalRoot().scrollTop=0", 2400)
     await shot("brief")
     await both("[...document.querySelectorAll('.k-fold')].forEach(d=>d.open=true);[...document.querySelectorAll('.k-sec,.k-card')].filter(c=>/What it keeps/.test(c.textContent)).pop().scrollIntoView()", 900)
     await shot("brief-more")

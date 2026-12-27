@@ -2076,7 +2076,7 @@ class Toolbox(usersmod.Scoped):
         return result if code == 0 else f"[exit code {code}]\n{result}"
 
     async def read_file(self, path: str) -> str:
-        from . import safeopen
+        from . import officetext, safeopen
         p = self._abs(path)
         real = os.path.realpath(str(p))
         if (deny := self._sandbox_deny(real)):
@@ -2094,9 +2094,18 @@ class Toolbox(usersmod.Scoped):
             return f"[error] could not read {p}: {e.strerror or e}"
         with os.fdopen(fd, "rb") as f:
             size = os.fstat(f.fileno()).st_size
-            if size > 2_000_000:
+            office = officetext.is_one(p.name)
+            if size > (officetext.MAX_FILE if office else 2_000_000):
                 return f"[error] file too large ({size} bytes)"
-            return _truncate(f.read().decode("utf-8", errors="replace"))
+            data = f.read()
+        if office:                                       # a zip of XML: its words, not its bytes
+            try:
+                return _truncate(await asyncio.to_thread(officetext.text, p.name, data))
+            except officetext.Unreadable as e:
+                return f"[error] could not read {p}: {e}"
+        if b"\0" in data[:4096] and data[:2] not in (b"\xff\xfe", b"\xfe\xff"):
+            return f"[error] {p} isn't a text file" + (": it is a PDF. Ask for the text of it, or for the file it was made from." if data[:5] == b"%PDF-" else ", so there are no words in it to read.")
+        return _truncate(data.decode("utf-8", errors="replace"))
 
     async def write_file(self, path: str, content: str) -> str:
         from . import safeopen
@@ -8003,7 +8012,7 @@ TOOL_SCHEMAS = [
     },
     {
         "name": "read_file",
-        "description": "Read a text file and return its contents.",
+        "description": "Read a file and return its words: text and code, and also Word documents, spreadsheets and decks (.docx, .xlsx, .pptx).",
         "parameters": {
             "type": "object",
             "properties": {"path": {"type": "string", "description": "File path (~ allowed)."}},

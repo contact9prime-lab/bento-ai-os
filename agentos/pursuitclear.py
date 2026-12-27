@@ -73,7 +73,7 @@ Answer with:
 {{"learned": [{{"text": "one thing the study found that they'd be glad to know, in one plain sentence with its number", "from": "where it comes from, in a few words"}}],
  "blanket": true when two people hearing it would set off in different directions,
  "settled": [{{"about": "what (use the key above when it is one)", "is": "the answer in a few words", "from": "you", "company", "goal", "memory", "mission" or "service"}}],
- "ask": [{{"about": "what (the key above when it is one)", "q": "one plain question", "why": "what the answer changes", "choices": ["two to five short answers to tap, the one you'd advise first"]}}]}}
+ "ask": [{{"about": "what (the key above when it is one)", "q": "one plain question", "why": "what the answer changes", "choices": ["two to five short answers to tap, the one you'd advise first. Each is a whole answer, never 'I'll type it': leave them out when only their own words will do"]}}]}}
 Two to four learned, the most useful to them first. At most {n} questions, the ones that change the most first, and never one that is answered above or that looking could answer. Where the study found something that bears on a question, say it in
 "why" with its number, so they answer knowing what you know. Take what they said as said.
 Never ask whether to start, and never ask about Bento itself. An empty "ask" means it can start.""")

@@ -113,6 +113,7 @@ async def main():
                         print(f"{'':11}{r['do']:<7}{r['title'][:70]}  {r['how'][:150]} {r.get('note') or ''}", flush=True)
                     print(f"{'':11}the way there: {[x['title'] for x in turn['turn']['road']]}", flush=True)
                     does.api(f"/api/pursuits/asks/{turn['id']}", {"yes": True})
+                    continue
                 if "--answer" in sys.argv:                            # somebody who answers what they are asked, with the first choice
                     answer(pid, v)
                 for x in v["log"][::-1]:

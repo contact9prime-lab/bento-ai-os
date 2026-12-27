@@ -25,7 +25,7 @@ grow.offer(store, pm.get(store, w["id"]), grow.read_onward(json.dumps(ONWARD), p
 print(json.dumps({"won": w["id"], "class"''')
 
 OUT, call, check = run.OUT, run.call, run.check
-ROOT = "document.querySelector('.win .k')"
+ROOT = "goalRoot()"
 
 
 async def shoot(pw, size, ids):
@@ -41,14 +41,16 @@ async def shoot(pw, size, ids):
         check(not m["hit"], f"{size} {name}: no control on another {m['hit'][:3] or ''}")
         if size == "phone":
             check(not m["small"], f"{size} {name}: every control is a fingertip tall {m['small'][:4] or ''}")
-    await p.evaluate("()=>{winRoom(openApp('jobs'),1240)}")
+    await p.evaluate("()=>{winRoom(openApp('goals'),1240)}")
     await shot("plan", f"pursuitOpen('{ids['class']}')", 2600)
-    text = await p.inner_text(".win .k")
-    check("The plan" in text and "Fill the try-out evenings" in text and "What it found out" in text and "30 and 40 in 100" in text, f"{size}: the plan and what it found out are on the page")
+    text = await p.evaluate("()=>goalRoot().innerText")
+    check("The way there" in text and "Fill the try-out evenings" in text, f"{size}: the way there is on the page")
+    await shot("found", "goalMind('research')", 2000)
+    check("30 and 40 in 100" in await p.evaluate("()=>goalRoot().innerText"), f"{size}: what it found out is one press away")
     if size == "phone":
         await shot("plan-2", ROOT + ".scrollTop=640")
     await shot("next", f"pursuitOpen('{ids['won']}')", 2600)
-    text = await p.inner_text(".win .k")
+    text = await p.evaluate("()=>goalRoot().innerText")
     check("What next, after" not in text and "What next?" in text and "Open a second evening" in text and "came with a friend" in text, f"{size}: one that got there offers what could come next")
     if size == "phone":
         await shot("next-2", ROOT + ".scrollTop=640")
@@ -81,6 +83,8 @@ async def use(pw, home, start, stop):
     await p.wait_for_timeout(1500)
     await p.screenshot(path=str(OUT / "use-round-2-phone.png"))
     await p.evaluate(f"()=>pursuitOpen('{run.IDS['class']}')")
+    await k.get_by_text("Fill the Thursday").first.wait_for()
+    await p.wait_for_timeout(900)
     await k.get_by_role("button", name="Rethink it", exact=True).click()
     await until("Rethink it steps back and takes the better way, with why", lambda: "bring a friend" in one("class")["approach"], 40)
     await p.wait_for_timeout(1500)

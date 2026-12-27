@@ -122,6 +122,7 @@ function liveRepaint(w){
     a.addEventListener('focusout', () => setTimeout(() => liveRepaint(w), 50), {once: true});
     return;
   }
+  if(typeof kHeld === 'function' && kHeld(w, () => liveRepaint(w))) return;   // a press in progress lands first
   if(!liveGuard(el, () => liveRepaint(w))) return;
   const back = liveKeepScroll(body);
   Promise.resolve().then(() => w.app.render(body, w)).then(back, back);

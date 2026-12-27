@@ -32,10 +32,14 @@ function goalThought(main,g){
   // a mission that waits for a yes comes before the banner that says so: the button is what they came for
   // one card says what is going on: while it does what they just asked, that one
   const theirs=said&&m.asked&&said.dataset.asked===m.asked.state&&['working','starting'].includes(m.asked.state)&&['working','thinking'].includes(s.state);
-  const pulse=theirs?null:goalPulse(g,m),work=goalAtWork(g,m);
-  main.append(...(s.state==='yes'&&(m.missions||[]).some(x=>x.standing.state==='yes')?[work,pulse]:s.state==='studying'?[pulse,goalStudying(m),work]:[pulse,work]).filter(Boolean),goalWay(g,m));
+  const shown=s.state==='yes'&&(m.missions||[]).some(x=>x.standing.state==='yes'),pulse=theirs?null:shown?goalQuiet(m):goalPulse(g,m),work=goalAtWork(g,m);
+  main.append(...(shown?[work,pulse]:s.state==='studying'?[pulse,goalStudying(m),work]:[pulse,work]).filter(Boolean),goalWay(g,m));
 }
 function goalPause(){return kBtn('Pause',()=>pursuitDo('pause','','Paused. It does nothing until you say carry on.'),{size:'sm',kind:'quiet',icon:'k_pause'})}
+/* the mission above has the question and its buttons, so all that is left to say is what happens meanwhile */
+function goalQuiet(m){
+  const c=kBar({},kText(m.status.also||'Nothing else goes out until you\u2019ve said.'),m.state==='active'?goalPause():null);c.dataset.pulse=m.status.state;return c;
+}
 /* what it is doing this minute, in a line, with what stops it and what wakes it */
 function goalPulse(g,m){
   const s=m.status,[tone,icon]=PURSUIT_NOW[s.state]||PURSUIT_NOW.asleep,on=m.state==='active',nx=s.state==='asleep'?m.next:null;
@@ -99,7 +103,7 @@ function goalBelief(g){
   const m=goalThinkOpen(g);if(!m)return null;
   const b=(m.beliefs||[]).filter(x=>x.mark!=='wrong').sort((x,y)=>(x.source==='you')-(y.source==='you')||y.sure-x.sure)[0];
   const right=b&&b.source!=='you'&&g.state==='active',all=kBtn('All of its thinking',()=>goalMind(),{size:'sm',kind:right?'quiet':''});all.dataset.mind='open';
-  if(!b)return kCard({eyebrow:'What Bento thinks',title:m.approach||(m.state==='active'?'It is still finding out.':'It never got that far.')},kBar({},all));
+  if(!b)return kCard({eyebrow:'What Bento thinks',title:m.approach||(m.state==='active'?'It is still finding out.':m.state==='reached'?'How it got there, step by step.':'It never got that far.')},kBar({},all));
   const you=b.source==='you',c=kCard({eyebrow:'What Bento thinks',title:b.text,sub:[you?'You told it this.':b.label+(b.evidence?': '+pursuitSoft(b.evidence):'')+'.',b.wrong_if&&!you?'It changes its mind if '+pursuitSoft(b.wrong_if)+'.':''].filter(Boolean).join(' ')},
     kBar({},!right?null:kBtn('That\u2019s wrong',()=>pursuitBelief({id:b.id,mark:'wrong'},'\u2713 It works as if that isn\u2019t true.'),{size:'sm'}),all));
   c.dataset.belief=b.id;return c;

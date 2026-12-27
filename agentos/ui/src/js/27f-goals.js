@@ -94,7 +94,7 @@ function goalHear(cid,on){
 function goalBack(){GOALS.view='list';GOALS.id='';GOALS.one=null;goalPaint()}
 
 function goalPaint(){
-  const root=goalRoot();if(!root)return;
+  const root=goalRoot();if(!root||kHeld('goals',goalPaint))return;
   if(GOALS.view==='mind'&&!GOALS.mind&&GOALS.one&&!GOALS.err)goalLoad();
   if(GOALS.view==='one'&&kChatBusy(GOALS.chatEl,goalPaint))return;   // not under somebody typing in its chat
   const cursor=kChatCursor(GOALS.chatEl);

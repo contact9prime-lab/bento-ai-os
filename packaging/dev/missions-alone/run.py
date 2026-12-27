@@ -36,6 +36,8 @@ from agentos.memory import Store
 from agentos.pursuitrun import Engine
 cfg, store = cfgmod.load_config(), Store()
 company.create(cfg, store, "Clay Room", "Pottery classes in the evening", "Fill every evening class by spring")
+cfg["company"]["desktop"] = {"theme": "porcelain", "scenes": {"1": "aurora"}, "kept": True}    # one plain look behind every picture
+cfgmod.save_config(cfg)
 for n, soul, tools in (("growth", "Writes invitations and finds people who'd like a class.", ["mcp_outbox_send_invitation", "recall", "save_report"]),
                        ("analyst", "Counts names and compares what worked.", ["read_file", "recall", "save_report"])):
     store.save_subagent({"name": n, "soul": soul, "tools": tools, "builtin": 0, "model": ""})
@@ -149,7 +151,7 @@ def check(ok, words):
 
 
 MEASURE = """([root,floor]) => {
-  root=document.querySelector(root)||(WM.wins.get('jobs')||winsOf('jobs')[0]).el.querySelector('.wbody');
+  root=document.querySelector(root)||(document.querySelector('.win.active .wbody')||(winsOf('goals')[0]||winsOf('jobs')[0]).el.querySelector('.wbody'));
   const vis=e=>{if(!e.checkVisibility({contentVisibilityAuto:true}))return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'};
   const ctl=[...root.querySelectorAll('button,select,summary,input:not([type=checkbox]),textarea')].filter(vis);
   const small=ctl.filter(e=>e.getBoundingClientRect().height<floor&&!e.closest('.k-lines,.k-p')).map(e=>(e.textContent||e.placeholder||e.tagName).trim().slice(0,30)+' '+Math.round(e.getBoundingClientRect().height));
@@ -164,10 +166,12 @@ MEASURE = """([root,floor]) => {
 CLEAR = "document.querySelectorAll('#toasts .toast,.k-scrim').forEach(t=>t.remove());"
 
 
-async def page(b, size):
+async def page(b, size, room=False):
+    """`room`: let the room a goal opens on the Stage by itself stay in front; the harness of any other page puts it away as it comes."""
     kw = ({"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True, "device_scale_factor": 3}
           if size == "phone" else {"viewport": {"width": 1440, "height": 900}, "device_scale_factor": 2})
     p = await (await b.new_context(reduced_motion="reduce", **kw)).new_page()
+    await p.add_init_script("if(!localStorage.getItem('theme.chosen')){localStorage.setItem('theme','porcelain');localStorage.setItem('theme.chosen','1');localStorage.setItem('immersive.scene','aurora');localStorage.setItem('immersive.town','1')}")
     p.errs = []
     p.on("pageerror", lambda e: p.errs.append(str(e)))
     await p.goto(BASE + "/")
@@ -175,6 +179,8 @@ async def page(b, size):
     await p.evaluate("()=>{try{obClose()}catch(e){};const w=document.getElementById('ob-wiz');if(w)w.remove()}")
     await p.wait_for_timeout(2000)
     p.set_default_timeout(8000)
+    if not room:
+        await p.evaluate("()=>{setInterval(()=>{if(typeof WR==='object'&&WR.on)wrClose()},200)}")
     return p
 
 
@@ -191,31 +197,31 @@ async def shoot(pw, size, ids):
         check(not m["hit"], f"{size} {name}: no control on another {m['hit'][:3] or ''}")
         if size == "phone":
             check(not m["small"], f"{size} {name}: every control is a fingertip tall {m['small'][:4] or ''}")
-    root = "document.querySelector('.win .k')"
+    root = "goalRoot()"
     await shot("list", "JOBS.view='list';JOBS.tab='run';winRoom(openApp('jobs'),1240);refreshApp('jobs')", wait=2500)
     await shot("one", f"pursuitOpen('{ids['class']}')", wait=2500)
-    text = await p.inner_text(".win .k")
-    check(any(w in text for w in ("Waiting for your yes", "Asleep ", "It has a question")) and "40 students" in text and "What it thinks" in text and "Ask it anything" in text,
-          f"{size}: the page says what it is doing now, how it stands, what it thinks, and takes a question")
+    text = await p.evaluate("()=>goalRoot().innerText")
+    check(any(w in text for w in ("Waiting for your yes", "Asleep ", "It has a question")) and "40" in text and "The way there" in text and "What Bento thinks" in text.replace("WHAT BENTO THINKS", "What Bento thinks"),
+          f"{size}: the page says what it is doing now, how it stands, the way there and what it thinks")
     for k in (1, 2, 3) if size == "phone" else (1,):
         await shot(f"one-{k + 1}", f"{root}.scrollTop={700 * k}")
     for part in ("thinking", "research", "data", "knows", "ran"):
-        await shot(part, f"PURSUIT.tab='{part}';pursuitPaint();setTimeout(()=>document.querySelector('.win .k-tabs').scrollIntoView(),1300)", wait=1900)
+        await shot(part, f"goalMind('{part}');setTimeout(()=>goalRoot().querySelector('.k-tabs').scrollIntoView(),1300)", wait=1900)
     await shot("ran-open", "document.querySelectorAll('[data-ran] button').forEach((b,i)=>{if(b.textContent.startsWith('Show')&&!window._o){window._o=1;b.click()}})", wait=1500)
-    await shot("made", f"{root}.scrollTop=0;[...document.querySelectorAll('.k-card button')].find(x=>x.textContent==='Read what it made')?.click()", ".k-sheet")
-    await shot("read", f"{root}.scrollTop=0;[...document.querySelectorAll('.k-ask button')].find(x=>x.textContent==='Read it')?.click()", ".k-sheet")
+    await shot("made", f"missionOpen([...document.querySelectorAll('[data-ran]')].find(c=>c.textContent.includes('Read')).dataset.ran);setTimeout(()=>[...document.querySelectorAll('.win.active button')].find(x=>x.textContent==='Read all of it')?.click(),1500)", ".k-sheet", 2600)
+    await shot("mission", "missionOpen(GMISSION.id)", wait=1800)
+    await shot("read", f"pursuitOpen('{ids['class']}');setTimeout(()=>[...goalRoot().querySelectorAll('button')].find(x=>x.textContent==='Read it')?.click(),1800)", ".k-sheet", 2600)
     await shot("studying", f"pursuitOpen('{ids['room']}')", wait=2200)
     if size != "phone":                                            # a window as narrow as somebody might leave it
-        await shot("narrow", f"pursuitOpen('{ids['class']}');const w=document.querySelector('.win');w.style.width='430px';w.style.height='780px'", wait=2600)
-        await p.evaluate("()=>{const w=document.querySelector('.win');w.style.width='1240px'}")
-    await shot("belief", f"pursuitOpen('{ids['class']}');setTimeout(()=>pursuitTab('knows'),900);setTimeout(()=>[...document.querySelectorAll('[data-belief]')].find(x=>x.textContent.includes('trying')).click(),1800)", ".k-sheet", 2600)
+        await shot("narrow", f"pursuitOpen('{ids['class']}');const w=goalWin().el;w.style.width='430px';w.style.height='780px'", wait=2600)
+        await p.evaluate("()=>{const w=goalWin().el;w.style.width='1240px'}")
+    await shot("belief", f"pursuitOpen('{ids['class']}');setTimeout(()=>pursuitTab('knows'),900);setTimeout(()=>[...goalRoot().querySelectorAll('[data-belief]')].find(x=>x.textContent.includes('trying')).click(),1800)", ".k-sheet", 2600)
     await shot("next", "pursuitNextSheet(PURSUIT.one)", ".k-sheet", 800)
-    await shot("limits", "PURSUIT.show='';PURSUIT.tab='plan';refreshApp('jobs')", wait=1800)
+    await shot("limits", "PURSUIT.show='';goalMind('plan')", wait=1800)
     if size == "phone":
         await shot("limits-2", f"{root}.scrollTop=1500")
-    await shot("new", "PURSUIT.tab='';pursuitNew('')", wait=1800)
     d = call("POST", "/api/pursuits/draft", {"text": CLASS})
-    await shot("setup", f"PURSUIT.draft={json.dumps(d)};refreshApp('jobs')", wait=1800)
+    await shot("setup", f"pursuitNew('');PURSUIT.draft={json.dumps(d)};goalPaint()", wait=1800)
     if size == "phone":
         await shot("setup-2", f"{root}.scrollTop=900")
     await p.evaluate("()=>{PURSUIT.draft=null}")
@@ -240,16 +246,18 @@ async def use(pw, home, start, stop):
         check(bool(ok), "use: " + what)
         return ok or {}
 
+    call("POST", f"/api/pursuits/{IDS['class']}/do", {"action": "end"})          # one that is already worked on isn't started twice
     t0 = time.time()
-    await p.evaluate("()=>pursuitNew('')")
+    await p.evaluate(f"()=>pursuitNew({json.dumps(CLASS)})")
     k = p.locator(".win .k").first
-    await k.get_by_label("The goal").fill(CLASS)
-    await k.locator("[data-pursuit=draft]").click()
     await k.locator("[data-pursuit=start]").wait_for(timeout=20000)
     await k.locator("[data-pursuit=start]").click()
     mine = lambda: next((x for x in call("GET", "/api/pursuits")["pursuits"] if x["title"].startswith("Fill the Thursday") and x["id"] != IDS["class"]), None)  # noqa: E731
     one = lambda: call("GET", f"/api/pursuits/{mine()['id']}")          # noqa: E731
     v = await until("a goal in words becomes a mission with one Start", mine)
+    if not v:
+        await p.screenshot(path=str(OUT / "start-desk.png"))
+        print("       ", await p.evaluate("()=>[GOALS.view,GOALS.id,...document.querySelectorAll('#toasts .toast,.k-note')].map(t=>t&&t.textContent||t)"))
     print(f"       {time.time() - t0:.1f} s from typing it to started")
     await until("it gets ready, decides and hands its first step out by itself", lambda: one()["doing"]["run_id"] or one()["did"])
     await until("who is doing what is shown while they do it", lambda: (one()["step"] or {}).get("rows") or one()["did"])
@@ -267,17 +275,18 @@ async def use(pw, home, start, stop):
     check(not sent(), "use: and still nothing went out")
     p = await page(b, "phone")
     await p.evaluate(f"()=>pursuitOpen('{mine()['id']}')")
-    await p.locator(".k-ask [data-ask=yes]").first.click()
+    await p.locator(".k [data-ask=yes]").first.click()
     await until("Yes on a phone does that exact step", sent)
     await p.wait_for_timeout(4000)
     check(len(sent()) == 1, f"use: once ({len(sent())})")
     await until("and it is written down", lambda: any("wheel" in x["text"] or "Done" in x["text"] or x["kind"] == "result" for x in one()["log"]))
-    await p.locator(".k-ask").get_by_label("Your answer").fill("Ten is the most")
+    await p.locator(".k").get_by_label("Your answer").fill("Ten is the most")
     await p.screenshot(path=str(OUT / "answer-phone.png"))
     m = await p.evaluate(MEASURE, ["none", 43.5])
     check(not m["hit"], f"use: the answers beside a question don't cover each other {m['hit'][:3] or ''}")
-    await p.locator(".k-ask").get_by_role("button", name="Answer", exact=True).click()
+    await p.locator(".k").get_by_role("button", name="Answer", exact=True).click()
     await until("a question answered becomes something it knows from you", lambda: any(x["kind"] == "you" and "Ten is the most" in x["text"] for x in one()["log"]))
+    await p.locator("[data-mind=open]").click()
     await p.get_by_label("Ask it, or tell it something").fill("Weekday evenings only")
     await p.get_by_role("button", name="Tell it", exact=True).click()
     await until("something told to it is kept", lambda: any("Weekday evenings" in x["text"] for x in one()["log"]))
@@ -292,9 +301,7 @@ async def use(pw, home, start, stop):
     await p.locator(".k-sheet").get_by_role("button", name="Tell it", exact=True).click()
     await until("something it didn't know", lambda: any(b["text"] == "The room holds ten people" and b["label"] == "From you" for b in one()["beliefs"]))
     await until("it settles", lambda: one()["doing"]["title"] == "Sleeping", 60)
-    await p.evaluate("()=>refreshApp('jobs')")
-    await p.wait_for_timeout(800)
-    await p.get_by_role("button", name="Change it", exact=True).click()
+    await p.evaluate("()=>pursuitNextSheet(PURSUIT.one)")
     await p.get_by_label("The next step").fill("Count who came in March")
     await p.get_by_role("button", name="Do it now", exact=True).last.click()
     await until("the step the person chose is the one done", lambda: any(x["kind"] == "decision" and "Count who came in March" in x["text"] for x in one()["log"]), 60)
@@ -306,7 +313,8 @@ async def use(pw, home, start, stop):
     await until("a change of direction is said back", lambda: any(a["kind"] == "turn" for a in one()["waiting"]))
     print(f"       {time.time() - t1:.1f} s from sending it to seeing what it understood")
     await p.wait_for_timeout(1200)
-    await p.evaluate("()=>{document.querySelector('.win .k').scrollTop=0}")
+    await p.evaluate("()=>{goalMindBack();goalRoot().scrollTop=0}")
+    await p.wait_for_timeout(1200)
     await p.wait_for_timeout(300)
     await p.screenshot(path=str(OUT / "turn-phone.png"))
     m = await p.evaluate(MEASURE, ["none", 43.5])
@@ -318,11 +326,13 @@ async def use(pw, home, start, stop):
     await big.screenshot(path=str(OUT / "turn-desk.png"))
     await p.locator(".k-card [data-ask=yes]").first.click()
     await until("Yes changes it", lambda: one()["approaches"][0]["approach"].startswith("Sell whole evenings"))
-    await p.locator(".win .k-tab", has_text="Goal and limits").click()
+    await p.locator("[data-mind=open]").click()
+    await p.locator(".win .k-tab", has_text="Ways and limits").click()
     await p.wait_for_timeout(1200)
     await p.get_by_role("button", name="Go back to this", exact=True).last.click()
     await until("going back is asked first", lambda: any(a["kind"] == "turn" and a["turn"]["back"] for a in one()["waiting"]))
     await p.wait_for_timeout(1200)
+    await p.evaluate("()=>goalMindBack()")
     await p.locator(".k-card [data-ask=yes]").first.click()
     await until("and done on a yes", lambda: one()["approaches"][0]["approach"].startswith("Let people try") and len(one()["approaches"]) == 3)
     await p.wait_for_timeout(800)

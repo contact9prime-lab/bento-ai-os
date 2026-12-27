@@ -30,7 +30,7 @@ async def look(p, js, arg, secs, say):
 async def use(pw, home, start, stop):
     b = await pw.chromium.launch()
     for size in [x for x in WORLDS if "--" + x in sys.argv] or WORLDS:
-        p, gid = await run.page(b, size), run.IDS["tied"]
+        p, gid = await run.page(b, size, room=True), run.IDS["tied"]
         await p.evaluate("()=>applyTheme('porcelain')")
         await p.evaluate(f"()=>{{const w=openApp('goals');if(typeof winRoom==='function'&&w)winRoom(w,1400);goalOpen('{gid}')}}")
         await look(p, "()=>!!document.querySelector('.rm-pic img')", None, 50, f"{size}: the room is on the goal's page, small")

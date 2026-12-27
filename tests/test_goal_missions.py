@@ -422,7 +422,7 @@ def test_one_that_is_out_or_ready_is_not_sent_a_second_time(w):
         await w.back("Hold an open evening", "FINISHED\n\nReady.")
         await w.engine.tick()
         assert [x["title"] for x in pm.steps(w.store, p["id"])].count("Hold an open evening") == 1 and w.out() == ["Ask five members why they came"]
-        pm._set(w.store, p["id"], next_look=w.t)
+        pm.wake(w.store, p["id"], "a look", w.t)
         await w.engine.tick()
         assert "READY: only their yes is missing" in next(x[1] for x in w.asked[::-1] if x[0] == "next")
         await w.back("Ask five members why they came", "Done.")

@@ -375,7 +375,7 @@ def apply(store, p: dict, rows: list[dict], now: float) -> list[str]:
                          "The goal changed, so it is got ready again.", (s["expect"] or {}).get("what") or "", now=now, by="bento")
             else:
                 pm.step_set(store, s["id"], changed=r["how"] + (" What you had ready was taken back: get it ready again with this." if took else ""), changed_told=0)
-            said.append(f"Changed: {s['title']}. {r['how']}")
+            said.append(f"Changed: {s['title']}. {str(r['how']).rstrip('. ')}")
     return said
 
 

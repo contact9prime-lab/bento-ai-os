@@ -1597,7 +1597,7 @@ def next_prompt(store, p: dict, now: float) -> str:
  "go_on": true when the next thing is worth starting as soon as this one is done, false when it must wait for a result, a day or the person,
  "wake_in_minutes": how long to sleep after this when it doesn't go straight on, "wake_why": "why then",%wake
  "then": {"title": "what you would probably do after this, in a few words", "why": "one line"},
- "ask": null, or {"q": "one question only the person can answer", "why": "what the answer changes", "choices": ["two to five short answers"]} when you can't go on well without it,
+ "ask": null, or {"q": "one question only the person can answer", "why": "what the answer changes", "choices": ["two to five short answers. Each is a whole answer, never 'I'll type it': leave them out when only their own words will do"]} when you can't go on well without it,
  "change": null, or {"approach": "the new approach in one or two plain sentences", "why": "what shows the present one isn't right"} only when the approach itself should change,
  "reached": true only when the finish has been reached, "reachable": false when it can't be reached any more}
 YOU DRIVE THIS. The person said what they want and expects it to move without being asked. Two to five options, and one step: one piece of work that ends with something finished,
@@ -2138,7 +2138,7 @@ def _did(s: dict, now: float, held: bool = False) -> dict:
     if s["state"] == "skipped":
         return {"id": s["id"], "title": s["title"], "sub": "Stopped. " + (v.get("words") or ""), "ago": ago_words(s["ended_at"], now)}
     why = plain(s["result"], 220) if s["state"] == "failed" else ""
-    sub = v.get("words") or {"judging": ("Not finished. " if s["whole"] < 0 else "Done. ") + (f"It can be judged {when_words(s['judge_at'], now)}." if s["judge_at"] > now else "It is being judged."),
+    sub = v.get("words") or {"judging": ("Not finished. " if s["whole"] < 0 else "Done. ") + (f"What came of it shows {when_words(s['judge_at'], now)}." if s["judge_at"] > now else "The goal is weighing what came back."),
                              "cut": "Cut off when Bento stopped. It wasn't done again.", "failed": f"It didn't work: {why}" if why else "It didn't work, and nothing came back that says why."}.get(s["state"], "")
     return {"id": s["id"], "title": s["title"], "sub": sub, "ago": ago_words(s["ended_at"] or s["started_at"], now)}
 

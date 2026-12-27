@@ -86,7 +86,7 @@ Type `/` for the list.
 | `/help` | the list, and a few keys |
 
 `/missions` lists them as rows. Tap one and it opens where you are, with its plan, what it found out, what it's
-waiting for, and buttons for what you can do. **Show me** opens [its room](missions.md#its-room). Anything after the
+waiting for, and buttons for what you can do. **Show me** opens [its room](goal-thinking.md#its-room). Anything after the
 name is said to it: `/missions 1 try the Monday people first`. `/goals new run 10 km` starts one. The same three work
 [on Telegram and WhatsApp](goals.md#goals-missions-and-projects-from-the-phone) and in `bento chat`.
 
