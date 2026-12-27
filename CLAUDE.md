@@ -5051,6 +5051,25 @@ worlds, with your agents inside … install or put in our own town … customize
 Measured: script 0.56 ms a frame with 31 people and 28 buildings. A headless machine draws the full look at under one frame a second, so drive the
 controls with `--quality low` and take only the pictures in high.
 
+**The Town is turned, moved over and walked in, and from the front it is unchanged** (`24tm-townturn.js`, `24tn-townwalk.js`, `37f`/`37g` css,
+water in `24tb`; `docs/island.md`, `tests/test_town_turn.py`, live run `packaging/dev/towns/walk.py [--town emberwick] [--phone]`). Asked for as "I am
+not able to rotate on the town and the experience is a bit slow … I dont want the town to change", "water in the town is still" and "I am not able to
+move in the city like free move". Eight rules:
+- **With no turn and no tilt `tuDir` returns what it was given**, so the front is the picture it always was. Everything that frames a place asks
+  `tuFront`, `tuFit` and `tuHome`; ⤢ goes back to the front and the next drag turns.
+- **From the side and the back the eye stands in front of the hills** (`GR_NEAR`, `tuSide`): a grand town's mountains are where it would have been,
+  and the picture went black.
+- **The whole town in view turns, closer up a drag moves over it** (`tuWhole`). The turned fit is larger than the front's, so zoom compares with that
+  one, and only going out snaps back: every small pinch was undone before.
+- **What stands in the way is worked out from what is drawn** (`wkGrid`: 32 height bins a cell, about 0.1 to 0.2 s once), so a new building needs no
+  row. Shells that open are left out, a planted tree is a trunk, a bench is stepped over, over the water only a bridge's deck is floor.
+- **Round a thing, one side is tried to its end before the other** (`wkStep`): trying both at each angle stood still in front of the fountain.
+- **A walk is a way of looking**: no work, no agent, nothing saved, no route. It ends with the Town (`tuReset`).
+- **A flat glow shows where it cuts the pool from the street**, so the Brain's is small while walking (`of3BrainLight`); a plain town gets a sky of
+  its own hour only there (`wkSky`).
+- **Shadows are drawn when something moved** (`tuShadow`) and the water at night carries light on its long waves: dark water hid that it moved.
+  A new sharpness wipes the canvas, so `tuPace` runs before the draw in the same frame; a harness that holds the drawing must hold it too.
+
 **The Town is where Bento opens, and its labels are doors** (`IMMERSIVE.chosen`, `zeroScreen`, `townIntro`
 in 01b; `of3Door`, `of3FilesOpen`, `of3PersonOpen` in 24k; `tests/test_town_default.py`). Reported as "I
 am not able to click on the memories, files". In HQ and the Town the canvas is in the wall and takes no

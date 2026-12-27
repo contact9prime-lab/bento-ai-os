@@ -24,7 +24,7 @@ async function ttOpen(){
 }
 function ttClose(){
   if(!TT.on)return;TT.on=false;TT.n++;clearTimeout(TT.timer);if(TT.loud)speechStop();TT.loud=false;
-  TT.el.remove();TT.el=null;document.body.classList.remove('tt-on');OF3.padSig=of3PadSig();OF3.fit=of3FitView();of3Focus(null);
+  TT.el.remove();TT.el=null;document.body.classList.remove('tt-on');OF3.padSig=of3PadSig();OF3.fit=tuFront(of3FitView);of3Focus(null);
   if(TT.back&&TT.back.isConnected)TT.back.focus();
 }
 /* To another stop, with what is true there now. The order stays the one the tour began with. */
@@ -38,8 +38,8 @@ async function ttGo(d){
 function ttStand(){
   const s=TT.stops[TT.i];if(!s)return ttClose();
   tourPaint();
-  OF3.focus=null;OF3.userMoved=true;OF3.follow=s.room||'';OF3.padSig=of3PadSig();OF3.fit=of3FitView();
-  of3Go(s.room?of3RoomView(s.room,true):OF3.fit,1100);ttTime();
+  OF3.focus=null;OF3.userMoved=true;OF3.follow=s.room||'';OF3.padSig=of3PadSig();OF3.fit=tuFront(of3FitView);
+  of3Go(s.room?tuFront(()=>of3RoomView(s.room,true)):OF3.fit,1100);ttTime();
 }
 /* Somebody answering a chat right now is work the rows don't hold yet: the page sees it. */
 function ttSay(s){

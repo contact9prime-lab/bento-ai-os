@@ -20,9 +20,9 @@ var TG_SAVE_S=20;
 function tgCanPlay(){return !!(OF3.island&&OF3.r&&OFFICE.view&&OFFICE.view.town_table&&!document.body.classList.contains('kiosk'))}
 function tgButtons(){
   const t=OF3.ui&&OF3.ui.querySelector('.isl-time');if(!t||t.querySelector('.tg-go')||!tgCanPlay())return;
-  const b=(k,label,title)=>{const e=document.createElement('button');e.className='isl-tb tg-go';e.dataset.tg=k;e.textContent=label;e.title=title;e.onclick=ev=>{ev.stopPropagation();if(k==='towns')twOpen('towns');else if(k==='tour')ttOpen();else tgEnter(k)};return e};
+  const b=(k,label,title)=>{const e=document.createElement('button');e.className='isl-tb tg-go';e.dataset.tg=k;e.textContent=label;e.title=title;e.onclick=ev=>{ev.stopPropagation();if(k==='towns')twOpen('towns');else if(k==='tour')ttOpen();else if(k==='walk')wkOpenTown();else tgEnter(k)};return e};
   const row=document.createElement('div');row.className='tg-gos';
-  row.append(b('play','▶ Play','Play the town: gather, build and grow it. What you leave is the town.'),b('edit','✎ Edit','Edit the town: move, build and shape it freely.'),b('towns','Towns','Ready-made towns, your own ones, and how this one looks'),b('tour','Tour','Walk the town and hear what everybody is doing right now'));
+  row.append(b('play','▶ Play','Play the town: gather, build and grow it. What you leave is the town.'),b('walk','Walk','Go down to the street and walk about: arrow keys, or a tap'),b('edit','✎ Edit','Edit the town: move, build and shape it freely.'),b('towns','Towns','Ready-made towns, your own ones, and how this one looks'),b('tour','Tour','Walk the town and hear what everybody is doing right now'));
   t.insertBefore(row,t.firstChild);
 }
 /* From anywhere (the prompt bar, the Office's Design panel): bring the Town up, then start. */
@@ -47,7 +47,7 @@ function tgEnter(mode){
   // the trees and rocks come from this: a town already edited keeps the ones it has (24td tgNodes)
   TG.seed=(town.game&&town.game.seed)||(TG.was||mode==='edit'?7:1+Math.floor(Math.random()*2e9));
   Object.assign(TGU,{undo:[],redo:[],tool:null,sel:null,say:[],bar:mode==='edit'?'pretty':'home',last:performance.now(),acc:0,savedAt:performance.now(),static:OFFICE.static,peopleOpen:innerWidth>760,buildOpen:innerWidth>760});
-  OFFICE.static=false;document.body.classList.add('tg-on');of3Focus(null);OF3.follow='';OF3.userMoved=true;
+  OFFICE.static=false;document.body.classList.add('tg-on');OF3.yaw=OF3.tilt=0;of3Focus(null);OF3.follow='';OF3.userMoved=true;
   tgHud();
   TG.G=null;tgRebuild(true);          // the land comes first: pieces are placed on it
   const pieces=(TG.build?TG.build.items:[]).map(i=>Object.assign({},i));
@@ -317,7 +317,7 @@ function tgInput(pad){
     try{pad.setPointerCapture(e.pointerId)}catch(x){}pad.focus({preventScroll:true});
     if(TGU.menu)tgMenu(false);
     P[e.pointerId]={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t:performance.now()};TGU.moved=false;const ids=Object.keys(P);
-    if(ids.length===2){const[a,b]=ids.map(i=>P[i]);TGU.pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,h:OF3.view.h};TGU.drag=null;tgStrokeEnd(true);return}
+    if(ids.length===2){const[a,b]=ids.map(i=>P[i]);TGU.pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,h:OF3.view.h,a:Math.atan2(b.y-a.y,b.x-a.x)};TGU.drag=null;tgStrokeEnd(true);return}
     const right=e.button===2||e.button===1,tool=TGU.tool;
     if(!right&&tool&&(tool.brush||tool.line)){tgStroke(e.clientX,e.clientY,true);TGU.drag='tool';return}
     if(!right&&!tool&&TG.mode==='edit'){const at=tgAt(e.clientX,e.clientY,e.pointerType==='touch'),s=TGU.sel;
@@ -330,7 +330,7 @@ function tgInput(pad){
     const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
     if(Math.hypot(p.x-p.x0,p.y-p.y0)>(e.pointerType==='touch'?9:5))TGU.moved=true;
     const ids=Object.keys(P),k=2*OF3.view.h/OF3.cv.getBoundingClientRect().height;
-    if(ids.length===2&&TGU.pinch){const[a,b]=ids.map(i=>P[i]),d=Math.hypot(a.x-b.x,a.y-b.y)||1,g=of3Ground(-dx*k/2,dy*k/2);TGU.moved=true;tgLook(OF3.view.x+g.x,OF3.view.z+g.z,TGU.pinch.h*TGU.pinch.d/d);return}
+    if(ids.length===2&&TGU.pinch){const[a,b]=ids.map(i=>P[i]),d=Math.hypot(a.x-b.x,a.y-b.y)||1,g=of3Ground(-dx*k/2,dy*k/2),w=Math.atan2(b.y-a.y,b.x-a.x),tw=w-TGU.pinch.a;TGU.moved=true;TGU.pinch.a=w;tuYaw(Math.atan2(Math.sin(tw),Math.cos(tw)),tuMiddle());tgLook(OF3.view.x+g.x,OF3.view.z+g.z,TGU.pinch.h*TGU.pinch.d/d);return}
     if(TGU.drag==='tool'){tgStroke(e.clientX,e.clientY);return}
     if(TGU.drag==='carry'){if(TGU.moved)tgCarry(e.clientX,e.clientY);return}
     if(TGU.drag==='pan'&&TGU.moved){const g=of3Ground(-dx*k,dy*k);tgLook(OF3.view.x+g.x,OF3.view.z+g.z,OF3.view.h)}
@@ -475,6 +475,7 @@ function tgKey(e){
   if(d)TGU.keys[d]=true;
   else if(e.key==='Escape'){if(TGU.tool)tgTool(null);else if(TGU.menu)tgMenu(false);else if(TGU.sel)tgSelect(null);else tgMenu(true)}
   else if(e.code==='KeyR')tgTurn();
+  else if(e.code==='KeyQ'||e.code==='KeyE')tuStep(e.code==='KeyQ'?1:-1);
   else if(e.code==='Space'&&TG.mode==='play'&&!(e.target.closest&&e.target.closest('button')))tgPause();
   else if((e.key==='Delete'||e.key==='Backspace')&&TGU.sel&&TGU.sel.item)tgRemoveSel();
   else if(e.key==='+'||e.key==='=')tgZoom(1/1.2);else if(e.key==='-')tgZoom(1.2);

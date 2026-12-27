@@ -146,7 +146,7 @@ Work is never faked. What tells you something is happening moves only because it
   working, and stop when they stop. The engine steams while it carries work.
 - **Windows light up at night.** So do the street lamps and your agent's landmark.
 - **People strolling are off duty.** They stay by their own houses, go slowly and open no building.
-- **The water ripples, leaves move, gulls fly, the fountain plays and the windmill turns.** That's
+- **The water moves, day and night, leaves move, gulls fly, the fountain plays and the windmill turns.** That's
   scenery, like the office pet. So is the weather.
 
 ## Time of day
@@ -252,6 +252,34 @@ A department's building keeps a little of its own colour, so you can still tell 
 
 ![Towns on a phone: Blossom Vale above, the list below](screenshots/towns-phone.png)
 
+## Turn it, move over it, walk in it
+
+With the whole town in view, **drag to turn it** and see it from any side. Drag up or down to look from
+higher or lower. The wheel, a pinch or **+** comes closer, to the spot you point at. Once you're closer, a
+drag moves you over the town, and so do the arrow keys. Hold Shift for the other one. **⟲** and **⟳**
+turn it an eighth at a time, and **⤢** brings back the whole town from the front.
+
+![Emberwick turned: the castle on its rock from the side](screenshots/town-turned.jpg)
+
+**Walk** takes you down to the street.
+
+![On the street in Emberwick at dusk, the castle ahead and the halls lit](screenshots/town-street.jpg)
+
+| | |
+|---|---|
+| Arrow keys, or W A S D | Walk. Shift is faster. |
+| Drag | Look round. Q and E turn too. |
+| Click a spot | Walk there. |
+| Wheel, or **Up** and **Down** | Rise over the roofs, and come back down. |
+| Esc, or **Done** | Back to where you were looking from. |
+
+A building opens when you step up to it, and you can go in. Walls and water stop you, and a bridge takes
+you across. On a phone, a stick under your left thumb walks.
+
+![Inside Design, its walls open, somebody by the desks](screenshots/town-inside.jpg)
+
+It's a way of looking. Walking starts no work and moves nobody.
+
 ## Take the tour
 
 **Tour**, beside Towns, walks you through your town room by room: who is there, what is running, and what
@@ -290,6 +318,10 @@ town, the clock, and the builder's − and + buttons. Playing and editing work t
 or in the Office app: drag to look around, pinch to zoom, and Build and People open from the bottom.
 
 ![The islands on a phone held upright](screenshots/island-phone.png)
+
+One finger turns the town, two fingers bring it closer, and **Walk** is behind the round **⋯** button.
+
+![Walking on a phone: the stick for your thumb on the left, the controls along the bottom](screenshots/town-walk-phone.jpg)
 
 ![Building on a phone: the pieces open from the bottom](screenshots/town-play-phone.png)
 

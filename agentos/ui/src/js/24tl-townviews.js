@@ -331,7 +331,8 @@ function gvShip(bag,m,k){
 /* ---------------- things that move by themselves in a view ---------------- */
 function gvTick(now){
   if(!GR.view)return;const t=now/1000;
-  if(GR.beam){GR.beam.rotation.y=t*.22;GR.beam.children[0].material.opacity=.24*(1-Math.pow(Math.cos(t*.22+Math.PI/4),4))}       // seen end on it is only a discGR.turn.forEach((g,i)=>{g.rotation.z=-t*(.42-.1*i)});
+  if(GR.beam){GR.beam.rotation.y=t*.22;GR.beam.children[0].material.opacity=.24*(1-Math.pow(Math.cos(t*.22+Math.PI/4),4))}       // seen end on it is only a disc
+  GR.turn.forEach((g,i)=>{g.rotation.z=-t*(.42-.1*i)});
   GR.drift.forEach((b,i)=>{b.position.y=b.userData.y+Math.sin(t*.18+i*2)*.5;b.position.x=b.userData.x+Math.sin(t*.05+i)*1.6;b.rotation.y=t*.04+i});
 }
 /* Petals on the air: one set of points, only where the view asks. */

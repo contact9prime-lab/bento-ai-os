@@ -151,7 +151,7 @@ function tgThumbs(){
   if(!todo.length){Object.keys(TG_T.types).forEach(t=>TGU.thumbs[t]=TGU.thumbs[t+'@'+tgPicKey()]);return tgBarPaint()}
   const N=112,rt=new T.WebGLRenderTarget(N,N,{samples:OF3.hq?4:0}),sc=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,50),px=new Uint8Array(N*N*4),cv=document.createElement('canvas');cv.width=cv.height=N;const cx=cv.getContext('2d');
   sc.add(new T.HemisphereLight(0xffffff,0x9a8f7a,2.1));const sun=new T.DirectionalLight(0xfff2d6,2.6);sun.position.set(-1.5,4,2.5);sc.add(sun);
-  const b=of3Basis(),was=OF3.r.shadowMap.enabled,bg=OF3.r.getClearAlpha();
+  const b=of3Basis(undefined,true),was=OF3.r.shadowMap.enabled,bg=OF3.r.getClearAlpha();
   todo.slice(0,6).forEach(t=>{
     const D=tgType(t),g=tgItemMesh({t,x:0,z:0,r:0,v:1,age:Math.max(D.age,tgAge())});g.position.set(0,0,0);g.rotation.y=.35;sc.add(g);const h=Math.max(tgTall(t)*.62+.05,Math.hypot(D.w,D.d)*.46+.06);
     cam.left=cam.bottom=-h;cam.right=cam.top=h;cam.position.copy(b.d).multiplyScalar(20);cam.position.y+=tgTall(t)*.42;cam.lookAt(0,tgTall(t)*.42,0);cam.updateProjectionMatrix();
@@ -172,5 +172,6 @@ function tgMapPaint(){
   G.nodes.forEach(n=>dot(n,{wood:'#2f6b3a',stone:'#8b93a1',gold:'#f0c43a',food:'#c93a4b',chest:'#ffffff'}[n.k],n.k==='chest'?2.5:1));G.items.forEach(i=>dot(i,'#fff7e6',Math.max(1,tgType(i.t).w*k*.5)));
   G.units.forEach(u=>dot(u,u.k==='r'?'#ff3b3b':u.k==='g'?'#6ea0ff':'#1d2333',u.k==='r'?2:1.2));
   if(TGU.mark&&performance.now()<TGU.mark.until){const p=b.of(TGU.mark.x,TGU.mark.z);x.strokeStyle='#ff3b3b';x.lineWidth=2;x.beginPath();x.arc(p.x,p.y,5+3*Math.abs(Math.sin(performance.now()/260)),0,6.3);x.stroke()}
-  const v=OF3.view;if(v){const p=b.of(v.x,v.z),h=v.h*k,wd=h*OF3.cw/Math.max(1,OF3.ch);x.strokeStyle='#ffffff';x.lineWidth=1.5;x.strokeRect(p.x-wd,p.y-h,wd*2,h*2)}
+  const v=OF3.view;if(v){const p=b.of(v.x,v.z),h=v.h*k,wd=h*OF3.cw/Math.max(1,OF3.ch);x.strokeStyle='#ffffff';x.lineWidth=1.5;if(!OF3.yaw)x.strokeRect(p.x-wd,p.y-h,wd*2,h*2);
+    else{const c=Math.cos(OF3.yaw),s=Math.sin(OF3.yaw);x.beginPath();[[-wd,-h],[wd,-h],[wd,h],[-wd,h]].forEach(([a,q])=>x.lineTo(p.x+a*c-q*s,p.y+a*s+q*c));x.closePath();x.stroke()}}
 }

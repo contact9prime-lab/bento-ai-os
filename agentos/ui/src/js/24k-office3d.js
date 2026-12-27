@@ -46,7 +46,7 @@
    office look 3d|flat` sets it; a terminal shows the plan (`bento office`), not a picture.
    `var`, not `let`: the bundle is one script. */
 var OF3={T:null,r:null,scene:null,cam:null,cv:null,ui:null,failed:false,why:'',gl:undefined,building:false,
-  sig:'',rooms:[],screens:[],sp:{},el:{},view:null,target:null,fit:null,anim:null,focus:null,
+  sig:'',rooms:[],screens:[],sp:{},el:{},view:null,target:null,fit:null,anim:null,yaw:0,tilt:0,focus:null,
   sparks:[],pulse:0,brain:null,papers:[],pet:null,ball:null,hq:false,cw:0,ch:0,dirty:true,drag:null,cardSig:'',
   geo:{},chairs:{},table:null};
 var OF3_SEATS=4;                 // desks in a room; a bigger department is on its card
@@ -339,6 +339,7 @@ function of3Where(){
 }
 function of3Dispose(){
   if(typeof tgHalt==='function')tgHalt();       // somebody was playing: what they built is kept
+  tuReset();
   const T=OF3.T;
   if(OF3.scene)OF3.scene.traverse(o=>{if(o.geometry&&!o.geometry.userData.shared)o.geometry.dispose();
     const m=o.material;if(m)(Array.isArray(m)?m:[m]).forEach(x=>{if(x.map)x.map.dispose();x.dispose()})});
@@ -812,8 +813,8 @@ function of3BoardPaint(){
 
 /* ---------------- the camera: the whole ring, or one room ---------------- */
 /* `h` is how much is in the picture: a grand town (24tj) is seen from low down when all of it is. */
-function of3Basis(h){
-  const T=OF3.T,d=new T.Vector3(...(typeof grDir==='function'?grDir(h):OF3_DIR)).normalize();
+function of3Basis(h,front){       // `front`: as the town is laid out, however it is turned (24tm)
+  const T=OF3.T,q=typeof grDir==='function'?grDir(h):OF3_DIR,d=new T.Vector3(...(front||typeof tuDir!=='function'?q:tuDir(q))).normalize();
   const right=new T.Vector3(d.z,0,-d.x).normalize(),up=new T.Vector3().crossVectors(d,right).normalize();
   return {d,right,up};
 }
@@ -824,6 +825,7 @@ function of3Ground(sx,sy,at){
   return {x:(sx*f-c*sy)/det,z:(a*sy-sx*e)/det};
 }
 function of3Frame(view){
+  if(typeof WK==='object'&&WK.on)return wkFrame();                    // somebody is walking in the town (24tn)
   const T=OF3.T,asp=OF3.cw/Math.max(1,OF3.ch),h=view.h,b=of3Basis(h),t=new T.Vector3(view.x,0,view.z);
   if(typeof grOn==='function'&&grOn())grFrame(t,h,asp,b);
   else{
@@ -913,21 +915,23 @@ function of3RoomView(name,bare){
 function of3PadSig(){const p=of3Pads();return [p.t,p.b,p.l,p.r].map(Math.round).join(',')}
 function of3Fit(){
   if(!OF3.T||!OFFICE.L)return;
+  if(typeof WK==='object'&&WK.on&&OF3.view)return wkFrame();
   OF3.padSig=of3PadSig();
   OF3.fit=of3FitView();
   if(typeof TG==='object'&&TG.on&&OF3.view)return of3Frame(OF3.view);      // somebody is playing: their view is theirs
   of3Frame(OF3.focus?of3RoomView(OF3.focus):OF3.follow?of3RoomView(OF3.follow,true):OF3.fit);
 }
 function of3Go(view,ms){
-  const from=OF3.view||view;
-  if(OFFICE.static||!ms){of3Frame(view);officeKick();return}
-  OF3.anim={from:{...from},to:view,at:performance.now(),ms};officeKick();
+  const from=OF3.view||view,home=OF3.island?tuHome():null;       // a place to go is seen from the front
+  if(OFFICE.static||!ms){OF3.yaw=OF3.tilt=0;of3Frame(view);officeKick();return}
+  OF3.anim=Object.assign({from:{...from},to:view,at:performance.now(),ms},home&&(home.yaw[0]||home.tilt[0])?home:null);officeKick();
 }
 function of3Focus(name){
   OF3.focus=name||null;OF3.cardSig='';OF3.follow='';if(!name)OF3.userMoved=false;
   if(OF3.ui)OF3.ui.classList.toggle('focused',!!name);
   of3Roster();
-  of3Go(name?of3RoomView(name):OF3.fit,OFFICE.static?0:650);
+  if(!name&&OF3.yaw)OF3.fit=tuFront(of3FitView);
+  of3Go(name?tuFront(()=>of3RoomView(name)):OF3.fit,OFFICE.static?0:650);
 }
 
 /* ---------------- input: tap, drag, wheel ---------------- */
@@ -937,7 +941,7 @@ function of3Input(cv){
   cv.addEventListener('click',e=>{if(OF3.dragged){OF3.dragged=false;return}of3Tap(e)});
   cv.addEventListener('dblclick',()=>of3Focus(null));
   cv.addEventListener('wheel',e=>{if(!OF3.view)return;e.preventDefault();of3Wheel(e)},{passive:false});
-  cv.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;OF3.drag={x:e.clientX,y:e.clientY,v:{...OF3.view}};OF3.dragged=false});
+  cv.addEventListener('pointerdown',e=>{if(OF3.island&&tuDown(e)||e.pointerType==='touch')return;OF3.drag={x:e.clientX,y:e.clientY,v:{...OF3.view}};OF3.dragged=false});
   addEventListener('pointerup',()=>{OF3.drag=null});
   cv.addEventListener('pointermove',e=>{const d=OF3.drag;if(!d||!OF3.view)return;
     const dx=e.clientX-d.x,dy=e.clientY-d.y;if(Math.hypot(dx,dy)>4)OF3.dragged=true;if(!OF3.dragged)return;
@@ -950,11 +954,16 @@ function of3Input(cv){
 var OF3_ZOOM_MIN=.55;
 function of3Zoom(f,ms){
   if(!OF3.view)return;
+  if(OF3.island)return tuZoom(f);
   const v={...OF3.view,h:Math.max(OF3_ZOOM_MIN,Math.min((OF3.fit?OF3.fit.h:8)*1.6,OF3.view.h*f))};
   OF3.userMoved=true;OF3.follow='';
   if(ms){of3Go(v,ms)}else{OF3.anim=null;of3Frame(v);officeKick()}
 }
-function of3Wheel(e){of3Zoom(e.deltaY>0?1.1:1/1.1)}
+function of3Wheel(e){
+  // a trackpad sends dozens of small moves where a wheel sends one: each counts for what it is
+  if(OF3.island){const d=e.deltaY*(e.deltaMode===1?33:1);return tuZoom(Math.exp(Math.max(-60,Math.min(60,d))*(e.ctrlKey?.011:.0022)),e.clientX,e.clientY)}
+  of3Zoom(e.deltaY>0?1.1:1/1.1);
+}
 /* ＋ − ⤢ on the picture: the same zoom for a finger, a keyboard and a screen reader. */
 function of3Controls(){
   if(!OF3.ui||OF3.ui.querySelector('.of3-zoom'))return;
@@ -991,7 +1000,7 @@ function of3Follow(rows){
   of3Go(want?of3RoomView(want,true):OF3.fit,900);
 }
 function of3Project(v3){
-  const p=v3.clone().project(OF3.cam);
+  const p=v3.clone().project(OF3.cam);if(p.z>1&&OF3.cam.isPerspectiveCamera)return {x:-9999,y:-9999,z:p.z};   // behind you
   return {x:(p.x+1)/2*OF3.cw,y:(1-p.y)/2*OF3.ch,z:p.z};
 }
 /* Just over somebody's head, where a balloon or a burst is pinned. */
@@ -1076,8 +1085,9 @@ function of3Broke(e,where){
 function of3DrawNow(){
   const O=OFFICE,T=OF3.T;
   const now=performance.now();
+  if(OF3.island)tuTick(now);
   if(OF3.anim){const a=OF3.anim,q=Math.min(1,(now-a.at)/a.ms),e=q<.5?2*q*q:1-Math.pow(-2*q+2,2)/2;
-    of3Frame({x:a.from.x+(a.to.x-a.from.x)*e,z:a.from.z+(a.to.z-a.from.z)*e,h:a.from.h+(a.to.h-a.from.h)*e});
+    if(a.yaw)tuGlide(a,e);else of3Frame({x:a.from.x+(a.to.x-a.from.x)*e,z:a.from.z+(a.to.z-a.from.z)*e,h:a.from.h+(a.to.h-a.from.h)*e});
     if(q>=1)OF3.anim=null}
   of3People(now);
   of3Screens(now);
@@ -1087,13 +1097,14 @@ function of3DrawNow(){
   of3BrainLight(now);
   of3BoardPaint();
   if(OF3.island)islTick(now);
+  tuShadow(now);
   OF3.r.render(OF3.scene,OF3.cam);OF3.at=performance.now();
   of3Overlay(now);
   OF3.dirty=false;
 }
 /* Is anything in the 3D view still moving? The Office's loop asks officeMoving() for
    its own people; the camera, sparks and the Brain's pulse are this file's. */
-function of3Moving(){return !!(OF3.anim||OF3.sparks.length||(OF3.pulse&&performance.now()-OF3.pulse<1400)||(OF3.island&&islMoving()))}
+function of3Moving(){return !!(OF3.anim||OF3.island&&tuBusy()||OF3.sparks.length||(OF3.pulse&&performance.now()-OF3.pulse<1400)||(OF3.island&&islMoving()))}
 /* ---------------- people: the painter's pixels, wrapped round boxes ----------------
    A person is a little figure of boxes (head, body, two arms, two legs) and every side
    of every box is cut from the server's body sheet: front, blink, back and side, painted
@@ -1292,7 +1303,8 @@ function of3BrainLight(now){
   const b=OF3.brain;if(!b)return;
   const q=OF3.pulse?Math.max(0,1-(now-OF3.pulse)/1400):0;
   b.orb.scale.setScalar(1+.28*q);b.orb.material.emissiveIntensity=2.2+2.4*q;
-  b.halo.material.opacity=.7+.3*q;b.halo.scale.setScalar(2.6+1.6*q);b.beam.material.opacity=.5+.4*q;
+  // from the street the glow stays round the light itself: it is a flat card, and a wide one shows where it cuts the pool
+  const near=typeof WK==='object'&&WK&&WK.on;b.halo.material.opacity=near?.45:.7+.3*q;b.halo.scale.setScalar(near?1.15:2.6+1.6*q);b.beam.material.opacity=.5+.4*q;
 }
 function of3Pet(){
   const O=OFFICE,T=OF3.T,p=O.pet;
@@ -1418,7 +1430,8 @@ function of3Cards(force){
   // over the room: centred on it, standing on its highest point (the back corner's wall)
   of3Follow(rows);
   rows.forEach((x,i)=>{const r=x.r,e=OF3.el['card:'+i];if(!e)return;e._seen=1;
-    const c=of3Project(of3W(r.cx,r.cy,0)),t=of3Project(of3W(r.x,r.y,OF3_SLAB+OF3_WALL));of3Place(e,c.x,t.y-6)});
+    // its highest corner on screen: the back one from the front, another once the town is turned
+    const c=of3Project(of3W(r.cx,r.cy,0)),t=OF3.yaw?Math.min(...[[r.x,r.y],[r.x+r.w,r.y],[r.x,r.y+r.h],[r.x+r.w,r.y+r.h]].map(q=>of3Project(of3W(q[0],q[1],OF3_SLAB+OF3_WALL)).y)):of3Project(of3W(r.x,r.y,OF3_SLAB+OF3_WALL)).y,away=typeof WK==='object'&&WK.on&&Math.hypot(r.cx/OF3_U-WK.x,r.cy/OF3_U-WK.z)>7;of3Place(e,away?-9999:c.x,t-6)});
 }
 /* Looking inside one room: the whole department in a list, desk or not. */
 function of3Roster(){

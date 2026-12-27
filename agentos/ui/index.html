@@ -6980,6 +6980,29 @@ body.tt-on :is(#omnibar,#omnicards,#home,#widgets,.of3-zoom,.isl-time){visibilit
 .of3-ui.hq.small>.of3-roster{bottom:104px}
 /* the ask bar is read over a dusk sky here too, as on a wide screen */
 @media (max-width:900px){body.immersive.imm-hq:not(.has-win):not(.deck-full) #omnibar{background:color-mix(in srgb,var(--bg2) 95%,transparent);border-color:color-mix(in srgb,var(--txt) 16%,transparent)}}
+/* The Town under a hand (24tm-townturn.js): it says it can be turned, and a finger's drag is the town's. */
+body.imm-island:not(.has-win):not(.kiosk) :is(#desktop,#home),.of-cv3.tu{cursor:grab}
+body.imm-island:not(.kiosk) :is(#desktop,#wall){touch-action:none}
+body.tu-on,body.tu-on :is(#desktop,#home,.of-cv3){cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+/* the cards ride along without a lag of their own, and take no tap while the town is moving */
+body.tu-on .of3-ui>*{pointer-events:none;transition:none}
+/* Walking in the Town (24tn-townwalk.js): the picture is yours to look round, with one row of controls in the
+   Town's own dark glass. Approvals, messages and dialogs stay above it. */
+.twk{position:absolute;inset:0;z-index:5;font-family:var(--font,inherit);color:#eef0ff;user-select:none;-webkit-user-select:none;--tt:max(38px,var(--tap,38px))}
+.twk.full{position:fixed;z-index:9000}
+.twk *{box-sizing:border-box}.twk [hidden]{display:none!important}
+.twk-pad{position:absolute;inset:0;cursor:grab;touch-action:none}.twk-pad:active{cursor:grabbing}
+.twk-head{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:calc(100% - 24px);padding:9px 16px;border-radius:999px;background:rgba(18,21,38,.84);border:1px solid rgba(255,255,255,.14);font-size:14px;line-height:1.3;pointer-events:none}
+.twk.full .twk-head{top:46px}
+.twk-at{font-size:15px;font-weight:650;white-space:nowrap}.twk-tip{color:#c3c8e6}
+.twk-bar{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:8px;padding:8px;border-radius:16px;background:rgba(18,21,38,.84);border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.twk .twk-bar .tw-b{min-width:44px;touch-action:none;white-space:nowrap}
+.twk-stick{position:absolute;left:22px;bottom:96px;width:124px;height:124px;border-radius:50%;background:rgba(18,21,38,.55);border:1px solid rgba(255,255,255,.3);touch-action:none;display:grid;place-items:center}
+.twk-stick i{width:52px;height:52px;border-radius:50%;background:rgba(238,240,255,.88);box-shadow:0 4px 12px rgba(0,0,0,.35)}
+body.twk-on :is(#omnibar,#omnicards,#home,#icons,#widgets,#taskbar,#aibubble,.of3-zoom,.isl-time,.tq-more){visibility:hidden!important}
+body.has-win .twk.full,body.deck-full .twk.full{display:none}
+@media (max-width:760px){.twk-at:not([hidden])+.twk-tip{display:none}.twk-tip{font-size:13px}.twk-bar{gap:6px;padding:6px;bottom:calc(14px + env(safe-area-inset-bottom,0px))}.twk .twk-bar .tw-b{padding:0 11px;--tt:44px;min-height:44px}
+  body.phone .twk.full{z-index:9400}}
 /* ================= a small machine's own screen =================
    body.lite-screen is set by 01b-immersive.js (liteScreen) on a Pi's own screen and never for
    a phone or laptop looking at it. A decoration that animates forever makes the compositor
@@ -23554,6 +23577,7 @@ var PLACES=[
   ['Play the town','office','Town → Play',['play the town','play town','town game','game','games','fun','strategy','build a town','city builder','raid','raiders'],()=>tgOpen('play')],
   ['Edit the town','office','Town → Edit',['edit the town','edit town','town editor','move houses','move a department','place a house','paths','pond','land','trees'],()=>tgOpen('edit')],
   ['Towns','office','Town → Towns',['towns','ready-made towns','change town','another town','install a town','add a town','my towns','new world','build a world'],()=>twOpen('towns')],
+  ['Walk in the town','office','Town → Walk',['walk','walk in the town','walk around','explore the town','street view','move around the city','free move','first person'],()=>wkOpenTown()],
   ['Tour of the town','office','Town → Tour',['take the tour','tour','take a tour','office tour','town tour','show me around','what is everybody doing','what is happening in the office'],()=>ttOpen()],
   ['How the town looks','office','Town → Towns → How it looks',['customise the town','customize the town','town colours','town colors','roof colour','landmark','make the town mine'],()=>twOpen('look')],
   ['Company','office','Office → Company',['company','departments','department','org','organisation','organization','startup','business','hr','finance','sales','marketing','admin','supply','operations'],placeCompany()],
@@ -48357,11 +48381,11 @@ function officeFrame(now){
   const play=typeof TG==='object'&&TG.on,out=OF3.island&&OF3.hq&&OF3.view&&OF3.ch/OF3.view.h>125&&islStrolling();      // close enough to see a step
   const light=officeLight(),every=work?(light?1/8:1/30):decor?(light?1/4:1/30):(light?2:sea?1/15:1/6);
   // 1/75, not 1/60: a 60 Hz screen's frames are never exactly on time, and one judged early is skipped
-  const due=play?(OF3.hq?1/75:1/30):out?Math.min(every,1/24):every;
+  const due=play?(OF3.hq?1/75:1/30):tuEvery(out?Math.min(every,1/24):every,work);       // 24tm: how the town keeps up with a hand
   if(dt<due){
     // not due yet: wait on a timer, not on every refresh (a frame asked for is a frame drawn)
     O.raf=-1;O.wait=setTimeout(()=>{O.raf=requestAnimationFrame(officeFrame)},Math.max(4,(due-dt)*1000-4));return}
-  O.last=now;
+  O.last=now;tuPace(dt);
   // one bad frame must not end the loop: an exception here used to leave the
   // Office blank until it was closed and opened again
   try{officeStep(Math.min(.1,dt));officeDraw()}catch(e){console.warn('office frame',e)}
@@ -51897,7 +51921,7 @@ async function provWaitCheck(){
    office look 3d|flat` sets it; a terminal shows the plan (`bento office`), not a picture.
    `var`, not `let`: the bundle is one script. */
 var OF3={T:null,r:null,scene:null,cam:null,cv:null,ui:null,failed:false,why:'',gl:undefined,building:false,
-  sig:'',rooms:[],screens:[],sp:{},el:{},view:null,target:null,fit:null,anim:null,focus:null,
+  sig:'',rooms:[],screens:[],sp:{},el:{},view:null,target:null,fit:null,anim:null,yaw:0,tilt:0,focus:null,
   sparks:[],pulse:0,brain:null,papers:[],pet:null,ball:null,hq:false,cw:0,ch:0,dirty:true,drag:null,cardSig:'',
   geo:{},chairs:{},table:null};
 var OF3_SEATS=4;                 // desks in a room; a bigger department is on its card
@@ -52190,6 +52214,7 @@ function of3Where(){
 }
 function of3Dispose(){
   if(typeof tgHalt==='function')tgHalt();       // somebody was playing: what they built is kept
+  tuReset();
   const T=OF3.T;
   if(OF3.scene)OF3.scene.traverse(o=>{if(o.geometry&&!o.geometry.userData.shared)o.geometry.dispose();
     const m=o.material;if(m)(Array.isArray(m)?m:[m]).forEach(x=>{if(x.map)x.map.dispose();x.dispose()})});
@@ -52663,8 +52688,8 @@ function of3BoardPaint(){
 
 /* ---------------- the camera: the whole ring, or one room ---------------- */
 /* `h` is how much is in the picture: a grand town (24tj) is seen from low down when all of it is. */
-function of3Basis(h){
-  const T=OF3.T,d=new T.Vector3(...(typeof grDir==='function'?grDir(h):OF3_DIR)).normalize();
+function of3Basis(h,front){       // `front`: as the town is laid out, however it is turned (24tm)
+  const T=OF3.T,q=typeof grDir==='function'?grDir(h):OF3_DIR,d=new T.Vector3(...(front||typeof tuDir!=='function'?q:tuDir(q))).normalize();
   const right=new T.Vector3(d.z,0,-d.x).normalize(),up=new T.Vector3().crossVectors(d,right).normalize();
   return {d,right,up};
 }
@@ -52675,6 +52700,7 @@ function of3Ground(sx,sy,at){
   return {x:(sx*f-c*sy)/det,z:(a*sy-sx*e)/det};
 }
 function of3Frame(view){
+  if(typeof WK==='object'&&WK.on)return wkFrame();                    // somebody is walking in the town (24tn)
   const T=OF3.T,asp=OF3.cw/Math.max(1,OF3.ch),h=view.h,b=of3Basis(h),t=new T.Vector3(view.x,0,view.z);
   if(typeof grOn==='function'&&grOn())grFrame(t,h,asp,b);
   else{
@@ -52764,21 +52790,23 @@ function of3RoomView(name,bare){
 function of3PadSig(){const p=of3Pads();return [p.t,p.b,p.l,p.r].map(Math.round).join(',')}
 function of3Fit(){
   if(!OF3.T||!OFFICE.L)return;
+  if(typeof WK==='object'&&WK.on&&OF3.view)return wkFrame();
   OF3.padSig=of3PadSig();
   OF3.fit=of3FitView();
   if(typeof TG==='object'&&TG.on&&OF3.view)return of3Frame(OF3.view);      // somebody is playing: their view is theirs
   of3Frame(OF3.focus?of3RoomView(OF3.focus):OF3.follow?of3RoomView(OF3.follow,true):OF3.fit);
 }
 function of3Go(view,ms){
-  const from=OF3.view||view;
-  if(OFFICE.static||!ms){of3Frame(view);officeKick();return}
-  OF3.anim={from:{...from},to:view,at:performance.now(),ms};officeKick();
+  const from=OF3.view||view,home=OF3.island?tuHome():null;       // a place to go is seen from the front
+  if(OFFICE.static||!ms){OF3.yaw=OF3.tilt=0;of3Frame(view);officeKick();return}
+  OF3.anim=Object.assign({from:{...from},to:view,at:performance.now(),ms},home&&(home.yaw[0]||home.tilt[0])?home:null);officeKick();
 }
 function of3Focus(name){
   OF3.focus=name||null;OF3.cardSig='';OF3.follow='';if(!name)OF3.userMoved=false;
   if(OF3.ui)OF3.ui.classList.toggle('focused',!!name);
   of3Roster();
-  of3Go(name?of3RoomView(name):OF3.fit,OFFICE.static?0:650);
+  if(!name&&OF3.yaw)OF3.fit=tuFront(of3FitView);
+  of3Go(name?tuFront(()=>of3RoomView(name)):OF3.fit,OFFICE.static?0:650);
 }
 
 /* ---------------- input: tap, drag, wheel ---------------- */
@@ -52788,7 +52816,7 @@ function of3Input(cv){
   cv.addEventListener('click',e=>{if(OF3.dragged){OF3.dragged=false;return}of3Tap(e)});
   cv.addEventListener('dblclick',()=>of3Focus(null));
   cv.addEventListener('wheel',e=>{if(!OF3.view)return;e.preventDefault();of3Wheel(e)},{passive:false});
-  cv.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;OF3.drag={x:e.clientX,y:e.clientY,v:{...OF3.view}};OF3.dragged=false});
+  cv.addEventListener('pointerdown',e=>{if(OF3.island&&tuDown(e)||e.pointerType==='touch')return;OF3.drag={x:e.clientX,y:e.clientY,v:{...OF3.view}};OF3.dragged=false});
   addEventListener('pointerup',()=>{OF3.drag=null});
   cv.addEventListener('pointermove',e=>{const d=OF3.drag;if(!d||!OF3.view)return;
     const dx=e.clientX-d.x,dy=e.clientY-d.y;if(Math.hypot(dx,dy)>4)OF3.dragged=true;if(!OF3.dragged)return;
@@ -52801,11 +52829,16 @@ function of3Input(cv){
 var OF3_ZOOM_MIN=.55;
 function of3Zoom(f,ms){
   if(!OF3.view)return;
+  if(OF3.island)return tuZoom(f);
   const v={...OF3.view,h:Math.max(OF3_ZOOM_MIN,Math.min((OF3.fit?OF3.fit.h:8)*1.6,OF3.view.h*f))};
   OF3.userMoved=true;OF3.follow='';
   if(ms){of3Go(v,ms)}else{OF3.anim=null;of3Frame(v);officeKick()}
 }
-function of3Wheel(e){of3Zoom(e.deltaY>0?1.1:1/1.1)}
+function of3Wheel(e){
+  // a trackpad sends dozens of small moves where a wheel sends one: each counts for what it is
+  if(OF3.island){const d=e.deltaY*(e.deltaMode===1?33:1);return tuZoom(Math.exp(Math.max(-60,Math.min(60,d))*(e.ctrlKey?.011:.0022)),e.clientX,e.clientY)}
+  of3Zoom(e.deltaY>0?1.1:1/1.1);
+}
 /* ＋ − ⤢ on the picture: the same zoom for a finger, a keyboard and a screen reader. */
 function of3Controls(){
   if(!OF3.ui||OF3.ui.querySelector('.of3-zoom'))return;
@@ -52842,7 +52875,7 @@ function of3Follow(rows){
   of3Go(want?of3RoomView(want,true):OF3.fit,900);
 }
 function of3Project(v3){
-  const p=v3.clone().project(OF3.cam);
+  const p=v3.clone().project(OF3.cam);if(p.z>1&&OF3.cam.isPerspectiveCamera)return {x:-9999,y:-9999,z:p.z};   // behind you
   return {x:(p.x+1)/2*OF3.cw,y:(1-p.y)/2*OF3.ch,z:p.z};
 }
 /* Just over somebody's head, where a balloon or a burst is pinned. */
@@ -52927,8 +52960,9 @@ function of3Broke(e,where){
 function of3DrawNow(){
   const O=OFFICE,T=OF3.T;
   const now=performance.now();
+  if(OF3.island)tuTick(now);
   if(OF3.anim){const a=OF3.anim,q=Math.min(1,(now-a.at)/a.ms),e=q<.5?2*q*q:1-Math.pow(-2*q+2,2)/2;
-    of3Frame({x:a.from.x+(a.to.x-a.from.x)*e,z:a.from.z+(a.to.z-a.from.z)*e,h:a.from.h+(a.to.h-a.from.h)*e});
+    if(a.yaw)tuGlide(a,e);else of3Frame({x:a.from.x+(a.to.x-a.from.x)*e,z:a.from.z+(a.to.z-a.from.z)*e,h:a.from.h+(a.to.h-a.from.h)*e});
     if(q>=1)OF3.anim=null}
   of3People(now);
   of3Screens(now);
@@ -52938,13 +52972,14 @@ function of3DrawNow(){
   of3BrainLight(now);
   of3BoardPaint();
   if(OF3.island)islTick(now);
+  tuShadow(now);
   OF3.r.render(OF3.scene,OF3.cam);OF3.at=performance.now();
   of3Overlay(now);
   OF3.dirty=false;
 }
 /* Is anything in the 3D view still moving? The Office's loop asks officeMoving() for
    its own people; the camera, sparks and the Brain's pulse are this file's. */
-function of3Moving(){return !!(OF3.anim||OF3.sparks.length||(OF3.pulse&&performance.now()-OF3.pulse<1400)||(OF3.island&&islMoving()))}
+function of3Moving(){return !!(OF3.anim||OF3.island&&tuBusy()||OF3.sparks.length||(OF3.pulse&&performance.now()-OF3.pulse<1400)||(OF3.island&&islMoving()))}
 /* ---------------- people: the painter's pixels, wrapped round boxes ----------------
    A person is a little figure of boxes (head, body, two arms, two legs) and every side
    of every box is cut from the server's body sheet: front, blink, back and side, painted
@@ -53143,7 +53178,8 @@ function of3BrainLight(now){
   const b=OF3.brain;if(!b)return;
   const q=OF3.pulse?Math.max(0,1-(now-OF3.pulse)/1400):0;
   b.orb.scale.setScalar(1+.28*q);b.orb.material.emissiveIntensity=2.2+2.4*q;
-  b.halo.material.opacity=.7+.3*q;b.halo.scale.setScalar(2.6+1.6*q);b.beam.material.opacity=.5+.4*q;
+  // from the street the glow stays round the light itself: it is a flat card, and a wide one shows where it cuts the pool
+  const near=typeof WK==='object'&&WK&&WK.on;b.halo.material.opacity=near?.45:.7+.3*q;b.halo.scale.setScalar(near?1.15:2.6+1.6*q);b.beam.material.opacity=.5+.4*q;
 }
 function of3Pet(){
   const O=OFFICE,T=OF3.T,p=O.pet;
@@ -53269,7 +53305,8 @@ function of3Cards(force){
   // over the room: centred on it, standing on its highest point (the back corner's wall)
   of3Follow(rows);
   rows.forEach((x,i)=>{const r=x.r,e=OF3.el['card:'+i];if(!e)return;e._seen=1;
-    const c=of3Project(of3W(r.cx,r.cy,0)),t=of3Project(of3W(r.x,r.y,OF3_SLAB+OF3_WALL));of3Place(e,c.x,t.y-6)});
+    // its highest corner on screen: the back one from the front, another once the town is turned
+    const c=of3Project(of3W(r.cx,r.cy,0)),t=OF3.yaw?Math.min(...[[r.x,r.y],[r.x+r.w,r.y],[r.x,r.y+r.h],[r.x+r.w,r.y+r.h]].map(q=>of3Project(of3W(q[0],q[1],OF3_SLAB+OF3_WALL)).y)):of3Project(of3W(r.x,r.y,OF3_SLAB+OF3_WALL)).y,away=typeof WK==='object'&&WK.on&&Math.hypot(r.cx/OF3_U-WK.x,r.cy/OF3_U-WK.z)>7;of3Place(e,away?-9999:c.x,t-6)});
 }
 /* Looking inside one room: the whole department in a list, desk or not. */
 function of3Roster(){
@@ -56698,6 +56735,7 @@ function islShellWant(){
     else if(here&&here!==home)want[here]=1;
   });
   ISL.shells.forEach(s=>{if(OF3.focus===s.name||OF3.follow===s.name)want[s.key]=1});
+  if(typeof WK==='object'&&WK.on&&WK.room)want[WK.room]=1;                     // somebody walked up to it
   return want;
 }
 function islShells(now,dt){
@@ -56896,7 +56934,7 @@ function islWorld(S,still,L,v){
   // ---- each room's building ----
   sh.rooms.forEach((q,i)=>{const col=v.colors[q.r.color]||'#94a3b8';if(grand)grShell(S,q,Math.max(0,sh.rooms.filter(o=>o.r.kind==='dept').indexOf(q)),col);else islShell(S,q,SET.shell,col,v);obst.push({rect:q})});
   // ---- the houses: each department's district, behind its room as the camera sees it ----
-  const b=of3Basis(1e9),scr=(x,z)=>({sx:x*b.right.x+z*b.right.z,sy:x*b.up.x+z*b.up.z});
+  const b=of3Basis(1e9,true),scr=(x,z)=>({sx:x*b.right.x+z*b.right.z,sy:x*b.up.x+z*b.up.z});
   const panes=[];
   const roomBox=q=>{const cs=[[q.cx-q.hx,q.cz-q.hz],[q.cx+q.hx,q.cz-q.hz],[q.cx-q.hx,q.cz+q.hz],[q.cx+q.hx,q.cz+q.hz]].map(c=>scr(c[0],c[1]));
     return {x0:Math.min(...cs.map(c=>c.sx)),x1:Math.max(...cs.map(c=>c.sx)),y0:Math.min(...cs.map(c=>c.sy)),y1:Math.max(...cs.map(c=>c.sy))}};
@@ -57201,7 +57239,7 @@ function islLight(){
   const sunAt=Lg.sun.position.clone();if(Lg.off){Lg.sun.position.x+=Lg.off[0];Lg.sun.position.z+=Lg.off[1]}
   Lg.sun.color.copy(sunC);Lg.sun.intensity=a[4]+(b[4]-a[4])*k;
   Lg.hemi.intensity=a[5]+(b[5]-a[5])*k;Lg.hemi.color.copy(top).lerp(new T.Color(night>.5?'#9db4e8':'#ffffff'),.5+night*.2);
-  OF3.scene.background=hor.clone();
+  OF3.scene.background=hor.clone();ISL.air={top:top.clone(),hor:hor.clone()};
   ISL_FX.u.uDay.value=1-night;ISL.base={sun:Lg.sun.intensity*(1+(OF3.hq?night*.7:0)),hemi:Lg.hemi.intensity*(OF3.hq?.62+night*1.05:1),sky:hor.clone().lerp(top,.35),sunC:sunC.clone()};
   islEnv(top.clone(),hor.clone(),new T.Color(SET.grass[0]).multiplyScalar(.5*(1-night*.8)));
   if(ISL.water){const u=ISL.water;u.uSky.value.copy(hor);u.uSunCol.value.copy(sunC);u.uNight.value=night;
@@ -57280,7 +57318,7 @@ function islCars(){
 function islMoving(){const tr=ISL.train;return !!(OF3.island&&((tr&&(tr.to!==undefined||ISL.queue.length))||islShellsMoving()))}
 /* ---------------- the time of day, as an input ---------------- */
 function islControls(){
-  if(!OF3.ui||OF3.ui.querySelector('.isl-time')){if(typeof tgButtons==='function')tgButtons();return islControlsPaint()}
+  if(!OF3.ui||OF3.ui.querySelector('.isl-time')){tuButtons();if(typeof tgButtons==='function')tgButtons();return islControlsPaint()}
   const t=document.createElement('div');t.className='isl-time';t.setAttribute('role','group');t.setAttribute('aria-label','Time and weather in the town');
   t.innerHTML='<button class="isl-tb" data-isl="open" title="Time and weather" aria-label="Time and weather"></button>'
     +'<div class="isl-tr" hidden><input type="range" min="0" max="24" step="0.25" aria-label="Hour of the day">'
@@ -57291,7 +57329,7 @@ function islControls(){
     if(b.dataset.isl==='live')islSetHour(null)};
   t.querySelector('input').oninput=e=>islSetHour(e.target.value);
   const wx=t.querySelector('select');if(wx)wx.onchange=e=>islWeatherSet(e.target.value);
-  OF3.ui.appendChild(t);islControlsPaint();if(typeof tgButtons==='function')tgButtons();
+  OF3.ui.appendChild(t);islControlsPaint();tuButtons();if(typeof tgButtons==='function')tgButtons();
 }
 function islControlsPaint(){
   const t=OF3.ui&&OF3.ui.querySelector('.isl-time');if(!t)return;
@@ -57301,7 +57339,7 @@ function islControlsPaint(){
   t.querySelector('.isl-live').hidden=!islHourSet();
   const x=t.querySelector('select');if(x){let w='auto';try{w=localStorage.getItem('island.weather')||'auto'}catch(e){}x.value=ISL_WX[w]?w:'auto'}
 }
-function islControlsOff(){const t=OF3.ui&&OF3.ui.querySelector('.isl-time');if(t)t.remove()}
+function islControlsOff(){if(OF3.ui)OF3.ui.querySelectorAll('.tu-b').forEach(b=>b.remove());const t=OF3.ui&&OF3.ui.querySelector('.isl-time');if(t)t.remove()}
 /* Is the 3D office drawn as a town? The Town scene always is; a window when its look is. */
 function islWanted(){
   const v=OFFICE.view;if(!v||v.zero)return false;
@@ -57488,12 +57526,14 @@ var ISL_WATER_V='varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.
 function islWaterF(){return `uniform sampler2D uField;uniform vec4 uBox;uniform float uTime,uNight,uFoam,uCover,uDay,uWind,uRain,uMist,uFogD;uniform vec3 uDeep,uShallow,uSky,uSun,uSunCol,uMistCol,uSand,uFogC;varying vec3 vW;
   ${ISL_GLSL}
   float wv(vec2 p,float t){float a=0.;
-    a+=iN(p*.62+vec2(t*.21,t*.13))*.9;a+=iN(p*1.35+vec2(-t*.24,t*.19))*.5;a+=iN(p*2.9+vec2(t*.4,-t*.27))*.26;a+=iN(p*6.1-vec2(t*.5,t*.42))*.13;return a;}
+    a+=iN(p*.62+vec2(t*.21,t*.13))*.9;a+=iN(p*1.35+vec2(-t*.24,t*.19))*.5;a+=iN(p*2.9+vec2(t*.4,-t*.27))*.26;a+=iN(p*6.1-vec2(t*.5,t*.42))*.13;
+    // long low waves going somewhere: without them the surface only simmered, and read as still
+    float b=iN(p*.31+vec2(t*.05,-t*.04))*6.;a+=(sin(p.x*1.15+p.y*.72-t*1.05+b)*.5+sin(p.x*-.55+p.y*1.7-t*1.3+b*1.4)*.32)*.2;return a;}
   void main(){
     vec2 uv=(vW.xz-uBox.xy)/uBox.zw+.5;
     float inside=step(0.,uv.x)*step(uv.x,1.)*step(0.,uv.y)*step(uv.y,1.);
     float d=mix(4.6,(128.-texture2D(uField,uv).r*255.)/28.,inside);
-    vec2 p=vW.xz;float t=uTime*(.7+uWind*.6),e=.09,h0=wv(p,t);
+    vec2 p=vW.xz;float t=uTime*(1.15+uWind*.8),e=.09,h0=wv(p,t);
     vec2 gr=vec2(wv(p+vec2(e,0.),t)-h0,wv(p+vec2(0.,e),t)-h0)/e;
     vec3 N=normalize(vec3(-gr.x*(.09+uWind*.12),1.,-gr.y*(.09+uWind*.12)));
     vec3 V=normalize(cameraPosition-vW),L=normalize(uSun);
@@ -57513,8 +57553,13 @@ function islWaterF(){return `uniform sampler2D uField;uniform vec4 uBox;uniform 
     // the sun on the water
     vec3 H=normalize(L+V);float sp=pow(max(dot(N,H),0.),190.),sp2=pow(max(dot(normalize(N+vec3(gr.x,0.,gr.y)*.1),H),0.),42.);
     c+=uSunCol*(sp*1.5+sp2*.1)*(1.-uCover*.55)*(1.-cl*uDay)*mix(1.,.5,uNight);
+    // and where a wave turns it into your eye
+    float gl=iN(p*7.3+vec2(t*.9,t*.5))*iN(p*8.9-vec2(t*.7,-t*.8));c+=mix(uSunCol,vec3(1.),.35)*smoothstep(.62,.8,gl)*smoothstep(1.05,1.5,h0)*(.16+.3*fres)*(1.-uCover*.5)*mix(1.,.55,uNight);
+    // at night the long waves carry the light of the sky towards you: dark water hid that they were moving at all
+    float lw=iN(p*.31+vec2(t*.05,-t*.04))*6.,ro=sin(p.x*1.15+p.y*.72-t*1.05+lw)*.6+sin(p.x*-.55+p.y*1.7-t*1.3+lw*1.4)*.4;
+    c+=mix(uSky,uSunCol,.45)*smoothstep(.25,.95,ro)*(.35+.65*iN(p*vec2(3.1,5.3)+t*.5))*uNight*.16*smoothstep(.3,1.6,d);
     // waves that reach the shore, broken up, and the wet line they leave
-    float br=iF(p*2.4+vec2(t*.12,0.)),ph=d*2.7+uTime*.34+br*1.1,li=fract(ph);
+    float br=iF(p*2.4+vec2(t*.12,0.)),ph=d*2.7+uTime*.5+br*1.1,li=fract(ph);
     float lap=smoothstep(.0,.1,li)*smoothstep(.36,.1,li)*smoothstep(1.25,.18,d)*smoothstep(.02,.12,d);
     float edge=smoothstep(.3,.06,d+(br-.5)*.24)*step(-.6,d);
     vec2 pw=vec2(p.x*.8+p.y*.6,-p.x*.6+p.y*.8);float caps=smoothstep(1.2,1.32,h0+(uWind-.45)*.3)*smoothstep(.52,.75,iN(vec2(pw.x*3.,pw.y*13.)+t))*smoothstep(1.2,2.6,d);
@@ -57539,12 +57584,13 @@ function islWaterLite(){return `uniform sampler2D uField;uniform vec4 uBox;unifo
           float d=mix(4.6,(128.0-texture2D(uField,uv).r*255.0)/28.0,inside);
           float shore=1.0-smoothstep(0.0,2.2,d);
           vec2 q=vW.xz*1.1;
-          float w1=n(q+vec2(uTime*.25,uTime*.18)),w2=n(q*2.3-vec2(uTime*.3,-uTime*.2)),w3=n(q*5.1+vec2(uTime*.5,uTime*.35));
+          float w1=n(q+vec2(uTime*.42,uTime*.3)),w2=n(q*2.3-vec2(uTime*.5,-uTime*.34)),w3=n(q*5.1+vec2(uTime*.8,uTime*.56));
+          float roll=sin(q.x*1.05+q.y*.66-uTime*1.5+w1*4.);
           vec3 nrm=normalize(vec3((w1-.5)*.35+(w2-.5)*.18+(w3-.5)*.08,1.0,(w2-.5)*.35+(w3-.5)*.08));
           vec3 V=normalize(cameraPosition-vW);
           float fres=pow(1.0-max(dot(V,nrm),0.0),3.0);
           vec3 c=mix(uDeep,uShallow,shore);
-          c=mix(c,uSky,fres*.5);
+          c*=.97+.06*roll+.07*(w2-.5);c=mix(c,uSky,clamp(fres*.5+max(0.,roll)*.05,0.,.6));
           float glint=pow(max(dot(reflect(-normalize(uSun),nrm),V),0.0),110.0);
           c+=uSunCol*glint*(1.0-uNight)*1.3;
           float foam=smoothstep(.55,.2,d)*(1.0-smoothstep(.2,.05,d));
@@ -58454,9 +58500,9 @@ var TG_SAVE_S=20;
 function tgCanPlay(){return !!(OF3.island&&OF3.r&&OFFICE.view&&OFFICE.view.town_table&&!document.body.classList.contains('kiosk'))}
 function tgButtons(){
   const t=OF3.ui&&OF3.ui.querySelector('.isl-time');if(!t||t.querySelector('.tg-go')||!tgCanPlay())return;
-  const b=(k,label,title)=>{const e=document.createElement('button');e.className='isl-tb tg-go';e.dataset.tg=k;e.textContent=label;e.title=title;e.onclick=ev=>{ev.stopPropagation();if(k==='towns')twOpen('towns');else if(k==='tour')ttOpen();else tgEnter(k)};return e};
+  const b=(k,label,title)=>{const e=document.createElement('button');e.className='isl-tb tg-go';e.dataset.tg=k;e.textContent=label;e.title=title;e.onclick=ev=>{ev.stopPropagation();if(k==='towns')twOpen('towns');else if(k==='tour')ttOpen();else if(k==='walk')wkOpenTown();else tgEnter(k)};return e};
   const row=document.createElement('div');row.className='tg-gos';
-  row.append(b('play','▶ Play','Play the town: gather, build and grow it. What you leave is the town.'),b('edit','✎ Edit','Edit the town: move, build and shape it freely.'),b('towns','Towns','Ready-made towns, your own ones, and how this one looks'),b('tour','Tour','Walk the town and hear what everybody is doing right now'));
+  row.append(b('play','▶ Play','Play the town: gather, build and grow it. What you leave is the town.'),b('walk','Walk','Go down to the street and walk about: arrow keys, or a tap'),b('edit','✎ Edit','Edit the town: move, build and shape it freely.'),b('towns','Towns','Ready-made towns, your own ones, and how this one looks'),b('tour','Tour','Walk the town and hear what everybody is doing right now'));
   t.insertBefore(row,t.firstChild);
 }
 /* From anywhere (the prompt bar, the Office's Design panel): bring the Town up, then start. */
@@ -58481,7 +58527,7 @@ function tgEnter(mode){
   // the trees and rocks come from this: a town already edited keeps the ones it has (24td tgNodes)
   TG.seed=(town.game&&town.game.seed)||(TG.was||mode==='edit'?7:1+Math.floor(Math.random()*2e9));
   Object.assign(TGU,{undo:[],redo:[],tool:null,sel:null,say:[],bar:mode==='edit'?'pretty':'home',last:performance.now(),acc:0,savedAt:performance.now(),static:OFFICE.static,peopleOpen:innerWidth>760,buildOpen:innerWidth>760});
-  OFFICE.static=false;document.body.classList.add('tg-on');of3Focus(null);OF3.follow='';OF3.userMoved=true;
+  OFFICE.static=false;document.body.classList.add('tg-on');OF3.yaw=OF3.tilt=0;of3Focus(null);OF3.follow='';OF3.userMoved=true;
   tgHud();
   TG.G=null;tgRebuild(true);          // the land comes first: pieces are placed on it
   const pieces=(TG.build?TG.build.items:[]).map(i=>Object.assign({},i));
@@ -58751,7 +58797,7 @@ function tgInput(pad){
     try{pad.setPointerCapture(e.pointerId)}catch(x){}pad.focus({preventScroll:true});
     if(TGU.menu)tgMenu(false);
     P[e.pointerId]={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t:performance.now()};TGU.moved=false;const ids=Object.keys(P);
-    if(ids.length===2){const[a,b]=ids.map(i=>P[i]);TGU.pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,h:OF3.view.h};TGU.drag=null;tgStrokeEnd(true);return}
+    if(ids.length===2){const[a,b]=ids.map(i=>P[i]);TGU.pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,h:OF3.view.h,a:Math.atan2(b.y-a.y,b.x-a.x)};TGU.drag=null;tgStrokeEnd(true);return}
     const right=e.button===2||e.button===1,tool=TGU.tool;
     if(!right&&tool&&(tool.brush||tool.line)){tgStroke(e.clientX,e.clientY,true);TGU.drag='tool';return}
     if(!right&&!tool&&TG.mode==='edit'){const at=tgAt(e.clientX,e.clientY,e.pointerType==='touch'),s=TGU.sel;
@@ -58764,7 +58810,7 @@ function tgInput(pad){
     const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
     if(Math.hypot(p.x-p.x0,p.y-p.y0)>(e.pointerType==='touch'?9:5))TGU.moved=true;
     const ids=Object.keys(P),k=2*OF3.view.h/OF3.cv.getBoundingClientRect().height;
-    if(ids.length===2&&TGU.pinch){const[a,b]=ids.map(i=>P[i]),d=Math.hypot(a.x-b.x,a.y-b.y)||1,g=of3Ground(-dx*k/2,dy*k/2);TGU.moved=true;tgLook(OF3.view.x+g.x,OF3.view.z+g.z,TGU.pinch.h*TGU.pinch.d/d);return}
+    if(ids.length===2&&TGU.pinch){const[a,b]=ids.map(i=>P[i]),d=Math.hypot(a.x-b.x,a.y-b.y)||1,g=of3Ground(-dx*k/2,dy*k/2),w=Math.atan2(b.y-a.y,b.x-a.x),tw=w-TGU.pinch.a;TGU.moved=true;TGU.pinch.a=w;tuYaw(Math.atan2(Math.sin(tw),Math.cos(tw)),tuMiddle());tgLook(OF3.view.x+g.x,OF3.view.z+g.z,TGU.pinch.h*TGU.pinch.d/d);return}
     if(TGU.drag==='tool'){tgStroke(e.clientX,e.clientY);return}
     if(TGU.drag==='carry'){if(TGU.moved)tgCarry(e.clientX,e.clientY);return}
     if(TGU.drag==='pan'&&TGU.moved){const g=of3Ground(-dx*k,dy*k);tgLook(OF3.view.x+g.x,OF3.view.z+g.z,OF3.view.h)}
@@ -58909,6 +58955,7 @@ function tgKey(e){
   if(d)TGU.keys[d]=true;
   else if(e.key==='Escape'){if(TGU.tool)tgTool(null);else if(TGU.menu)tgMenu(false);else if(TGU.sel)tgSelect(null);else tgMenu(true)}
   else if(e.code==='KeyR')tgTurn();
+  else if(e.code==='KeyQ'||e.code==='KeyE')tuStep(e.code==='KeyQ'?1:-1);
   else if(e.code==='Space'&&TG.mode==='play'&&!(e.target.closest&&e.target.closest('button')))tgPause();
   else if((e.key==='Delete'||e.key==='Backspace')&&TGU.sel&&TGU.sel.item)tgRemoveSel();
   else if(e.key==='+'||e.key==='=')tgZoom(1/1.2);else if(e.key==='-')tgZoom(1.2);
@@ -59080,7 +59127,7 @@ function tgThumbs(){
   if(!todo.length){Object.keys(TG_T.types).forEach(t=>TGU.thumbs[t]=TGU.thumbs[t+'@'+tgPicKey()]);return tgBarPaint()}
   const N=112,rt=new T.WebGLRenderTarget(N,N,{samples:OF3.hq?4:0}),sc=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,50),px=new Uint8Array(N*N*4),cv=document.createElement('canvas');cv.width=cv.height=N;const cx=cv.getContext('2d');
   sc.add(new T.HemisphereLight(0xffffff,0x9a8f7a,2.1));const sun=new T.DirectionalLight(0xfff2d6,2.6);sun.position.set(-1.5,4,2.5);sc.add(sun);
-  const b=of3Basis(),was=OF3.r.shadowMap.enabled,bg=OF3.r.getClearAlpha();
+  const b=of3Basis(undefined,true),was=OF3.r.shadowMap.enabled,bg=OF3.r.getClearAlpha();
   todo.slice(0,6).forEach(t=>{
     const D=tgType(t),g=tgItemMesh({t,x:0,z:0,r:0,v:1,age:Math.max(D.age,tgAge())});g.position.set(0,0,0);g.rotation.y=.35;sc.add(g);const h=Math.max(tgTall(t)*.62+.05,Math.hypot(D.w,D.d)*.46+.06);
     cam.left=cam.bottom=-h;cam.right=cam.top=h;cam.position.copy(b.d).multiplyScalar(20);cam.position.y+=tgTall(t)*.42;cam.lookAt(0,tgTall(t)*.42,0);cam.updateProjectionMatrix();
@@ -59101,7 +59148,8 @@ function tgMapPaint(){
   G.nodes.forEach(n=>dot(n,{wood:'#2f6b3a',stone:'#8b93a1',gold:'#f0c43a',food:'#c93a4b',chest:'#ffffff'}[n.k],n.k==='chest'?2.5:1));G.items.forEach(i=>dot(i,'#fff7e6',Math.max(1,tgType(i.t).w*k*.5)));
   G.units.forEach(u=>dot(u,u.k==='r'?'#ff3b3b':u.k==='g'?'#6ea0ff':'#1d2333',u.k==='r'?2:1.2));
   if(TGU.mark&&performance.now()<TGU.mark.until){const p=b.of(TGU.mark.x,TGU.mark.z);x.strokeStyle='#ff3b3b';x.lineWidth=2;x.beginPath();x.arc(p.x,p.y,5+3*Math.abs(Math.sin(performance.now()/260)),0,6.3);x.stroke()}
-  const v=OF3.view;if(v){const p=b.of(v.x,v.z),h=v.h*k,wd=h*OF3.cw/Math.max(1,OF3.ch);x.strokeStyle='#ffffff';x.lineWidth=1.5;x.strokeRect(p.x-wd,p.y-h,wd*2,h*2)}
+  const v=OF3.view;if(v){const p=b.of(v.x,v.z),h=v.h*k,wd=h*OF3.cw/Math.max(1,OF3.ch);x.strokeStyle='#ffffff';x.lineWidth=1.5;if(!OF3.yaw)x.strokeRect(p.x-wd,p.y-h,wd*2,h*2);
+    else{const c=Math.cos(OF3.yaw),s=Math.sin(OF3.yaw);x.beginPath();[[-wd,-h],[wd,-h],[wd,h],[-wd,h]].forEach(([a,q])=>x.lineTo(p.x+a*c-q*s,p.y+a*s+q*c));x.closePath();x.stroke()}}
 }
 /* ================= Off duty in the Town =================
    Asked for as "show in regular that agents are roaming around next to their house in idle mode".
@@ -59217,7 +59265,7 @@ async function twOpen(tab){
 }
 function twClose(){if(!TW.el)return;TW.el.remove();TW.el=null;document.body.classList.remove('tw-on');twFrame();if(TW.back&&TW.back.isConnected)TW.back.focus()}
 /* The whole town in what the sheet leaves free, and back again. */
-function twFrame(){if(!OF3.view||!OFFICE.L)return;OF3.focus=null;OF3.follow='';OF3.userMoved=false;OF3.padSig=of3PadSig();OF3.fit=of3FitView();of3Go(OF3.fit,450)}
+function twFrame(){if(!OF3.view||!OFFICE.L)return;OF3.focus=null;OF3.follow='';OF3.userMoved=false;OF3.padSig=of3PadSig();OF3.fit=tuFront(of3FitView);of3Go(OF3.fit,450)}
 /* One change at a time: the sheet waits for the answer, and a refusal is said in it. */
 async function twDo(fn){
   if(TW.busy)return;TW.busy=true;twPaint();
@@ -59339,7 +59387,7 @@ async function ttOpen(){
 }
 function ttClose(){
   if(!TT.on)return;TT.on=false;TT.n++;clearTimeout(TT.timer);if(TT.loud)speechStop();TT.loud=false;
-  TT.el.remove();TT.el=null;document.body.classList.remove('tt-on');OF3.padSig=of3PadSig();OF3.fit=of3FitView();of3Focus(null);
+  TT.el.remove();TT.el=null;document.body.classList.remove('tt-on');OF3.padSig=of3PadSig();OF3.fit=tuFront(of3FitView);of3Focus(null);
   if(TT.back&&TT.back.isConnected)TT.back.focus();
 }
 /* To another stop, with what is true there now. The order stays the one the tour began with. */
@@ -59353,8 +59401,8 @@ async function ttGo(d){
 function ttStand(){
   const s=TT.stops[TT.i];if(!s)return ttClose();
   tourPaint();
-  OF3.focus=null;OF3.userMoved=true;OF3.follow=s.room||'';OF3.padSig=of3PadSig();OF3.fit=of3FitView();
-  of3Go(s.room?of3RoomView(s.room,true):OF3.fit,1100);ttTime();
+  OF3.focus=null;OF3.userMoved=true;OF3.follow=s.room||'';OF3.padSig=of3PadSig();OF3.fit=tuFront(of3FitView);
+  of3Go(s.room?tuFront(()=>of3RoomView(s.room,true)):OF3.fit,1100);ttTime();
 }
 /* Somebody answering a chat right now is work the rows don't hold yet: the page sees it. */
 function ttSay(s){
@@ -59404,6 +59452,7 @@ function tourPaint(){
    Cost: walls and roofs join the town's one mesh; every lamp is one set of points; windows are
    instanced. Drawn in software or on a small screen (OF3.hq false) the snow is in the colours, there
    are fewer firs and no light on the ground. GUI and SUI: this. TUI: `bento office setting citadel`. */
+var GR_NEAR=33;                                // how far out the eye may stand where there are hills
 var GR={view:null,arch:'point',turn:[],drift:[],beam:null,glow:[],pools:[],panes:[],sky:null,pts:null,win:null,pool:null,tex:{},fog:null};
 var GR_FOV=44,GR_LOW=.45,GR_SKY=.3;             // how wide the picture is, and how low you stand (OF3_DIR's middle number)
 var GR_PALE='#e3cabd',GR_GOLD='#e9b04a',GR_IRON='#2b2533';
@@ -59427,13 +59476,15 @@ function grDir(h){
   return [1,OF3_DIR[1]+(GR_LOW-OF3_DIR[1])*k,1];
 }
 function grFrame(t,h,asp,b){
-  const T=OF3.T,D=h/Math.tan(GR_FOV*Math.PI/360);
+  const T=OF3.T;let D=h/Math.tan(GR_FOV*Math.PI/360),fov=GR_FOV;
+  // from the side and the back the hills stand where the eye would be, so it comes in front of them and sees wider
+  const s=typeof tuSide==='function'?tuSide():0;if(s&&D>GR_NEAR){D+=(GR_NEAR-D)*s;fov=2*Math.atan(h/D)*180/Math.PI}
   if(!OF3.cam||!OF3.cam.isPerspectiveCamera)OF3.cam=new T.PerspectiveCamera(GR_FOV,asp,.5,900);
-  const c=OF3.cam;c.fov=GR_FOV;c.aspect=asp;c.near=Math.max(.4,D*.05);c.far=D+600;
-  c.position.copy(t).addScaledVector(b.d,D);c.lookAt(t);
+  const c=OF3.cam;c.fov=fov;c.aspect=asp;c.near=Math.max(.4,D*.05);c.far=D+600;
+  c.position.copy(t).addScaledVector(b.d,D);if(s&&GR.farH)c.position.y=Math.max(c.position.y,GR.farH(c.position.x,c.position.z)+2.2);c.lookAt(t);
   // the picture's window is moved up, not tilted: walls stay upright and there is a sky over them
   if(GR.low>.001)c.setViewOffset(OF3.cw,OF3.ch,0,-OF3.ch/2*GR_SKY*GR.low,OF3.cw,OF3.ch);else if(c.view)c.clearViewOffset();
-  if(GR.pts)GR.pts.uS.value=OF3.ch*OF3.r.getPixelRatio()/(2*Math.tan(GR_FOV*Math.PI/360));
+  if(GR.pts)GR.pts.uS.value=OF3.ch*OF3.r.getPixelRatio()/(2*Math.tan(fov*Math.PI/360));
   if(GR.sky)GR.sky.position.copy(c.position);
   // the far shore stays in the mist however far back a tall phone has to stand
   if(OF3.scene&&OF3.scene.fog){OF3.scene.fog.density=.0098*(GR.view?GR.view.fog:1)*Math.min(1,30/D);if(GR.fog)GR.fog.uFogD.value=OF3.scene.fog.density}
@@ -60261,7 +60312,8 @@ function gvShip(bag,m,k){
 /* ---------------- things that move by themselves in a view ---------------- */
 function gvTick(now){
   if(!GR.view)return;const t=now/1000;
-  if(GR.beam){GR.beam.rotation.y=t*.22;GR.beam.children[0].material.opacity=.24*(1-Math.pow(Math.cos(t*.22+Math.PI/4),4))}       // seen end on it is only a discGR.turn.forEach((g,i)=>{g.rotation.z=-t*(.42-.1*i)});
+  if(GR.beam){GR.beam.rotation.y=t*.22;GR.beam.children[0].material.opacity=.24*(1-Math.pow(Math.cos(t*.22+Math.PI/4),4))}       // seen end on it is only a disc
+  GR.turn.forEach((g,i)=>{g.rotation.z=-t*(.42-.1*i)});
   GR.drift.forEach((b,i)=>{b.position.y=b.userData.y+Math.sin(t*.18+i*2)*.5;b.position.x=b.userData.x+Math.sin(t*.05+i)*1.6;b.rotation.y=t*.04+i});
 }
 /* Petals on the air: one set of points, only where the view asks. */
@@ -60281,6 +60333,381 @@ function gvCity(S,hh){
     if(k>.93){islBox(b,.6,5.2,.6,0,2.6,0,'#c98a68',m,0,3);const s=islHip(.7,.7,1.5);s.translate(0,5.2,0);islAdd(b,s,m,'#6fa292')}else if(k<.07){const d=new T.SphereGeometry(1.1,14,8,0,6.284,0,1.571);d.translate(0,h+.7,0);islAdd(b,d,m,'#6fa292');gvCyl(b,m,0,h-.1,0,1.05,1.05,.9,'#e6cfae',3,14)}
     if(i%2)grGlow(m,0,h*.5,.7,1.1,'#ffb464',.15)}
   const m=islMesh(b,new T.MeshStandardMaterial({vertexColors:true,roughness:1}));m.userData.keep=1;S.add(m);
+}
+/* Turning the Town: walk round it, look down on it, come closer, and never wait for it.
+
+   Asked for as "I am not able to rotate on the town and the experience of the town is a bit slow … I
+   don't want the town to change". So nothing here changes what stands: it is where you look from, and
+   when a picture is drawn.
+
+   - **Drag turns it** while the whole of it is in view: left and right walks round the town, up and down looks
+     from lower or higher. A trackpad or a wheel comes closer to what is under the pointer, and from there a drag
+     moves you over the town, the ground staying under your hand. Shift swaps the two. The arrow keys move you
+     over it as well. On a touch screen two fingers come closer and turn. Walk is 24tn. ⟲ and ⟳ do it for a keyboard and
+     a screen reader, Q and E while playing or editing. ⤢ is the way back to the front.
+   - **The town stays in the picture.** It is not round, so a turn asks for the frame that fits it at each
+     side (tuFit) and glides between them. Closer in, it turns round what you are looking at.
+   - **Going inside a room comes round to the front**, because rooms are open on that side.
+   - **Every picture that is drawn is worth drawing** (tuEvery, tuShadow). Sixty a second while something
+     is handled or walking, thirty for the water, and the shadows only when something that throws one
+     moved: they were a third of every frame. A graphics card that can't keep up gets a softer picture
+     while it is turned and the sharp one back as it stops, never a changed town.
+
+   What is asked of islBuild and the thumbnails is the front (of3Basis(h, true)), or a turn would lay the
+   houses out again. GUI and SUI. TUI: a terminal has no picture to turn. */
+var TU={keys:{},v:0,want:null,ptr:{},grab:null,pinch:null,free:false,fits:{},sig:'',at:0,slow:0,soft:1,shAt:0,shSig:'',shOn:false};
+var TU_LOW=.3,TU_HIGH=2.4,TU_N=16;           // how low and high you may look from, and how many sides are measured
+function tuOn(){return !!(OF3.island&&OF3.scene&&OF3.view&&OFFICE.L)}
+function tuReset(){if(typeof wkClose==='function')wkClose(true);TU.keys={};Object.assign(TU,{v:0,want:null,ptr:{},grab:null,pinch:null,free:false,fits:{},sig:'',slow:0,soft:1,shSig:''});OF3.yaw=0;OF3.tilt=0}
+function tuSpin(p,a){const c=Math.cos(a),s=Math.sin(a);return {x:p.x*c-p.z*s,z:p.x*s+p.z*c,h:p.h}}
+/* how far round from the front you stand: 0 there, 1 from the side on. A town with a far shore is seen from a little higher there. */
+function tuSide(){const y=Math.abs(Math.atan2(Math.sin(OF3.yaw||0),Math.cos(OF3.yaw||0)));return islSmooth(.45,1.15,y)}
+/* the direction you look from, turned: called by of3Basis */
+function tuDir(d){
+  const y=OF3.yaw||0,t=OF3.tilt||0;if(!OF3.island||(!y&&!t))return d;
+  const q=tuSpin({x:d[0],z:d[2]},y);const up=d[1]+(typeof grOn==='function'&&grOn()?tuSide()*.34:0);return [q.x,t?Math.max(TU_LOW,Math.min(TU_HIGH,up+t)):up,q.z];
+}
+/* something worked out as if you stood at the front */
+function tuFront(fn){const y=OF3.yaw,t=OF3.tilt;OF3.yaw=0;OF3.tilt=0;try{return fn()}finally{OF3.yaw=y;OF3.tilt=t}}
+/* The view that fits the whole town from this side. */
+function tuFit(yaw){
+  const sig=[OF3.sig.length,OF3.cw,OF3.ch,of3PadSig(),OF3.fit&&OF3.fit.h].join();if(sig!==TU.sig){TU.sig=sig;TU.fits={}}
+  const step=Math.PI*2/TU_N,k=((yaw/step)%TU_N+TU_N)%TU_N,i=Math.floor(k),f=k-i;
+  const at=n=>{n%=TU_N;if(TU.fits[n])return TU.fits[n];if(!n&&OF3.fit&&!OF3.yaw)return TU.fits[0]={...OF3.fit};
+    const y=OF3.yaw,t=OF3.tilt;OF3.yaw=n*step;OF3.tilt=0;try{return TU.fits[n]=tuSpin(of3FitView(),-n*step)}finally{OF3.yaw=y;OF3.tilt=t}};
+  const a=at(i),b=at(i+1),m=q=>a[q]+(b[q]-a[q])*f;
+  return tuSpin({x:m('x'),z:m('z'),h:m('h')},yaw);
+}
+function tuWhole(){return !TU.free&&!OF3.focus&&!OF3.follow&&!(typeof TG==='object'&&TG.on)}
+/* The ground under a point of the picture, in the picture's own pixels; null where there is only sky. */
+function tuGround(px,py){
+  const T=OF3.T,r=TU.ray||(TU.ray=new T.Raycaster()),p=new T.Vector3();
+  r.setFromCamera(new T.Vector2(px/OF3.cw*2-1,1-py/OF3.ch*2),OF3.cam);
+  return r.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-ISL.top),p)&&Math.hypot(p.x,p.z)<34?{x:p.x,z:p.z}:null;
+}
+function tuMiddle(){const p=of3Pads();return tuGround((p.l+OF3.cw-p.r)/2,(p.t+OF3.ch-p.b)/2)||{x:0,z:0}}
+function tuYaw(a,round){
+  const v=OF3.view;
+  if(tuWhole()){OF3.yaw=(OF3.yaw||0)+a;const f=tuFit(OF3.yaw);return of3Frame(f)}
+  const c=round||{x:0,z:0},q=tuSpin({x:v.x-c.x,z:v.z-c.z},a);OF3.yaw=(OF3.yaw||0)+a;of3Frame({x:c.x+q.x,z:c.z+q.z,h:v.h});
+}
+function tuTilt(a){
+  const b=(typeof grDir==='function'?grDir(OF3.view.h):OF3_DIR)[1];
+  OF3.tilt=Math.max(TU_LOW-b,Math.min(TU_HIGH-b,(OF3.tilt||0)+a));of3Frame(OF3.view);
+}
+function tuRound(){const r=OF3.focus&&OFFICE.L.rooms.find(q=>q.name===OF3.focus);return r?{x:r.cx/OF3_U,z:r.cy/OF3_U}:tuWhole()?null:tuMiddle()}
+function tuMine(){OF3.anim=null;OF3.userMoved=true;OF3.follow=''}
+/* ---------------- a hand on it ---------------- */
+function tuDown(e){
+  if(!tuOn()||e.button>0||(typeof TG==='object'&&TG.on))return false;
+  TU.ptr[e.pointerId]={x:e.clientX,y:e.clientY};const ids=Object.keys(TU.ptr);TU.v=0;
+  if(ids.length===2){const[a,b]=ids.map(i=>TU.ptr[i]);TU.grab=null;TU.pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,a:Math.atan2(b.y-a.y,b.x-a.x)};OF3.dragged=true;return true}
+  TU.grab={x:e.clientX,y:e.clientY,on:false,touch:e.pointerType==='touch',t:performance.now()};OF3.dragged=false;return true;
+}
+function tuMove(e){
+  const p=TU.ptr[e.pointerId];if(!p||!tuOn())return;
+  const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+  if(TU.pinch){const v=Object.values(TU.ptr);if(v.length<2)return;const[a,b]=v,d=Math.hypot(a.x-b.x,a.y-b.y)||1,g=Math.atan2(b.y-a.y,b.x-a.x),w=TU.pinch;
+    let turn=g-w.a;turn=Math.atan2(Math.sin(turn),Math.cos(turn));tuMine();TU.want=null;const r=OF3.cv.getBoundingClientRect();
+    if(Math.abs(turn)>.002)tuYaw(turn,tuGround(((a.x+b.x)/2-r.left)*OF3.cw/r.width,((a.y+b.y)/2-r.top)*OF3.ch/r.height)||tuMiddle());
+    tuZoom(w.d/d,(a.x+b.x)/2,(a.y+b.y)/2,true);w.d=d;w.a=g;return}
+  const g=TU.grab;if(!g)return;
+  if(!g.on){const X=e.clientX-g.x,Y=e.clientY-g.y;if(Math.hypot(X,Y)<5)return;
+    if(g.touch&&of3HQ()&&tuWhole()&&Math.abs(Y)>Math.abs(X)){tuUp(e);return}         // up and down on a phone opens its other faces
+    g.on=true;OF3.dragged=true;tuMine();TU.want=null;g.round=tuRound();document.body.classList.add('tu-on');try{getSelection().removeAllRanges()}catch(x){}}
+  const now=performance.now(),k=2.4/Math.max(1,innerHeight);
+  // the whole town in view turns; once you have come closer the ground stays under your hand. Shift is the other one
+  if(g.pan!==e.shiftKey&&!g.held){g.pan=e.shiftKey?tuWhole():!tuWhole();g.held=true}
+  if(g.pan){const r=OF3.cv.getBoundingClientRect(),at=(x,y)=>tuGround((x-r.left)*OF3.cw/r.width,(y-r.top)*OF3.ch/r.height),a=at(p.x-dx,p.y-dy),b=at(p.x,p.y),z=2*OF3.view.h/Math.max(1,r.height),q=a&&b&&Math.hypot(a.x-b.x,a.z-b.z)<OF3.view.h*.6?{x:a.x-b.x,z:a.z-b.z}:of3Ground(-dx*z,dy*z);
+    TU.free=true;tuTo({x:OF3.view.x+q.x,z:OF3.view.z+q.z,h:OF3.view.h})}
+  else{if(!g.touch||!of3HQ())tuTilt(dy*k*.7);tuYaw(dx*k,g.round);const s=dx*k/Math.max(.008,(now-g.t)/1000);TU.v=TU.v*.6+s*.4}
+  g.t=now;officeKick();
+}
+function tuUp(e){
+  if(!TU.ptr[e.pointerId])return;delete TU.ptr[e.pointerId];
+  if(TU.pinch){if(!Object.keys(TU.ptr).length)TU.pinch=null;TU.v=0;return}
+  const g=TU.grab;TU.grab=null;document.body.classList.remove('tu-on');if(g&&g.pan)TU.v=0;if(g&&g.on)TU.ate=performance.now();
+  // let go while it is moving and it runs on a little; held still first, it stays
+  if(!g||!g.on||OFFICE.static||performance.now()-g.t>70)TU.v=0;else{TU.v=Math.max(-3,Math.min(3,TU.v));TU.round=g.round}
+  officeKick();
+}
+/* never so far away that the town is lost */
+function tuTo(v){const m=13,l=Math.hypot(v.x,v.z),k=l>m&&v.h<(OF3.fit?OF3.fit.h:8)?m/l:1;of3Frame({x:v.x*k,z:v.z*k,h:v.h})}
+/* Closer or further, keeping what is under the pointer there. The whole town in view is framed again. */
+function tuZoom(f,cx,cy,now){
+  const fit=tuFit(OF3.yaw||0),full=Math.max(OF3.fit?OF3.fit.h:8,fit.h),was=OF3.view,from=TU.want||was,h=Math.max(OF3_ZOOM_MIN,Math.min(full*1.6,from.h*f));tuMine();
+  let to;
+  // out as far as the whole town and it is framed again. Coming in, the first small step already counts.
+  if(h>=full*.97&&f>=1&&!OF3.focus){TU.free=false;to={...fit,h:Math.max(h,fit.h)}}
+  else{TU.free=true;const r=OF3.cv.getBoundingClientRect(),px=cx===undefined?null:[(cx-r.left)*OF3.cw/r.width,(cy-r.top)*OF3.ch/r.height],p=of3Pads(),q=px||[(p.l+OF3.cw-p.r)/2,(p.t+OF3.ch-p.b)/2];
+    of3Frame(from);const a=tuGround(q[0],q[1]);of3Frame({x:from.x,z:from.z,h});const b=tuGround(q[0],q[1]);
+    to={x:from.x+(a&&b?a.x-b.x:0),z:from.z+(a&&b?a.z-b.z:0),h};of3Frame(was)}
+  if(now||OFFICE.static){TU.want=null;tuTo(to)}else TU.want=to;
+  officeKick();
+}
+/* ⟲ ⟳: an eighth of the way round. */
+function tuStep(d){
+  if(!tuOn())return;const a=d*Math.PI/4,y0=OF3.yaw||0,c=tuRound(),v=OF3.view;TU.v=0;TU.want=null;tuMine();
+  const q=c?tuSpin({x:v.x-c.x,z:v.z-c.z},a):null,to=c?{x:c.x+q.x,z:c.z+q.z,h:v.h}:tuFit(y0+a);
+  if(OFFICE.static){OF3.yaw=y0+a;of3Frame(to);officeKick();return}
+  OF3.anim={from:{...v},to,at:performance.now(),ms:420,yaw:[y0,y0+a],tilt:[OF3.tilt||0,OF3.tilt||0],c};officeKick();
+}
+/* A glide that also turns: the place you look at goes round with it, in place of cutting across. */
+function tuGlide(a,e){
+  const y=a.yaw[0]+(a.yaw[1]-a.yaw[0])*e,c=a.c||{x:0,z:0},rel=(v,w)=>tuSpin({x:v.x-c.x,z:v.z-c.z},-w),p=rel(a.from,a.yaw[0]),q=rel(a.to,a.yaw[1]);
+  OF3.yaw=y;OF3.tilt=a.tilt[0]+(a.tilt[1]-a.tilt[0])*e;
+  const r=tuSpin({x:p.x+(q.x-p.x)*e,z:p.z+(q.z-p.z)*e},y);of3Frame({x:c.x+r.x,z:c.z+r.z,h:a.from.h+(a.to.h-a.from.h)*e});
+}
+/* of3Go from wherever you stand to a view seen from the front */
+function tuHome(){const y=OF3.yaw||0;OF3.yaw=Math.atan2(Math.sin(y),Math.cos(y));TU.v=0;TU.want=null;TU.free=false;return {yaw:[OF3.yaw,0],tilt:[OF3.tilt||0,0]}}
+/* ---------------- every frame ---------------- */
+function tuBusy(){return typeof WK==='object'&&WK.on?wkBusy():!!(Object.keys(TU.keys).length||TU.grab&&TU.grab.on||TU.pinch||TU.want||Math.abs(TU.v)>.02)}
+function tuTick(now){
+  const dt=Math.min(.06,(now-(TU.at||now))/1000);TU.at=now;if(!tuOn())return;
+  if(typeof WK==='object'&&WK.on)return wkTick(dt);
+  { const k=TU.keys,x=(k.ArrowRight?1:0)-(k.ArrowLeft?1:0),y=(k.ArrowDown?1:0)-(k.ArrowUp?1:0);if(x||y){tuMine();TU.want=null;const s=OF3.view.h*1.15*dt*(k.fast?2:1),q=of3Ground(x*s,-y*s);TU.free=true;tuTo({x:OF3.view.x+q.x,z:OF3.view.z+q.z,h:OF3.view.h})} }
+  if(TU.want){const k=1-Math.exp(-dt*13),v=OF3.view,w=TU.want,n={x:v.x+(w.x-v.x)*k,z:v.z+(w.z-v.z)*k,h:v.h*Math.pow(w.h/v.h,k)};
+    if(Math.abs(w.h/n.h-1)<.002&&Math.hypot(w.x-n.x,w.z-n.z)<.004){TU.want=null;tuTo(w)}else tuTo(n)}
+  if(!(TU.grab&&TU.grab.on)&&TU.v&&!TU.pinch){if(Math.abs(TU.v)<=.02)TU.v=0;else{tuYaw(TU.v*dt,TU.round);TU.v*=Math.exp(-dt*4.4)}}
+}
+/* How long until the next picture. `base` is the Office's own answer. */
+function tuEvery(base,work){
+  if(!OF3.island||!OF3.hq&&!OF3.live)return base;
+  if(tuBusy()||OF3.anim)return 1/75;
+  return Math.min(base,OF3.live?1/24:work&&!TU.slow?1/50:1/30);
+}
+/* Shadows are a third of the drawing, and most pictures differ only by the water. */
+function tuShadow(now){
+  const R=OF3.r;if(!R.shadowMap.enabled)return;
+  if(!OF3.island||(typeof TG==='object'&&TG.on)){R.shadowMap.autoUpdate=true;return}
+  R.shadowMap.autoUpdate=false;
+  const s=ISL.lights&&ISL.lights.sun.position,sig=[OF3.scene.id,s&&s.x.toFixed(2),s&&s.y.toFixed(2),s&&s.z.toFixed(2),(ISL.shells||[]).map(q=>q.e||0).join(),OF3.focus||''].join('|');
+  const moving=officeMoving()||(typeof islStrolling==='function'&&islStrolling());
+  const due=sig!==TU.shSig||moving&&now-TU.shAt>66||TU.shOn&&!moving;
+  TU.shOn=moving;if(!due)return;
+  TU.shSig=sig;TU.shAt=now;R.shadowMap.needsUpdate=true;
+}
+/* A card that can't keep up while the town is turned gets a softer picture until it is let go. */
+function tuPace(dt){
+  if(!OF3.hq||!OF3.island)return;
+  const on=tuBusy()||!!OF3.anim;
+  if(on){TU.n=(TU.n||0)+1;if(TU.n>4)TU.ms=TU.ms?TU.ms*.9+dt*100:dt*1000;
+    if(TU.n>12&&TU.ms>26&&TU.soft>.55){TU.soft=Math.max(.5,TU.soft-.17);TU.n=4;TU.ms=0;TU.slow=1;of3Res()}
+  }else if(TU.n){TU.n=0;TU.ms=0;TU.restAt=performance.now()}
+  if(!on&&TU.soft<1&&performance.now()-(TU.restAt||0)>220){TU.soft=1;of3Res()}
+}
+function of3Res(){
+  if(!OF3.r)return;const base=Math.min(devicePixelRatio||1,OF3.hq||OF3.live?1.5:1);
+  OF3.r.setPixelRatio(base*(OF3.island?TU.soft:1));if(OF3.view)of3Frame(OF3.view);
+}
+/* ---------------- where the hand can reach it ---------------- */
+function tuButtons(){
+  const z=OF3.ui&&OF3.ui.querySelector('.of3-zoom');if(!z||z.querySelector('.tu-b'))return;
+  [['⟲','Turn the town to the left',1],['⟳','Turn the town to the right',-1]].forEach(([t,label,d])=>{
+    const b=document.createElement('button');b.type='button';b.className='of3-zb tu-b';b.textContent=t;b.title=label+' (or drag the town)';b.setAttribute('aria-label',label);
+    b.onclick=e=>{e.stopPropagation();tuStep(d)};z.appendChild(b)});
+}
+function tuBare(t){return !!(t&&t.nodeType===1&&(['desktop','wall','home'].includes(t.id)||t.classList.contains('of3-ui')||t===OF3.cv))}
+if(typeof document!=='undefined'&&document.addEventListener){
+  // the Town scene is the wall: its canvas gets no pointer, so bare ground passes it on, as with the wheel and the tap
+  document.addEventListener('pointerdown',e=>{
+    if(!of3HQ()||!OF3.island||document.body.classList.contains('deck-full')||document.body.classList.contains('kiosk'))return;
+    const card=e.target.closest&&e.target.closest('.of3-ui')&&!e.target.closest('.of3-zoom,.isl-time,.of3-roster,.isl-b,input,select');
+    if(tuBare(e.target)||card||Object.keys(TU.ptr).length)tuDown(e);
+  });
+  // a drag that began on a name or a card was a drag: the click that ends it opens nothing
+  addEventListener('click',e=>{if(TU.ate&&performance.now()-TU.ate<250&&e.target.closest&&e.target.closest('.of3-ui')){e.stopPropagation();e.preventDefault()}TU.ate=0},true);
+  addEventListener('pointermove',e=>{if(TU.ptr[e.pointerId])tuMove(e)},{passive:true});
+  addEventListener('pointerup',tuUp);addEventListener('pointercancel',tuUp);
+  // the arrow keys, on the bare Town: in a field, a window, a menu or a dialog they are that thing's
+  const bare=e=>of3HQ()&&OF3.island&&tuOn()&&!TG.on&&!TT.on&&!WK.on&&!(TW&&TW.el)&&!['has-win','deck-full','kiosk'].some(c=>document.body.classList.contains(c))&&(e.target===document.body||tuBare(e.target)||e.target===document);
+  document.addEventListener('keydown',e=>{if(!/^Arrow/.test(e.key)||e.ctrlKey||e.metaKey||e.altKey||!bare(e))return;e.preventDefault();TU.keys[e.key]=1;TU.keys.fast=e.shiftKey;officeKick()});
+  document.addEventListener('keyup',e=>{delete TU.keys[e.key];if(!Object.keys(TU.keys).some(k=>/^Arrow/.test(k)))TU.keys={}});
+  addEventListener('blur',()=>{TU.keys={};TU.ptr={};TU.grab=null;TU.pinch=null;TU.v=0;document.body.classList.remove('tu-on')});
+}
+/* Walking in the Town: down to the street, and wherever you like.
+
+   Asked for as "I am not able to move in the city like free move". From above you can turn it and move over
+   it (24tm). Here you stand in it: at the height of the people who live there, between the houses, in and out
+   of the rooms.
+
+   - **Arrow keys or W A S D walk**, a drag looks round, a tap walks to that spot. Q and E turn. Shift walks
+     faster. The wheel, or Up and Down, lifts you over the roofs. On a touch screen a stick stands under the
+     left thumb. Esc or Done puts you back where you were looking from.
+   - **Walls stop you and you slide along them** (wkGrid): one coarse plan of what stands at body height,
+     worked out from the drawn town when you arrive, so an archway is open and a new building needs no row
+     here. Water stops you, and a bridge carries you over it.
+   - **A building opens when you step up to it** (islShellWant), and you can go in.
+   - It is a way of looking. Nothing it does starts work, moves an agent or is saved.
+
+   Approvals and messages lie above it, as they do over the game. GUI and SUI, a laptop or a phone.
+   TUI: a terminal has no street to stand in. */
+var WK={on:false,x:0,z:0,a:0,p:0,up:0,lift:0,eye:0,keys:{},ptr:{},stick:null,to:null,grid:null,room:'',el:null,was:null,moving:false,in:0,back:null,sky:null,side:1,air:false};
+var WK_BIN=.055;                               // how finely heights are told apart, 32 of them round the level of the street
+var WK_EYE=.6,WK_R=.11,WK_CELL=.12,WK_FAR=13,WK_FOV=58;
+function wkCan(){return typeof tgCanPlay==='function'&&tgCanPlay()&&!!ISL.height}
+
+/* ---------------- what stands in the way ---------------- */
+/* Which cells of the town are taken at body height, and how high each one reaches. Everything that is drawn is asked,
+   but for what you see through, what lies flat, the sky, and the walls that open for you. */
+function wkGrid(){
+  const T=OF3.T,n=Math.ceil(WK_FAR*2/WK_CELL),N=n*n,wall=new Uint8Array(N),top=new Float32Array(N),floor=new Float32Array(N),land=new Float32Array(N),bits=new Uint32Array(N),low=Math.max(ISL.sea,ISL.top-.75)-.05;
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++)land[j*n+i]=top[j*n+i]=ISL.height((i+.5)*WK_CELL-WK_FAR,(j+.5)*WK_CELL-WK_FAR);
+  const skip=new Set();(ISL.shells||[]).forEach(s=>[s.wg,s.rm].forEach(g=>g&&g.traverse(o=>skip.add(o))));
+  const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),M2=new T.Matrix4(),mark=(x,y,z)=>{const i=Math.floor((x+WK_FAR)/WK_CELL),j=Math.floor((z+WK_FAR)/WK_CELL);if(i<0||j<0||i>=n||j>=n)return;const k=j*n+i;if(y>top[k])top[k]=y;const q=Math.floor((y-low)/WK_BIN);if(q>=0&&q<32)bits[k]|=1<<q};
+  OF3.scene.updateMatrixWorld();
+  OF3.scene.traverseVisible(o=>{
+    const m=o.material,g=o.geometry;if(!o.isMesh||skip.has(o)||!g||!g.attributes.position||Array.isArray(m)||m.transparent||m.isShaderMaterial||o===GR.sky)return;
+    if(!g.boundingBox)g.computeBoundingBox();if(!g.boundingSphere)g.computeBoundingSphere();
+    // a tree is a trunk: something planted many times over stands in one spot
+    if(o.isInstancedMesh){const h=g.boundingBox.max.y;if(h<=0)return;for(let i=0;i<o.count;i++){o.getMatrixAt(i,M2);a.setFromMatrixPosition(M2);b.setFromMatrixScale(M2);if(h*b.y<.55||Math.hypot(a.x,a.z)>WK_FAR)continue;for(let y=0;y<.8;y+=WK_BIN)mark(a.x,a.y+y,a.z)}return}
+    if(g.boundingSphere.radius>60)return;
+    const p=g.attributes.position,ix=g.index,cnt=(ix?ix.count:p.count)/3,M=o.matrixWorld,at=(v,i)=>v.fromBufferAttribute(p,ix?ix.getX(i):i).applyMatrix4(M);
+    for(let t=0;t<cnt;t++){
+      at(a,t*3);at(b,t*3+1);at(c,t*3+2);const lo=Math.min(a.y,b.y,c.y),hi=Math.max(a.y,b.y,c.y);if(hi<low||lo>ISL.top+9)continue;
+      if(Math.min(Math.abs(a.x),Math.abs(b.x),Math.abs(c.x))>WK_FAR||Math.min(Math.abs(a.z),Math.abs(b.z),Math.abs(c.z))>WK_FAR)continue;
+      const L=Math.max(a.distanceTo(b),b.distanceTo(c),c.distanceTo(a)),s=Math.max(1,Math.min(60,Math.ceil(L/(WK_CELL*.8))));
+      for(let u=0;u<=s;u++)for(let v=0;v<=s-u;v++){const f=u/s,q=v/s,w=1-f-q;mark(a.x*w+b.x*f+c.x*q,a.y*w+b.y*f+c.y*q,a.z*w+b.z*f+c.z*q)}
+    }});
+  // a bench or a hedge is stepped over; the floor of each cell is the ground, or over the water the deck of a bridge. Nothing to stand on is as good as a wall.
+  for(let k=0;k<N;k++){
+    let y=land[k];if(y<ISL.sea+.06){y=-1e9;for(let q=Math.min(31,Math.floor((ISL.top+.3-low)/WK_BIN));q>1;q--)if(bits[k]>>>q&1){y=low+(q+1)*WK_BIN;break}}
+    if(y<-1e8){wall[k]=1;floor[k]=ISL.sea+.03;continue}
+    floor[k]=y;for(let q=0;q<32;q++)if(bits[k]>>>q&1){const h=low+(q+.5)*WK_BIN-y;if(h>.27&&h<.7){wall[k]=1;break}}
+  }
+  return {n,wall,top,floor};
+}
+/* what you stand on at a point: the ground, or a bridge */
+function wkLand(x,z){const k=wkCell(x,z),h=ISL.height(x,z);return h>ISL.sea+.06||k<0?Math.max(h,ISL.sea+.03):WK.grid.floor[k]}
+function wkCell(x,z){const g=WK.grid,i=Math.floor((x+WK_FAR)/WK_CELL),j=Math.floor((z+WK_FAR)/WK_CELL);return !g||i<0||j<0||i>=g.n||j>=g.n?-1:j*g.n+i}
+function wkShut(x,z){
+  if(Math.hypot(x,z)>WK_FAR-.8)return true;if(WK.lift>.45)return false;if(Math.hypot(x,z)<1.2)return true;   // the fountain
+  for(const[dx,dz]of[[WK_R,0],[-WK_R,0],[0,WK_R],[0,-WK_R]]){const k=wkCell(x+dx,z+dz);if(k>=0&&WK.grid.wall[k])return true}
+  return false;
+}
+/* the nearest place to a point where somebody can stand */
+function wkOpen(x,z,land){for(let i=0;i<900;i++){const a=i*2.4,r=.09*Math.sqrt(i),X=x+Math.cos(a)*r,Z=z+Math.sin(a)*r;if(!wkShut(X,Z)&&(!land||ISL.height(X,Z)>ISL.top-.3))return {x:X,z:Z}}return {x,z}}
+/* a step, sliding along what is in the way. False when there was no way at all. */
+function wkStep(dx,dz){
+  const stuck=wkShut(WK.x,WK.z),ok=(x,z)=>!wkShut(x,z)||stuck&&Math.hypot(x,z)<WK_FAR-.8;
+  if(ok(WK.x+dx,WK.z+dz)){WK.x+=dx;WK.z+=dz;return true}
+  // round it, on the side you were already going
+  for(const g of[WK.side||1,-(WK.side||1)])for(const t of[.35,.7,1.05,1.35,1.57,1.85]){const c=Math.cos(t*g),n=Math.sin(t*g),x=(dx*c-dz*n)*(.35+.65*Math.max(0,c)),z=(dx*n+dz*c)*(.35+.65*Math.max(0,c));if(ok(WK.x+x,WK.z+z)){WK.x+=x;WK.z+=z;WK.side=g;return true}}
+  return false;
+}
+
+/* ---------------- the eye ---------------- */
+/* From above, a plain town shows only sea and land behind it. From the street there is a sky, so it gets one: the
+   colours are the hour's own (islLight), with a few clouds going by. A town with a far shore has its own (grSky). */
+function wkSky(){
+  if(GR.sky||!OF3.scene||!ISL.air)return;const T=OF3.T;
+  if(!WK.sky||WK.sky.parent!==OF3.scene){
+    WK.sky=new T.Mesh(new T.SphereGeometry(420,24,14),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,depthTest:false,fog:false,uniforms:{uTop:{value:new T.Color()},uHor:{value:new T.Color()},uN:{value:0},uT:ISL_FX.u.uT,uC:ISL_FX.u.uCover},
+      vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:`varying vec3 d;uniform vec3 uTop,uHor;uniform float uN,uT,uC;
+        float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}
+        float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
+        void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 c=mix(uHor,uTop,smoothstep(0.,.42,y));
+          vec2 p=v.xz/(y+.16)*1.5+vec2(uT*.006,0.);float f=n(p)*.5+n(p*2.1+5.)*.28+n(p*4.6+9.)*.14+n(p*9.7)*.08,k=smoothstep(.52-uC*.3,.78-uC*.2,f)*smoothstep(.02,.16,y);
+          c=mix(c,mix(vec3(1.),uTop*1.5+.05,uN),k*mix(.8,.35,uN));
+          vec2 s=v.xz/(y+.4)*60.;c+=uN*(1.-k)*step(.992,h(floor(s)))*smoothstep(.4,0.,length(fract(s)-.5))*smoothstep(.05,.2,y);
+          gl_FragColor=vec4(c,1.);
+          #include <colorspace_fragment>
+        }`}));
+    WK.sky.frustumCulled=false;WK.sky.renderOrder=-10;WK.sky.userData.keep=1;OF3.scene.add(WK.sky)}
+  const u=WK.sky.material.uniforms;u.uTop.value.copy(ISL.air.top);u.uHor.value.copy(ISL.air.hor);u.uN.value=islSmooth(.4,.95,ISL.night||0);WK.sky.position.copy(OF3.cam.position);
+}
+function wkSkyOff(){if(!WK.sky)return;if(WK.sky.parent)WK.sky.parent.remove(WK.sky);WK.sky.geometry.dispose();WK.sky.material.dispose();WK.sky=null}
+function wkFrame(){
+  const T=OF3.T;if(!OF3.cam||!OF3.cam.isPerspectiveCamera)OF3.cam=new T.PerspectiveCamera(WK_FOV,1,.04,900);
+  const c=OF3.cam,k=1-Math.pow(1-Math.min(1,WK.in),3),pitch=WK.p-(1-k)*.62-Math.min(.5,WK.lift*.13),y=WK.eye+(1-k)*5.4,back=(1-k)*6,cp=Math.cos(pitch);
+  c.fov=OF3.cw<OF3.ch?WK_FOV+14:WK_FOV;c.aspect=OF3.cw/Math.max(1,OF3.ch);c.near=.04;c.far=900;if(c.view)c.clearViewOffset();
+  c.position.set(WK.x+Math.sin(WK.a)*back,y,WK.z+Math.cos(WK.a)*back);
+  c.lookAt(c.position.x-Math.sin(WK.a)*cp,c.position.y+Math.sin(pitch),c.position.z-Math.cos(WK.a)*cp);
+  if(GR.pts)GR.pts.uS.value=OF3.ch*OF3.r.getPixelRatio()/(2*Math.tan(c.fov*Math.PI/360));if(GR.sky)GR.sky.position.copy(c.position);wkSky();
+  if(OF3.scene&&OF3.scene.fog){OF3.scene.fog.density=.0098*(GR.view?GR.view.fog:1);if(GR.fog)GR.fog.uFogD.value=OF3.scene.fog.density}
+  c.updateProjectionMatrix();c.updateMatrixWorld();OF3.view={x:WK.x,z:WK.z,h:2.4};OF3.dirty=true;
+}
+function wkBusy(){return WK.on&&(WK.moving||WK.in<1||!!Object.keys(WK.ptr).length)}
+/* every frame, from tuTick */
+function wkTick(dt){
+  if(!WK.on)return;const k=WK.keys,was=WK.x+WK.z*7+WK.a*13+WK.p*17+WK.eye*19;
+  if(WK.in<1)WK.in=OFFICE.static?1:Math.min(1,WK.in+dt/1.25);
+  let f=(k.f?1:0)-(k.b?1:0),s=(k.r?1:0)-(k.l?1:0);const st=WK.stick;if(st){f-=st.y;s+=st.x}
+  const turn=(k.tl?1:0)-(k.tr?1:0);if(turn)WK.a+=turn*dt*1.7;
+  if(f||s)WK.to=null;
+  if(WK.to){const dx=WK.to.x-WK.x,dz=WK.to.z-WK.z,d=Math.hypot(dx,dz);
+    if(d<.08)WK.to=null;else{const v=Math.min(d,1.9*dt),at=WK.x+WK.z;if(!wkStep(dx/d*v,dz/d*v)||Math.abs(WK.x+WK.z-at)<v*.04&&(WK.to.n=(WK.to.n||0)+1)>12)WK.to=null}}
+  const m=Math.hypot(f,s);
+  if(m>.05){const v=(k.fast?3.4:1.7)*(1+WK.lift*.5)*Math.min(1,m)*dt/m,sn=Math.sin(WK.a),cs=Math.cos(WK.a);wkStep((-sn*f+cs*s)*v,(-cs*f-sn*s)*v)}
+  const lift=(k.up?1:0)-(k.dn?1:0);if(lift)WK.up=Math.max(0,Math.min(6,WK.up+lift*dt*2.6));
+  WK.lift+=(WK.up-WK.lift)*(1-Math.exp(-dt*7));if(Math.abs(WK.up-WK.lift)<.002)WK.lift=WK.up;
+  // coming down on a roof or over the water sets you beside it
+  if(WK.lift<.46&&WK.air&&wkShut(WK.x,WK.z)){const o=wkOpen(WK.x,WK.z);WK.x=o.x;WK.z=o.z}WK.air=WK.lift>=.46;
+  // the ground, or the roof when you are over one
+  const c=wkCell(WK.x,WK.z),g=wkLand(WK.x,WK.z)+WK_EYE+WK.lift,y=WK.lift>.45&&c>=0?Math.max(g,WK.grid.top[c]+.25):g;
+  WK.eye=WK.eye?WK.eye+(y-WK.eye)*(1-Math.exp(-dt*10)):y;if(Math.abs(y-WK.eye)<.001)WK.eye=y;
+  WK.moving=Math.abs(WK.x+WK.z*7+WK.a*13+WK.p*17+WK.eye*19-was)>1e-5;
+  // the building you stand at opens
+  const U=OF3_U,L=OFFICE.L.rooms||[];let best='',bd=.62;L.forEach(r=>{const dx=Math.max(r.x/U-WK.x,0,WK.x-(r.x+r.w)/U),dz=Math.max(r.y/U-WK.z,0,WK.z-(r.y+r.h)/U),d=Math.hypot(dx,dz);if(d<bd){bd=d;best=r.kind+':'+r.name}});
+  if(best!==WK.room){WK.room=best;const r=L.find(q=>q.kind+':'+q.name===best),w=WK.el&&WK.el.querySelector('.twk-at');if(w){w.textContent=r?r.label||r.name:'';w.hidden=!r}}
+  wkFrame();
+}
+
+/* ---------------- in and out ---------------- */
+async function wkOpenTown(){
+  if(WK.on||TG.on||TT.on)return;if(!await tgBring('walk in it'))return;if(TW.el)twClose();
+  if(!wkCan()){toast('The Town needs 3D graphics, and this screen has none.',{kind:'warn'});return}
+  WK.was={view:{...OF3.view},yaw:OF3.yaw||0,tilt:OF3.tilt||0,free:TU.free,focus:OF3.focus,mine:OF3.userMoved};WK.back=document.activeElement;
+  WK.grid=wkGrid();
+  // you come down on the side you were looking from, facing past the fountain
+  const w0=!!OF3.focus,d=of3Basis(OF3.view.h).d,m=TU.free||OF3.focus?{x:OF3.view.x,z:OF3.view.z}:{x:0,z:0},q=Math.hypot(d.x,d.z)||1,r=TU.free||OF3.focus?1.1:2.6,at=wkOpen(m.x+d.x/q*r,m.z+d.z/q*r,true);
+  Object.assign(WK,{on:true,x:at.x,z:at.z,a:Math.atan2(d.x,d.z)-(TU.free||w0?0:.4),p:.02,up:0,lift:0,eye:0,keys:{},ptr:{},stick:null,to:null,room:'',in:OFFICE.static?1:0});
+  if(OF3.focus)of3Focus(null);OF3.anim=null;OF3.follow='';OF3.userMoved=true;OF3.yaw=0;OF3.tilt=0;TU.v=0;TU.want=null;
+  document.body.classList.add('twk-on');wkHud();addEventListener('keydown',wkKey,true);addEventListener('keyup',wkKeyUp,true);addEventListener('blur',wkLet);officeKick();
+}
+function wkClose(quiet){
+  if(!WK.on)return;const w=WK.was||{};WK.on=false;WK.grid=null;WK.room='';wkSkyOff();
+  removeEventListener('keydown',wkKey,true);removeEventListener('keyup',wkKeyUp,true);removeEventListener('blur',wkLet);
+  if(WK.el)WK.el.remove();WK.el=null;document.body.classList.remove('twk-on');
+  if(quiet||!OF3.scene)return;
+  OF3.yaw=w.yaw||0;OF3.tilt=w.tilt||0;TU.free=!!w.free;OF3.userMoved=!!w.mine;OF3.anim=null;OF3.padSig=of3PadSig();OF3.fit=tuFront(of3FitView);of3Frame(w.free&&w.view?w.view:tuFit(OF3.yaw));officeKick();
+  if(WK.back&&WK.back.isConnected&&WK.back.focus)WK.back.focus();
+}
+function wkLet(){WK.keys={};WK.ptr={};WK.stick=null}
+var WK_KEYS={ArrowUp:'f',ArrowDown:'b',ArrowLeft:'l',ArrowRight:'r',KeyW:'f',KeyS:'b',KeyA:'l',KeyD:'r',KeyQ:'tl',KeyE:'tr',PageUp:'up',PageDown:'dn',KeyR:'up',KeyF:'dn'};
+function wkKey(e){
+  if(e.ctrlKey||e.metaKey||e.altKey||document.body.classList.contains('has-win')||e.target&&e.target.closest&&e.target.closest('input,textarea,select,[contenteditable],.dlg-scrim,.ap-float'))return;
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();return wkClose()}
+  WK.keys.fast=e.shiftKey;const k=WK_KEYS[e.code];if(!k)return;e.preventDefault();e.stopPropagation();WK.keys[k]=true;officeKick();
+}
+function wkKeyUp(e){WK.keys.fast=e.shiftKey;const k=WK_KEYS[e.code];if(k)WK.keys[k]=false}
+function wkHud(){
+  const full=of3HQ(),touch=matchMedia('(pointer:coarse)').matches,host=full?document.body:OF3.ui.parentElement,e=WK.el=tgE('section','twk'+(full?' full':''),null,{'aria-label':'Walking in the town'});
+  const pad=tgE('div','twk-pad'),head=tgE('div','twk-head'),bar=tgE('div','twk-bar');
+  head.append(tgE('b','twk-at','',{hidden:''}),tgE('span','twk-tip',touch?'Drag to look. Tap a spot to walk there.':'Arrow keys walk, a drag looks round. Click a spot to walk there.'));
+  const hold=(t,label,k)=>{const b=tgE('button','tw-b twk-b',t,{type:'button','aria-label':label,title:label}),set=v=>ev=>{ev.stopPropagation();WK.keys[k]=v;officeKick()};b.onpointerdown=ev=>{try{b.setPointerCapture(ev.pointerId)}catch(x){}set(true)(ev)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=set(false);
+    b.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();set(true)(ev)}};b.onkeyup=set(false);return b};
+  const done=tgE('button','tw-b pri twk-done','Done',{type:'button'});done.onclick=()=>wkClose();
+  bar.append(hold('⟲','Turn left','tl'),hold('⟳','Turn right','tr'),hold('▲ Up','Go up over the roofs','up'),hold('▼ Down','Come back down','dn'),done);
+  e.append(pad,head,bar);if(touch)e.append(wkStickEl());
+  pad.onpointerdown=ev=>{if(ev.button>0)return;try{pad.setPointerCapture(ev.pointerId)}catch(x){}WK.ptr[ev.pointerId]={x:ev.clientX,y:ev.clientY,X:ev.clientX,Y:ev.clientY,on:false};officeKick()};
+  pad.onpointermove=ev=>{const p=WK.ptr[ev.pointerId];if(!p)return;const dx=ev.clientX-p.x,dy=ev.clientY-p.y;if(!p.on&&Math.hypot(ev.clientX-p.X,ev.clientY-p.Y)<5)return;p.on=true;p.x=ev.clientX;p.y=ev.clientY;const k=WK_FOV*Math.PI/180/Math.max(1,innerHeight)*1.25;WK.a+=dx*k;WK.p=Math.max(-1.1,Math.min(1,WK.p+dy*k));officeKick()};
+  pad.onpointerup=ev=>{const p=WK.ptr[ev.pointerId];delete WK.ptr[ev.pointerId];if(p&&!p.on)wkGoTo(ev.clientX,ev.clientY)};pad.onpointercancel=ev=>{delete WK.ptr[ev.pointerId]};
+  pad.addEventListener('wheel',ev=>{ev.preventDefault();ev.stopPropagation();WK.up=Math.max(0,Math.min(6,WK.up+Math.max(-60,Math.min(60,ev.deltaY))*.006));officeKick()},{passive:false});
+  host.append(e);
+}
+/* a tap on the ground is a place to walk to */
+function wkGoTo(cx,cy){
+  const T=OF3.T,r=OF3.cv.getBoundingClientRect(),ray=new T.Raycaster(),p=new T.Vector3();ray.setFromCamera(new T.Vector2((cx-r.left)/r.width*2-1,1-(cy-r.top)/r.height*2),OF3.cam);
+  const far=6,hit=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-wkLand(WK.x,WK.z)),p),d=hit?Math.hypot(p.x-WK.x,p.z-WK.z):1e9,v=ray.ray.direction,q=Math.hypot(v.x,v.z)||1;
+  WK.to=d<far?{x:p.x,z:p.z}:{x:WK.x+v.x/q*far*.6,z:WK.z+v.z/q*far*.6};officeKick();
+}
+/* the stick under a thumb: how far it is pushed is how fast you go */
+function wkStickEl(){
+  const s=tgE('div','twk-stick',null,{role:'group','aria-label':'Walk'}),n=tgE('i');s.append(n);
+  const mv=ev=>{const r=s.getBoundingClientRect(),R=r.width/2,x=(ev.clientX-r.left-R)/R,y=(ev.clientY-r.top-R)/R,d=Math.max(1,Math.hypot(x,y));WK.stick={x:x/d,y:y/d};n.style.transform=`translate(${x/d*R*.55}px,${y/d*R*.55}px)`;officeKick()},off=()=>{WK.stick=null;n.style.transform=''};
+  s.onpointerdown=ev=>{ev.stopPropagation();try{s.setPointerCapture(ev.pointerId)}catch(x){}mv(ev)};s.onpointermove=ev=>{if(WK.stick)mv(ev)};s.onpointerup=s.onpointercancel=off;return s;
 }
 /* ---------------- A sensor over time: Devices → Hardware → an item ----------------
    Asked for as "drill further to see the data visualization for the last 90 days". The hub keeps

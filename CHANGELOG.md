@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.135.0 — 2026-12-27
+
+**The Town: turn it, move over it, walk in it**
+
+- **Drag to turn the Town** and see it from any side. Up and down looks from higher or lower. The wheel, a pinch or **+** comes closer to the spot you point at, and from there a drag or the arrow keys move you over it. **⤢** is the whole town from the front again, exactly as before.
+- **Walk** takes you down to the street: arrow keys or W A S D, a drag to look round, a click to walk to a spot. Buildings open as you step up to them, walls and water stop you, and Up lifts you over the roofs. On a phone there's a stick for your thumb.
+- **The water moves**, by day and at night. In half a second it now changes about twice as much of the picture by day, and eight times as much at night in Emberwick.
+- **Smoother.** While your hand is on it the Town draws as fast as the screen allows, and a card that can't keep up gets a softer picture until you let go. At rest shadows are drawn again only when something moved: 439 thousand triangles a picture in Emberwick, where it was 715 thousand.
+- With your computer's Reduce motion on, the Town stays still, water included.
+
 ## 0.134.0 — 2026-12-26
 
 **What you ask to see now stands in a world of its own**
