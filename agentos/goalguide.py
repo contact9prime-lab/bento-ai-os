@@ -111,14 +111,15 @@ def shown(p: dict | None) -> dict | None:
 
 
 def asked(store, goal: dict, now: float | None = None) -> list[dict]:
-    """What the mission on this goal waits for the person to answer, questions before anything else."""
+    """What the mission on this goal waits for the person to answer: what it understood of a change they just asked
+    for, then its questions, then the rest."""
     from . import goalwork, pursuit as pm
     p = goalwork.mission(store, goal["id"])
     if not p:
         return []
     now = now or time.time()
     rows = [pm.ask_view(p, a, now) for a in pm.asks(store, p["id"]) + pm.asks(store, p["id"], "unsure")]
-    return sorted(rows, key=lambda a: a["kind"] != "question")
+    return sorted(rows, key=lambda a: 0 if a["kind"] == "turn" and a["turn"]["by"] == "you" else 1 if a["kind"] == "question" else 2)
 
 
 def as_step(a: dict) -> dict:

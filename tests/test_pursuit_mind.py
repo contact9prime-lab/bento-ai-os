@@ -191,7 +191,7 @@ def test_the_terminal_and_the_page_read_the_same_parts():
     for part in ("thinking", "research", "data", "knows", "ran"):
         assert f"id:'{part}'" in js
     states = set(re.findall(r"(\w+):\['(?:you|busy|rest|done)'", js[js.index("PURSUIT_NOW={"):js.index("function pursuitTrack")]))
-    assert states == {"yes", "question", "working", "thinking", "studying", "asleep", "paused", "reached", "ended"}
+    assert states == {"reading", "yes", "question", "working", "thinking", "studying", "asleep", "paused", "reached", "ended"}
 
 
 def test_code_is_said_in_a_few_words():

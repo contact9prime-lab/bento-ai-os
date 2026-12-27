@@ -121,7 +121,7 @@ def redirect(store, pid: str, words: str, now: float) -> dict:
         t = para(f"{was['args'].get('words') or was['title']}\n(That was read as: {was['args'].get('understood') or ''} They correct it:) {t}", 1800)
     _drop(store, was)
     pm._set(store, pid, turn_said=t)
-    pm.note(store, pid, "you", "You asked it to change direction: " + para(words, 500), now, data={"turn": True})
+    pm.note(store, pid, "you", "You asked it to change direction: " + para(words, 500), now, data={"turn": True, "words": para(words, 500)})
     return pm.get(store, p["id"])
 
 
@@ -136,13 +136,13 @@ def turn_prompt(store, p: dict, now: float) -> str:
     cur = next((s for s in pm.steps(store, p["id"], 5) if s["state"] in ("planned", "doing", "waiting")), None)
     return (pm.state_text(store, p, now) + (f"\n\nBEING DONE RIGHT NOW: {cur['title']}." if cur else "")
             + f"\n\nTHE PERSON WANTS TO CHANGE DIRECTION. Their words:\n<wanted>\n{p['turn_said']}\n</wanted>\n\n" + """Say back what you understood, so they can check it before anything changes. Answer with:
-{"understood": "what they want now, in one or two plain sentences, to them as you",
+{"understood": "what they want now, in one or two short plain sentences, to them as you. The change first",
  "approach": "the approach from now on, in one or two plain sentences",
  "stops": ["what you will no longer do, a few words each"], "starts": ["what you will do instead"],
  "stop_now": true only when the step being done right now no longer makes sense,
  "next": {"title": "the first step on the new way, in a few words", "why": "one line"},
  "effect": "what it does to the time or the cost, in one plain sentence, or \\"\\" when nothing",
- "risks": which of "money", "post", "message", "device", "outside" the new way could involve,
+ "risks": which of "money", "post", "message", "device" (switching lights, plugs or machines, never files or programs), "outside" the new way could involve,
  "wrong": [numbers of the beliefs above that no longer matter],
  "goal": {} or only what THEY changed about the goal itself: {"title": "", "target": "", "measure": "", "to_n": number, "due": "YYYY-MM-DD"}}
 At most four stops and four starts. Keep what they didn't mention. You can't change limits or permissions, so never promise it.""")
@@ -164,7 +164,7 @@ def read_turn(reply: str, now: float) -> dict | None:
     due = pm._day(g.get("due"))
     if due and dt.date.fromisoformat(due) >= dt.datetime.fromtimestamp(now).date():
         goal["due"] = due
-    return {"understood": plain(d["understood"], 400), "approach": plain(d["approach"], 400), "stops": _lines(d.get("stops")), "starts": _lines(d.get("starts")),
+    return {"understood": pm.whole(d["understood"], 700), "approach": pm.whole(d["approach"], 700), "stops": _lines(d.get("stops")), "starts": _lines(d.get("starts")),
             "stop_now": d.get("stop_now") is True, "next": {"title": plain(nx.get("title"), 100), "why": plain(nx.get("why"), 200)}, "effect": plain(d.get("effect"), 240),
             "risks": pm.clean_risks(d.get("risks")), "wrong": [int(pm.num(x)) for x in (d.get("wrong") if isinstance(d.get("wrong"), list) else [])[:12] if pm.num(x)], "goal": goal}
 
@@ -292,7 +292,7 @@ def set_next(store, pid: str, words: str, now: float, at_once: bool = False) -> 
     if len(t) < 3:
         raise PursuitError("say what it should do next")
     pm._set(store, pid, order_said=t, then_title="", then_why="", skips=[x for x in p["skips"] if x.lower() != t.lower()])
-    pm.note(store, pid, "you", f"You chose the next step: {t}", now)
+    pm.note(store, pid, "you", f"You chose the next step: {t}", now, data={"next": True, "words": t})
     if at_once and p["state"] == "active":
         pm.wake(store, pid, "You chose the next step", now)
     return pm.get(store, pid)

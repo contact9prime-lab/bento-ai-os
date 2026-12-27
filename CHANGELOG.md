@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.136.0 — 2026-12-27
+
+**Ask a goal for something, and its page shows what happens to it**
+
+- **It answers in the same second.** The moment you send something in a goal's chat, the top of its page says Bento is on it, with a ring that turns, a clock and the step it's at. Before, it said "Bento is on it" with nothing moving until an answer popped up.
+- **Your own words stay on top while they're on their way**: Asked, Read, You check, On it, Result. After your yes it names the step it's doing for you and lists what its people do, and then says what came of it.
+- **The page no longer waits for you to leave the chat box.** With the cursor resting there it drew nothing new.
+- **A change you asked for comes first**, before an older thing that was already waiting for your yes.
+- **What it understood is never cut off in the middle of a sentence**, and the change itself is the headline.
+- The stage a plan is at turns while somebody is working on it. The mission's page, the Goals scene, your phone and the terminal say the same.
+
 ## 0.135.0 — 2026-12-27
 
 **The Town: turn it, move over it, walk in it**

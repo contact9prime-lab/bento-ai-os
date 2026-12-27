@@ -51,11 +51,15 @@ def status(store, p: dict, now: float, live: dict | None = None, cards: list[dic
         on = next((a for a in pm.asks(store, p["id"]) if a["kind"] == "onward"), None)
         also = "It has ideas for what comes next." if on else "It's looking back, and says what could come next." if p.get("onward_due") else ""
         return {**out, "state": p["state"], "title": words[0], "line": words[1], "since": p["ended_at"] or 0, "ask": on["id"] if on else "", "also": also}
+    from . import pursuitasked
+    asked = pursuitasked.last(store, p, now, live) if p["turn_said"] else None
     s, waits = _doing(store, p["id"]), pm.asks(store, p["id"]) + pm.asks(store, p["id"], "unsure")
     if cards:                                                  # the step in hand stands still until this is answered
         c = cards[0]
         return {**out, "state": "yes", "title": "Waiting for your yes", "line": f"{c['who'][:1].upper() + c['who'][1:]} wants to {pm.inside(c['goal'])}" + (f", for \u201c{s['title']}\u201d." if s else "."),
-                "since": c["at"], "card": c["id"]}
+                "since": c["at"], "card": c["id"], "also": "It is also reading what you asked it to change." if asked else ""}
+    if asked:                                                  # they just spoke: that they were heard comes before anything else it does
+        return {**out, "state": "reading", "title": asked["title"], "line": f"\u201c{asked['words']}\u201d", "since": asked["at"], "also": asked["say"]}
     held = pm._held_up(store, p)
     if held and not live:
         first = [a for a in waits if a["args"].get("clear")]

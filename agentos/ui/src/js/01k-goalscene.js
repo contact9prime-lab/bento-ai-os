@@ -269,7 +269,9 @@ function gbNext(g,c){
     return gbNow('Who should do this?',x.say,gbP(x.why),gbEl('div','gb-bar','',...(fresh?[me('red'),add]:[add,x.company_name?gbBtn('Use it as it is',()=>gbGuide(g,{fit:'keep'}),'quiet line'):null,me('quiet line')])))}
   if(f.kind==='mission')return gbWaits(f.ask,()=>pursuitOpen(f.ask.pid));
   if(f.kind==='question')return gbQuestion(s,h,t=>goalAnswer(g,s,t||(!s.ask&&h&&h.advice?h.advice+' (Bento’s choice)':'')));
-  if(f.kind==='bento')return gbNow('Nothing for you now',s?'Bento is on it: '+s.title:'Bento is on it',gbP(s?cap(s.when):(g.working||{}).say));
+  if(f.kind==='bento'){const w=g.working||{},a=w.asked,x=w.status;                  // what they asked of it first, then what it is doing
+    if(a&&a.state!=='check')return gbNow('You asked: \u201c'+a.words+'\u201d',a.title,gbP(a.say));
+    return x?gbNow('Nothing for you now',x.title,gbP([x.line,x.also].filter(Boolean).join(' '))):gbNow('Nothing for you now',s?'Bento is on it: '+s.title:'Bento is on it',gbP(s?cap(s.when):w.say))}
   if(f.kind!=='step'&&f.kind!=='checkpoint')return null;
   const eye=(f.kind==='checkpoint'?'A checkpoint':'Your next step')+(s.when?', '+s.when:''),bar=gbStepBar({id:g.id,step:s});
   if(!h||f.kind==='checkpoint')return gbNow(eye,s.title,gbP(s.detail),bar);

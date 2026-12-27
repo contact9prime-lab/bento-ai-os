@@ -39,6 +39,7 @@ var ACT_VERB = {
   make_document:'writing the document', make_deck:'making the slides', make_sheet:'making the sheet', make_page:'drawing the page',
   show_scene:'drawing it', show_big:'drawing it', create_flow:'setting up a mission', find_tools:'looking for what can do this',
   goal_save:'keeping your goal', goal_update:'updating your goal', goal_status:'looking at your goals',
+  mission_tell:'telling your mission', mission_status:'looking at your mission', work_on_goal:'setting it to work on the goal',
 };
 
 /* A step's name in words, with the tool's own name kept on it (data-tool) for the code that looks for one card. */

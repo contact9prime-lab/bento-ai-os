@@ -116,7 +116,8 @@ function liveRepaint(w){
     return;
   }
   const a = document.activeElement;
-  if(a && el.contains(a) && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)){
+  // a cursor resting in a page's own chat holds nothing back: that page keeps the chat and its cursor itself (kChatBusy)
+  if(a && el.contains(a) && !a.closest('.k-chat') && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)){
     // typing here: repaint once you leave the field
     a.addEventListener('focusout', () => setTimeout(() => liveRepaint(w), 50), {once: true});
     return;

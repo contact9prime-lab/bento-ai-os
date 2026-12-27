@@ -163,6 +163,15 @@ def plain(text, n: int) -> str:
     return t if len(t) <= n else t[:n].rsplit(" ", 1)[0].rstrip(",;:") + "…"
 
 
+def whole(text, n: int) -> str:
+    """Whole sentences that fit in n. A card that ends on "starts Mon…" leaves out what somebody is saying yes to."""
+    t = plain(text, 4000)
+    if len(t) <= n:
+        return t
+    cut = max(t.rfind(e, 0, n) for e in (". ", "! ", "? "))
+    return t[:cut + 1] if cut > n // 3 else plain(t, n)
+
+
 def para(text, n: int) -> str:
     from . import teamlink
     return teamlink.plain(text, n, newlines=True).strip()
@@ -1566,7 +1575,7 @@ def read_next(reply: str) -> dict | None:
     lo, hi = num(e.get("low")), num(e.get("high"))
     if lo is not None and hi is not None and lo > hi:
         lo, hi = hi, lo
-    return {"going": plain(d.get("going"), 200), "options": opts, "pick": i, "why": plain(d.get("why"), 300),
+    return {"going": whole(d.get("going"), 320), "options": opts, "pick": i, "why": plain(d.get("why"), 300),
             "expect": {"what": plain(e.get("what"), 200), "low": lo, "high": hi, "unit": plain(e.get("unit"), 24),
                        "judge_in": max(0, num(e.get("judge_in_minutes")) or 0)},
             "go_on": d.get("go_on") is True, "wake_in": num(d.get("wake_in_minutes")), "wake_why": plain(d.get("wake_why"), 200),
@@ -1875,7 +1884,7 @@ def view(store, p: dict, cfg: dict | None = None, now: float | None = None, full
     """The mission's page, on every face. `live` is what a run in progress says about itself."""
     now = time.time() if now is None else now
     pts = points(store, p["id"])
-    from . import pursuitstudy as studymod
+    from . import pursuitasked, pursuitstudy as studymod
     st, ss = standing(p, pts, now), steps(store, p["id"], 60 if full else 6)
     study = studymod.view(cfg, store, p) if full else None
     doing = next((s for s in ss if s["state"] == "doing"), None)
@@ -1889,7 +1898,7 @@ def view(store, p: dict, cfg: dict | None = None, now: float | None = None, full
          "now_src": p["now_src"], "now_ago": ago_words(p["now_at"], now) if p["now_at"] else "",
          "waiting": [ask_view(p, a, now) for a in asks(store, p["id"]) + asks(store, p["id"], "unsure")],
          "did": {**_did(last, now, held_back(store, last["id"])), "file": file_of(cfg, last["file"])} if last else None, "doing": _doing(p, doing, now, live, _held_up(store, p)), "next": _next(p, now, bool(doing or live), _held_up(store, p)), "end_why": p["end_why"],
-         "reading": bool(p["turn_said"]), "created_at": p["created_at"], "at": now}
+         "reading": bool(p["turn_said"]), "asked": pursuitasked.last(store, p, now, live), "created_at": p["created_at"], "at": now}
     from . import pursuitmind as mind
     d["status"] = mind.status(store, p, now, live, cards)
     from . import pursuitgrow
@@ -2140,8 +2149,9 @@ def text(v: dict) -> str:
         out.append("It studied:" if v["study"]["done"] == v["study"]["all"] else f"It is studying, {v['study']['done']} of {v['study']['all']} answered:")
         out += [f"  {'✓' if q['state'] == 'done' else '✗' if q['state'] == 'none' else '·'} {q['q']}" + (f"\n      {plain(q['answer'], 220)}" if q["answer"] else "") for q in v["study"]["questions"]]
         out += [f"  All of it: {v['study']['file']}"] if v["study"]["file"] else []
-    if v.get("reading"):
-        out.append("It's reading what you asked it to change.")
+    if v.get("asked"):
+        from . import pursuitasked
+        out.append(pursuitasked.text(v["asked"]))
     if v.get("paper"):
         out.append("ON PAPER: money steps are written down, not sent. " + v["paper_words"])
     if v.get("allows"):

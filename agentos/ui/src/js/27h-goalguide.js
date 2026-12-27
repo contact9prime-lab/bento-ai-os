@@ -25,8 +25,37 @@ async function goalAnswer(g,s,text){
 function goalWhenCap(w){return w?w.charAt(0).toUpperCase()+w.slice(1):''}
 
 /* ---- the one card ---- */
+/* What they just asked for, and where it is: read, said back, being done, or the first thing that came of it
+   (agentos/pursuitasked.py). It stands above everything else on the goal's page and its mission's. */
+var GOAL_ASKED={reading:['busy','sparkles'],heard:['busy','k_chat'],starting:['busy','sparkles'],working:['busy','zap'],done:['done','check'],held:['rest','k_pause']};
+function goalAskedCard(m,o){
+  const a=m&&m.asked,look=a&&GOAL_ASKED[a.state];if(!look)return null;
+  const c=kNow({small:true,tone:look[0],icon:look[1],eyebrow:'You asked: \u201c'+a.words+'\u201d',title:a.title,line:a.say,facts:a.state==='done'?[]:[kClock(a.since,'For ')],actions:(o&&o.actions)||[],
+    box:a.state==='working'&&o&&o.steps?o.steps:null,track:a.track});
+  c.dataset.asked=a.state;return c;
+}
+/* the seconds between sending it and the first word back: its chat is at work on this goal */
+function goalTalking(g){return !!(g&&g.conversation_id&&typeof RUNNING!=='undefined'&&RUNNING.has(g.conversation_id))}
+function goalTalkCard(g){
+  const a=ACT[g.conversation_id],t=actText(g.conversation_id);
+  const c=kNow({small:true,tone:'busy',icon:'k_chat',title:'Bento is on what you just said',line:t?t.charAt(0).toUpperCase()+t.slice(1)+'.':'',facts:[kClock((a?a.t0:Date.now())/1000,'For ')]});
+  c.dataset.asked='chat';return c;
+}
+/* what it does this minute, in the place that used to say only "Bento is on it" */
+function goalBentoNow(g,s){
+  const m=g.mission;
+  if(!m)return kCard({big:true,eyebrow:'Nothing for you now',title:s?'Bento is on it: '+s.title:'Bento is on it',sub:[g.busy?'Now: '+g.busy:'',s?[goalWho(s)!=='Bento'?goalWho(s)+' has it':'',s.when].filter(Boolean).join(', '):''].filter(Boolean).join('. ')});
+  const x=m.status,[tone,icon]=PURSUIT_NOW[x.state]||PURSUIT_NOW.asleep;
+  return kNow({small:true,tone,icon,eyebrow:'Nothing for you now',title:x.title,line:x.line,facts:[x.since&&m.state==='active'?kClock(x.since,'For '):'',x.also].filter(Boolean),
+    actions:[kBtn('See all of it',()=>pursuitOpen(m.id),{size:'sm'})],box:goalSteps(m)});
+}
+/* the last few things its people did on the step in hand */
+function goalSteps(m){const s=m&&m.step;return s&&s.id&&(s.rows||[]).length?pursuitTrail(s.rows,3,true):null}
+
 function goalNow(g){
-  const f=g.now||{},s=f.step,h=f.help;
+  const f=g.now||{},s=f.step,h=f.help,m=g.mission,own=m&&goalAskedCard(m,{steps:goalSteps(m),actions:[kBtn('See all of it',()=>pursuitOpen(m.id),{size:'sm'})]});
+  // once the mission has their words, where they are says more than that a reply is being written
+  const talk=goalTalking(g),t0=talk&&ACT[g.conversation_id]?ACT[g.conversation_id].t0/1000:0,asked=talk&&!(own&&t0&&m.asked.at>=t0)?goalTalkCard(g):own;
   let c;
   if(f.kind==='fit')c=goalFitCard(f.fit,do_=>goalGuide(g,{fit:do_}));
   else if(f.kind==='mission')c=f.ask.kind==='turn'?pursuitTurn(f.ask):f.ask.kind==='brief'?kCard({selected:true,big:true,eyebrow:'Your answer comes first',title:f.ask.title,sub:f.ask.sub},
@@ -35,12 +64,12 @@ function goalNow(g){
   else if(f.kind==='step')c=goalStepNow(g,s,h);
   else if(f.kind==='checkpoint')c=kCard({selected:true,big:true,eyebrow:'A checkpoint · '+goalWhenCap(s.when),title:s.title,sub:s.detail},
     kBar({},kBtn('Yes',()=>goalStep(g.id,s.id,{action:'answer',note:'Yes'}),{kind:'primary',icon:'check'}),kBtn('Not yet',()=>goalStep(g.id,s.id,{action:'answer',note:'Not yet'}))));
-  else if(f.kind==='bento')c=kCard({big:true,eyebrow:'Nothing for you now',title:s?'Bento is on it: '+s.title:'Bento is on it',sub:s?[goalWho(s)!=='Bento'?goalWho(s)+' has it':'',s.when].filter(Boolean).join(', '):g.working?g.working.say:''});
+  else if(f.kind==='bento')c=own&&asked&&m.asked.state!=='done'?null:goalBentoNow(g,s);   // what they asked for says it already
   else if(f.kind==='empty')c=kCard({selected:true,big:true,title:'What should happen next?',sub:'The plan has run out. Bento can work out the next stretch from where you are.'},
     kBar({},kBtn('Plan the next steps',()=>goalLook(g),{kind:'primary',icon:'sparkles'})));
-  else return null;
-  c.dataset.goalnow=f.kind;
-  return kStack(c,goalAfter(f));
+  else return asked;
+  if(c)c.dataset.goalnow=f.kind;
+  return kStack(asked,c,goalAfter(f));
 }
 /* what this leads to, whose turn it is and when */
 function goalAfter(f){
