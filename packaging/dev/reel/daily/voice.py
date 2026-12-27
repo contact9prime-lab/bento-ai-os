@@ -13,6 +13,8 @@ It read "A.I." as one word and "lives" with the wrong vowel, and sounded robotic
     V/bin/python packaging/dev/reel/daily/voice.py OUT/voice winter --supertonic FOLDER --sid 8 --takes 8
 
 Every take is kept in OUT/voice/takes, because no two are the same. Copy the best one over OUT/voice/<line>.wav.
+A recorded or bought narration works too: one mono 16-bit wav per line as OUT/voice/<line>.wav, then winter.py OUT --cut.
+The castle film's times below are for such a one (a studio voice, slower than Supertonic). --stills only draws a sheet, it writes no film.
 Write AI as "AI", and use another word for one that is spelled alike and said two ways (lives, read, live)."""
 import argparse
 from pathlib import Path
@@ -33,13 +35,13 @@ LINES = {"bored": {
   "winter": {
     "hook": ("lake", .3, "I got a letter from this castle.", "I got a *letter*|from this castle", "whole"),
     "nobody": ("lake", 2.6, "There isn't one human inside.", "There isn't one|*human* inside", "words"),
-    "halls": ("halls", .1, "Every hall is full of AI agents. And they work for me.", "Every hall is full|of *AI agents*|and they work for me", "words"),
-    "wish": ("wish", .1, "I gave them one wish: sell every gift box by New Year.", "I gave them *one wish*:|sell every gift box|by *New Year*", "words"),
-    "found": ("plan", .1, "They found everyone who bought last year.", "They found everyone|who bought *last year*", "words"),
-    "wrote": ("plan", 2.7, "They wrote eighty-six letters.", "They wrote|*86 letters*", "words"),
-    "then": ("letter", .1, "And then, they wrote one to me.", "And then they wrote|one *to me*", "words"),
-    "may": ("letter", 2.2, "May we send them?", "*May we send them?*", "words"),
-    "can": ("ask", .1, "They can do almost anything. But nothing leaves here without my yes.", "They can do|almost anything.|But nothing leaves|*without my yes*", "words"),
+    "halls": ("halls", -.15, "Every hall is full of AI agents. And they work for me.", "Every hall is full|of *AI agents*|and they work for me", "words"),
+    "wish": ("wish", .2, "I gave them one wish: sell every gift box by New Year.", "I gave them *one wish*:|sell every gift box|by *New Year*", "words"),
+    "found": ("plan", .5, "They found everyone who bought last year.", "They found everyone|who bought *last year*", "words"),
+    "wrote": ("plan", 2.95, "They wrote eighty-six letters.", "They wrote|*86 letters*", "words"),
+    "then": ("letter", .2, "And then, they wrote one to me.", "And then they wrote|one *to me*", "words"),
+    "may": ("letter", 2.4, "May we send them?", "*May we send them?*", "words"),
+    "can": ("ask", -.35, "They can do almost anything. But nothing leaves here without my yes.", "They can do|almost anything.|But nothing leaves|*without my yes*", "words"),
     "yes": ("fly", .1, "Yes.", "*Yes.*", "one"),
     "magic": ("end", .1, "It isn't magic. It's Bento.", "It isn't magic.|It's *Bento*.", "words"),
     "next": ("end", 2.7, "So... what would you wish for?", "What would|*you* wish for?", "words")}}
