@@ -8012,7 +8012,7 @@ TOOL_SCHEMAS = [
     },
     {
         "name": "read_file",
-        "description": "Read a file and return its words: text and code, and also Word documents, spreadsheets and decks (.docx, .xlsx, .pptx).",
+        "description": "Read a file's words: text, code, .docx, .xlsx and .pptx.",
         "parameters": {
             "type": "object",
             "properties": {"path": {"type": "string", "description": "File path (~ allowed)."}},
@@ -10026,6 +10026,8 @@ _GOAL_STEP = {"type": "object", "properties": {
     "by": {"type": "string", "description": "For work: a department or agent by name, or 'lead'. Leave it out and Bento picks"},
     "options": {"type": "array", "items": {"type": "string"}, "description": "For a question with a few possible answers"}},
     "required": ["title"]}
+#: The same step where the lead has read what each kind is already (goal_save says it): every turn pays for these words.
+_GOAL_ADD = {**_GOAL_STEP, "properties": {k: {a: b for a, b in v.items() if a != "description"} for k, v in _GOAL_STEP["properties"].items()}}
 #: The person's goals (goals.py): kept, changed and read by their own agent, and nobody else's.
 GOAL_TOOL_SCHEMAS = [
     {"name": "goal_save",
@@ -10058,7 +10060,7 @@ GOAL_TOOL_SCHEMAS = [
          "skip": {"type": "array", "items": {"type": "object", "properties": {"step": {"type": "string"}, "note": {"type": "string"}}}},
          "answer": {"type": "array", "items": {"type": "object", "properties": {"question": {"type": "string"}, "answer": {"type": "string"}}},
                     "description": "What they answered to a question or checkpoint"},
-         "add": {"type": "array", "items": _GOAL_STEP}, "ask": {"type": "string", "description": "One question to them"},
+         "add": {"type": "array", "items": _GOAL_ADD, "description": "Steps like goal_save's, due as YYYY-MM-DD"}, "ask": {"type": "string", "description": "One question to them"},
          "progress": {"type": "number", "description": "The number now"},
          "note": {"type": "string"}, "title": {"type": "string"}, "target": {"type": "string"}, "due": {"type": "string"},
          "state": {"type": "string", "enum": ["active", "paused", "reached", "dropped"]}}, "required": []}},

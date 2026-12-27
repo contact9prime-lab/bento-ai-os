@@ -336,6 +336,7 @@ async def use(pw, home, start, stop):
     await p.locator(".k-card [data-ask=yes]").first.click()
     await until("and done on a yes", lambda: one()["approaches"][0]["approach"].startswith("Let people try") and len(one()["approaches"]) == 3)
     await p.wait_for_timeout(800)
+    await p.screenshot(path=str(OUT / "back-phone.png"), full_page=True)
     await p.get_by_role("button", name="Pause", exact=True).click()
     await until("Pause stops it", lambda: one()["state"] == "paused")
     await p.get_by_role("button", name="Carry on").click()

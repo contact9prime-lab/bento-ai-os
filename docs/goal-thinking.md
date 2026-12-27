@@ -92,11 +92,11 @@ Bento works out what that does to everything that's out, and shows you before an
 | **Stops** | It no longer helps. |
 | **New** | What the new goal needs that the old one didn't. |
 
-Say yes and it happens. Say no and the goal goes back to how it was, because the way there was made for that.
-**Something else** lets you say it differently. A small change that stops nothing and brings no new risk
+Say yes and it happens. **Put the goal back** returns it to how it was, because the way there was made for that.
+**Say it another way** lets you put it differently. A small change that stops nothing and brings no new risk
 just happens, and you're told.
 
-<img src="screenshots/goal-realign-phone.png" alt="The same change on a phone: what happens to each mission, with Yes and No under it" width="300">
+<img src="screenshots/goal-realign-phone.png" alt="The same change on a phone: what happens to each mission, with the first one carrying on" width="300">
 
 ## Its room
 
