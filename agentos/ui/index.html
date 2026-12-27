@@ -70699,6 +70699,8 @@ function goalThought(main,g){
   // what they said last comes first, and only one card says it: being read by the chat, or where it is in the thinking
   const said=talk&&!(m.asked&&t0&&m.asked.at>=t0)?goalTalkCard(g):goalAskedCard(m,{actions:on?[goalPause()]:[]}),asks=pursuitAsks(m);
   if(said)main.append(said);
+  const one=!!said&&said.dataset.asked!=='chat',held=s.card?goalPulse(g,m,one):null;      // `one`: the card above has Pause already
+  if(held)main.append(held);                                  // a permission a mission stands still for comes before a question that can wait
   asks.forEach(a=>main.append(a));
   // the person's own next step: one thing at a time, so it waits behind a question that changes the way there
   const f=g.now||{},yours=!asks.length&&['fit','question','step','checkpoint','empty'].includes(f.kind)&&!(f.step&&f.step.ask)?goalMine(g):null;
@@ -70709,7 +70711,7 @@ function goalThought(main,g){
   // a mission that waits for a yes comes before the banner that says so: the button is what they came for
   // one card says what is going on: while it does what they just asked, that one
   const theirs=said&&m.asked&&said.dataset.asked===m.asked.state&&['working','starting'].includes(m.asked.state)&&['working','thinking'].includes(s.state);
-  const shown=s.state==='yes'&&!s.card&&(m.missions||[]).some(x=>x.standing.state==='yes'),one=!!said&&said.dataset.asked!=='chat',pulse=theirs?null:shown?goalQuiet(m,one):goalPulse(g,m,one),   // `one`: the card above has Pause already
+  const shown=s.state==='yes'&&!s.card&&(m.missions||[]).some(x=>x.standing.state==='yes'),told=asks.length&&s.ask&&(m.waiting||[]).some(a=>a.id===s.ask),pulse=theirs||held?null:shown||told?goalQuiet(m,one):goalPulse(g,m,one),   // `told`: the question itself is on the page
     work=goalAtWork(g,m);
   main.append(...(shown?[work,pulse]:s.state==='studying'?[pulse,goalStudying(m),work]:[pulse,work]).filter(Boolean),goalWay(g,m));
 }

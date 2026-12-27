@@ -17,7 +17,7 @@ import run  # noqa: E402
 OUT, call, check = run.OUT, run.call, run.check
 SAY = "Stop the open evenings, sell whole evenings to companies nearby"
 READ = """()=>{const r=goalRoot();if(!r)return null;const c=r.querySelector('[data-asked]'),n=r.querySelector('[data-goalnow]'),t=r.querySelector('.k-chat .k-title');
- return {asked:c&&c.dataset.asked,title:c&&c.querySelector('.k-title').textContent,line:c&&(c.querySelector('.k-now-l')||{}).textContent,now:n&&n.dataset.goalnow,turn:!!r.querySelector('[data-goalnow=mission] .k-track'),
+ return {asked:c&&c.dataset.asked,title:c&&c.querySelector('.k-title').textContent,line:c&&(c.querySelector('.k-now-l')||{}).textContent,now:n&&n.dataset.goalnow,turn:[...r.querySelectorAll('.k-card[data-ask]')].some(x=>/You check/.test((x.querySelector('.k-track .now')||{}).textContent)),
   round:[...(c||r).querySelectorAll('.k-track .now')].map(x=>x.textContent).join(),text:r.innerText.slice(0,900),spin:!!r.querySelector('.k-now.busy'),stage:!!r.querySelector('.k-road .busy')}}"""
 
 

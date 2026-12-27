@@ -166,6 +166,7 @@ cfg, store = c.load_config(), Store()
 company.create(cfg, store, "Clay Room", "Pottery classes in the evening", "Fill every evening class by spring")
 store.save_subagent({{"name": "analyst", "soul": "Counts and compares what worked.", "tools": ["list_dir", "read_file", "run_python", "mcp_outbox_read_replies", "recall", "save_report"], "builtin": 0, "model": ""}})
 company.add_person(cfg, store, cfg["company"]["id"], "analyst", "Numbers")
+cfg["company"]["desktop"] = {{"theme": "porcelain", "scenes": {{"1": "aurora"}}, "kept": True}}
 c.save_config(cfg)
 from agentos import scripts
 CODE = {{"price-test": "# What each price brought in, evening by evening\\nimport argparse, csv\\na = argparse.ArgumentParser(); a.add_argument('--file'); a.add_argument('--cost', type=float)\\ng = a.parse_args()\\nrows = list(csv.DictReader(open(g.file)))\\nfor p in sorted({{r['price'] for r in rows}}):\\n    got = [int(r['came']) for r in rows if r['price'] == p]\\n    print(p, sum(got) / len(got) * float(p) - g.cost)\\n",

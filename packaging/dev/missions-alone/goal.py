@@ -125,7 +125,7 @@ async def use(pw, home, start, stop):
     await p.screenshot(path=str(OUT / "use-after-phone.png"))
     rid = run.IDS["roomgoal"]
     await p.evaluate(f"()=>goalOpen('{rid}')")
-    await p.get_by_role("button", name="Yes, make them one", exact=False).click()
+    await p.get_by_role("button", name="Make them one").click()
     await until("one that was already working is tied to its goal", lambda: (call("GET", f"/api/goals/{rid}")["mission"] or {}).get("id") == run.IDS["room"])
     check(not p.errs, f"use: no errors on the page {p.errs[:2] or ''}")
     await b.close()
