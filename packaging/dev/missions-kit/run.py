@@ -269,7 +269,7 @@ async def use(pw, ids):
     await p.locator(".dlg-scrim button", has_text="Delete").last.click()
     await until("and deleted", lambda: not has())
     await p.wait_for_timeout(800)
-    check(await w.get_by_text("Your missions").count() >= 1, "use: deleting goes back to the list")
+    check(await w.get_by_text("On their own").count() >= 1, "use: deleting goes back to the list")
     # describing one with no brain says so in words, and what you typed stays
     await p.evaluate(GO, {"jobs": {"tab": "run", "view": "new"}})
     await w.locator("textarea").first.fill("Tell me when it rains")

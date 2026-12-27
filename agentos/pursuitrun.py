@@ -17,6 +17,10 @@ What the person does meanwhile is heard at the next decision, and a look already
 (`wakes`): what they wrote is never read tomorrow because a step was running. A change of direction they ask
 for is read beside the step in hand (`read_turn`) and nothing new starts until they confirm it.
 
+The goal thinks and its missions do. With `spawn` set (the server's), each mission sent out is a task of its own: the look that
+sent it ends, the goal can think again while it works, and it looks as soon as one hands its work back. Without it (the tests, a
+sped-up proof) a look waits for the missions it sent.
+
 While a mission sleeps, plain code watches what it asked to be woken by (`watch`, pursuitwatch.py) with the `hands` it is given.
 
 Nothing here grants, spends or sends: a step that would is held (pursuit.held) by the agent loop, and goes on only
@@ -29,7 +33,7 @@ import contextlib
 import json
 import time
 
-from . import goalwork, pursuit as pm, pursuitallow as allow, pursuitclear as clear, pursuitfree as free, pursuitgrow as grow, pursuitsteer as steer, pursuitstudy as study, pursuitwatch as watch
+from . import goalmission, goalwork, pursuit as pm, pursuitallow as allow, pursuitclear as clear, pursuitfree as free, pursuitgrow as grow, pursuitsteer as steer, pursuitstudy as study, pursuitwatch as watch
 
 #: How a run that isn't over reads in fabric_runs.
 RUNNING = ("running", "parked")
@@ -37,6 +41,8 @@ OK = ("ok", "partial")
 #: After the AI couldn't answer, how long before it is asked again, by failures in a row.
 BACKOFF_MIN = (2, 10, 30, 60, 180, 360)
 JUDGE_SOON_S = 60
+#: Missions working at the same moment for one account, whichever goals they are for. The rest wait for a place.
+OUT_TOGETHER = 4
 #: Going straight on from one step to the next: how soon, so what came in meanwhile is part of the decision.
 GO_ON_MIN = 1
 
@@ -52,6 +58,10 @@ class Engine:
         self.turning: set[str] = set()           # changes of direction being read now
         self.ending: set[str] = set()            # finished ones whose next aims are being thought about
         self.booted = False
+        self.spawn = None                        # spawn(coroutine): run a mission beside the thinking; None: inside the look
+        self.back = None                         # back(pid): one handed its work back, so look now
+        self.work: dict[str, dict] = {}          # mission id -> what this process is doing for it now
+        self.room = None                         # how many missions work at the same moment, whoever's they are
 
     async def tell(self, p):
         if self._tell:
@@ -163,8 +173,8 @@ class Engine:
         """A step whose run ended without this process seeing it: after a restart, or one that had
         waited for the person. Its result is taken; the work is never done again."""
         got = False
-        for s in pm.steps(self.store, p["id"], 5):
-            if s["state"] not in ("doing", "waiting"):
+        for s in pm.steps(self.store, p["id"], 12):
+            if s["state"] not in ("doing", "waiting") or s["id"] in self.work:
                 continue
             r = self.run_state(s["run_id"]) if s["run_id"] else None
             st = str((r or {}).get("status") or "")
@@ -195,13 +205,13 @@ class Engine:
         if not ok:
             if p["look_why"] != why:
                 pm.note(self.store, pid, "limit", why + ".", now)
-            if why == pm.OUT_OF_AI:
-                pm.ask_more(self.store, p, now)
+            if why == pm.OUT_OF_AI or p["look_why"] == p["woke_why"] or p["look_why"].startswith("To go straight on"):      # out of looks only matters with something to go on with
+                pm.ask_more(self.store, p, now, looks=why != pm.OUT_OF_AI)
             pm._set(self.store, pid, next_look=max(at, now + 60), look_why=why)
             await self.tell(p)
             return False
         self.live[pid] = {"now": "Looking at where it stands", "since": now, "heard": p["wakes"]}
-        pm.note(self.store, pid, "look", p["look_why"], now)
+        pm.note(self.store, pid, "look", p["look_why"], now, data={"yours": 1} if pm.asked_for(p) else None)
         await self.tell(p)
         try:
             await self._look(p)
@@ -247,7 +257,8 @@ class Engine:
 
     def _at(self, p, stage: str, words: str) -> None:
         """Where in the loop it is, for the page."""
-        self.live[p["id"]].update(stage=stage, now=words)
+        if p["id"] in self.live:
+            self.live[p["id"]].update(stage=stage, now=words)
 
     async def _think(self, p, prompt, read, doing, stage="next"):
         """One closed question, asked again once when the answer can't be read."""
@@ -291,7 +302,7 @@ class Engine:
                 return
         now = self.now()
         why = grow.due(self.store, p, now)
-        if why and pm.standing(p, [], now)["state"] != "there" and not any(s["state"] in ("doing", "waiting", "planned") for s in pm.steps(self.store, pid, 5)):
+        if why and pm.standing(p, [], now)["state"] != "there" and not steer.holding(self.store, p) and (p["rethink"] or not pm.at_work(self.store, pid, planned=True)):
             if not await self._rethink(p, why):
                 return
             p = self._still(pid)
@@ -307,19 +318,29 @@ class Engine:
             return
         if p["due"] and _day_after(p["due"]) <= now:
             return self._time_is_up(p, now)
-        if any(s["state"] in ("doing", "waiting") for s in pm.steps(self.store, pid, 5)):
-            pm.sleep_until(self.store, p, 60, "A step is waiting for your answer", now)
-            return
-        s = next((s for s in pm.steps(self.store, pid, 5) if s["state"] == "planned"), None)
-        if s and any(a["step_id"] == s["id"] for a in pm.asks(self.store, pid)):
+        at_work = pm.at_work(self.store, pid)
+        plan = [s for s in pm.at_work(self.store, pid, planned=True) if s["state"] == "planned"]
+        asked = {a["step_id"] for a in pm.asks(self.store, pid)}
+        if any(s["id"] in asked for s in plan):
             pm.sleep_until(self.store, p, 24 * 60, "Waiting for your go-ahead", now)
+            return
+        if len(at_work) >= pm.OUT_AT_ONCE:
+            pm.sleep_until(self.store, p, 60, "Its missions are out; one coming back wakes it", now)
             return
         if steer.holding(self.store, p):
             pm.sleep_until(self.store, p, 24 * 60, steer.holding(self.store, p), now)
             return
-        if s:                                                      # they said go ahead
-            pm.step_set(self.store, s["id"], state="doing", started_at=now, judge_at=now + max(0, s["judge_at"] - s["started_at"]))
-            return await self._do(p, pm.step(self.store, s["id"]), None, "To decide the next step")
+        if plan:                                                   # they said go ahead, or agreed to these with a change
+            go = plan[:pm.OUT_AT_ONCE - len(at_work)]
+            for s in go:
+                pm.step_set(self.store, s["id"], state="doing", started_at=now, judge_at=now + max(0, s["judge_at"] - s["started_at"]))
+            return await self._do(p, [pm.step(self.store, s["id"]) for s in go], None, "To decide the next step")
+        if at_work and not self.spawn:
+            pm.sleep_until(self.store, p, 60, "A step is waiting for your answer", now)
+            return
+        if p["rest_until"] > now + 60:                                # what came back is weighed; the next one goes out when it meant to
+            pm.sleep_until(self.store, p, (p["rest_until"] - now) / 60, p["rest_why"], now)
+            return
         ok, why, at = pm.may_look(self.store, p, now)
         if not ok and "looked" not in why:                       # AI ran out while judging
             pm._set(self.store, pid, next_look=at, look_why=why)
@@ -357,6 +378,13 @@ class Engine:
         if d["reached"] and self._ask_reached(p, now):
             pm.sleep_until(self.store, p, 24 * 60, "You say whether it's reached", now)
             return
+        # one that is out already, or ready and only missing a yes, isn't sent out a second time beside itself
+        twice = {s["title"].lower() for s in goalmission.out(self.store, p) if s["state"] != "planned"}
+        d["with"] = [i for i in d["with"] if d["options"][i]["title"].lower() not in twice]
+        if d["pick"] is not None and d["options"][d["pick"]]["title"].lower() in twice and not d["options"][d["pick"]].get("theirs"):
+            d["pick"] = d["with"].pop(0) if d["with"] else None
+            if d["pick"] is not None:
+                d.update(why=d["options"][d["pick"]]["why"], expect=d["options"][d["pick"]].get("expect") or pm._expect(None))
         o = d["options"][d["pick"]] if d["pick"] is not None else {}
         opens = pm.open_at(p["hours"], now)
         if o.get("when_open") and opens > now:                       # chosen now, done when what it acts on opens
@@ -371,13 +399,19 @@ class Engine:
             pm.sleep_until(self.store, p, d["wake_in"], d["wake_why"], now)
             return
         first = p["confirms"] == "each" and not o.get("theirs")
-        s = pm.start_step(self.store, p, d, now, "planned" if first else "doing")
-        study.add(self.store, pid, [{"q": q, "why": f"For the step “{s['title']}”", "place": "web"} for q in o.get("look_up", [])[:study.MAX_LATER]], now, s["id"])
+        no = {x.lower() for x in p["skips"]}                         # sent out beside it: never one the person turned down, or one that waits for a door to open
+        beside = [] if first else [i for i in d["with"] if i != d["pick"] and not d["options"][i].get("when_open") and d["options"][i]["title"].lower() not in no][:pm.OUT_AT_ONCE - 1 - len(at_work)]
+        sent = []
+        for i in [d["pick"], *beside]:
+            q = d["options"][i]
+            s = pm.start_step(self.store, p, d if i == d["pick"] else {**d, "pick": i, "why": q["why"], "expect": q.get("expect") or pm._expect(None), "going": ""}, now, "planned" if first else "doing")
+            study.add(self.store, pid, [{"q": x, "why": f"For the step “{s['title']}”", "place": "web"} for x in q.get("look_up", [])[:study.MAX_LATER]], now, s["id"])
+            sent.append(s)
         if first:
-            steer.ask_first(self.store, p, s, now)
+            steer.ask_first(self.store, p, sent[0], now)
             pm.sleep_until(self.store, p, 24 * 60, "Waiting for your go-ahead", now)
             return
-        await self._do(p, s, GO_ON_MIN if d["go_on"] else d["wake_in"], "To go straight on" + (f": {pm.inside(d['then']['title'])}" if d["then"]["title"] else "") if d["go_on"] else d["wake_why"])
+        await self._do(p, sent, GO_ON_MIN if d["go_on"] else d["wake_in"], "To go straight on" + (f": {pm.inside(d['then']['title'])}" if d["then"]["title"] else "") if d["go_on"] else d["wake_why"])
 
     async def _rethink(self, p, why: str) -> bool:
         """Step back from the steps: what the results really say, what is worth finding out now, and a better way of
@@ -408,20 +442,48 @@ class Engine:
         self.live[pid]["heard"] = q["wakes"]                         # its own change isn't news to it
         return True
 
-    async def _do(self, p, s, wake, why) -> None:
-        """Hand the step out, judge it when it can be judged already, and choose the next wake-up."""
+    async def _out(self, pid: str, sid: str) -> None:
+        """One mission beside the thinking, from its order to what it hands back. The goal looks again as soon as it is back."""
+        self.room = self.room or asyncio.Semaphore(OUT_TOGETHER)
+        self.work[sid] = {"pid": pid, "since": self.now()}
+        title = ""
+        try:
+            async with self.room:
+                p, s = self._still(pid), pm.step(self.store, sid)
+                if p and s and s["state"] == "doing":
+                    title = s["title"]
+                    await self._act(p, s)
+        finally:
+            self.work.pop(sid, None)
+            p = self._still(pid)
+            if p and title and pm.step(self.store, sid)["state"] != "skipped":
+                s = pm.step(self.store, sid)
+                pm.wake(self.store, pid, f"“{pm.plain(title, 80)}” came back", self.now(), rest=s["state"] == "judging" and not s["off"] and s["whole"] >= 0)
+            await self.tell(pm.get(self.store, pid) or {})
+            if p and self.back:
+                self.back(pid)
+
+    async def _do(self, p, sent, wake, why) -> None:
+        """Send the missions out, judge what can be judged already, and choose the next wake-up."""
         pid, why = p["id"], why or ""
-        done = await self._act(p, s)
-        p = self._still(pid)
-        if not p:
+        if self.spawn:
+            for s in sent:
+                self.work[s["id"]] = {"pid": pid, "since": self.now()}
+                self.spawn(self._out(pid, s["id"]))
+            now, go = self.now(), why.startswith("To go straight on") or not wake
+            pm._set(self.store, pid, rest_until=0 if go else now + 60 * wake, rest_why=pm.plain(why, 200), next_look=now + 60 * max(wake or 0, 60), look_why="Its missions are out; one coming back wakes it" if len(sent) > 1 else "Its mission is out, and coming back wakes it")
             return
-        now = self.now()
-        s = pm.step(self.store, s["id"])
-        if done and s["state"] == "judging" and s["judge_at"] <= now + JUDGE_SOON_S and not pm.held_back(self.store, s["id"]):
-            await self._judge(p, s)
+        done = await asyncio.gather(*(self._act(p, s) for s in sent))
+        for s, ok in zip(sent, done):
             p = self._still(pid)
             if not p:
                 return
+            now, s = self.now(), pm.step(self.store, s["id"])
+            if ok and s["state"] == "judging" and s["judge_at"] <= now + JUDGE_SOON_S and not pm.held_back(self.store, s["id"]):
+                await self._judge(p, s)
+        p = self._still(pid)
+        if not p:
+            return
         soon = [x["judge_at"] for x in pm.steps(self.store, pid, 10) if x["state"] == "judging" and not pm.held_back(self.store, x["id"])]
         now = self.now()
         if why.startswith("To go straight on") and wake == GO_ON_MIN and p["state"] == "active":
@@ -617,15 +679,16 @@ class Engine:
             study.paper(self.cfg, self.store, p, study.background(self.cfg, self.store, p))
         if not self._still(p["id"]) or pm.step(self.store, s["id"])["state"] == "skipped":
             return False
-        p = pm.get(self.store, p["id"])
+        p, s = pm.get(self.store, p["id"]), pm.step(self.store, s["id"])
         self._at(p, "act", s["title"])
         await self.tell(p)
         e = pm.expect_words(s["expect"])
         brief = (f"This step of the goal “{p['title']}”: {s['title']}.\n\n{s['brief']}\n\n"
+                 + (f"The goal has changed since this was written. Do it this way: {s['changed']}\n" if s["changed"] else "")
                  + (f"It should show: {e}. Report the real number, and say where it comes from. If it can't be known, say so.\n" if e else "")
                  + (f"Looked up on the web for this step:\n<found>\n{study.found_text(looked)}\n</found>\n" if looked else "")
                  + f"What it studied before it started is in missions/{p['flow']}/00-what-is-known.md: read it instead of looking things up again. "
-                 + ((allow.text(self.store, p, self.now()) + "\n") if p["paper"] or allow.listing(self.store, p["id"]) else "") + f"{pm.SAY_WHOLE} {free.brief(self.cfg, self.store, p['flow'])}Anything more goes in missions/{p['flow']}/ in the workspace, the one folder this "
+                 + goalmission.SAY_OFF + ((allow.text(self.store, p, self.now()) + "\n") if p["paper"] or allow.listing(self.store, p["id"]) else "") + f"{pm.SAY_WHOLE} {free.brief(self.cfg, self.store, p['flow'])}Anything more goes in missions/{p['flow']}/ in the workspace, the one folder this "
                    "mission may write in; earlier steps are there. Nobody is at the screen. When the step is to order, send, post or switch something, CALL that tool yourself with the exact "
                    "values: Bento keeps that exact call and asks the person, or does it when they allowed it. Asking for it in words does nothing. A question for the person goes in your answer as "
                    "a line starting QUESTION:. Finish everything else and say what is waiting.")
@@ -638,6 +701,10 @@ class Engine:
             pm.step_set(self.store, s["id"], state="waiting")
             return False
         said = r.get("content") or ""
+        off = goalmission.off_course(said)
+        if off:                                                        # it can't change direction; the goal hears that something is wrong
+            pm.step_set(self.store, s["id"], off=off)
+            pm.note(self.store, p["id"], "result", f"“{s['title']}” says something is off: {off}", now, s["id"])
         if st in OK and said.strip():
             kept = pm.keep_work(self.cfg, p, s, said)
             if kept:
@@ -648,6 +715,7 @@ class Engine:
         return False
 
     async def _judge(self, p, s) -> None:
+        p = pm.get(self.store, p["id"])
         ids = [b["id"] for b in pm.beliefs(self.store, p["id"])]       # the numbers it answers with
         j = await self._think(p, pm.judge_prompt(self.store, p, s, self.now()), pm.read_judge, f"Judging “{s['title']}”", "judge")
         pm.judge(self.store, p, pm.step(self.store, s["id"]), {**j, "ids": ids}, self.now())

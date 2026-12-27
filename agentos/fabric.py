@@ -3466,9 +3466,15 @@ class ControlPlane(usersmod.Scoped):
                     "delegations": 0}
         tok = FLOW_CHAIN.set(FLOW_CHAIN.get() + (name,))
         try:
-            return await self._run_flow(flow, input_text, origin, **kw)
+            res = await self._run_flow(flow, input_text, origin, **kw)
         finally:
             FLOW_CHAIN.reset(tok)
+        if not (origin or {}).get("pursuit"):                      # one of the person's own may feed a goal: it hears what came back
+            with contextlib.suppress(Exception):
+                from . import goalmission
+                if res.get("status") in ("ok", "partial", "error", "timeout"):
+                    goalmission.handed(self.store, name, res["status"] in ("ok", "partial"), res.get("content") or res.get("fault") or "")
+        return res
 
     def _last_time(self, flow: dict, run_id: str, origin: dict, space_id: str) -> str:
         """A mission that runs again starts from what it handed back last time, on its board as `last`. Before, each
@@ -3644,6 +3650,10 @@ class ControlPlane(usersmod.Scoped):
         if not resume and not raw:
             with contextlib.suppress(Exception):
                 mission += self._last_time(flow, run_id, origin, space_id)
+            if not (origin or {}).get("pursuit"):
+                with contextlib.suppress(Exception):
+                    from . import goalmission
+                    mission = goalmission.heading(self.store, name) + mission
         opening = mission if not raw else (
             f"{mission}\n\n=== what started this run ({origin.get('surface') or 'manual'}) ===\n"
             + (fence("what the asking turn had read" if taint_from else f"the {name} hook", raw[:6000])

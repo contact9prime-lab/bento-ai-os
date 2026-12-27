@@ -75,7 +75,7 @@ MEASURE = """([root,floor]) => {
   const ctl=[...root.querySelectorAll('button,select,input:not([type=checkbox]),textarea')].filter(vis).filter(e=>!e.closest('.task-chat'));
   const small=ctl.filter(e=>e.getBoundingClientRect().height<floor).map(e=>(e.textContent||e.placeholder||e.tagName).trim().slice(0,30)+' '+Math.round(e.getBoundingClientRect().height));
   const wide=[...root.querySelectorAll('.k *')].filter(vis).filter(e=>!e.closest('.k-tabs')).filter(e=>e.getBoundingClientRect().right>innerWidth+1).map(e=>e.className+' '+Math.round(e.getBoundingClientRect().right)).slice(0,5);
-  const hit=[];for(let i=0;i<ctl.length;i++)for(let j=i+1;j<ctl.length;j++){if(ctl[i].contains(ctl[j])||ctl[j].contains(ctl[i]))continue;
+  const hit=[];for(let i=0;i<ctl.length;i++)for(let j=i+1;j<ctl.length;j++){if(ctl[i].contains(ctl[j])||ctl[j].contains(ctl[i])||!!ctl[i].closest('.stay')!==!!ctl[j].closest('.stay'))continue;      // a bar that stays has the page pass under it
     const a=ctl[i].getBoundingClientRect(),b=ctl[j].getBoundingClientRect();
     if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>2&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2)hit.push(ctl[i].textContent.slice(0,20)+' x '+ctl[j].textContent.slice(0,20))}
   return {small,wide,hit};
@@ -159,10 +159,10 @@ async def use(pw, ids):
         check(ok, "use: " + what)
 
     ph = await page(b, "phone")
-    await ph.locator("#ph-home").get_by_role("button", name="Yes, a knee").click()
-    await until("a question answered on the phone's Home", lambda: any("knee" in s["note"] for s in one()["steps"]))
     await ph.locator("#ph-home").get_by_role("button", name="I did it").first.click()
     await until("I did it on the phone's Home records it", lambda: [s for s in one()["steps"] if s["title"].startswith("Run 4")][0]["state"] == "done")
+    await ph.locator("#ph-home").get_by_role("button", name="Yes, a knee").click()
+    await until("a question answered on the phone's Home", lambda: any("knee" in s["note"] for s in one()["steps"]))
     await ph.wait_for_timeout(900)
     await ph.screenshot(path=str(OUT / "home-done-phone.png"))
     check("Run 4 km" not in await ph.inner_text("#ph-home .ph-goal") if await ph.locator("#ph-home .ph-goal").count() else True, "use: and it leaves Home")
@@ -181,16 +181,18 @@ async def use(pw, ids):
     await p.locator(".k-sheet").get_by_role("button", name="Save").click()
     await until("a step changed", lambda: any(s["title"] == "Buy two pairs of socks" for s in one()["steps"]))
     await p.evaluate(f"()=>goalOpen('{ids['cust']}')")
+    await k.locator(".k-tab", has_text="going").click()
     await k.get_by_label("Where it stands now").fill("4")
     await k.get_by_role("button", name="Record it").click()
     await until("a number recorded", lambda: one(ids["cust"])["now_n"] == 4)
-    await k.get_by_role("button", name="Edit").first.click()
+    await k.get_by_role("button", name="Change the goal").first.click()
     await p.locator(".k-sheet").get_by_role("button", name="Pause it").click()
     await until("a goal paused", lambda: one(ids["cust"])["state"] == "paused")
     await k.get_by_role("button", name="Carry on").click()
     await until("and carried on", lambda: one(ids["cust"])["state"] == "active")
     await p.evaluate("()=>{goalStartNew('x');GOALS.draft=" + json.dumps(DRAFT) + ";}")
     await p.wait_for_timeout(700)
+    await k.locator("summary", has_text="The whole plan").click()
     await k.get_by_role("button", name="Leave out Write 500 words").click()
     await k.get_by_role("button", name="Keep this goal").click()
     await until("a plan kept, without the step left out", lambda: any(

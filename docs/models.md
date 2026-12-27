@@ -61,7 +61,7 @@ You keep the AI you like. Bento runs it, and adds what one chat with it doesn't 
 | **Asks you** | in its own window | on your screen, Telegram, WhatsApp or the terminal, whichever you answer first |
 | **Works together** | one at a time | Claude leads, Codex gives a second opinion, a department shares the job |
 | **Says what it did** | in its own history | one ledger for all of them, and one place to stop them all |
-| **Shows you** | words | the [Stage](stage.md), a mission's [room](missions.md#its-room), your goals as things you can count |
+| **Shows you** | words | the [Stage](stage.md), a mission's [room](goal-thinking.md#its-room), your goals as things you can count |
 
 What the AI is good at stays its own: how well it thinks, writes and codes. A better model makes all of this better the
 day you pick it. Its own limits, price and terms still apply, and Bento can't lift them.

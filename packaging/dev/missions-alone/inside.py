@@ -72,14 +72,14 @@ def brain(port):
                 return "", ("delegate", {"subagent": "analyst", "task": "Study: say what each price brought in." if "Study for this goal" in words else "Work out which price earns most, and check the replies."})
             return "", ("finish", {"summary": "Q1\nThree evenings at each price: 34 came at 18, 31 at 22 and 19 at 26 (classes.csv). Prices nearby: https://example.org/evening-classes" if "Study for this goal" in words else
                                    "FINISHED\n\n22 earns the most: 372 an evening after costs, against 302 at 18 and 184 at 26."})
-        if "run_python" in tools and "Work out which price" in words and "Study:" not in words:
-            n = len(did)
-            return ("22 earns the most: 372 an evening after costs.", None) if n >= len(STEPS) else ("", STEPS[n])
         if "mission_status" in tools:                                  # the lead, asked in chat or on a phone
             if "mission_status" not in did:
                 return "", ("mission_status", {"mission": "Thursday", "part": "thinking" if "why" in words.lower() else "now"})
             got = " ".join(text(m.get("content")) for m in msgs if m.get("role") == "tool")
             return ("It chose to work out which price earns most, because the numbers were already here. It also weighed asking the students, and trying 26 again." if "It chose" in got else "It's " + got.split("\n")[1][:200].lower() if "\n" in got else got[:200]), None
+        if "run_python" in tools and "Work out which price" in words and "Study:" not in words:
+            n = len(did)
+            return ("22 earns the most: 372 an evening after costs.", None) if n >= len(STEPS) else ("", STEPS[n])
         return "34 came at 18, 31 at 22 and 19 at 26.", None
 
     def chunk(delta, finish=None):
@@ -129,7 +129,8 @@ def telegram(port):
         try:
             b = await req.json()
         except Exception:                                             # noqa: BLE001
-            b = dict(req.query_params)
+            b = {**req.query_params, **{k: v for k, v in (await req.form()).items() if isinstance(v, str)}}      # one that comes with a picture is a form
+            b["reply_markup"] = json.loads(b["reply_markup"]) if b.get("reply_markup") else {}
         if method == "getMe":
             return {"ok": True, "result": {"id": 1, "is_bot": True, "username": "bento_bot", "first_name": "Bento"}}
         if method == "getUpdates":
@@ -138,9 +139,9 @@ def telegram(port):
             while time.time() - t0 < min(float(b.get("timeout") or 0), 2) and not UPD:
                 await asyncio.sleep(0.2)
             return {"ok": True, "result": list(UPD)}
-        if method == "sendMessage":
+        if method in ("sendMessage", "sendPhoto"):
             NEXT[0] += 1
-            SENT.append({"at": time.time(), "id": NEXT[0], "text": str(b.get("text") or ""), "rows": (b.get("reply_markup") or {}).get("inline_keyboard") or []})
+            SENT.append({"at": time.time(), "id": NEXT[0], "text": str(b.get("text") or b.get("caption") or ""), "rows": (b.get("reply_markup") or {}).get("inline_keyboard") or []})
             return {"ok": True, "result": {"message_id": NEXT[0], "chat": {"id": CHAT}, "date": int(time.time())}}
         return {"ok": True, "result": {"message_id": int(b.get("message_id") or 0)} if method == "editMessageText" else True}
     uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
@@ -166,6 +167,7 @@ cfg, store = c.load_config(), Store()
 company.create(cfg, store, "Clay Room", "Pottery classes in the evening", "Fill every evening class by spring")
 store.save_subagent({{"name": "analyst", "soul": "Counts and compares what worked.", "tools": ["list_dir", "read_file", "run_python", "mcp_outbox_read_replies", "recall", "save_report"], "builtin": 0, "model": ""}})
 company.add_person(cfg, store, cfg["company"]["id"], "analyst", "Numbers")
+cfg["company"]["desktop"] = {{"theme": "porcelain", "scenes": {{"1": "aurora"}}, "kept": True}}
 c.save_config(cfg)
 from agentos import scripts
 CODE = {{"price-test": "# What each price brought in, evening by evening\\nimport argparse, csv\\na = argparse.ArgumentParser(); a.add_argument('--file'); a.add_argument('--cost', type=float)\\ng = a.parse_args()\\nrows = list(csv.DictReader(open(g.file)))\\nfor p in sorted({{r['price'] for r in rows}}):\\n    got = [int(r['came']) for r in rows if r['price'] == p]\\n    print(p, sum(got) / len(got) * float(p) - g.cost)\\n",
@@ -225,7 +227,7 @@ async def main():
             async def both(name, wait=900):
                 await d.wait_for_timeout(wait)
                 for p, z in ((d, "desk"), (m, "phone")):
-                    await p.evaluate("()=>{" + R.CLEAR + "document.querySelector('.win .k').scrollTop=0}")
+                    await p.evaluate("()=>{" + R.CLEAR + "goalRoot().scrollTop=0}")
                     await p.wait_for_timeout(250)
                     await p.screenshot(path=str(OUT / f"{name}-{z}.png"))
                     x = await p.evaluate(R.MEASURE, ["none", 43.5])
@@ -277,6 +279,7 @@ async def main():
             say("Why did the Thursday mission do that?")
             a = await until("asked on Telegram, it answers from its own record", lambda: next((x for x in SENT if not x.get("me") and "It chose" in x["text"]), None), 60)
             print("       on Telegram:", a.get("text", "")[:160])
+            await d.locator("[data-mind=open]").first.click()
             await d.get_by_label("Ask it, or tell it something").fill("Why not 26?")
             await d.locator("[data-talk=ask]").click()
             await until("asked on its page, it answers there", lambda: any("26 brought" in t["a"] for t in one()["talk"]), 40)

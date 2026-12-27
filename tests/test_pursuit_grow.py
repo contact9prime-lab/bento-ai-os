@@ -89,7 +89,7 @@ def test_the_plan_and_what_it_learned_are_on_every_face(w):
     assert [s["title"] for s in v["grow"]["road"]] == [s["title"] for s in ROAD] and v["grow"]["learned"][0]["from"] == "last spring's list"
     t = pm.text(v)
     assert "> 1. Learn what fills a class" in t and "Evenings fill twice as fast" in t
-    assert "THE STAGES: 1. Learn what fills a class [now]" in asked(w, "next")[0]
+    assert "THE SMALLER GOALS, in order" in asked(w, "next")[0] and "[now] Learn what fills a class" in asked(w, "next")[0]
     assert v["standing"]["state"] == "just started" or v["standing"]["state"] == "ahead", "no pace on the first day"
 
 
@@ -251,22 +251,26 @@ def test_a_mission_asked_for_in_chat_is_in_goals_too(w):
     assert g["title"] == p["title"] and g["to_n"] == 40 and g["now_n"] == 12 and g["due"] == p["due"] and gw.mission(w.store, g["id"])["id"] == p["id"]
     gm.remove(w.store, g["id"])
     gw.mend(w.store, w.cfg)
-    assert not now_of(w, p)["goal_id"], "let go by the person, it isn't made again"
+    assert now_of(w, p) is None and not gm.listing(w.store), "let go by the person, its thinking goes too and nothing is made again"
 
 
 def test_one_from_before_gets_its_goal_once(w):
     p = start(w)
-    gm.remove(w.store, p["goal_id"])
-    pm._set(w.store, p["id"], goal_given=0)
+    pm._set(w.store, p["id"], goal_given=0, goal_id="")
+    pm._set(w.store, p["id"], road=[{"title": "Find out what brings people", "state": "done"}, {"title": "Fill the evenings", "state": "now"}])
+    w.store.db.execute("DELETE FROM goals")
     gw.mend(w.store, w.cfg)
+    assert [a["state"] for a in now_of(w, p)["road"]] == ["done", "now"], "its stages are the goal's smaller goals now"
     assert gm.get(w.store, now_of(w, p)["goal_id"])["title"] == p["title"]
 
 
-def test_a_goal_you_keep_for_the_same_thing_is_offered_and_no_second_is_made(w):
+def test_a_goal_you_keep_for_the_same_thing_is_offered_and_never_joined_by_itself(w):
     g = gm.create(w.cfg, w.store, "Fill the pottery classes this winter", target="40 students")["goal"]
     p = start(w)
-    assert not p["goal_id"] and [x["id"] for x in gm.listing(w.store)] == [g["id"]]
-    assert pm.view(w.store, p, w.cfg, w.t, full=True)["goal"]["tied"] is False
+    v = pm.view(w.store, p, w.cfg, w.t, full=True)
+    assert p["goal_id"] not in ("", g["id"]) and v["goal"]["id"] == p["goal_id"] and v["twin"]["id"] == g["id"], "the thinking is always a goal's; which goal is theirs to say"
+    q = gw.tie(w.cfg, w.store, p["id"], g["id"], w.t)
+    assert q["goal_id"] == g["id"] and [x["id"] for x in gm.listing(w.store)] == [g["id"]] and pm.view(w.store, q, w.cfg, w.t, full=True)["twin"] is None
 
 
 # ---- a mission that runs again
@@ -336,3 +340,26 @@ def test_a_second_class_isnt_full_because_the_first_one_is(w):
     assert q["to_n"] is None and q["now_n"] is None and gm.get(w.store, q["goal_id"])["now_n"] is None, "the first class's 40 doesn't count"
     tick(w)
     assert now_of(w, p)["state"] == "active", "and it isn't finished the moment it starts"
+
+
+def test_out_of_looks_it_still_does_what_you_ask_and_asks_to_carry_on(w):
+    """Found by pressing it: with the day's looks used up, "Do it now" was noted and then nothing happened until tomorrow."""
+    from agentos import pursuitsteer as ps
+    w.answers["next"] = lambda: nxt(go_on=True)
+    p = start(w, limits={"looks_day": 2})
+    w.go(0.2, until=lambda: "your limit" in now_of(w, p)["look_why"])
+    assert "your limit" in now_of(w, p)["look_why"] and pm.looks_today(w.store, p["id"], w.t) == 2
+    a = [x for x in pm.asks(w.store, p["id"]) if x["kind"] == "more"]
+    assert len(a) == 1 and "looked 2 times today. Carry on today?" in a[0]["title"] and "2 more looks, today only" in a[0]["body"]
+    ps.set_next(w.store, p["id"], "Count who came in March", w.t, at_once=True)
+    w.go(0.02)
+    assert any("Count who came in March" in s["title"] for s in pm.steps(w.store, p["id"], 10)), "what the person asked for is done"
+    assert pm.looks_today(w.store, p["id"], w.t) == 2, "and it isn't counted against its own looks"
+    pm.answer(w.store, a[0]["id"], True, now=w.t)
+    assert pm.day_looks(now_of(w, p), w.t) == 4 and pm.day_looks(now_of(w, p), w.t + DAY) == 2 and pm.day_tokens(now_of(w, p), w.t) == p["limits"]["tokens_day"]
+
+
+def test_a_reason_the_ai_wrote_never_passes_for_the_persons(w):
+    p = start(w)
+    pm.sleep_until(w.store, p, 60, "You asked for this", w.t)
+    assert not pm.asked_for(now_of(w, p))

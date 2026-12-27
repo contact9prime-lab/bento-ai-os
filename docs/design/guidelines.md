@@ -61,10 +61,11 @@ or dark, plain or immersive.
 | Section | `kSec` | A titled group with one line under the title and its own actions on the right. |
 | Card | `kCard` | A thing or a group of fields. With `on` it's pressable and lifts on hover; `selected` rings it; `tint` washes it. |
 | Grid, split, stack, bar | `kGrid`, `kSplit`, `kStack`, `kBar` | Layout. `kBar({stay:true})` keeps the page's one button in reach on a long page. A grid fills columns at a minimum width; a split is two columns that become one under 860px. |
-| List and row | `kList`, `kRow` | Rows inside one card divided by hairlines, each with a lead (a face, a mark), a title, a line and quiet facts on the right. |
+| List and row | `kList`, `kRow` | Rows inside one card divided by hairlines, each with a lead (a face, a mark), a title, a line and quiet facts on the right. `acts` puts buttons beside a row that opens, for the one thing it waits for. |
 | Button | `kBtn` | `primary` (one per view), secondary (the default), `quiet` (a link-like action), `danger`. `size: 'sm'` for inside a row. |
 | Field | `kField`, `kInput`, `kSelect`, `kCheck` | A label above, the control, a hint below. |
 | Typing kept | `kKeep`, `kUsed` | A page is drawn again when what it shows changes. `kKeep(root)` before drawing, and what it returns after, keep a half-typed word, the caret and the focus. `kUsed(field)` when a button has used it. |
+| A press kept | `kHeld` | Nothing is drawn again while a finger or a mouse button is down. `if(kHeld(key,redraw))return;` at the top of whatever draws a page: it is drawn once the press has landed. |
 | Choice | `kSeg`, `kChoices` | A few short options (`kSeg`), or options that need a sentence each (`kChoices`, cards). |
 | Chip | `kChip` | A fact or a status. A status chip (`ok`, `warn`, `err`) has a dot and a word. |
 | Stat | `kStat` | One number and what it counts. Pressable when it opens the place it counts. |
@@ -81,7 +82,7 @@ or dark, plain or immersive.
 | Waiting for you | `kAsk` | One thing only the person can answer: what it is, a line about it, the answers beside it. Never more than what is really waiting. |
 | Course | `kCourse` | A number on its way to a goal: the number large, the band it was expected in, the line of what happened, and the same numbers as a list. |
 | What it's doing now | `kNow`, `kTrack` | The first thing on a page about something that works by itself. A few words say the state (Working, Waiting for your yes, It has a question for you, Asleep until 14:20), the tone and the icon say it before they're read, and what the person has to answer is inside it. `kTrack` under it is the round it goes through, with the part it's at lit. `small` for the same words on another page. |
-| A plan | `kRoad` | A path of three to six stages: what is done, the one it is on with what shows it is done, and what comes after. Across on a wide page, down on a narrow one. A stage is days or weeks, never a single step. |
+| A plan | `kRoad` | A path of three to six stages: what is done, the one it is on with what shows it is done, and what comes after. Across on a wide page, down on a narrow one. A stage is days or weeks, never a single step. A stage with `on` opens when it's tapped. |
 | Steps as they happen | `kTrail`, `kClock`, `kTick`, `kLasts` | Each step of a piece of work, oldest first: who, what, on what, what came of it, how long. The one being done turns and counts. Older ones fold into one line. The page counts the time, so nothing is drawn again for a second hand. |
 | What it's thinking | `kThoughts` | One look at a time, newest first: what it saw, what it weighed up with the chosen one marked, why, what it expected and what happened. The last two are open. |
 | Asking about it | `kTalk` | A question and its answer, over and over, beside the box that asks the next one. |
@@ -114,7 +115,7 @@ or dark, plain or immersive.
 | Played or shown | `kPlayer` | A picture, a video or a sound at full size, in a sheet. |
 | Team | `kRooms` | A company or a team as a bento box: a compartment for each department in its own colour, its real people sitting in it. The picture at the top of a company's page and on its card. |
 | Inline | `kInline` | A root inside another app's screen (setup's mission step), with no scrolling or background of its own. |
-| Icon and mark | `kIc`, `kMark` | Icons come from `UI_ICONS` only. A mark is a rounded tile in a thing's tint with one icon. |
+| Icon and mark | `kIc`, `kMark` | Icons come from `UI_ICONS` only. A mark is a rounded tile in a thing's tint with one icon. Its ring turns while somebody is at work on the thing. |
 
 `kGallery` draws every component on one page (the picture at the top). `kEl` (a tag, a class and its text) is what the others are made of. An app calls it only with a kit class,
 for an element no builder covers (a plain wrapper).

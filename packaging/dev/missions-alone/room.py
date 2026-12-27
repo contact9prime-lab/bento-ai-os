@@ -28,7 +28,7 @@ LEFT = "()=>{const v=[...document.querySelectorAll('#workroom button')].filter(e
 
 async def shoot(pw, size, ids):
     b = await pw.chromium.launch()
-    p = await run.page(b, size)
+    p = await run.page(b, size, room=True)
     await p.evaluate("()=>{" + run.CLEAR + f"lookOpen({{kind:'mission',id:'{ids['class']}'}})}}")
     await p.wait_for_selector("#workroom .wr-h", timeout=15000)
     await p.wait_for_timeout(700)
@@ -60,14 +60,14 @@ async def shoot(pw, size, ids):
         await p.wait_for_timeout(2200)
         await p.screenshot(path=str(OUT / f"slash-{i}-{size}.png"))
     text = await p.inner_text("#feed")
-    check("Your goals" in text and "Your missions" in text and "The plan" in text, f"{size}: /goals and /missions answer in Chat")
+    check("Your goals" in text and "Your missions" in text and "Its order" in text, f"{size}: /goals and /missions answer in Chat")
     check(not p.errs, f"{size}: no errors on the page {p.errs[:2] or ''}")
     await b.close()
 
 
 async def use(pw, home, start, stop):
     b = await pw.chromium.launch()
-    p = await run.page(b, "desktop")
+    p = await run.page(b, "desktop", room=True)
     made = call("POST", "/api/pursuits", {"title": "Ten regulars for the Sunday workshop", "target": "10 people who come every week", "measure": "Names on the list", "unit": "regulars", "from_n": 0, "to_n": 10, "company": "Clay Room"})
     await p.bring_to_front()
     try:

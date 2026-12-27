@@ -99,6 +99,15 @@ def test_anything_else_asks_and_says_why(w, args, why):
     assert why in pm.asks(w.store, p["id"])[-1]["body"]
 
 
+def test_why_it_asks_after_all_is_said_beside_its_yes(w):
+    from agentos import goalmission as gm
+    p = money(w)
+    allow(w, p)
+    call(w, p, {**ORDER, "quantity": 3})
+    s = pm.step(w.store, pm.asks(w.store, p["id"])[-1]["step_id"])
+    assert "over your 30 for one" in gm.brief(w.store, pm.get(w.store, p["id"]), s, w.t)["line"]
+
+
 def test_a_kept_part_left_out_asks(w):
     p = money(w)
     allow(w, p)

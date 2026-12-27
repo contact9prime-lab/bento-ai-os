@@ -62,24 +62,37 @@ def test_a_goal_is_listed_opened_and_its_step_done(box):
     assert "no goal like" in go(box, "/goals 9")["text"]
 
 
-def test_a_mission_is_paused_told_things_and_shown(box):
+def test_a_goal_bento_works_on_is_paused_and_shown_and_an_old_button_still_works(box):
     p = mission(box)
-    r = go(box, "/missions")
-    assert "Fill the Tuesday class" in r["text"]
-    ref = f"/missions #{p['id']}"
+    ref = f"/goals #{p['goal_id']}"
+    assert "Fill the Tuesday class" in go(box, "/goals")["text"]
     assert go(box, ref + " pause")["buttons"][0]["cmd"] == ref + " resume"
     assert pm.get(box.store, p["id"])["state"] == "paused"
-    go(box, ref + " resume")
+    go(box, f"/missions #{p['id']} resume")                                     # a message from before the thinking moved
     assert pm.get(box.store, p["id"])["state"] == "active"
-    assert "Told it" in go(box, ref + " No ads please")["text"]
-    assert any("No ads please" in str(m) for m in pm.view(box.store, pm.get(box.store, p["id"]), box.cfg, full=True)["log"])
+    assert go(box, ref + " No ads please")["say"].endswith("No ads please"), "words about a goal are the agent's to hear: it may change the goal"
     assert go(box, ref + " show")["picture"] == {"kind": "mission", "id": p["id"]}
+
+
+def test_a_goals_mission_is_seen_told_and_stopped(box):
+    p = mission(box)
+    s = pm.order(box.store, p, "Ask five members why they came", "Write to five and count what they say.", "Nobody knows yet", now=time.time())
+    r = go(box, "/missions")
+    assert "Ask five members" in r["text"] and "For: Fill the Tuesday class" in r["text"]
+    assert "Its missions" in go(box, f"/goals #{p['goal_id']}")["text"]
+    ref = f"/missions #{s['id']}"
+    one = go(box, ref)
+    assert "Write to five and count" in one["text"] and [b["cmd"] for b in one["buttons"]] == [f"/goals #{p['goal_id']}", ref + " stop"]
+    assert "Told its goal" in go(box, ref + " Not on Sundays")["text"]
+    assert any("Not on Sundays" in str(m) for m in pm.log(box.store, p["id"], 9))
+    assert "Stopped" in go(box, ref + " stop")["text"] and pm.step(box.store, s["id"])["state"] == "skipped"
+    assert "Stopped" in go(box, ref)["text"], "one that is over can still be read"
 
 
 def test_a_question_waiting_is_answered_from_the_answer(box):
     p = mission(box)
     pm.add_ask(box.store, p["id"], "question", "Which evening is quiet?", args='{"choices": ["Tuesday", "Thursday"]}')
-    r = go(box, "/missions 1")
+    r = go(box, "/goals 1")
     assert "It asks you" in r["text"] and [b["label"] for b in r["buttons"]][:2] == ["Tuesday", "Thursday"]
     assert all(b["brief"][1] == "decide" for b in r["buttons"])
     assert "1. Tuesday" in slash.as_text(r) and slash.as_text(r).endswith("Reply with a number.")
@@ -167,6 +180,7 @@ def test_a_page_of_a_project_reads_only_its_own_folder(tmp_path):
 def test_telegram_draws_the_buttons_and_only_the_owner_presses_them(box, monkeypatch):
     from agentos.telegram import TelegramBridge
     p = mission(box)
+    s = pm.order(box.store, p, "Ask five members", "Write to five.", "Nobody knows yet", now=time.time())
     sent = []
     b = TelegramBridge(box.cfg, box.store, box.toolbox, None)
     monkeypatch.setattr(TelegramBridge, "_t", lambda self: {"owner_chat_id": 7, "bot_token": "x"})
@@ -177,7 +191,7 @@ def test_telegram_draws_the_buttons_and_only_the_owner_presses_them(box, monkeyp
     monkeypatch.setattr(TelegramBridge, "_api", api)
     asyncio.run(b.slash(7, "/missions"))
     kb = sent[-1][1]["reply_markup"]["inline_keyboard"]
-    assert kb[0][0]["callback_data"] == f"sl:/missions #{p['id']}" and all(len(x["callback_data"].encode()) <= 64 for r in kb for x in r)
+    assert kb[0][0]["callback_data"] == f"sl:/missions #{s['id']}" and all(len(x["callback_data"].encode()) <= 64 for r in kb for x in r)
 
 
 def test_every_door_knows_the_commands():

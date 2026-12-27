@@ -332,15 +332,18 @@ def view(store, goal: dict, cfg: dict | None = None, now: float | None = None, f
     from . import goalguide
     out["now"] = goalguide.focus(store, goal, out, now)
     f = goalguide.fit(store, goal["id"])
+    from . import goalaims, goalmission
+    out["aims"] = [{**a, "words": goalaims.words(a)} for a in goalaims.listing(store, goal["id"])]
     out["fit"] = f
     if full:
         out["steps"] = [{**s, "when": when_words(s, now), "late": late_days(s, now),
                          "owner_words": owner_words(s["owner"]) if s["kind"] == "work" else ""} for s in rows]
         out["log"] = log(store, goal["id"])
         out["belongs"] = belongs(store, goal["id"])
+        out["joined"] = goalmission.joined_view(store, goal["id"], time.time() if now is None else now)
         out.update(goalwork.view(cfg or {}, store, goal, rows, now))
         if out["mission"]:
-            out["look_words"] = "The mission looks after the plan"
+            out["look_words"] = "Bento thinks about it by itself"
     return out
 
 
@@ -525,7 +528,7 @@ def _place(cfg: dict, store, goal: dict, s: dict, dropped: list) -> dict:
 
 def create(cfg: dict, store, title: str, target: str = "", due: str = "", start: str = "", why: str = "",
            plan=None, company: str = "", unit: str = "", from_n=None, to_n=None, look: str = "",
-           conversation_id: str = "", who: str = "you", now: float | None = None) -> dict:
+           conversation_id: str = "", who: str = "you", now: float | None = None, made: bool = False) -> dict:
     """Keep a goal. `company` names one of the person's companies; '' lets the words decide and
     'none' keeps it out of every company. Returns {goal, dropped, company}."""
     ensure(store)
@@ -539,7 +542,7 @@ def create(cfg: dict, store, title: str, target: str = "", due: str = "", start:
     twin = next((g for g in live if g["title"].lower() == title.lower()), None)
     if twin:
         raise GoalError(f"“{twin['title']}” is already one of your goals. Change that one, or give this another name.")
-    if len(live) >= MAX_GOALS:
+    if len(live) >= MAX_GOALS and not made:            # one Bento was asked to work on is always kept
         raise GoalError(f"{MAX_GOALS} goals at once is the most. Finish or let one go first.")
     if look and look not in CHECKS:
         raise GoalError("how often to look at it is weekly, daily or off")
@@ -645,6 +648,10 @@ def edit(cfg: dict, store, gid: str, patch: dict, who: str = "you") -> dict:
                 cid = co["id"]
             out[k] = cid
             out["space_id"] = _space_of(cfg, store, cid)
+    if "target" in out and "to_n" not in out and g["to_n"] is not None:       # "40 students" became "60 students": the number is the finish too
+        was, now_ = (list(dict.fromkeys(_num(x) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", t))) for t in (g["target"], out["target"]))
+        if g["to_n"] in was and g["to_n"] not in now_ and len(now_) == 1:
+            out["to_n"] = now_[0]
     if not out:
         return g
     store.db.execute("UPDATE goals SET " + ", ".join(f"{k}=?" for k in out) + ", updated_at=? WHERE id=?",
@@ -838,9 +845,12 @@ def remove(store, gid: str) -> bool:
         return False
     _close_brief(store, gid)
     from . import goalwork
-    p = goalwork.mission(store, gid)
-    if p:                                             # the mission stays, on its own
+    from . import goalaims, goalmission
+    for p in [p for p in goalwork.pm.listing(store) if p["goal_id"] == gid]:      # its thinking is the goal's own, and goes with it
         goalwork.pm._set(store, p["id"], goal_id="")
+        goalwork.pm.remove(store, p["id"])
+    goalaims.forget(store, gid)
+    goalmission.forget(store, gid)                    # missions of the person's own stay as they are
     for t in ("goal_steps", "goal_log"):
         store.db.execute(f"DELETE FROM {t} WHERE goal_id=?", (gid,))
     store.db.execute("DELETE FROM goals WHERE id=?", (gid,))
@@ -1044,6 +1054,9 @@ def text(v: dict) -> str:
         head.append(f"  Started from: {v['start']}")
     if v.get("why"):
         head.append(f"  Why: {_plain(v['why'], 300)}")
+    if v.get("aims"):
+        head.append("  Smaller goals: " + "; ".join(f"[{a['state']}] {a['title']}" + (f" ({a['words']})" if a["words"] else "") for a in v["aims"]))
+    head += [f"  Feeds it: {j['title']}" + (f", last {j['ago']}: {j['last']}" if j["last"] else "") for j in v.get("joined") or []]
     from . import goalwork, together
     head += goalwork.words(v)
     head += [f"  For it already: {x}" for x in together.words(v.get("belongs") or {})[:10]]

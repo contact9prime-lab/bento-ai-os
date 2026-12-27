@@ -13,7 +13,7 @@ var MSTUDIO={sel:'',tab:'flow',pick:'',d:null,runs:null,body:null,sheet:null,his
 
 function jobStudio(name,parts){
   if(typeof JOBS==='undefined')return;
-  // one that works by itself opens on its own page; `parts` is that page asking for the team and permissions
+  // the people who work for a goal open on that goal; `parts` is it asking for the team and what they may do
   const own=typeof PURSUIT==='object'&&!parts?pursuitOf(name):null;if(own)return pursuitOpen(own.id);
   if(MSTUDIO.sel!==name){MSTUDIO.pick='';MSTUDIO.runs=null;MSTUDIO.d=null;MSTUDIO.tab='flow'}
   MSTUDIO.sel=name;JOBS.view='studio';JOBS.tab='run';JOBS.pick='';JOBS.want=null;JOBS.aiDraft=null;
@@ -87,7 +87,7 @@ function msHead(d){
       title:j.title||d.title||d.name,sub:d.summary+(d.tells&&!d.tells.muted?' It also tells you on '+d.tells.to.join(' and ')+'.':''),
       facts:[j.running?kChip('Running','acc',true):d.enabled?kChip('On','ok'):kChip('Off'),j.waiting?kChip('Waiting for you','warn'):null,((d.belongs||{}).project||{}).title===j.company?null:j.company||null,...belongsBack(d.belongs),d.name].filter(Boolean),
       actions:[run,sw,kBtn('Edit',()=>jobEdit(d.name),{title:'Change what it is told, its team and when it starts'}),
-        kBtn('X-ray',()=>stageXray({mission:d.name},'X-ray \u00b7 '+(j.title||d.title||d.name)),{title:'What runs where, drawn on the Stage'}),phoneNewsBtn(d.tells,j.title||d.title||d.name,msRepaint)].filter(Boolean)}),
+        kBtn('X-ray',()=>stageXray({mission:d.name},'X-ray \u00b7 '+(j.title||d.title||d.name)),{title:'What runs where, drawn on the Stage'}),j.kind==='desk'||pursuitOf(d.name)?null:kBtn(((PURSUIT.d||{}).joins||{})[d.name]?'Its goal':'Join a goal',()=>missionJoin(d.name,j.title||d.title||d.name)),phoneNewsBtn(d.tells,j.title||d.title||d.name,msRepaint)].filter(Boolean)}),
     j.waiting?kStack(kNote('It stopped to ask you something. Answer in the Brief and it carries on.','warn'),kBar({},kBtn('Open the Brief',()=>openApp('brief')))):null,
     dr&&(dr.notes||(dr.warnings||[]).length||(dr.agents_created||[]).length)?kCard({mark:{icon:'sparkles',tint:JOB_TINT},title:'Drafted for you',sub:'It holds nothing until you turn it on.'},
       kLines([dr.notes?'It assumed: '+dr.notes:'',...(dr.warnings||[]),(dr.agents_created||[]).length?'Agents made for it: '+dr.agents_created.join(', '):''])):null);

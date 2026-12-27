@@ -29,8 +29,10 @@ PLAN = {"approach": "Let people try a class before asking them to join.", "belie
 NEXT = {"going": "Open evenings work better than ads, so it's planning another.", "options": [
     {"title": "Invite last month's visitors back", "brief": "Write a short invitation and send it to the 86 people who came to an evening.", "value": 5, "evidence": 4, "cost": 1,
      "risk": 2, "why": "They already know the room"},
-    {"title": "Buy a paid ad", "brief": "Draft an ad.", "value": 3, "evidence": 1, "cost": 4, "risk": 3, "why": "The last one brought nobody"}],
-    "pick": 1, "why": "Most people who joined had visited first.", "expect": {"what": "new students", "low": 1, "high": 3, "unit": "students", "judge_in_minutes": 2880},
+    {"title": "Buy a paid ad", "brief": "Draft an ad.", "value": 3, "evidence": 1, "cost": 4, "risk": 3, "why": "The last one brought nobody"},
+    {"title": "Compare who came with who joined", "brief": "Read the sign-up sheets and the class list, and say which evenings brought people who stayed.", "value": 4, "evidence": 3, "cost": 1,
+     "risk": 1, "why": "It says which evening to hold again", "expect": {"what": "a list by evening", "low": None, "high": None, "unit": ""}}],
+    "pick": 1, "with": [3], "why": "Most people who joined had visited first.", "expect": {"what": "new students", "low": 1, "high": 3, "unit": "students", "judge_in_minutes": 2880},
     "wake_in_minutes": 2880, "wake_why": "Most answers come within two days", "then": {"title": "Ask March's visitors what stopped them", "why": "Half came once and never again"}, "reached": False, "reachable": True}
 STUDY = {"questions": [{"q": "What brings people to evening classes, and how many who try one join?", "why": "It decides what to do first", "where": "web"},
                        {"q": "Who is on the class list, and how did each of them find the room?", "why": "The real starting number", "where": "here"},
@@ -75,6 +77,13 @@ WAY = {"way": "Test two slow rules on a year of prices, practise the better one 
                  {"table": "rule_tests", "what": "What each rule made on past prices", "columns": {"rule": "text", "made": "number", "worst_fall": "number", "tested": "date"}, "when": "After each test"}],
        "rules": ["Never more than 25 dollars in one order", "No borrowing and no options", "Practise a rule on paper for two weeks before real money"],
        "stops": "The account falls to 150 dollars, or a rule loses to holding three times running.", "odds": "Unlikely within a year: it needs five times the money, and a good year is closer to one tenth more."}
+
+
+MOVED = {"understood": "60 students now, so seats one by one won't get there. Whole evenings for companies carry the difference.", "approach": "Try-out evenings with friends, and whole evenings sold to companies nearby.",
+         "stops": [], "starts": [], "stop_now": False, "next": None, "effect": "It needs about four company evenings before the end of February.", "risks": ["message"], "wrong": [], "goal": {},
+         "new": [{"title": "Offer whole evenings to five companies nearby", "brief": "Find five offices within a mile and write each an offer.", "done_when": "five offers written"}],
+         "road": [{"title": "Find out why people join", "done_when": "We know where all 19 came from", "state": "done"}, {"title": "Fill two try-out evenings", "done_when": "20 people have a seat", "to_n": 20, "unit": "seats", "state": "now"},
+                  {"title": "Sell whole evenings to companies", "done_when": "4 evenings booked", "to_n": 4, "unit": "evenings", "state": "todo"}, {"title": "Keep the class full", "done_when": "60 on the list for two weeks", "state": "todo"}]}
 
 
 ROAD = {"road": [{"title": "Find out why people join", "done_when": "We know where all 19 came from", "state": "done"}, {"title": "Fill the try-out evenings", "done_when": "Two evenings with ten people each", "state": "now"},
@@ -146,6 +155,9 @@ def _reply(body):
             return json.dumps(BRIEF), None
         if "WHAT MUST BE KNOWN" in words:
             return json.dumps(STUDY), None
+        if "THE PERSON CHANGED THE GOAL" in words:             # each mission that is out gets a word of its own
+            out = re.findall(r"- #(\w+) ([^\n\[]+?) \[(?:being done|about to go out|ready, waiting for their yes)\]", words)
+            return json.dumps({**MOVED, "missions": [{"id": i, "do": "change", "how": "Ask each of them to bring a friend"} if t.startswith("Invite") else {"id": i, "do": "carry", "how": "The same list helps either way"} for i, t in out]}), None
         if "WANTS TO CHANGE DIRECTION" in words:
             return json.dumps(TURN), None
         if "STEP BACK." in words:
@@ -157,6 +169,8 @@ def _reply(body):
         if "JUDGE THIS STEP" in words:
             return json.dumps(JUDGE), None
         if "What should happen next?" in words:
+            if "OUT NOW:" in words:
+                return json.dumps({**NEXT, "pick": "wait", "with": [], "why": "What is out decides what comes next."}), None
             n, his = json.loads(json.dumps(NEXT)), re.search(r"- #(\w+) \[todo\] ([^\n]+?) \(YOURS", words)
             if his:                                            # there is a goal behind it: it does the first of its own steps on that plan
                 n["options"][0].update(title=his[2], plan="#" + his[1], finishes=True)
@@ -172,12 +186,16 @@ def _reply(body):
         return "", ("finish", {"summary": "Q1\n100 in cash and nothing held (the broker)." if "Study for this goal" in words else "FINISHED\n\n" + ("The order is placed." if "filled" in got else "The order is ready.")})
     if "finish" in tools:                                      # the mission's master
         if "delegate" not in called:
+            if "This step of the goal" in words and "Compare who came" in words.split("This step of the goal")[1][:400]:
+                return "", ("delegate", {"subagent": "analyst", "task": "Compare the sign-up sheets with the class list."})
             step = "send the invitation" if "This step of the goal" in words else "look at the class list and what worked before"
             if "Study for this goal" in words:
                 return "", ("delegate", {"subagent": "analyst", "task": "Study: read the class list and the costs."})
             return "", ("delegate", {"subagent": "growth", "task": f"Please {step}."})
         if "Study for this goal" in words:
             return "", ("finish", {"summary": "Q1\n31 of 38 who joined last year came to an evening first (classes.csv).\n\nQ2\n19 on the class list today. 12 heard of it from a friend, 7 walked past (classes.csv).\n\nQ3\nAbout 40 in clay and firing for ten people (costs.csv)."})
+        if "This step of the goal" in words and "Compare who came" in words.split("This step of the goal")[1][:400]:
+            return "", ("finish", {"summary": "FINISHED\n\n| Evening | Came | Joined |\n|---|---|---|\n| 8 October | 11 | 4 |\n| 12 November | 9 | 2 |\n| 3 December | 14 | 6 |\n\nTwo in three who joined came with a friend."})
         return "", ("finish", {"summary": "FINISHED\n\nThe invitation is written and waiting for your yes. 19 on the class list."})
     told = re.search(r"Stop the open evenings[^\n<]*", next((_text(m.get("content")) for m in msgs[::-1] if m.get("role") == "user"), ""))
     if told and "mission_tell" in tools:                       # a change of direction said in a goal's own chat
@@ -194,7 +212,7 @@ def _reply(body):
         if big:
             return ("I can work on that, but it can go very different ways, so three things first:\n\n1. **How much of the 200 can you afford to lose?** None of it, 50 dollars, or all of it.\n"
                     "2. **By when do you want it?** Within a year, in five years, or no hurry.\n3. **Small orders often, or a few shares held for months?**\n\n"
-                    "Tell me here, or tap the answers on its page in Missions. Nobody works on it until then."), None
+                    "Tell me here, or tap the answers on the goal's page. Nobody works on it until then."), None
         return ("It's working on it now. You'll see each step in Missions, and it asks before anything is sent." if "work_on_goal" in called else "Sure."), None
     if "mcp_broker_place_order" in tools:
         m = re.search(r"about 20 dollars of (\w+)", words)

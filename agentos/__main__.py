@@ -5541,6 +5541,15 @@ def _goals_cli(args):
         return "" if not d else (date.today() + timedelta(days=1)).isoformat() if d == "tomorrow" \
             else date.today().isoformat() if d == "today" else gm.clean_day(d) or fail(f"{args.day!r} isn't a date like 2027-03-14")
 
+    if act in ("think", "say", "redirect", "wake", "rethink", "yes", "no"):      # its thinking: the same verbs `bento mission` has
+        g = goal(rest[0] if rest else "") if act not in ("yes", "no") else None
+        from . import goalwork
+        if g and not goalwork.mission(store, g["id"]):
+            fail(f"Bento doesn't work on that one by itself yet:  bento goals start {g['id']}")
+        told = {"action": "look" if act == "think" else act, "rest": [g["id"], *rest[1:]] if g else rest, "user": uid, "yes": args.yes, "now": False, "limit": None, "service": None, "lines": 12, "why": False}
+        if act == "think" and len(rest) < 2:
+            told["rest"].append("thinking")
+        return _mission_cli(argparse.Namespace(**told))
     try:
         if act in ("list", "today"):
             rows = gm.due_now(store, cfg) if act == "today" else [gm.view(store, g, cfg) for g in gm.listing(store)]
@@ -5631,6 +5640,21 @@ def _goals_cli(args):
             n = gm.next_up(gm.steps(store, r["goal"]["id"]))
             if n:
                 print(f"  Next: {n['title']}" + (f" ({gm.when_words(n)})" if gm.when_words(n) else ""))
+        elif act == "change":                                # its finish or its day; Bento works out what that means for its missions
+            f = {**({"target": args.target} if args.target else {}), **({"due": due()} if args.day else {}), **({"to_n": rest[1]} if len(rest) > 1 else {})} or fail("say --target, --day, or the new number")
+            gm.edit(cfg, store, g["id"], f)
+            from . import goalwork
+            p = goalwork.mission(store, g["id"])
+            print("✓ Changed." + (" Bento works out what that means for its missions, and asks you before one stops or changes:  bento goals show " + g["id"] if p and p["turn_said"] else ""))
+        elif act == "aim":                                   # a smaller goal: add one, or done, now or drop with a word of it
+            from . import goalaims
+            what, words = (rest[1], " ".join(rest[2:])) if len(rest) > 2 and rest[1] in ("done", "now", "drop") else ("add", " ".join(rest[1:]))
+            if what == "add":
+                goalaims.change(store, g["id"], {"add": words, "due": due(), "done_when": args.target})
+            else:
+                a = next((x for x in goalaims.listing(store, g["id"]) if words.lower() in x["title"].lower()), None) or fail("no smaller goal like that (bento goals show lists them)")
+                goalaims.change(store, g["id"], {"id": a["id"], what: True})
+            print("✓ " + "; ".join(f"{'done: ' if x['state'] == 'done' else 'now: ' if x['state'] == 'now' else ''}{x['title']}" for x in goalaims.listing(store, g["id"])))
         elif act == "answer":
             q = next((s for s in gm.steps(store, g["id"]) if s["kind"] in ("question", "checkpoint") and s["state"] == "todo"), None) or fail("nothing is being asked about this goal")
             gm.set_step(store, q["id"], "answer", note=" ".join(rest[1:]))
@@ -5674,6 +5698,19 @@ def _goals_cli(args):
         fail(e)
 
 
+def _goal_title(store, gid):
+    from . import goals as gm
+    return (gm.get(store, gid) or {}).get("title") or "a goal that is gone"
+
+
+def _pursuit_of(store, rest):
+    """What Bento does for a goal, by the goal's id or its name."""
+    from . import goals as gm, goalwork
+    said = str(rest[0] if rest else "").strip().strip("#").lower()
+    g = (gm.get(store, said) or next((x for x in gm.listing(store) if said in x["title"].lower()), None)) if said else None
+    return goalwork.mission(store, g["id"]) if g else None
+
+
 def _mission_cli(args):
     """`bento mission`: the missions that work on a goal by themselves (agentos/pursuit.py). It reads
     and writes the same rows as the Missions app, so it works with the server down; the thinking and
@@ -5704,10 +5741,22 @@ def _mission_cli(args):
         return out
 
     try:
+        from . import goalmission as gmi
         if act == "list":
             rows = [pm.view(store, p, cfg) for p in pm.listing(store)]
-            if not rows:
-                print("  No missions work by themselves yet. Start one:  bento mission start \"Grow my evening class to 300 students\"")
+            out = gmi.every(store, time.time())
+            joined = {j["flow"]: j for j in gmi.joins(store)}
+            if out:
+                print("  FOR YOUR GOALS")
+                for m in out:
+                    print(f"  {m['id']}  {m['title']}  [{m['standing']['words']}]" + (f"\n              {m['line']}" if m["line"] else "") + f"\n              for {m['goal']['title']}")
+            own = [f for f in store.list_flows() if not pm.by_flow(store, f["name"]) and not f["name"].endswith("-desk")]
+            if own:
+                print("  ON THEIR OWN" + "   (bento job shows them in full)")
+                for f in own:
+                    g = joined.get(f["name"])
+                    print(f"  {f['name']}  [{'on' if f.get('enabled') else 'off'}]" + (f"  feeds {_goal_title(store, g['goal_id'])}" if g else ""))
+            print("  GOALS BENTO WORKS ON" if rows else "  Bento works on no goal by itself yet. Start one:  bento mission start \"Grow my evening class to 300 students\"")
             for v in rows:
                 print(f"  {v['title']}  [{v['state'] if v['state'] != 'active' else v['say']}]")
                 now = v["doing"] or {}
@@ -5765,7 +5814,32 @@ def _mission_cli(args):
             note(pm.get(store, a["pid"]), "allowed without asking: " + pa.words(got))
             print("✓ " + pa.words(got) + ".")
             return
-        p = pm.get(store, rest[0] if rest else "") or fail(f"no mission called {rest[0]!r} (bento mission lists them)" if rest else "which mission? bento mission lists them")
+        if act in ("join", "leave"):                                # one of your own feeds a goal, or no longer
+            flow = rest[0] if rest else fail(f"which mission? bento mission {act} NAME" + (" GOAL" if act == "join" else ""))
+            if act == "leave":
+                print("✓ It runs on its own again." if gmi.leave(store, flow) else "  It wasn't feeding a goal.")
+                return
+            from . import goals as gm
+            said = " ".join(rest[1:]).lower()
+            g = gm.get(store, said) or next((x for x in gm.listing(store) if said and said in x["title"].lower()), None) or fail("which goal? bento goals lists them")
+            gmi.join(store, flow, g["id"])
+            print(f"✓ What it brings back goes to “{g['title']}” from its next run.")
+            return
+        one = gmi.find(store, rest[0]) if rest and act in ("show", "stop", "tell") else None
+        if one:                                                     # one mission of a goal, by the id the list shows
+            if act == "stop":
+                gmi.stop(store, one["id"], time.time())
+                note(pm.get(store, one["pid"]), "stopped: " + one["title"])
+                print("✓ Stopped. Its goal decides what to do instead.")
+            elif act == "tell":
+                gmi.tell(store, one["id"], " ".join(rest[1:]) or fail("tell it what?"), time.time())
+                print("✓ Its goal hears that at the server's next minute.")
+            else:
+                print("  " + gmi.text(gmi.view(cfg, store, one["id"])).replace("\n", "\n  "))
+            return
+        if act in ("stop", "tell"):
+            fail("which one? bento mission lists what is out, each with its id")
+        p = pm.get(store, rest[0] if rest else "") or _pursuit_of(store, rest) or fail(f"no mission called {rest[0]!r} (bento mission lists them)" if rest else "which mission? bento mission lists them")
         if act == "show":
             v = pm.view(store, p, cfg, full=True)
             print("  " + pm.text(v).replace("\n", "\n  "))
@@ -15748,20 +15822,20 @@ def main():
     p_goal = verb("goals", help="what you want to reach: the plan, today's step, and one word to record it", aliases=("goal",))
     p_goal.add_argument("action", nargs="?", default="list",
                         choices=["list", "today", "show", "plan", "add", "step", "done", "skip", "move", "reopen", "answer", "pick",
-                                 "progress", "start", "tie", "pause", "carry-on", "reached", "drop", "delete", "box"])
-    p_goal.add_argument("rest", nargs="*", help="the goal (a few words of it), then the step, answer or number; box: the goal, then what stands for it")
+                                 "progress", "start", "tie", "change", "aim", "think", "say", "redirect", "wake", "rethink", "yes", "no", "pause", "carry-on", "reached", "drop", "delete", "box"])
+    p_goal.add_argument("rest", nargs="*", help="the goal (a few words of it), then the step, answer or number (change: the new number; aim: a smaller goal; say, redirect: your words; think: thinking, research, data, knows or ran); box: the goal, then what stands for it")
     p_goal.add_argument("--day", default="", help="a date like 2027-03-14, today or tomorrow: the finish, or the step's day")
     p_goal.add_argument("--target", default="", help="add: how you'll know it's reached")
     p_goal.add_argument("--step", action="append", help="add: a step, with @2027-01-31 after it for its day (repeat it)")
     p_goal.add_argument("--note", default="", help="done, skip, move, progress: what happened")
     p_goal.add_argument("--yes", action="store_true", help="plan, delete: don't ask")
     p_goal.add_argument("--user", default="", help="whose goals, on a machine with accounts")
-    p_mis = verb("mission", help="missions that work on a goal by themselves: start one, see it, say yes, tell it something", aliases=("missions",))
+    p_mis = verb("mission", help="what is being done now for your goals and on its own: see one, stop it, say yes, tell its goal something", aliases=("missions",))
     p_mis.add_argument("action", nargs="?", default="list",
-                       choices=["list", "show", "start", "say", "redirect", "back", "next", "skip", "knows", "right", "wrong", "reword", "forget",
+                       choices=["list", "show", "stop", "tell", "join", "leave", "start", "say", "redirect", "back", "next", "skip", "knows", "right", "wrong", "reword", "forget",
                                 "confirms", "yes", "no", "answer", "allow", "disallow", "paper", "real", "stop-at", "pause", "resume", "wake", "rethink", "limits", "end", "delete",
                                 "look", "ask", "free", "ask-each", "room"])
-    p_mis.add_argument("rest", nargs="*", help="the mission, then what to say (say, redirect, next, knows), a number from `show` (back, right, wrong, "
+    p_mis.add_argument("rest", nargs="*", help="the mission (its id from the list) or the goal, then what to say (say, redirect, next, knows), a number from `show` (back, right, wrong, "
                                                "reword, forget), or each, direction or never (confirms); for yes, no, answer and allow, the question's id. look NAME thinking, research, data, knows or ran; ask NAME a question")
     p_mis.add_argument("--now", action="store_true", help="next: do it now, not at its next look")
     p_mis.add_argument("--target", default="", help="start: how you'll know it's reached")

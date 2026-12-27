@@ -345,8 +345,8 @@ def test_the_mute_button_offers_that_one_the_day_and_all(world):
 def test_every_face_has_it():
     s = (SRC / "server.py").read_text()
     assert '"/api/channels/news"' in s and s.index('@app.put("/api/channels/news")') < s.index('@app.put("/api/channels/{channel_id}")')
-    js = "".join((SRC / "ui/src/js" / f).read_text() for f in ("11m-chanauth.js", "27f-goals.js", "14h-pursuit.js", "14d-missionstudio.js"))
-    assert js.count("phoneNewsBtn(") == 3 and "chanNewsPaint" in js
+    js = "".join((SRC / "ui/src/js" / f).read_text() for f in ("11m-chanauth.js", "27f-goals.js", "14d-missionstudio.js"))
+    assert js.count("phoneNewsBtn(") == 2 and "chanNewsPaint" in js
     adm, wa, cli = ((SRC / f).read_text() for f in ("telegram_admin.py", "whatsapp.py", "__main__.py"))
     assert "_cmd_mute" in adm and "goalnews.command(" in wa and "goalnews.by_number(" in wa and "channels_news" in cli
     assert "phone_news" not in (SRC / "tools.py").read_text()               # and no tool does

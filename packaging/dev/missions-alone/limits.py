@@ -88,7 +88,7 @@ async def walk(b, book, env):
 
     d = call("POST", "/api/pursuits/draft", {"text": "Turn my 100 dollars into 500 by trading shares, by yourself"})
     check(d["services"] == ["broker"] and "money" in d["risks"], "the draft names the broker and says money")
-    await both(f"JOBS.tab='run';winRoom(openApp('jobs'),1240);PURSUIT.draft={json.dumps(d)};JOBS.view='pursuit-new';pursuitNew('')")
+    await both(f"pursuitNew('');winRoom(goalWin(),1240);PURSUIT.draft={json.dumps(d)};goalPaint()")
     await both(f"PURSUIT.draft={json.dumps(d)};refreshApp('jobs')")
     await shot("setup")
     k = desk.locator(".win .k").first
@@ -113,6 +113,7 @@ async def walk(b, book, env):
     await both(f"pursuitOpen('{pid}')", 2200)
     await shot("asked")
     for p in (desk, phone):
+        await p.get_by_role("button", name="Read it", exact=True).first.click()
         await p.get_by_role("button", name="Allow this kind…", exact=True).first.click()
     for p in (desk, phone):
         sh = p.locator(".k-sheet")
@@ -145,7 +146,8 @@ async def walk(b, book, env):
     a = await until("over the day's limit it asks", money, 60)
     check("45 a day" in a.get("sub", "") and len(orders()) == 2, "and says which limit: " + a.get("sub", "")[:120].replace("\n", " "))
     await settled()
-    await both(f"PURSUIT.tab='';pursuitOpen('{pid}');document.querySelector('.win .k').scrollTop=0", 2200)
+    await both(f"pursuitOpen('{pid}');goalRoot().scrollTop=0", 2200)
+    check("45 a day" in await p.locator(".win .k").inner_text(), "the row says which limit it would pass")
     await shot("over")
     call("POST", f"/api/pursuits/asks/{a['id']}", {"yes": True, "allow": {**a["allow"], "change": ["symbol"], "each": 25, "day": 500, "times": 9, "unit": "$"}})
     await until("a wider yes does it", lambda: len(orders()) == 3)

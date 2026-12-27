@@ -2,7 +2,7 @@
    agentos/goalguide.py works it out; this draws it, built from the kit and nothing else. Asked for as "what do I
    need to see next and how can AI help … do you want me to pick the name … ask questions, narrow down and help".
 
-   goalNow(g) is the one card at the top of a goal: who should do it, a question with what Bento would say, a step
+   goalNow(g) is the one card at the top of a goal nobody but you works on (goalMine, and with Bento at it 27i puts that card under what it asks): who should do it, a question with what Bento would say, a step
    with something to choose or with everything ready, or that there is nothing for you now. What comes after it is
    said under it, whose turn it is and when. goalNewStage(page) is the way in: a question at a time, ways to choose
    from, then who does it and the plan, folded.
@@ -30,7 +30,7 @@ function goalWhenCap(w){return w?w.charAt(0).toUpperCase()+w.slice(1):''}
 var GOAL_ASKED={reading:['busy','sparkles'],heard:['busy','k_chat'],starting:['busy','sparkles'],working:['busy','zap'],done:['done','check'],held:['rest','k_pause']};
 function goalAskedCard(m,o){
   const a=m&&m.asked,look=a&&GOAL_ASKED[a.state];if(!look)return null;
-  const c=kNow({small:true,tone:look[0],icon:look[1],eyebrow:'You asked: \u201c'+a.words+'\u201d',title:a.title,line:a.say,facts:a.state==='done'?[]:[kClock(a.since,'For ')],actions:(o&&o.actions)||[],
+  const c=kNow({small:true,tone:look[0],icon:look[1],eyebrow:a.goal?'You changed the goal':'You asked: \u201c'+a.words+'\u201d',title:a.goal&&a.state==='working'?'Its missions follow the change':a.title,line:a.say,facts:a.state==='done'?[]:[kClock(a.since,'For ')],actions:(o&&o.actions)||[],
     box:a.state==='working'&&o&&o.steps?o.steps:null,track:a.track});
   c.dataset.asked=a.state;return c;
 }
@@ -41,35 +41,28 @@ function goalTalkCard(g){
   const c=kNow({small:true,tone:'busy',icon:'k_chat',title:'Bento is on what you just said',line:t?t.charAt(0).toUpperCase()+t.slice(1)+'.':'',facts:[kClock((a?a.t0:Date.now())/1000,'For ')]});
   c.dataset.asked='chat';return c;
 }
-/* what it does this minute, in the place that used to say only "Bento is on it" */
+/* Goals itself is doing one of its steps, with nothing thinking about the goal by itself */
 function goalBentoNow(g,s){
-  const m=g.mission;
-  if(!m)return kCard({big:true,eyebrow:'Nothing for you now',title:s?'Bento is on it: '+s.title:'Bento is on it',sub:[g.busy?'Now: '+g.busy:'',s?[goalWho(s)!=='Bento'?goalWho(s)+' has it':'',s.when].filter(Boolean).join(', '):''].filter(Boolean).join('. ')});
-  const x=m.status,[tone,icon]=PURSUIT_NOW[x.state]||PURSUIT_NOW.asleep;
-  return kNow({small:true,tone,icon,eyebrow:'Nothing for you now',title:x.title,line:x.line,facts:[x.since&&m.state==='active'?kClock(x.since,'For '):'',x.also].filter(Boolean),
-    actions:[kBtn('See all of it',()=>pursuitOpen(m.id),{size:'sm'})],box:goalSteps(m)});
+  return kCard({big:true,eyebrow:'Nothing for you now',title:s?'Bento is on it: '+s.title:'Bento is on it',sub:[g.busy?'Now: '+g.busy:'',s?[goalWho(s)!=='Bento'?goalWho(s)+' has it':'',s.when].filter(Boolean).join(', '):''].filter(Boolean).join('. ')});
 }
-/* the last few things its people did on the step in hand */
-function goalSteps(m){const s=m&&m.step;return s&&s.id&&(s.rows||[]).length?pursuitTrail(s.rows,3,true):null}
 
-function goalNow(g){
-  const f=g.now||{},s=f.step,h=f.help,m=g.mission,own=m&&goalAskedCard(m,{steps:goalSteps(m),actions:[kBtn('See all of it',()=>pursuitOpen(m.id),{size:'sm'})]});
-  // once the mission has their words, where they are says more than that a reply is being written
-  const talk=goalTalking(g),t0=talk&&ACT[g.conversation_id]?ACT[g.conversation_id].t0/1000:0,asked=talk&&!(own&&t0&&m.asked.at>=t0)?goalTalkCard(g):own;
-  let c;
+/* the person's own next thing: who should do it, a question, a step, a checkpoint, or a plan that ran out */
+function goalMine(g){
+  const f=g.now||{},s=f.step,h=f.help;let c=null;
   if(f.kind==='fit')c=goalFitCard(f.fit,do_=>goalGuide(g,{fit:do_}));
-  else if(f.kind==='mission')c=f.ask.kind==='turn'?pursuitTurn(f.ask):f.ask.kind==='brief'?kCard({selected:true,big:true,eyebrow:'Your answer comes first',title:f.ask.title,sub:f.ask.sub},
-    kBar({},kBtn('See how it would be done',()=>pursuitOpen(f.ask.pid),{kind:'primary'}))):pursuitWaiting(f.ask);
   else if(f.kind==='question')c=goalAskCard(s,h,t=>goalAnswer(g,s,t));
   else if(f.kind==='step')c=goalStepNow(g,s,h);
   else if(f.kind==='checkpoint')c=kCard({selected:true,big:true,eyebrow:'A checkpoint · '+goalWhenCap(s.when),title:s.title,sub:s.detail},
     kBar({},kBtn('Yes',()=>goalStep(g.id,s.id,{action:'answer',note:'Yes'}),{kind:'primary',icon:'check'}),kBtn('Not yet',()=>goalStep(g.id,s.id,{action:'answer',note:'Not yet'}))));
-  else if(f.kind==='bento')c=own&&asked&&m.asked.state!=='done'?null:goalBentoNow(g,s);   // what they asked for says it already
-  else if(f.kind==='empty')c=kCard({selected:true,big:true,title:'What should happen next?',sub:'The plan has run out. Bento can work out the next stretch from where you are.'},
+  else if(f.kind==='bento')c=goalBentoNow(g,s);
+  else if(f.kind==='empty'&&!g.mission)c=kCard({selected:true,big:true,title:'What should happen next?',sub:'The plan has run out. Bento can work out the next stretch from where you are.'},
     kBar({},kBtn('Plan the next steps',()=>goalLook(g),{kind:'primary',icon:'sparkles'})));
-  else return asked;
   if(c)c.dataset.goalnow=f.kind;
-  return kStack(asked,c,goalAfter(f));
+  return c;
+}
+function goalNow(g){
+  const c=goalMine(g),talk=goalTalking(g)?goalTalkCard(g):null;
+  return c?kStack(talk,c,goalAfter(g.now||{})):talk;
 }
 /* what this leads to, whose turn it is and when */
 function goalAfter(f){
@@ -131,20 +124,20 @@ function goalFitCard(f,go,did){
 
 /* ---- everything else about a goal, one part at a time ---- */
 function goalParts(g,acts){
-  const tab=GOALS.tab||'plan',box=kStack(),left=acts.filter(s=>['todo','doing'].includes(s.state)).length,work=acts.filter(s=>s.kind==='work'&&['todo','doing'].includes(s.state)).length;
-  box.append(kTabs([{id:'plan',label:'The plan',n:left||null},{id:'bento',label:'What Bento does',n:work||null},{id:'has',label:'What it has'},{id:'how',label:'How it’s going'}],tab,t=>{GOALS.tab=t;goalPaint()}));
-  if(tab==='bento'){goalWorking(box,g);goalStart(box,g);goalDoing(box,g,acts)}
+  const m=g.mission||g.past,found=m&&(((m.grow||{}).learned||[]).length||(m.made||[]).length),steps=acts.length>0||!m;
+  const tab=GOALS.tab||(found?'found':steps?'plan':'has'),box=kStack(),left=acts.filter(s=>['todo','doing'].includes(s.state)).length,work=acts.filter(s=>s.kind==='work'&&['todo','doing'].includes(s.state)).length;
+  box.append(kTabs([found?{id:'found',label:'What it found'}:null,{id:'plan',label:m?'The steps':'The plan',n:left||null},m?null:{id:'bento',label:'What Bento does',n:work||null},{id:'has',label:'What it has'},{id:'how',label:'How it’s going'}].filter(Boolean),tab,t=>{GOALS.tab=t;goalPaint()}));
+  if(tab==='found')box.append(m&&pursuitFound(m)||kText('Nothing yet.'));
+  else if(tab==='bento')goalDoing(box,g,acts);
   else if(tab==='has')goalHas(box,g);
   else if(tab==='how'){
+    if(m&&(m.points||[]).length>1)box.append(pursuitCourse(m));
     if(g.to_n!=null)box.append(goalProgress(g));
     const t=g.thought;if(t)box.append(kSec({title:'Its picture'},kText(t.idea),kLines([t.one,t.now,t.change]),
       kBar({},...t.others.map(k=>kBtn('Show it as '+GB_THINGS[k].toLowerCase(),()=>goalSeen(g,k),{size:'sm'})),kSelect(Object.keys(GB_THINGS).map(k=>({value:k,label:GB_THINGS[k]})),t.thing,k=>goalSeen(g,k)))));
     if((g.log||[]).length)box.append(kSec({title:'What changed'},kList(g.log.slice(0,GOALS.more?40:8).map(l=>({title:l.text,sub:goalWhen(l.at)+(l.who&&l.who!=='you'?' · '+l.who:'')}))),
       g.log.length>8&&!GOALS.more?kBar({},kBtn('Show more',()=>{GOALS.more=true;goalPaint()},{kind:'quiet',size:'sm'})):null));
-  }else{                                                   // a mission's stages are the plan of a goal nobody broke into steps
-    if(g.mission&&!acts.length){const p=pursuitRoad(g.mission,true);if(p)box.append(p)}
-    goalRoad(box,g,acts);
-  }
+  }else goalRoad(box,g,acts);
   return box;
 }
 

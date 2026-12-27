@@ -47,7 +47,7 @@ function kBtn(label,on,o){
 }
 function kLink(label,href){const a=kEl('a','k-link',label);a.href=href;a.target='_blank';a.rel='noopener noreferrer';return a}
 
-function kMark(icon,tint,size){const m=kEl('span','k-mark'+(size?' '+size:''));kTint(m,tint);m.append(kIc(icon||'sparkles'));m.setAttribute('aria-hidden','true');return m}
+function kMark(icon,tint,size,busy){const m=kEl('span','k-mark'+(size?' '+size:'')+(busy?' busy':''));kTint(m,tint);m.append(kIc(icon||'sparkles'));m.setAttribute('aria-hidden','true');return m}
 
 /* one of the person's own apps: the icon the dock draws for it (01-app-icons.js) */
 function kAppMark(icon,name,seed,px){const m=kEl('span','k-appmark');m.append(iconTileEl(icon,name,seed,px||40));m.setAttribute('aria-hidden','true');return m}
@@ -88,7 +88,7 @@ function kHeadPic(o){
   w.append(kEl('h1','k-title'+(o.say?' say':''),o.title));
   if(o.sub)w.append(kEl('p','k-sub',o.sub));
   const facts=(o.facts||[]).map(f=>f instanceof Node?f:kChip(f)),acts=o.actions||[];
-  if(o.strip?facts.length+acts.length:facts.length)w.append(kKids(kEl('div','k-facts'),o.strip?[...facts,...acts]:facts));
+  if(o.strip?facts.length+acts.length:facts.length)w.append(kKids(kEl('div','k-facts'),o.strip&&acts.length?[...facts,kKids(kEl('div','k-acts'),acts)]:facts));
   if(acts.length&&!o.strip)w.append(kKids(kEl('div','k-acts'),acts));
   p.append(o.pic);h.append(w,p);return h;
 }
@@ -162,7 +162,9 @@ function barStays(b){
   s.addEventListener('scroll',on,{passive:true});ro.observe(s);if(b.parentElement!==s)ro.observe(b.parentElement);on();
 }
 
+/* `acts`: buttons that answer it without opening it. They stand beside the row, never inside it: a button in a button is neither */
 function kRow(o){
+  if(o.acts&&o.acts.filter(Boolean).length){const w=kEl('div','k-rowacts');w.append(kRow({...o,acts:null}),kKids(kEl('div','k-acts'),o.acts));return w}
   const r=kEl(o.on?'button':'div','k-row');
   if(o.on){r.type='button';r.onclick=o.on}
   if(o.lead)r.append(o.lead);
@@ -345,6 +347,16 @@ function kChat(w,cid,title,height,placeholder){
   box.addEventListener('input',()=>{box._typed=Date.now()},true);
   return box;
 }
+/* A page is never drawn again under a finger or a mouse button that is down: the button would be another one by the time it is let
+   go, and the press would be lost. `kHeld(fn)` says so and draws once it is up. Leaving a field to press something was enough. */
+var K_PRESS={down:false,owed:new Map(),t:0};
+(function(){
+  if(typeof document==='undefined'||!document.addEventListener)return;
+  const up=()=>{clearTimeout(K_PRESS.t);K_PRESS.t=setTimeout(()=>{K_PRESS.down=false;const all=[...K_PRESS.owed.values()];K_PRESS.owed.clear();all.forEach(f=>f())},60)};
+  document.addEventListener('pointerdown',()=>{K_PRESS.down=true;clearTimeout(K_PRESS.t);K_PRESS.t=setTimeout(up,2500)},true);
+  ['pointerup','pointercancel','dragend'].forEach(e=>document.addEventListener(e,up,true));
+})();
+function kHeld(key,fn){if(!K_PRESS.down)return false;K_PRESS.owed.set(key,fn);return true}
 /* A page with a chat beside it may be drawn again while the chat has the cursor, only not under a hand that is typing:
    true says wait, and `redo` is called when the hand has rested. Before, a cursor resting in the chat held back all news. */
 function kChatBusy(box,redo){
@@ -663,7 +675,7 @@ function kGallery(){
       pic:kFigures([{src:avatarSrc('@me',{crop:''}),name:'You'},{src:avatarSrc('@agent',{crop:''}),name:'Bento'}])}),
     kNow({tone:'busy',icon:'refresh',eyebrow:'Fill the pottery class \u00b7 Clay Room',title:'Working',line:'Write to people who came once',facts:[kClock(Date.now()/1000-130,'For '),'12 of 40 students'],actions:[kBtn('Pause',noop)],
       track:[{label:'Study',state:'done'},{label:'Think',state:'done'},{label:'Work',state:'now'},{label:'Look back'},{label:'Sleep'}]}),
-    kRoad([{title:'Find out what fills a class',state:'done'},{title:'Fill the Tuesdays',sub:'Done when 20 names are on the list.',state:'now'},{title:'Open a second evening'}]),
+    kRoad([{title:'Find out what fills a class',state:'done',on:noop},{title:'Fill the Tuesdays',sub:'2 missions out',state:'now',busy:'Being worked on now',on:noop},{title:'Open a second evening',on:noop}]),
     kTrail([{who:'Growth',what:'Read a file',detail:'class-list.csv',came:'41 rows',took:'1 s'},{who:'Growth',what:'Ran a calculation',detail:'Who came once',state:'going',since:Date.now()/1000-9}]),
     kThoughts([{when:'2 min ago',title:'Write to people who came once',open:true,saw:true,parts:[['It saw','Four of eleven visitors joined.'],['Because','They know the room.'],['Expects','1 to 3 new students']],opts:[{title:'Write to people who came once',why:'They know the room',on:true},{title:'Another paid ad',why:'The last one brought nobody'}]}]),
     kTalk([{q:'Why not another ad?',a:'The last one ran three days and nobody joined.'}]),kHold(kText('A card from another part of Bento.')),
@@ -707,7 +719,8 @@ function kGallery(){
       kSec({title:'A list'},kList([
         kRow({lead:kMark('k_puzzle','#16a34a','sm'),title:'Supabase',sub:'The database and sign-in',meta:[kChip('Connected · 2 tools','ok')]}),
         kRow({lead:kMark('k_puzzle','#d97706','sm'),title:'Netlify',sub:'Putting the site online',meta:[kBtn('Set up',noop,{size:'sm'})]}),
-        kRow({lead:kMark('k_flag','#6d5bd0','sm'),title:'Weekly report',sub:'Fridays at 9:00',on:noop})])),
+        kRow({lead:kMark('bell','#d97706','sm'),title:'Invite last month\u2019s visitors',sub:'Ready to send',meta:[kChip('Waiting for your yes','warn')],on:noop,acts:[kBtn('Read it',noop,{size:'sm'}),kBtn('Yes, do it',noop,{kind:'primary',size:'sm'})]}),
+        kRow({lead:kMark('zap','#6d5bd0','sm',true),title:'Weekly report',sub:'Reading last week\u2019s orders',on:noop})])),
       kSec({title:'Notes and steps'},kNote('Something worth knowing.'),kNote('It worked.','ok'),kNote('This needs you.','warn'),
         kCard({sunk:true},kSteps([{label:'Start the repository',state:'done'},{label:'Make the company',state:'now'},{label:'Push the first commit'}])))),
     kFold('More about this',{},kText('What most people never need, one tap away.')),
@@ -785,7 +798,8 @@ function kTrack(parts){
    on says what shows it is done; the ones after it only their name */
 function kRoad(stages){
   const l=kEl('ol','k-road');l.setAttribute('aria-label','The plan');
-  stages.forEach((s,i)=>{const li=kEl('li',(s.state||'')+(s.busy?' busy':'')),d=kEl('span','k-road-d'),t=kEl('div','k-road-t');
+  stages.forEach((s,i)=>{const li=kEl('li',(s.state||'')+(s.busy?' busy':'')),d=kEl('span','k-road-d'),t=kEl(s.on?'button':'div','k-road-t');
+    if(s.on){t.type='button';t.onclick=s.on;t.setAttribute('aria-label',s.label||'Change '+s.title)}
     if(s.state==='done')d.append(kIc('check',14));else d.textContent=String(i+1);
     if(s.state==='now'){li.setAttribute('aria-current','step');t.append(kEl('span','k-eyebrow',s.busy||'Now'))}
     t.append(kEl('b','',s.title));if(s.sub)t.append(kEl('span','k-road-s',s.sub));

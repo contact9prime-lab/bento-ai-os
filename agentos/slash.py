@@ -27,8 +27,8 @@ import re
 import time
 
 KINDS = {"goals": "goals", "goal": "goals", "missions": "missions", "mission": "missions", "projects": "projects", "project": "projects"}
-MENU = (("/goals", "[number|name]", "what you're after: how each stands and today's step"),
-        ("/missions", "[number|name]", "what Bento works on by itself, and what waits for you"),
+MENU = (("/goals", "[number|name]", "what you're after: how each stands, what Bento thinks and today's step"),
+        ("/missions", "[number|name]", "what is being done now, for your goals and on its own"),
         ("/projects", "[number|name]", "what you're making; carry one on from here"))
 SHOWN = 8
 
@@ -90,7 +90,7 @@ async def run(ctx, text: str, where: str = "chat") -> dict | None:
 
 def _new(kind: str, rest: str) -> dict:
     ask = {"goals": ("What do you want to reach?", "/goals new run 10 km by June", "Set this up as a goal of mine: "),
-           "missions": ("What should Bento work on by itself?", "/missions new find ten customers by March", "Work on this by yourself, as a mission: "),
+           "missions": ("What should run by itself?", "/missions new check the paper prices every morning", "Set this up as a mission that runs by itself: "),
            "projects": ("What do you want to make?", "/projects new a page for my bakery", "Set this up as a project: ")}[kind]
     return out("", say=ask[2] + rest) if rest else out(f"{ask[0]} Write it after the command, like this:\n{ask[1]}")
 
@@ -99,6 +99,9 @@ def _new(kind: str, rest: str) -> dict:
 
 def _goal_line(v: dict) -> str:
     n = v.get("now") or {}
+    w = (v.get("working") or {}).get("status")
+    if w:                                                    # Bento works on it: what it is at beats what the plan says next
+        return " · ".join(x for x in (v["progress_words"], v["standing"]["words"], v["left"]) if x) + f"\n   {w['title']}" + (f": {_cut(w['line'], 90)}" if w["line"] else "")
     return " · ".join(x for x in (v["progress_words"], v["standing"]["words"], v["left"]) if x) + (f"\n   Next: {_cut(n.get('title') or (v['next'] or {}).get('title'), 90)}" if n.get("title") or v["next"] else "")
 
 
@@ -124,8 +127,12 @@ async def _goals(ctx, arg: str, where: str) -> dict:
         v = gm.view(store, gm.get(store, g["id"]), cfg, full=True)
         n = v["next"]
         return out(f"{'✓ Done' if low != 'later' else '⏸ Tomorrow'}: {mine['title']}" + (f"\nNext: {n['title']}" + (f", {n['when']}" if n["when"] else "") if n else ""), [_b("See the goal", ref)])
+    from . import goalwork, pursuit as pm
+    p = goalwork.mission(store, g["id"])
+    if p and low in ("pause", "resume", "wake", "rethink"):
+        return await _think(ctx, p, low, ref)
     if low == "show":
-        return out("", picture={"kind": "goal", "id": g["id"]}, open={"app": "goals", "id": g["id"]})
+        return out("", picture={"kind": "mission", "id": p["id"]} if p else {"kind": "goal", "id": g["id"]}, open={"app": "goals", "id": g["id"]})
     if low in ("pause", "resume"):
         gm.edit(cfg, store, g["id"], {"state": "paused" if low == "pause" else "active"})
         await _changed(ctx, "goals")
@@ -133,19 +140,18 @@ async def _goals(ctx, arg: str, where: str) -> dict:
     if act:
         return out("", say=f"About my goal “{v['title']}”: {act}")
     lines = [f"**{v['title']}**", " · ".join(x for x in (v["progress_words"], v["standing"]["words"], v["left"], v["company_name"]) if x)]
-    m = v.get("mission") or v.get("working")
-    if m:
-        lines.append("Bento works on it: " + _mission_say(ctx, m["id"]))
+    if p:
+        return _thought(ctx, g, p, v, lines, ref)
     todo = [s for s in v["steps"] if s["state"] in ("todo", "doing")][:4]
     if todo:
         lines += ["", "**What's next**"] + [f"• {_cut(s['title'], 110)}" + (f", {s['when']}" if s["when"] else "") + (" (Bento)" if s["kind"] == "work" else "") for s in todo]
     done = sum(1 for s in v["steps"] if s["state"] == "done")
     if done:
         lines.append(f"\n{done} of {len(v['steps'])} steps done.")
-    waits = _waiting(store, lambda it: str((it.get("source") or {}).get("goal") or (it.get("source") or {}).get("ref") or "") in {g["id"], *(s["id"] for s in v["steps"])} or (m and it["key"] in _ask_keys(store, m["id"])))
+    waits = _waiting(store, lambda it: str((it.get("source") or {}).get("goal") or (it.get("source") or {}).get("ref") or "") in {g["id"], *(s["id"] for s in v["steps"])})
     return out("\n".join(x for x in lines if x is not None) + _asks(waits), _answers(waits) or [
         _b("✓ I did it", ref + " did") if mine else None, _b("Not today", ref + " later") if mine else None,
-        _b("Show me", ref + " show"), _b("The mission on it", f"/missions #{m['id']}") if m else None,
+        _b("Show me", ref + " show"),
         _b("Carry on", ref + " resume") if v["state"] == "paused" else _b("Pause", ref + " pause")], open={"app": "goals", "id": g["id"]})
 
 
@@ -156,20 +162,12 @@ def _mview(ctx, p: dict, full: bool = False) -> dict:
     return pm.view(ctx.store, p, ctx.cfg, full=full, live=pm.live_of(p))
 
 
-def _mission_say(ctx, pid: str) -> str:
-    from . import pursuit as pm
-    p = pm.get(ctx.store, pid)
-    s = _mview(ctx, p)["status"] if p else None
-    return (s["title"] + (f". {_cut(s['line'], 120)}" if s["line"] else "")) if s else "yes"
-
-
 def _all(ctx) -> list[dict]:
-    """Those that work by themselves first, then the ones on a schedule or started by hand."""
-    from . import jobs, pursuit as pm
+    """What is being done for the goals first, then the person's own, on a schedule or started by hand."""
+    from . import goalmission, jobs, pursuit as pm
     from .goalnews import flow_title
-    alone = [{**p, "by": "itself"} for p in pm.listing(ctx.store)]
-    own = {p["flow"] for p in alone}
-    alone = [p for p in alone if p["state"] in ("active", "paused")] + [p for p in alone if p["state"] not in ("active", "paused")][:3]
+    alone = [{**m, "by": "goal"} for m in goalmission.every(ctx.store, time.time())]
+    own = {p["flow"] for p in pm.listing(ctx.store)}
     fl = {f["name"]: f for f in ctx.store.list_flows()}
     rest = [{**r, "id": r["name"], "title": flow_title(fl[r["name"]]), "by": "flow"} for r in jobs.installed(ctx.store, every=True, cfg=ctx.cfg)
             if r["name"] not in own and r.get("kind") != "desk" and r["name"] in fl]
@@ -180,53 +178,92 @@ async def _missions(ctx, arg: str, where: str) -> dict:
     from . import pursuit as pm
     store, rows = ctx.store, _all(ctx)
     if not arg:
+        on = [p for p in pm.listing(store) if p["state"] == "active"]
+        quiet = "" if not on or any(r["by"] == "goal" for r in rows) else f"Nothing is out for your goal{'s' if len(on) > 1 else ''} right now. " + "; ".join(f"{_cut(p['title'], 60)}: {_mview(ctx, p)['status']['title'].lower()}" for p in on[:3]) + "."
         if not rows:
-            return out("No missions yet.\nTell me one: /missions new find ten customers by March")
+            return out(quiet, [_b("See your goals", "/goals")], open={"app": "missions"}) if quiet else out("No missions yet.\nTell me one: /missions new check the paper prices every morning")
         lines = []
         for i, r in enumerate(rows[:SHOWN], 1):
-            if r["by"] == "itself":
-                v = _mview(ctx, r)
-                now = next((s["title"] for s in v["grow"]["road"] if s["state"] == "now"), "")
-                lines.append(f"{i}. **{r['title']}**\n   {v['status']['title']}" + (f" · {v['standing']['words'].rstrip('.')}" if v["standing"]["words"] and v["standing"]["state"] != "none" else "") + (f"\n   Now: {now}" if now else ""))
+            if r["by"] == "goal":
+                lines.append(f"{i}. **{_cut(r['title'], 80)}**\n   {r['standing']['words']}" + (f" · {_cut(r['line'], 90)}" if r["line"] else "") + f"\n   For: {_cut(r['goal']['title'], 70)}")
             else:
                 lines.append(f"{i}. **{_cut(r['title'], 70)}**\n   " + ("Off" if not r["enabled"] else r["next"] or "Started by hand") + (" · waiting for you" if r["waiting"] else " · working" if r["running"] else ""))
-        return out("**Your missions**\n\n" + "\n\n".join(lines) + _more(len(rows)),
+        return out("**Your missions**\n\n" + (quiet + "\n\n" if quiet else "") + "\n\n".join(lines) + _more(len(rows)),
                    [_b(f"{i}. {r['title']}", f"/missions #{r['id']}") for i, r in enumerate(rows[:SHOWN], 1)], open={"app": "missions"})
     r, act = _pick(rows, arg)
     if not r:
-        return _none("missions", arg, rows)
-    return await (_alone if r["by"] == "itself" else _flow)(ctx, r, act)
+        old = pm.get(store, arg.partition(" ")[0].lstrip("#"))             # a button from before: the goal does that thinking now
+        if old and old["goal_id"]:
+            return await _goals(ctx, f"#{old['goal_id']} {arg.partition(' ')[2]}".strip(), where)
+        from . import goalmission
+        s = goalmission.find(store, arg.partition(" ")[0])                  # one that is over and still asked about
+        if not s:
+            return _none("missions", arg, rows)
+        r, act = {"id": s["id"], "by": "goal"}, arg.partition(" ")[2]
+    return await (_one if r["by"] == "goal" else _flow)(ctx, r, act)
 
 
-async def _alone(ctx, p: dict, act: str) -> dict:
-    from . import parts, pursuit as pm
-    store, ref, low = ctx.store, f"/missions #{p['id']}", act.lower()
-    if low in ("pause", "resume", "wake", "rethink"):
-        said = await parts.mission_tell(_tb(ctx), p["id"], action=low)
-        if said.startswith("[error]"):
-            raise ValueError(said[8:])
-        await _changed(ctx, "missions")
-        return out({"pause": "Paused. Nobody works on it until you carry on.", "resume": "It carries on.", "wake": "It's looking now.", "rethink": "It's going over all of it again."}[low],
-                   [_b("Carry on", ref + " resume") if low == "pause" else _b("See it", ref)])
-    if low == "show":
-        return out("", picture={"kind": "mission", "id": p["id"]}, open={"app": "missions", "id": p["id"]})
-    if act:                                                            # words for it: it hears them at its next step
-        pm.say(store, p["id"], act, time.time())
+async def _one(ctx, r: dict, act: str) -> dict:
+    """One mission of a goal: its order, where it is, what it handed back."""
+    from . import goalmission, pursuit as pm
+    store, ref, low, now = ctx.store, f"/missions #{r['id']}", act.lower(), time.time()
+    s = goalmission.find(store, r["id"])
+    if low == "stop":
+        goalmission.stop(store, s["id"], now)
         pm.soon()
         await _changed(ctx, "missions")
-        return out(f"Told it: “{_cut(act, 200)}”. It hears you at its next step.", [_b("See it", ref)])
-    v = _mview(ctx, p, full=True)
-    s, g = v["status"], v["grow"]
-    lines = [f"**{p['title']}**", f"{s['title']}." + (f" {_cut(s['line'], 220)}" if s["line"] else ""), v["standing"]["words"] if v["standing"]["state"] != "none" else ""]
-    if g["road"]:
-        lines += ["", "**The plan**"] + [f"{'✓' if x['state'] == 'done' else '▸' if x['state'] == 'now' else '○'} {x['title']}" for x in g["road"]]
-    if g["learned"]:
-        lines += ["", "**What it found out**"] + [f"• {_cut(x['text'], 170)}" for x in g["learned"][:3]]
-    waits = _waiting(store, lambda it: it["key"] in _ask_keys(store, p["id"]))
-    on = p["state"] == "active"
+        return out(f"Stopped: {s['title']}. The goal decides what to do instead.", [_b("See the goal", f"/goals #{pm.get(store, s['pid'])['goal_id']}")])
+    if act:
+        goalmission.tell(store, s["id"], act, now)
+        pm.soon()
+        await _changed(ctx, "missions")
+        return out(f"Told its goal: “{_cut(act, 200)}”. The goal decides what that changes.", [_b("See it", ref)])
+    v = goalmission.view(ctx.cfg, store, s["id"], now)
+    lines = [f"**{v['title']}**", f"{v['standing']['words']}. {_cut(v['line'], 220)}", f"For: {v['aim']['title']}, part of “{v['goal']['title']}”" if v["aim"] else f"For: {v['goal']['title']}",
+             "", "**Its order**", _cut(v["order"]["what"], 400)]
+    if v["order"]["changed"]:
+        lines.append(f"Changed since: {_cut(v['order']['changed'], 200)}")
+    if v["off"]:
+        lines += ["", f"It says something is off: {_cut(v['off'], 240)}"]
+    if v["result"]:
+        lines += ["", "**What it handed back**", _cut(v["result"], 500)]
+    if v["made_of_it"] and v["made_of_it"]["words"]:
+        lines.append(f"What the goal made of it: {_cut(v['made_of_it']['words'], 240)}")
+    waits = _waiting(store, lambda it: it["key"] in {"mission:" + a["id"] for a in v["waiting"]})
     return out("\n".join(x for x in lines if x is not None) + _asks(waits), _answers(waits) or [
-        _b("Show me", ref + " show"), _b("Wake it now", ref + " wake") if on and s["state"] == "asleep" else None, _b("Rethink it", ref + " rethink") if on and g["road"] else None,
-        _b("Pause", ref + " pause") if on else _b("Carry on", ref + " resume") if p["state"] == "paused" else None], open={"app": "missions", "id": p["id"]})
+        _b("Its goal", f"/goals #{v['goal']['id']}"), _b("Stop this one", ref + " stop") if v["open"] else None], open={"app": "missions", "mission": s["id"]})
+
+
+async def _think(ctx, p: dict, low: str, ref: str) -> dict:
+    from . import parts
+    said = await parts.mission_tell(_tb(ctx), p["id"], action=low)
+    if said.startswith("[error]"):
+        raise ValueError(said[8:])
+    await _changed(ctx, "goals")
+    return out({"pause": "Paused. Nobody works on it until you carry on.", "resume": "It carries on.", "wake": "It's looking now.", "rethink": "It's going over all of it again."}[low],
+               [_b("Carry on", ref + " resume") if low == "pause" else _b("See it", ref)])
+
+
+def _thought(ctx, g: dict, p: dict, gv: dict, lines: list, ref: str) -> dict:
+    """A goal Bento works on: what it is at, the way there, its missions, what it found out."""
+    store = ctx.store
+    v = _mview(ctx, p, full=True)
+    s, on = v["status"], p["state"] == "active"
+    lines += ["", f"**{s['title']}.**" + (f" {_cut(s['line'], 220)}" if s["line"] else "")]
+    if v["aims"]:
+        lines += ["", "**The way there**"] + [f"{'✓' if x['state'] == 'done' else '▸' if x['state'] == 'now' else '○'} {x['title']}" + (f" ({x['words']})" if x["words"] else "") for x in v["aims"]]
+    if v["missions"]:
+        lines += ["", "**Its missions**"] + [f"• {_cut(m['title'], 90)}: {m['standing']['words'].lower()}" for m in v["missions"][:5]]
+    if v["grow"]["learned"]:
+        lines += ["", "**What it found out**"] + [f"• {_cut(x['text'], 170)}" for x in v["grow"]["learned"][:3]]
+    mine = next((x for x in gv["steps"] if x["state"] in ("todo", "doing") and x["kind"] in ("step", "checkpoint")), None)
+    if mine:
+        lines += ["", f"**Yours:** {_cut(mine['title'], 140)}" + (f", {mine['when']}" if mine["when"] else "")]
+    waits = _waiting(store, lambda it: it["key"] in _ask_keys(store, p["id"]) or str((it.get("source") or {}).get("goal") or "") == g["id"])
+    return out("\n".join(x for x in lines if x is not None) + _asks(waits), _answers(waits) or [
+        _b("✓ I did it", ref + " did") if mine else None, _b("Show me", ref + " show"), _b("Its missions", "/missions") if v["missions"] else None,
+        _b("Wake it now", ref + " wake") if on and s["state"] == "asleep" else None, _b("Rethink it", ref + " rethink") if on and v["aims"] else None,
+        _b("Pause", ref + " pause") if on else _b("Carry on", ref + " resume") if p["state"] == "paused" else None], open={"app": "goals", "id": g["id"]})
 
 
 async def _flow(ctx, r: dict, act: str) -> dict:

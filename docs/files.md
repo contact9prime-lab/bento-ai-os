@@ -50,6 +50,9 @@ A few things to know:
 They're saved in `documents` in your workspace. A story on the [Stage](stage.md) saves as a deck, a
 document or a PDF the same way.
 
+Your agents can also read Word documents, spreadsheets and decks you put in their folder. They get the words and
+the numbers in them.
+
 ## In chat
 
 A reply that names a file gets a card for it underneath, with **Open** and **Download**. The

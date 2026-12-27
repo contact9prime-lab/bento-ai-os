@@ -272,12 +272,13 @@ with its trigger and permissions spelled out before anything is turned on.
 
 ![The Missions app: this week's numbers, then a card for each mission with its last run and its next](docs/screenshots/readme-missions.png)
 
-**Or give it a goal.** Say *"40 students by the end of February, work on it by yourself"* and Bento
-picks each step, writes down what it expects, does it, sees what came of it, sleeps and wakes until it's
-there. Anything that would leave your computer waits for your yes.
-[How that works →](docs/missions.md#a-goal-it-works-on-by-itself)
+**Or give it a goal.** Say *"40 students by the end of February, work on it by yourself"*. The goal does the
+thinking: it studies, sets smaller goals and sends out missions, each with one order. They hand back what
+they found and it decides again, until it's there. Change the goal and it shows what happens to each mission
+before anything moves. Anything that would leave your computer waits for your yes.
+[How that works →](docs/goal-thinking.md)
 
-![A mission working on a goal: it says it is waiting for your yes and what for, what it just did, what comes next, and a box to ask it anything](docs/screenshots/mission-goal.png)
+![A goal Bento works on: 10 of 40 so far, a mission waiting for a yes, the smaller goal it is on, the way there and what it thinks](docs/screenshots/goal-working.png)
 
 A mission is a flow run by a master agent that picks specialists as it goes. It can start on a
 schedule, a message, a webhook, something happening on the machine, or another mission finishing.

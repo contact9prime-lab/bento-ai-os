@@ -187,10 +187,10 @@ def test_a_question_carries_its_answers_to_the_brief(world):
 def test_the_terminal_and_the_page_read_the_same_parts():
     cli = (SRC / "__main__.py").read_text()
     assert '"look", "ask", "free", "ask-each"' in cli
-    js = (SRC / "ui/src/js/14h-pursuit.js").read_text()
+    js, page = ((SRC / "ui/src/js" / n).read_text() for n in ("14h-pursuit.js", "27i-goalthink.js"))
     for part in ("thinking", "research", "data", "knows", "ran"):
-        assert f"id:'{part}'" in js
-    states = set(re.findall(r"(\w+):\['(?:you|busy|rest|done)'", js[js.index("PURSUIT_NOW={"):js.index("function pursuitTrack")]))
+        assert f"id:'{part}'" in page
+    states = set(re.findall(r"(\w+):\['(?:you|busy|rest|done)'", js[js.index("PURSUIT_NOW={"):js.index("function pursuitBusy")]))
     assert states == {"reading", "yes", "question", "working", "thinking", "studying", "asleep", "paused", "reached", "ended"}
 
 

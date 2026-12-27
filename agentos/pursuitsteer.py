@@ -18,6 +18,9 @@ way, and take it back to an approach it had before. Seven rules:
   carries the version it was part of, so a result is judged by the plan that was in force.
 - **A chosen next step is code's to keep** (`follow`): whatever the AI answers, that step is the one picked, and
   one they turned down is never picked.
+- **A goal that changed realigns its missions** (`goal_moved`). Every one at work is listed with what happens to it, worked out
+  by goalmission.realign. When nothing going on stops or changes it just happens and is told; otherwise it waits for a yes, and a
+  no puts the goal back the way it was.
 - **None of this is a tool of an agent but the person's own**, passing on what they said (parts.mission_tell).
 
 Free of HTTP and asyncio, like pursuit.py: `bento mission` does all of it with the server down.
@@ -120,9 +123,39 @@ def redirect(store, pid: str, words: str, now: float) -> dict:
     if was and was["args"].get("by") == "you":
         t = para(f"{was['args'].get('words') or was['title']}\n(That was read as: {was['args'].get('understood') or ''} They correct it:) {t}", 1800)
     _drop(store, was)
-    pm._set(store, pid, turn_said=t)
+    kept = (was["args"].get("was") if was else None) or (p["turn_was"] if p["turn_from"] == "goal" else {})      # said another way: a no still puts the goal back
+    pm._set(store, pid, turn_said=t, turn_from="goal" if kept else "", turn_was=kept)
     pm.note(store, pid, "you", "You asked it to change direction: " + para(words, 500), now, data={"turn": True, "words": para(words, 500)})
     return pm.get(store, p["id"])
+
+
+#: What of a goal, when it changes, can make the way there wrong.
+MOVES = ("title", "target", "due", "unit", "to_n", "measure")
+
+
+def goal_moved(store, pid: str, was: dict, now: float) -> bool:
+    """The person changed the goal itself. What that means for each of its missions is read next (Engine.read_turn)."""
+    p = pm.get(store, pid)
+    was = {k: v for k, v in was.items() if k in MOVES and v != p[k]}
+    if not was or p["state"] not in pm.OPEN_STATES or not p["prepared_at"]:      # still getting ready: it reads the goal as it is now
+        return False
+    words = "; ".join(goal_words({**p, **{k: was.get(k, p[k]) for k in MOVES}}, {k: p[k] for k in was})) or "The goal changed"
+    pend = pending(store, pid)
+    if pend and pend["args"].get("was"):                         # changed again before the first change was agreed: one change, from where it stood
+        was = {**was, **pend["args"]["was"]}
+    if p["turn_from"] == "goal":
+        was = {**was, **p["turn_was"]}
+    _drop(store, pend)
+    pm._set(store, pid, turn_said=para(words + ".", 900), turn_from="goal", turn_was=was)
+    pm.note(store, pid, "you", "You changed the goal. " + para(words, 500) + ".", now, data={"turn": True, "goal": True, "words": para(words, 500)})
+    return True
+
+
+def put_back(store, pid: str, was: dict, now: float) -> None:
+    """They said no to where a changed goal leads: the goal is what it was."""
+    if was:
+        with contextlib.suppress(PursuitError):
+            pm.edit({}, store, pid, was, now, moved=False)
 
 
 def _drop(store, a: dict | None) -> None:
@@ -133,19 +166,23 @@ def _drop(store, a: dict | None) -> None:
 
 
 def turn_prompt(store, p: dict, now: float) -> str:
-    cur = next((s for s in pm.steps(store, p["id"], 5) if s["state"] in ("planned", "doing", "waiting")), None)
-    return (pm.state_text(store, p, now) + (f"\n\nBEING DONE RIGHT NOW: {cur['title']}." if cur else "")
-            + f"\n\nTHE PERSON WANTS TO CHANGE DIRECTION. Their words:\n<wanted>\n{p['turn_said']}\n</wanted>\n\n" + """Say back what you understood, so they can check it before anything changes. Answer with:
+    from . import goalaims, goalmission, pursuitgrow
+    cur, moved = goalmission.out_text(store, p, now), p["turn_from"] == "goal"
+    head = (f"THE PERSON CHANGED THE GOAL. It is already as above. What moved:\n<wanted>\n{p['turn_said']}\n</wanted>\nWork out what that means for the way there and for each mission. Leave alone what still makes sense."
+            if moved else f"THE PERSON WANTS TO CHANGE DIRECTION. Their words:\n<wanted>\n{p['turn_said']}\n</wanted>")
+    aims = bool(p["goal_id"]) and bool(goalaims.listing(store, p["goal_id"]))
+    return (pm.state_text(store, p, now) + (f"\n\n{cur}" if cur else "") + f"\n\n{head}\n\n" + """Say back what you understood, so they can check it before anything changes. Answer with:
 {"understood": "what they want now, in one or two short plain sentences, to them as you. The change first",
  "approach": "the approach from now on, in one or two plain sentences",
- "stops": ["what you will no longer do, a few words each"], "starts": ["what you will do instead"],
+ "stops": ["what you will no longer do, a few words each"], "starts": ["what you will do instead"]%missions
  "stop_now": true only when the step being done right now no longer makes sense,
  "next": {"title": "the first step on the new way, in a few words", "why": "one line"},
  "effect": "what it does to the time or the cost, in one plain sentence, or \\"\\" when nothing",
  "risks": which of "money", "post", "message", "device" (switching lights, plugs or machines, never files or programs), "outside" the new way could involve,
  "wrong": [numbers of the beliefs above that no longer matter],
  "goal": {} or only what THEY changed about the goal itself: {"title": "", "target": "", "measure": "", "to_n": number, "due": "YYYY-MM-DD"}}
-At most four stops and four starts. Keep what they didn't mention. You can't change limits or permissions, so never promise it.""")
+At most four stops and four starts. Keep what they didn't mention. You can't change limits or permissions, so never promise it.""".replace(
+        "%missions", goalmission.ASK.rstrip(" ") + (pursuitgrow.ASK_ROAD.split(",\n")[0] + ",\n" if aims else "")) + ("\n" + pursuitgrow.ROAD_WORDS.split(" Two to six learned")[0] if aims else ""))
 
 
 def _lines(raw, n: int = 4) -> list[str]:
@@ -164,7 +201,8 @@ def read_turn(reply: str, now: float) -> dict | None:
     due = pm._day(g.get("due"))
     if due and dt.date.fromisoformat(due) >= dt.datetime.fromtimestamp(now).date():
         goal["due"] = due
-    return {"understood": pm.whole(d["understood"], 700), "approach": pm.whole(d["approach"], 700), "stops": _lines(d.get("stops")), "starts": _lines(d.get("starts")),
+    from . import goalmission, pursuitgrow
+    return {**goalmission.read(d), "road": pursuitgrow.read_road(d.get("road")), "understood": pm.whole(d["understood"], 700), "approach": pm.whole(d["approach"], 700), "stops": _lines(d.get("stops")), "starts": _lines(d.get("starts")),
             "stop_now": d.get("stop_now") is True, "next": {"title": plain(nx.get("title"), 100), "why": plain(nx.get("why"), 200)}, "effect": plain(d.get("effect"), 240),
             "risks": pm.clean_risks(d.get("risks")), "wrong": [int(pm.num(x)) for x in (d.get("wrong") if isinstance(d.get("wrong"), list) else [])[:12] if pm.num(x)], "goal": goal}
 
@@ -172,7 +210,7 @@ def read_turn(reply: str, now: float) -> dict | None:
 def plain_turn(words: str) -> dict:
     """When no AI answered: their own words are the approach, and the card says so."""
     t = plain(words, 400)
-    return {"understood": t, "approach": t, "stops": [], "starts": [], "stop_now": False, "next": {"title": "", "why": ""}, "effect": "", "risks": [], "wrong": [], "goal": {},
+    return {"missions": [], "new": [], "road": [], "understood": t, "approach": t, "stops": [], "starts": [], "stop_now": False, "next": {"title": "", "why": ""}, "effect": "", "risks": [], "wrong": [], "goal": {},
             "unread": True}
 
 
@@ -187,46 +225,68 @@ def goal_words(p: dict, g: dict) -> list[str]:
 def propose(store, p: dict, t: dict, by: str, now: float) -> str:
     """Ask the person before the direction changes. What it does to the limits and to the step in hand is worked
     out here, never taken from the AI."""
-    pid = p["id"]
+    from . import goalmission
+    pid, moved, was = p["id"], p["turn_from"] == "goal" and by == "you", p["turn_was"]
     _drop(store, pending(store, pid))
-    cur = next((s for s in pm.steps(store, pid, 5) if s["state"] in ("planned", "doing", "waiting")), None)
+    if moved and t.get("unread"):                                # no AI answered: the way there stays, and it is thought over at the next look
+        t = {**t, "approach": p["approach"]}
+    rows = goalmission.realign(store, p, t) if by == "you" else []
+    if t.get("stop_now") and not any(r["do"] == "stop" for r in rows):      # it named the step in hand and not by its id
+        one = next((r for r in rows[::-1] if r["kind"] == "goal" and r["do"] != "new"), None)
+        if one:
+            one["do"] = "stop"
+    cur = next((s for s in pm.at_work(store, pid, planned=True)[::-1] if any(r["id"] == s["id"] and r["do"] == "stop" for r in rows)), None) or (pm.at_work(store, pid, planned=True) or [None])[-1]
     held = pm.beliefs(store, pid)
     new = [r for r in t.get("risks") or [] if r not in p["risks"]]
     d = {**{k: t.get(k) for k in ("understood", "approach", "stops", "starts", "next", "effect", "unread")}, "by": by, "words": p["turn_said"],
-         "goal": t.get("goal") or {} if by == "you" else {}, "risks": t.get("risks") or [], "step": cur["id"] if cur and t.get("stop_now") else "",
+         "rows": rows, "road": t.get("road") or [], "was": was if moved else {},
+         "goal": t.get("goal") or {} if by == "you" and not moved else {}, "risks": t.get("risks") or [], "step": cur["id"] if cur and t.get("stop_now") else "",
          "step_title": cur["title"] if cur else "", "beliefs": [held[n - 1]["id"] for n in t.get("wrong") or [] if 1 <= n <= len(held) and held[n - 1]["source"] != "you"],
          "back": int(t.get("back") or 0)}
-    d["goal_words"] = goal_words(p, d["goal"])
+    d["goal_words"] = goal_words(p, d["goal"]) if not moved else goal_words({**p, **was}, {k: p[k] for k in was})
+    if moved and goalmission.light(rows) and not new and p["confirms"] != "each":
+        # nothing that is going on stops or changes: it just happens, and they are told
+        pm._set(store, pid, turn_said="", turn_from="", turn_was={})
+        apply(store, pid, {**d, "why": "The goal changed"}, now)
+        pm.note(store, pid, "plan", "The goal changed, and nothing at work had to: " + plain(d["understood"], 300), now, data={"grew": True})
+        return ""
     d["keeps"] = ["Your limits stay as they are: " + ", ".join(pm.limit_words(k, p["limits"][k]) for k in ("looks_day", "sends_day")) + "."]
     if new:
         d["keeps"].append("It may lead to something new here: " + ", ".join(pm.RISKS[r] for r in new) + ". Each one still asks you.")
-    waiting = [a for a in pm.asks(store, pid) if a["kind"] == "action"]
+    moves = {r["id"] for r in rows if r["do"] in ("stop", "change")}
+    waiting = [a for a in pm.asks(store, pid) if a["kind"] == "action" and a["step_id"] not in moves]
     if waiting:
         d["keeps"].append(f"What already waits for your yes stays where it is: {len(waiting)}.")
     body = "\n".join(x for x in (
         ("It stops: " + "; ".join(([cur["title"] + " (being done now)"] if d["step"] else []) + (d["stops"] or [])) + ".") if d["step"] or d["stops"] else "",
         ("It starts: " + "; ".join(d["starts"]) + ".") if d["starts"] else "", f"Next: {d['next']['title']}." if (d["next"] or {}).get("title") else "",
-        *d["goal_words"], d["effect"] or "", d["keeps"][-1] if new else "Your limits stay as they are.") if x)
-    title = ("Change direction? " if by == "you" else "It wants to change direction: ") + (d["understood"] or d["approach"])
+        *(f"{goalmission.DO[r['do']]}: {r['title']}" + (f". {r['how']}" if r["how"] else "") + (f"{'' if r['how'][-1:] in '.!?' and r['how'] else '.'} {r['note']}" if r.get("note") else "") for r in rows if r["do"] != "stop" or r["id"] != d["step"]), *d["goal_words"],
+        "A no puts the goal back the way it was." if moved else "", d["effect"] or "", d["keeps"][-1] if new else "Your limits stay as they are.") if x)
+    title = ("The goal changed, so its missions would too. " if moved else "Change direction? " if by == "you" else "It wants to change direction: ") + (d["understood"] or d["approach"])
     aid = pm.add_ask(store, pid, "turn", title, body, args=json.dumps(d), now=now)
     if by == "you":
-        pm._set(store, pid, turn_said="")
+        pm._set(store, pid, turn_said="", turn_from="", turn_was={})
     return aid
 
 
 def apply(store, pid: str, d: dict, now: float) -> dict:
     """The change happens: after a yes, or at once when they said it needn't ask."""
     p = _mission(store, pid, working=False)
+    from . import goalaims, goalmission
+    rows = [r for r in d.get("rows") or [] if r["do"] != "new"]
     if d.get("step"):
-        s = pm.step(store, d["step"])
-        if s and s["state"] in ("planned", "doing", "waiting"):
-            pm.stop_step(store, pid, "You changed direction.", now, drop=True)
+        pm.stop_step(store, pid, "You changed direction.", now, drop=True, sid=d["step"])
+    did = goalmission.apply(store, p, rows, now)
     g = {k: v for k, v in (d.get("goal") or {}).items() if k in ("title", "target", "measure", "to_n", "due")}
     if g and d.get("by") == "you":
         with contextlib.suppress(PursuitError):
-            pm.edit({}, store, pid, g, now)
+            pm.edit({}, store, pid, g, now, moved=False)
     p = pm.get(store, pid)
-    ver = new_plan(store, p, d.get("approach") or p["approach"], d.get("by") or "it", d.get("why") or d.get("words") or d.get("understood") or "", now)
+    if d.get("road") and p["goal_id"]:
+        goalaims.put(store, p["goal_id"], d["road"], now, agreed=d.get("by") == "you")
+    did += goalmission.apply(store, p, [r for r in d.get("rows") or [] if r["do"] == "new"], now)
+    same = plain(d.get("approach"), 400) == p["approach"]
+    ver = p["plan_ver"] if same else new_plan(store, p, d.get("approach") or p["approach"], d.get("by") or "it", d.get("why") or d.get("words") or d.get("understood") or "", now)
     for b in d.get("beliefs") or []:
         store.db.execute("UPDATE pursuit_beliefs SET state='gone', gone_ver=? WHERE id=? AND pid=? AND source!='you'", (ver, b, pid))
     if d.get("back"):                                    # what it had set aside since then counts again
@@ -237,7 +297,12 @@ def apply(store, pid: str, d: dict, now: float) -> dict:
     if d.get("by") == "you":
         f["risks"] = pm.clean_risks([*p["risks"], *(d.get("risks") or [])])
     pm._set(store, pid, **f)
-    pm.note(store, pid, "plan", "It works another way now: " + plain(d.get("approach"), 400), now, data={"ver": ver})
+    if not same:
+        pm.note(store, pid, "plan", "It works another way now: " + plain(d.get("approach"), 400), now, data={"ver": ver})
+    if did:
+        pm.note(store, pid, "plan", "Its missions: " + "; ".join(did) + ".", now)
+    if d.get("was") and not d.get("road"):                # the goal moved and nobody drew the way again: that is its next thought
+        pm._set(store, pid, rethink=1)
     if p["state"] == "active":
         pm.wake(store, pid, "Its direction changed", now)
     return pm.get(store, pid)
@@ -276,7 +341,7 @@ def back(store, pid: str, ver, now: float) -> dict:
         raise PursuitError("it never worked that way")
     if v == p["plan_ver"]:
         raise PursuitError("that is how it works now")
-    pm._set(store, pid, turn_said="")
+    pm._set(store, pid, turn_said="", turn_from="", turn_was={})
     t = {**plain_turn(x["approach"]), "understood": f"Go back to: {x['approach']}", "unread": False, "back": v, "stops": [plain(p["approach"], 160)] if p["approach"] else [],
          "starts": [], "effect": "What it learned since is kept, and it plans its next step from where things stand today."}
     propose(store, p, t, "you", now)
@@ -301,12 +366,12 @@ def set_next(store, pid: str, words: str, now: float, at_once: bool = False) -> 
 def skip(store, pid: str, now: float) -> dict:
     """Not this one: the step in hand stops, or the one it had in mind is dropped, and it decides again now."""
     p = _mission(store, pid)
-    cur = next((s for s in pm.steps(store, pid, 5) if s["state"] in ("planned", "doing", "waiting")), None)
+    cur = next(iter(pm.at_work(store, pid, planned=True)[::-1]), None)
     title = cur["title"] if cur else p["order_said"] or p["then_title"]
     if not title:
         raise PursuitError("it hasn't decided on a next step yet")
     if cur:
-        pm.stop_step(store, pid, "You stopped it.", now, drop=True)
+        pm.stop_step(store, pid, "You stopped it.", now, drop=True, sid=cur["id"])
     # what they chose themselves isn't something they never want
     keep = p["skips"] if not cur and p["order_said"] else [*[x for x in p["skips"] if x.lower() != title.lower()], plain(title, 100)][-MAX_SKIPS:]
     pm._set(store, pid, then_title="", then_why="", skips=keep, **({} if cur else {"order_said": ""}))

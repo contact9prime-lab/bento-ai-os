@@ -39,7 +39,13 @@ def took(s: float) -> str:
 # ---- what it is doing now -----------------------------------------------------------------------
 
 def _doing(store, pid: str) -> dict | None:
-    return next((s for s in pm.steps(store, pid, 5) if s["state"] == "doing"), None)
+    return next((s for s in pm.at_work(store, pid)[::-1] if s["state"] == "doing"), None)
+
+
+def out_words(store, pid: str) -> str:
+    """The missions out now, by name."""
+    rows = [s["title"].rstrip(".") for s in pm.at_work(store, pid) if s["state"] == "doing"]
+    return rows[0] if len(rows) == 1 else f"{len(rows)} missions are out: " + "; ".join(rows) if rows else ""
 
 
 def status(store, p: dict, now: float, live: dict | None = None, cards: list[dict] | None = None) -> dict:
@@ -70,15 +76,14 @@ def status(store, p: dict, now: float, live: dict | None = None, cards: list[dic
             return {**out, "state": "yes", "title": "It needs your yes to start", "line": "It has worked out how it would do this. Read it and say yes.", "since": b["at"], "ask": b["id"]}
     a = waits[0] if waits else None
     also = "" if not a else "It also has a question for you." if a["kind"] == "question" else "Something also waits for your yes."
-    if s and s["run_id"]:
-        return {**out, "state": "working", "title": "Working", "line": s["title"], "since": s["started_at"], "also": also}
+    if s and (live or {}).get("stage") not in ("judge", "next"):
+        return {**out, "state": "working", "title": "Working", "line": out_words(store, p["id"]), "since": s["started_at"], "also": also}
     if live:
         stage = live.get("stage") or "next"
         if stage == "prepare":
             n = store.db.execute("SELECT COUNT(*) c, SUM(state IN ('done','none')) d FROM pursuit_study WHERE pid=?", (p["id"],)).fetchone()
             return {**out, "state": "studying", "title": "Studying", "line": f"{n['d'] or 0} of {n['c']} questions answered." if n["c"] else "Reading what Bento already has on this.", "also": also}
-        if s and stage != "judge":
-            return {**out, "state": "working", "title": "Working", "line": s["title"], "since": s["started_at"], "also": also}
+        also = f"Out meanwhile: {out_words(store, p['id'])}." if s else also
         return {**out, "state": "thinking", "title": "Looking back" if stage == "judge" else "Thinking", "line": live.get("now") or "Deciding what's next.", "also": also}
     if a:
         q = a["kind"] in ("question", "measure", "finish")

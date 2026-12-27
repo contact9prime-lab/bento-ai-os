@@ -27,7 +27,7 @@ var JOB_TABS=['run','flows','history','routines'];
 var JOB_TAB_NAMES={run:'Missions',flows:'Flows',history:'History',routines:'Shortcuts'};
 /* What each tab is, in the one line under its title. */
 var JOB_TAB_WORDS={
-  run:'Work that runs on its own: a mission with a team, or your agent on a schedule.',
+  run:'Your goals send missions out to get things done. Others you keep running yourself.',
   flows:'Steps that run the same way every time, with no AI deciding. A mission can play one.',
   history:'Every time something ran without you.',
   routines:'A few actions you start with one click or a hot corner. Nothing here runs on its own.'};
@@ -219,7 +219,7 @@ function jobAgo(ts){
   return Math.round(s/86400)+' d ago';
 }
 
-function jobPage(){return ['studio','pursuit'].includes(JOBS.view)&&JOBS.tab==='run'?{wide:true}:{}}
+function jobPage(){return JOBS.view==='studio'&&JOBS.tab==='run'?{wide:true}:{}}
 /* the title, the tabs and the one line about the tab you're on; `action` is its one primary button */
 function jobTop(action){
   return [kHead({title:'Missions',sub:JOB_TAB_WORDS[JOBS.tab]||'',actions:action?[action]:null}),
@@ -238,10 +238,11 @@ function jobOldTab(){
 }
 /* the app's root, kept across repaints so a repaint keeps its scroll; `kids` replaces what's in it */
 function jobPaint(body,...kids){
+  if(kHeld('jobs',()=>{if(body.isConnected)refreshApp('jobs')}))return;
   body.style.cssText='padding:0;height:100%';
   let root=body.querySelector(':scope > .k');
   if(!root){root=kRoot();body.replaceChildren(root)}
-  const key=JOBS.tab+'/'+(JOBS.tab==='run'?JOBS.view+'/'+(JOBS.view==='studio'?MSTUDIO.sel:JOBS.view==='pursuit'?PURSUIT.sel:JOBS.pick):''),same=root.dataset.at===key,sc=root.scrollTop;
+  const key=JOBS.tab+'/'+(JOBS.tab==='run'?JOBS.view+'/'+(JOBS.view==='studio'?MSTUDIO.sel:JOBS.view==='mission'?GMISSION.id:JOBS.pick):''),same=root.dataset.at===key,sc=root.scrollTop;
   root.dataset.at=key;const back=same?kKeep(root):null;
   root.replaceChildren(kPage(jobPage(),...kids.flat(9).filter(Boolean)));
   if(back)back();
@@ -260,8 +261,8 @@ async function renderJobs(body,w){
      recipe picked elsewhere, a draft, a recording's Schedule…) lands on New mission, and so does
      somebody with none. */
   if(JOBS.pick||JOBS.aiDraft||JOBS.want)JOBS.view='new';
-  else if(!JOBS.view)JOBS.view=JOBS.installed.length?'list':'new';
-  if(JOBS.view==='pursuit')return pursuitRender(body,w);
+  else if(!JOBS.view)JOBS.view=JOBS.installed.length||pursuitRows().rows.length?'list':'new';
+  if(JOBS.view==='mission')return missionRender(body,w);
   if(JOBS.view==='new')return jobNewView(body);
   if(JOBS.view==='studio')return msRender(body);
   try{JOBS.tasks=(await apiJSON('/api/tasks')).tasks||[]}catch(e){JOBS.tasks=[]}
@@ -273,11 +274,18 @@ function jobGo(view){JOBS.view=view;JOBS.answers=null;JOBS.pick='';JOBS.want=nul
 /* Your missions, then your agent on a schedule: one list, one word (docs/design/blocks.md) */
 function jobRows(){return coScope('jobs',JOBS.installed,j=>j.company||'',j=>j.waiting&&!pursuitOf(j.name),()=>refreshApp('jobs'))}
 function pursuitRows(){return coScope('jobs',(PURSUIT.d||{}).pursuits||[],p=>p.company||'',p=>(p.waiting||[]).length,()=>refreshApp('jobs'))}
+/* the missions your goals sent out, for the company that's in front */
+function goalMissionRows(){const ok=new Set(pursuitRows().rows.map(p=>p.id));return ((PURSUIT.d||{}).missions||[]).filter(m=>ok.has(m.pid))}
 function jobListView(body){
+  const ps=pursuitRows(),mine=goalMissionRows(),open=ps.rows.filter(p=>['active','paused'].includes(p.state));
+  const quiet=open.filter(p=>!mine.some(m=>m.pid===p.id));
+  const rows=[...mine.map(m=>missionRow(m,open.find(p=>p.id===m.pid),true)),...quiet.map(p=>kRow({lead:kMark('k_target',GOAL_TINTS[1],'sm'),title:p.title,
+    sub:p.next&&p.next.title?p.next.title+(p.next.sub?'. '+p.next.sub:''):(p.status||{}).line||'',meta:[kChip(p.state==='paused'?'Paused':(p.status||{}).title||'Nothing out',(p.waiting||[]).length?'warn':'')],on:()=>pursuitOpen(p.id)}))];
+  const sec=rows.length?kSec({title:'For your goals',sub:'Sent out by a goal, and changed by it.'},kList(rows)):null;if(sec)sec.dataset.missions='goals';
   jobPaint(body,jobListHead(),
     jobReady(),
-    pursuitRows().bar||jobRows().bar,
-    pursuitList(),
+    ps.bar||jobRows().bar,
+    sec,
     jobGroups(jobRows().rows.filter(j=>!pursuitOf(j.name))),
     jobSchedules(JOBS.tasks||[]));
 }
@@ -286,34 +294,36 @@ function jobListView(body){
 function jobShortName(j){const t=j.title||j.name;return j.kind==='desk'?t.split(':')[0]:t}
 var JOB_ROOM_TINTS=['#c2410c','#0f766e','#6d5bd0','#1d4ed8','#be185d','#4d7c0f'];
 function jobListHead(){
-  const s=JOBS.summary||{},goals=pursuitRows().rows.filter(p=>!['ended','reached'].includes(p.state)),all=jobRows().rows;
-  const wait=all.filter(j=>j.waiting&&!pursuitOf(j.name)).length+goals.filter(p=>(p.waiting||[]).length).length,run=all.filter(j=>j.running),on=all.filter(j=>j.enabled||goals.some(p=>p.flow===j.name&&p.state==='active'));
-  const next=on.filter(j=>j.next_run).sort((a,b)=>a.next_run-b.next_run)[0],n=k=>kNumWord(k),many=k=>k===1?' mission':' missions';
-  const lead=goals.find(p=>p.state==='active')||goals[0],one=wait+run.length?null:lead;
-  const say=wait?n(wait)+many(wait)+(wait===1?' waits':' wait')+' for you.':run.length===1?(run[0].title||run[0].name)+' is running now.':run.length?n(run.length)+many(run.length)+' are running now.'
-    :one&&one.state==='active'?one.title+(one.standing&&one.standing.frac!=null?' is '+Math.round(one.standing.frac*100)+'% there.':' is under way.')
-    :on.length?n(on.length)+many(on.length)+(on.length===1?' is':' are')+' on.':one?one.title+' is paused.':all.length?'Every mission is switched off.':'Give Bento a job of its own.';
+  const s=JOBS.summary||{},all=jobRows().rows.filter(j=>!pursuitOf(j.name)),sent=goalMissionRows(),busy=sent.filter(m=>m.standing.state==='working');
+  const goals=pursuitRows().rows.filter(p=>['active','paused'].includes(p.state)),asking=goals.filter(p=>(p.waiting||[]).length).length;
+  const wait=all.filter(j=>j.waiting).length+asking,run=all.filter(j=>j.running),on=all.filter(j=>j.enabled);
+  const next=on.filter(j=>j.next_run).sort((a,b)=>a.next_run-b.next_run)[0],n=k=>kNumWord(k),many=k=>k===1?' mission':' missions',low=x=>x.charAt(0).toLowerCase()+x.slice(1);
+  const own=run.length||on.length,ownSay=run.length?low(n(run.length))+' running on '+(run.length===1?'its':'their')+' own':on.length?low(n(on.length))+' on '+(on.length===1?'its':'their')+' own':'';
+  const say=wait?n(wait)+(asking===wait?(wait===1?' goal waits':' goals wait'):many(wait)+(wait===1?' waits':' wait'))+' for you.'
+    :busy.length?n(busy.length)+' at work for your goals'+(ownSay?', '+ownSay:'')+'.'
+    :run.length===1?(run[0].title||run[0].name)+' is running now.':run.length?n(run.length)+many(run.length)+' are running now.'
+    :on.length?n(on.length)+many(on.length)+(on.length===1?' is':' are')+' on.':goals.length?'Nothing is out for your goals right now.':all.length?'Every mission is switched off.':'Give Bento a job of its own.';
   const mine=all.filter(j=>j.company_open),show=[...run,...on,...mine.filter(j=>j.kind!=='desk'),...mine,...all].filter((j,i,l)=>l.indexOf(j)===i&&(j.people||[]).length).slice(0,6);
   const rooms=show.map((j,i)=>({name:jobShortName(j),tint:JOB_ROOM_TINTS[i%6],people:j.people.map(p=>({src:avatarSrc(p),busy:j.running}))}));
   return [kHead({say:true,eyebrow:'Missions',title:say,
       sub:next&&!run.length?'Next is '+(next.title||next.name)+', '+jobHistWhen(next.next_run)+'.':JOB_TAB_WORDS.run,
-      pic:one?pursuitPic(one):rooms.length?kRooms(rooms):null,
+      pic:rooms.length&&!sent.length?kRooms(rooms):null,
       actions:[kBtn('New mission',()=>jobGo('new'),{kind:'primary',icon:'plus'})],
       facts:s.runs_7d?[kBtn(kCount(s.runs_7d,'run','runs')+' this week',()=>jobSetTab('history'),{size:'sm',kind:'quiet'}),
         s.failed_7d?kBtn(s.failed_7d+' failed',()=>{JOBS.histShow='failed';jobSetTab('history')},{size:'sm',kind:'quiet',icon:'k_alert'}):null].filter(Boolean):null}),
     kTabs(JOB_TABS.map(id=>({id,label:JOB_TAB_NAMES[id],n:id==='run'&&all.length?all.length:null})),JOBS.tab,jobSetTab)];
 }
-/* Grouped by the company each belongs to (company.of_flow), the open one first. */
+/* Yours, on their own time. Each can feed a goal. Grouped by the company each belongs to (company.of_flow), the open one first. */
 function jobGroups(rows){
   if(!rows.length&&pursuitRows().rows.length)return null;
   if(!rows.length)return kEmpty({icon:'zap',title:'No missions yet',body:'Describe one in a sentence, or start from one that\u2019s ready.',action:kBtn('Add your first',()=>jobGo('new'))});
   const named=[...new Set(rows.map(j=>j.company||''))];
-  const grid=list=>kGrid(300,...list.map(jobCard));
-  if(named.length<2&&!named[0])return kSec({title:'Your missions'},grid(rows));
+  const list=l=>kList(l.map(jobRow)),sub='Jobs you keep running. Each can join a goal whenever you like.';
+  if(named.length<2&&!named[0])return kSec({title:'On their own',sub},list(rows));
   const rank=c=>!c?2:(rows.find(j=>j.company===c&&j.company_open)?0:1);
   named.sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b));
-  return named.map(c=>{const mine=rows.filter(j=>(j.company||'')===c),open=c&&mine.some(j=>j.company_open);
-    return kSec({title:c||'Not in a company',sub:open?'The company that\u2019s open now.':''},grid(mine))});
+  return kSec({title:'On their own',sub},...named.map(c=>{const mine=rows.filter(j=>(j.company||'')===c),open=c&&mine.some(j=>j.company_open);
+    return kStack(kText((c||'Not in a company')+(open?', open now':''),true),list(mine))}));
 }
 function jobState(j){
   const st=(j.last||{}).status||'';
@@ -323,12 +333,13 @@ function jobState(j){
   if(st&&!['ok','parked','running'].includes(st))return kChip('Last run failed','err');
   return kChip('On','ok');
 }
-function jobCard(j){
-  const last=j.last||{};
-  const said=last.status?(last.said||'Ran with nothing to say.'):'Hasn\u2019t run yet.';
-  return kCard({on:()=>jobStudio(j.name),side:(j.people||[]).length?kFaces(j.people.map(p=>avatarSrc(p)),4):null,mark:{icon:JOB_ICON[j.recipe]||(j.kind==='desk'?'team':'zap'),tint:JOB_TINT},title:j.title||j.name,
-    sub:j.enabled?'Next: '+j.next:'Switched off',body:said,label:'Open '+(j.title||j.name),
-    foot:[jobState(j),last.at?jobAgo(last.at):null,j.kind==='desk'?'A department\u2019s desk':j.kind==='builtin'?'Comes with Bento':null].filter(Boolean)});
+function jobRow(j){
+  const last=j.last||{},g=((PURSUIT.d||{}).joins||{})[j.name],said=last.status?(last.said||'Ran with nothing to say.'):'Hasn\u2019t run yet.';
+  const r=kRow({on:()=>jobStudio(j.name),lead:kMark(JOB_ICON[j.recipe]||(j.kind==='desk'?'team':'zap'),j.enabled?JOB_TINT:'#64748b','sm'),title:j.title||j.name,
+    sub:[j.enabled?'Next: '+j.next:'Switched off',g?'Feeds \u201c'+g.title+'\u201d':'',said.length>120?said.slice(0,118).replace(/\s\S*$/,'')+'\u2026':said].filter(Boolean).join('. '),
+    meta:[(j.people||[]).length?kFaces(j.people.map(p=>avatarSrc(p)),3):null,last.at?jobAgo(last.at):null,jobState(j)].filter(Boolean),
+    acts:j.kind==='desk'?null:[kBtn(g?'Its goal':'Join a goal',()=>missionJoin(j.name,j.title||j.name),{size:'sm',kind:g?'quiet':''})]});
+  r.dataset.job=j.name;return r;
 }
 
 /* Your agent on a schedule: a mission whose whole team is your agent (`tasks` with no mission; a
@@ -379,13 +390,12 @@ function jobScheduleSheet(t){
    then the catalogue. */
 function jobNewView(body){
   if(jobPicked()){const host=kEl('div','k-stack');jobCatalogue(host,jobMade);jobPaint(body,host);return}
-  if(PURSUIT.draft){jobPaint(body,pursuitAskBox());return}
   const box=kInput({rows:3,max:2000,value:JOBS.ask,label:'Describe your own',placeholder:'Watch my Downloads folder and tell me on Telegram what lands there',on:v=>{JOBS.ask=v}});
   box.onkeydown=e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))jobDraftAI()};
   const host=kEl('div','k-stack');
   jobPaint(body,kHead({back:JOBS.installed.length?{label:'Your missions',on:()=>jobGo('list')}:null,title:'New mission',sub:'Say what should happen without you. You read what it may do before it can do anything.'}),
-    JOBS.aiDraft?null:pursuitAskBox(),
-    kSec({title:'Or a job that runs the same way each time',sub:'On a schedule, or when something happens.'},JOBS.aiDraft?jobDraftCard(JOBS.aiDraft):kCard({},box,JOBS.draftErr?kNote(JOBS.draftErr,'err'):null,
+    JOBS.aiDraft?null:kAsk({title:'Is it something to reach, like \u201c40 students by March\u201d?',sub:'Then it\u2019s a goal. Bento thinks it through and sends out the missions for it.'},[kBtn('Start with a goal',()=>goalStartNew())]),
+    kSec({title:'A job that runs the same way each time',sub:'On a schedule, or when something happens.'},JOBS.aiDraft?jobDraftCard(JOBS.aiDraft):kCard({},box,JOBS.draftErr?kNote(JOBS.draftErr,'err'):null,
       kBar({},kBtn(JOBS.drafting?'Drafting\u2026':'Draft it',jobDraftAI,{icon:'sparkles',disabled:JOBS.drafting}),
         kBtn('Build one by hand',()=>openFLW(),{kind:'quiet'}),JOBS.drafting?kText('This can take a minute.'):null))),
     host);

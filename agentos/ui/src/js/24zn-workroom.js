@@ -128,7 +128,7 @@ function wrWords(){
   const own=d.own,busy=own&&['directing','gathering','drawing','finishing'].includes(own.state),top=wrEl('div','wr-in');
   top.append(wrBtn('\u2190 Close',wrClose,'quiet'),wrEl('span','wr-sp'));
   if(!d.cant)top.append(wrBtn('Change the scene',()=>{WR.pick=true;WR.play=false;clearTimeout(WR.t);wrWorlds()},'quiet'));
-  top.append(wrBtn(mission?'Details':'Open the goal',()=>{wrClose();mission?pursuitOpen(d.id):goalOpen(d.id)},'quiet'));
+  top.append(wrBtn('Open the goal',()=>{wrClose();mission?pursuitOpen(d.id):goalOpen(d.id)},'quiet'));
   if(mission&&own&&own.state==='ready')top.append(wrBtn('Its own picture',()=>{wrClose();bigMission(d.id)},'quiet'));
   else if(mission&&busy)top.append(wrEl('span','wr-note','Its own picture is being drawn'));
   else if(mission&&!d.cant)top.append(wrBtn('Draw its own picture',()=>{wrClose();bigMission(d.id)},'quiet'));

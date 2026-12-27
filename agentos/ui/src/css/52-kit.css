@@ -168,6 +168,7 @@ body.dev-touch .k :is(.k-btn,.k-tab,.k-check,.k-link,.k-stp,.k-in-link),body.dev
 .k .k-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;min-height:56px;padding:10px var(--k-pad);border:0;background:none;color:inherit;font:inherit;text-align:left;width:100%}
 .k .k-row+.k-row{border-top:1px solid var(--k-line)}
 .k button.k-row{cursor:pointer}.k button.k-row:hover{background:var(--k-tone)}
+@media (hover:none){.k button.k-row:hover{background:none}}   /* a finger leaves its hover behind it */
 .k .k-row-txt{flex:1 1 180px;min-width:0;display:flex;flex-direction:column;gap:1px}
 .k button.k-row .k-row-txt{flex-basis:140px}
 .k .k-links{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;font-size:var(--fs-sm);color:var(--k-mute)}
@@ -736,3 +737,10 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 /* an answer card inside a conversation (10n) */
 .k .k-say{margin:0;line-height:1.5;overflow-wrap:anywhere}.k .k-say.in{padding-left:18px;color:var(--k-mute)}.k .k-gap{height:8px}
 .k-inchat{max-width:min(680px,100%);margin:10px 0}
+/* a row with something to answer beside it, and a mark for something being done this minute */
+.k .k-rowacts{display:flex;flex-wrap:wrap;align-items:center;padding-right:var(--k-pad)}.k .k-rowacts>.k-row{flex:1 1 300px;width:auto;min-width:0}.k .k-rowacts>.k-acts{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 10px var(--k-pad)}
+.k .k-rowacts+.k-row,.k .k-rowacts+.k-rowacts,.k .k-row+.k-rowacts{border-top:1px solid var(--k-line)}
+@container k (min-width:640px){.k .k-rowacts>.k-acts{padding:0}}
+.k .k-mark.busy{position:relative}.k .k-mark.busy:after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid transparent;border-top-color:var(--acc);animation:k-turn 1.5s linear infinite}
+@media (prefers-reduced-motion:reduce){.k .k-mark.busy:after{animation:none;border-color:var(--acc)}}
+.k button.k-road-t{border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;margin:-6px -8px;padding:6px 8px;border-radius:var(--k-r,10px);min-height:44px}.k button.k-road-t:hover{background:var(--k-tone)}

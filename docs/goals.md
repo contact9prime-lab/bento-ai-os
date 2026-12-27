@@ -109,7 +109,7 @@ choose what goes to which phone.
 - One opens with where it stands and what you can do: *I did it*, *Later*, *Pause*, *Wake it now*, answer its question.
 - **Say it in the same line.** `/missions 1 stop writing to people on Sundays` tells the mission. `/goals new learn to
   bake bread` starts a goal with your agent.
-- **Show me** sends the picture: a mission's [room](missions.md#its-room), or a project's page as it stands now.
+- **Show me** sends the picture: a mission's [room](goal-thinking.md#its-room), or a project's page as it stands now.
 - **Work on it here** makes this phone chat the project's own chat, so what you say next is about that page.
 - Switching a scheduled mission **on** is done at your desk, because that is where you see what it may use.
 - Only your own chat can do any of this. Somebody else you let in can't.
@@ -132,31 +132,26 @@ goal's own page, stands on its card in the list, and all of them together are th
 
 ## Or let Bento work on it by itself
 
-**Every mission is one of your goals too.** Ask for one in chat and it's here, with its number and its finish, and its plan is the mission's
-stages. Finish or let go of one, and the other follows.
-
 Some goals are mostly yours: run, study, practise. In others most of the steps are something Bento can
 do. Then the goal's page says so, shows what Bento asks before and what it may do without asking, and has
 one button: **Start**. When Bento lays out a new plan like that, **Keep it and let Bento start** does both.
 
 ![A goal Bento can get on with: how many of its steps are Bento's, what it asks you before, and Start](screenshots/goal-start-phone.png)
 
-It becomes a [mission that works on a goal](missions.md#a-goal-it-works-on-by-itself), made from the goal
-as it stands. Nothing is asked again, and the goal stays on. From then on the two are one thing:
+Then the goal does the thinking and sends out missions to do the work. [When Bento works on a goal by
+itself](goal-thinking.md) is the whole of it. Nothing is asked again, and your plan is what it works from:
 
-- **The plan here is what it works from.** It studies, then does Bento's steps, each ticked here when the
-  work says it is finished. One that came back without what it was for goes back on the list, and one that
-  waits for your yes isn't ticked until it went out.
+- **It studies first**, then lays out smaller goals on the way and sends missions out for the one it's on,
+  up to three at once. Bento's steps in your plan are ticked when a mission says that work is finished.
 - **Your steps stay yours.** They come to you on their day. Bento can't tick or drop them. When you do one,
   it hears about it at once.
-- **It changes the plan as it learns**, by adding steps or dropping one of its own. What changed is listed.
-- **One finish and one number.** Change the target, the date or the number on either page and the other
-  follows. Pause, carry on, reached and let go do too.
-- **What waits for you is here as well**: read it, say yes or no, or answer, without leaving the goal.
+- **Change the target, the number or the day** and it works out what that does to everything that's out:
+  [what carries on, changes, stops or is new](goal-thinking.md#change-the-goal). Nothing moves before your yes.
+- **What waits for you is right there**: read it, say yes or no, or answer, without leaving the goal.
 
-![A goal with Bento at work on it: how it stands, an invitation waiting for a yes, and the loop with the part it's at](screenshots/goal-working.png)
+![A goal Bento works on: the bar with 10 of 40, a mission waiting for a yes, the smaller goal it's on, the way there and what it thinks](screenshots/goal-working.png)
 
-![The same goal's plan on a phone: three steps done, the one Bento is on lit, and the one for you today](screenshots/goal-plan-phone.png)
+![The same goal on a phone: the smaller goal it's on, its missions, and the way there](screenshots/goal-plan-phone.png)
 
 ### You asked for something: where is it?
 
@@ -174,9 +169,8 @@ Say it in the goal's chat, or press **Change direction**. The top of the page an
 
 ![The same on a phone, while it reads what was asked](screenshots/goal-asked-phone.png)
 
-A mission that was already working on the same thing isn't tied by itself. The goal's page offers it: **Tie
-them together**. One goal has one mission at a time. When a mission ends, the goal goes back to being looked
-after once a week.
+Two goals about the same thing aren't made one by themselves. The page asks, and **They're different** keeps
+them apart. When Bento stops working on a goal, it goes back to being looked after once a week.
 
 ## It looks after the goal
 

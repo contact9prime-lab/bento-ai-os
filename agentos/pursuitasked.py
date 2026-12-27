@@ -53,7 +53,7 @@ def last(store, p: dict, now: float, live: dict | None = None) -> dict | None:
     a = store.db.execute("SELECT state, at, answered_at, args FROM pursuit_asks WHERE pid=? AND kind='turn' AND at>=? ORDER BY at DESC LIMIT 1", (p["id"], row["at"])).fetchone()
     theirs = a and pm._j(a["args"], {}).get("by") == "you"
     kind = "turn" if p["turn_said"] or theirs or row["data"].get("turn") else next(k for k in KINDS if row["data"].get(k))
-    out = {"kind": kind, "words": _words(row), "at": row["at"], "since": row["at"]}
+    out = {"kind": kind, "words": _words(row), "at": row["at"], "since": row["at"], "goal": bool(row["data"].get("goal"))}      # goal: they changed the goal itself
 
     def is_(state: str, title: str, say: str = "", since: float = 0) -> dict:
         return {**out, "state": state, "title": title, "say": say, "since": since or row["at"], "track": _track(kind, state)}
@@ -92,11 +92,12 @@ def last(store, p: dict, now: float, live: dict | None = None) -> dict | None:
         who = row["data"].get("read_by")
         if hand and hand["state"] == "doing":
             return is_("heard", "It heard you", f"{who[:1].upper() + who[1:]} has read it and works with it now." if who else
-                       (f"That is next, as soon as \u201c{hand['title']}\u201d is done." if kind == "next" else f"Whoever is on \u201c{hand['title']}\u201d reads it at their next step."))
+                       (f"That goes out next, beside \u201c{hand['title']}\u201d." if kind == "next" and len(pm.at_work(store, p["id"])) < pm.OUT_AT_ONCE else
+                        f"That goes out as soon as one of the missions at work is back." if kind == "next" else f"Whoever is on \u201c{hand['title']}\u201d reads it at their next step."))
         return is_("heard", "It heard you", "It is deciding what to do about it." if live or p["next_look"] <= now + 60 else f"It decides with that {pm.when_words(p['next_look'], now)}.")
     return is_("starting", "Going the way you said", "It is choosing the first step." if live or p["next_look"] <= now + 60 else f"Its first step that way comes {pm.when_words(p['next_look'], now)}.", begun)
 
 
 def text(a: dict | None) -> str:
     """One line, for a phone and the terminal."""
-    return f"You asked: {a['words']}\n  {a['title']}." + (f" {a['say']}" if a["say"] else "") if a else ""
+    return ("You changed the goal: " if a["goal"] else "You asked: ") + f"{a['words']}\n  {a['title']}." + (f" {a['say']}" if a["say"] else "") if a else ""

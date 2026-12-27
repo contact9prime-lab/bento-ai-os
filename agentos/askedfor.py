@@ -52,9 +52,9 @@ def _flow_of(store, flow: str, run_id: str) -> tuple[str, str, str]:
 def story(cfg: dict, store, flow: str = "", run_id: str = "", cid: str = "", offer: dict | None = None) -> dict | None:
     from . import company as cm
     out = {"company": "", "company_id": "", "other": False, "mission": "", "mission_id": "", "goal": "", "goal_id": "", "why": "", "asked": "", "chat": ""}
-    co = None
+    co, top = None, ""
     with contextlib.suppress(Exception):
-        flow, chat, _top = _flow_of(store, flow, run_id)
+        flow, chat, top = _flow_of(store, flow, run_id)
         cid = cid or chat
     f = store.get_flow(flow) if flow else None
     if f:
@@ -62,7 +62,7 @@ def story(cfg: dict, store, flow: str = "", run_id: str = "", cid: str = "", off
         with contextlib.suppress(Exception):
             co = cm.of_flow(cfg, f)
         with contextlib.suppress(Exception):
-            _pursuit(store, flow, out)
+            _pursuit(store, flow, out, top)
         if not out["why"]:
             out["why"] = _cut(str(f.get("mission") or f.get("description") or "").split("\n")[0], 180)
     if cid and not f:
@@ -82,36 +82,41 @@ def story(cfg: dict, store, flow: str = "", run_id: str = "", cid: str = "", off
     if co and co.get("name"):
         out["company"], out["company_id"] = co["name"], str(co.get("id") or "")
         out["other"] = str(co.get("id") or "") != str(((cfg or {}).get("company") or {}).get("id") or "")
-    if not (out["company"] or out["mission"] or out["asked"]):
+    if not (out["company"] or out["mission"] or out["goal"] or out["asked"]):
         return None
     return {**out, "line": line(out)}
 
 
-def _pursuit(store, flow: str, out: dict) -> None:
-    """A mission that works on a goal by itself: its own title, its goal, and the step it is on."""
+def _pursuit(store, flow: str, out: dict, top: str = "") -> None:
+    """A goal Bento works on: the goal, and which of its missions is asking (the one whose run this is, for three may be out)."""
     from . import goals, pursuit as pm
     p = pm.by_flow(store, flow)
     if not p or p["state"] not in ("active", "paused"):
         return
-    out["mission"], out["mission_id"] = _cut(p["title"], 90), p["id"]
+    out["mission"], out["mission_id"] = "", p["id"]
+    out["goal"] = _cut(p["title"], 90)
     if p.get("goal_id"):
         g = goals.get(store, p["goal_id"])
         if g:
             out["goal"], out["goal_id"] = _cut(g["title"], 90), g["id"]
-    s = next((x for x in pm.steps(store, p["id"], 6) if x["state"] in ("doing", "waiting", "planned")), None)
+    rows = pm.steps(store, p["id"], 12)
+    s = next((x for x in rows if top and x["run_id"] == top), None) or next((x for x in rows if x["state"] in ("doing", "waiting", "planned")), None)
     if s:
-        out["why"] = f"It is on this step: {_cut(s['title'], 110)}." + (f" {_cut(s['why'], 160).rstrip('.')}." if s.get("why") else "")
+        out["mission"] = _cut(s["title"], 90)
+        out["why"] = f"{_cut(s['why'], 160).rstrip('.')}." if s.get("why") else ""
     else:
         out["why"] = _cut(p.get("target"), 160)
 
 
 def line(s: dict) -> str:
-    """Whose work this is, in a sentence: "For Paper & Co, on its mission “Ten customers”."."""
+    """Whose work this is, in a sentence: "For Paper & Co, towards your goal “Ten customers”, on the mission “Write to three shops”."."""
     co, m, g = s["company"], s["mission"], s["goal"]
+    if g:
+        t = (f"For {co}, towards" if co else "Towards") + f" your goal “{g}”" + (f", on the mission “{m}”." if m and m.lower() != g.lower() else ".")
+        return t + (f" {s['why']}" if s["why"] else "")
     if m:
         t = f"For {co}, on its mission “{m}”" if co else f"For your mission “{m}”"
-        t += f", which works towards your goal “{g}”." if g and g.lower() != m.lower() else "."
-        return t + (f" {s['why']}" if s["why"] else "")
+        return t + "." + (f" {s['why']}" if s["why"] else "")
     if s["asked"]:
         return (f"For {co}, in " if co else "In ") + (f"the chat “{s['chat']}”" if s["chat"] else "a chat") + f". You asked: “{s['asked']}”"
     return f"For {co}." if co else ""

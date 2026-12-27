@@ -78,7 +78,7 @@ async def main():
                 n[0] += 1
                 for size, p in pages.items():
                     try:
-                        await p.evaluate("(i)=>{document.querySelectorAll('#toasts .toast').forEach(t=>t.remove());if(i&&(PURSUIT.sel!==i||JOBS.view!=='pursuit'))pursuitOpen(i)}", did.get("pid", ""))
+                        await p.evaluate("(i)=>{document.querySelectorAll('#toasts .toast').forEach(t=>t.remove());if(i&&(PURSUIT.sel!==i||GOALS.view!=='one'))pursuitOpen(i)}", did.get("pid", ""))
                         await p.wait_for_timeout(1500)
                         if js:
                             await p.evaluate(js)
