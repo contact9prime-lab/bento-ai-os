@@ -12,6 +12,8 @@
 - **Missions lists what is out for your goals first**, with the yes button right there, then your standing jobs.
 - **Agents can read Word documents, spreadsheets and decks** in their folder. Before, they got unreadable bytes.
 - **A button you press always takes.** Typing something and then pressing a button could be lost when the page was drawn again in between.
+- **What you ask for goes past a goal's own look limit.** With the day's looks used up, *Do it now* was noted and then nothing happened until tomorrow. Now it's done, and when the goal itself runs out with something to weigh it asks *Carry on today?*
+- **A numbered list in a chat keeps its numbers** when something stands between the points. They all read 1.
 - What you had running carries on: its plan, what it learned and what you allowed are all still there.
 
 ## 0.137.0 — 2026-12-27

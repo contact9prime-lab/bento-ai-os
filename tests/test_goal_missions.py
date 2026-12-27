@@ -427,3 +427,21 @@ def test_one_that_is_out_or_ready_is_not_sent_a_second_time(w):
         assert "READY: only their yes is missing" in next(x[1] for x in w.asked[::-1] if x[0] == "next")
         await w.back("Ask five members why they came", "Done.")
     drive(go())
+
+
+def test_a_permission_card_names_the_goal_and_the_mission_that_is_asking(w):
+    """Three may be out at once. The card named the first of them, whichever one's run had asked."""
+    from agentos import askedfor
+
+    async def go():
+        p = await begun(w)
+        out = pm.at_work(w.store, p["id"])
+        assert len(out) == 2
+        for s in out:
+            kid = w.store.fabric_run_start("delegate", "analyst", "count", parent_run=s["run_id"])
+            got = askedfor.story(w.cfg, w.store, run_id=kid)
+            assert got["mission"] == s["title"] and got["goal"] == p["title"] and got["mission_id"] == p["id"]
+            assert f"your goal “{p['title']}”, on the mission “{s['title']}”" in got["line"]
+        for s in out:
+            await w.back(s["title"], "FINISHED\n\nDone.")
+    drive(go())

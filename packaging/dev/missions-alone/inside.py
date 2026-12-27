@@ -72,14 +72,14 @@ def brain(port):
                 return "", ("delegate", {"subagent": "analyst", "task": "Study: say what each price brought in." if "Study for this goal" in words else "Work out which price earns most, and check the replies."})
             return "", ("finish", {"summary": "Q1\nThree evenings at each price: 34 came at 18, 31 at 22 and 19 at 26 (classes.csv). Prices nearby: https://example.org/evening-classes" if "Study for this goal" in words else
                                    "FINISHED\n\n22 earns the most: 372 an evening after costs, against 302 at 18 and 184 at 26."})
-        if "run_python" in tools and "Work out which price" in words and "Study:" not in words:
-            n = len(did)
-            return ("22 earns the most: 372 an evening after costs.", None) if n >= len(STEPS) else ("", STEPS[n])
         if "mission_status" in tools:                                  # the lead, asked in chat or on a phone
             if "mission_status" not in did:
                 return "", ("mission_status", {"mission": "Thursday", "part": "thinking" if "why" in words.lower() else "now"})
             got = " ".join(text(m.get("content")) for m in msgs if m.get("role") == "tool")
             return ("It chose to work out which price earns most, because the numbers were already here. It also weighed asking the students, and trying 26 again." if "It chose" in got else "It's " + got.split("\n")[1][:200].lower() if "\n" in got else got[:200]), None
+        if "run_python" in tools and "Work out which price" in words and "Study:" not in words:
+            n = len(did)
+            return ("22 earns the most: 372 an evening after costs.", None) if n >= len(STEPS) else ("", STEPS[n])
         return "34 came at 18, 31 at 22 and 19 at 26.", None
 
     def chunk(delta, finish=None):

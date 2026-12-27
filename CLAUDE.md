@@ -807,7 +807,7 @@ Measured with real Claude Code: asked in chat 9 s, studied 6 of 6 questions in u
 `14i-goalmission.js`, `/api/goals/{gid}/aims|join`, `/api/goals/missions/{sid}`, `bento goals think|change|aim`, `bento mission show|tell|stop|join`; design
 `docs/design/goals-think-missions-do.md`, guide `docs/goal-thinking.md`, `tests/test_goal_missions.py`, live `packaging/dev/missions-alone/split.py` and, with real Claude Code,
 `real.py --change`). Asked for as "the brain would sit on the goal and mission would just be executor the intuitiveness would sit on goals or micro goals". Where a paragraph
-here still says "the mission decides", read "the goal": the `pursuits` row is the goal's thinking and each `pursuit_steps` row is one mission. Twelve rules:
+here still says "the mission decides", read "the goal": the `pursuits` row is the goal's thinking and each `pursuit_steps` row is one mission. Fourteen rules:
 - **A mission never changes direction.** It hands its work back or says what is off (`goalmission.off_course`); the goal weighs it and decides.
 - **Up to `OUT_AT_ONCE` are out together**, each a task of its own (`Engine.spawn`), and the goal goes on thinking. One that is out, or ready and only missing a yes, is never sent
   a second time (`Engine._look`), whatever the AI picks.
@@ -819,6 +819,10 @@ here still says "the mission decides", read "the goal": the `pursuits` row is th
 - **A mission of the person's own may feed a goal** (`goal_joins`) and is never rewritten, stopped or switched off by it.
 - **Permissions didn't move**: every mission of a goal is a run of that goal's flow. Companies, departments, agents and the gate are as they were.
 - **The page shows one question at a time, and one card says each thing.** A mission waiting for a yes has its buttons in its row, so the banner under it is one quiet line (`goalQuiet`).
+  A gate approval a mission stands still for (`status.card`) is drawn on the goal's page itself, first (`goalPulse` with `pursuitCardBox`): the first cut said "Waiting for your yes" with no button anywhere.
+- **The person's own ask is never stopped by a limit on the goal's own looks** (`pursuit.asked_for`, read from `wake`'s words, never a reason a model wrote) **and isn't counted.** Out of looks with something to
+  weigh, it asks once a day (`ask_more(looks=True)`).
+- **Deleting a goal deletes its thinking.** A kept goal said another way is offered as one (`untied`/`twin`), never tied by itself.
 - **What the person did last is first** (`goalAskedCard`), a change of theirs before any other question.
 - **Nothing is drawn again under a finger that is down** (`kHeld` in 00l-kit.js, used by `goalPaint`, `jobPaint` and `liveRepaint`). Typing, then pressing a button, blurred the field, the
   owed repaint replaced the button between down and up, and the press was lost. A new repaint path asks it too.

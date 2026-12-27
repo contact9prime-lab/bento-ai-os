@@ -27272,8 +27272,8 @@ function apCard(ev){
 function apStory(s){
   if(!s||!s.line)return '';
   const chip=(k,v)=>v?`<span><i>${k}</i> ${esc(v)}</span>`:'';
-  return `<div class="astory"><div class="awho">${chip('Company',s.company)}${chip('Mission',s.mission)}${s.goal&&s.goal!==s.mission?chip('Goal',s.goal):''}${s.mission?'':chip('Chat',s.chat)}</div>`
-    +(s.mission?(s.why?`<p>${esc(s.why)}</p>`:''):s.asked?`<p>You asked: “${esc(s.asked)}”</p>`:'')
+  return `<div class="astory"><div class="awho">${chip('Company',s.company)}${chip('Goal',s.goal)}${s.mission&&s.mission!==s.goal?chip('Mission',s.mission):''}${s.mission||s.goal?'':chip('Chat',s.chat)}</div>`
+    +(s.mission||s.goal?(s.why?`<p>${esc(s.why)}</p>`:''):s.asked?`<p>You asked: “${esc(s.asked)}”</p>`:'')
     +(s.company?`<p class="aother" data-co="${esc(s.company)}"${s.other&&!coHere(s.company)?'':' hidden'}>You have another company open. Answer here and stay, or <button type="button">open ${esc(s.company)}</button></p>`:'')+'</div>';
 }
 function apGoalLine(c){return c.said?'“'+c.goal+'”':c.goal}
