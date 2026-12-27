@@ -4,7 +4,9 @@
 
 **What you ask to see now stands in a world of its own**
 
-- **"Show me the best cafés in Bangalore" takes you there.** The real streets round each place come up out of the mist, by day or by night, with a cup of coffee on every one. Tap a name to go to it. A bowl, a bed, a book or a temple stands for other kinds of place.
+- **"Show me the best cafés in Bangalore" takes you there.** The city's real roads, lakes and parks, by day or lit up at night, with a cup of coffee on every place. Tap a name to go down to its street. A bowl, a bed, a book or a temple stands for other kinds of place.
+- **Directions and Google Maps on every place.** Drive, walk, take the bus and train or cycle, or one trip past all of them. Bento never asks where you are.
+- **The Stage's buttons say what they do.** Show me round goes from place to place, and keeping, saving and sending a story are in one list.
 - **Every subject has a place that fits it**: the Earth from orbit for a map of the world, the Moon for space, a dark room of light for money and technology, open water, a bright studio, and paper for history and recipes.
 - **It comes by itself, with the answer**, and there's nothing to press. **✦ Make it BIG** has Bento draw one for your question alone.
 - **On a phone** lists, timelines and tables stay easy to read. Telegram and WhatsApp get the same pictures.

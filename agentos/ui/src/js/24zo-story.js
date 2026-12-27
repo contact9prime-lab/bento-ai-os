@@ -40,10 +40,28 @@ function storyWords(el,cur){
   if(d&&d.credit)f.append(sEl('span','',d.credit));if(f.childElementCount)el.append(f);
   if(d&&d.shots.length>2){const r=sEl('div','sy-places');r.setAttribute('role','tablist');
     d.shots.forEach(x=>{const b=sEl('button',x.shot===STORY.shot?'on':'',x.name);b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',String(x.shot===STORY.shot));b.onclick=()=>{clearTimeout(STORY.walk);STORY.walk=0;storyGo(x.shot)};r.append(b)});el.append(r)}
+  if(d&&d.ways)storyWays(el,d);
 }
+/* The way there, in the person's own map app (stageplace.links): Directions and the place's page on Google Maps. Plain
+   links, so nothing about where you are passes through Bento: the map app knows its own start. */
+function storyWays(el,d){
+  const w=d.ways,i=STORY.shot==='all'?-1:+STORY.shot.slice(1),p=w.places[i],one=w.places.length===1;if(i<0&&!w.all&&!one)return;
+  const at=p||(one?w.places[0]:null),go=at?at.go:w.all,modes=Object.entries(w.modes).filter(([k])=>at||k!=='transit');if(!go)return;
+  let how='driving';try{how=localStorage.getItem('maps.way')||how}catch(e){}if(!modes.some(m=>m[0]===how))how='driving';
+  const r=sEl('div','sy-ways'),link=(cls,ic,t,href,title)=>{const a=sEl('a',cls);a.href=href;a.target='_blank';a.rel='noopener noreferrer';a.title=title;a.append(storyIcon(ic));[].concat(t).forEach((x,i,l)=>a.append(sEl('span',l.length>1?i?'stg-short':'stg-long':'',x)));return a};
+  const nm=at?(d.shots.find(x=>x.shot===STORY.shot)||{}).name||'':'',main=link('sy-go','route',at?'Directions':'One trip to all '+w.places.length,go+how,at?'The way to '+nm+' from where you are, in Google Maps':'A route past all '+w.places.length+' places, in Google Maps');
+  const sel=document.createElement('select');sel.className='sy-how';sel.setAttribute('aria-label','How you travel');modes.forEach(([k,t])=>{const o=document.createElement('option');o.value=k;o.textContent=t;sel.append(o)});sel.value=how;
+  sel.onchange=()=>{main.href=go+sel.value;try{localStorage.setItem('maps.way',sel.value)}catch(e){}};
+  const g=sEl('span','sy-gogo');g.append(main,sel);r.append(g);if(at)r.append(link('sy-map','pin',['Open in Google Maps','Maps'],at.map,nm+' on Google Maps: opening hours, photos and reviews'));el.append(r);
+}
+function storyIcon(n){const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class','sy-ic');s.setAttribute('aria-hidden','true');({route:['M6 20a2.4 2.4 0 1 0 0-4.8A2.4 2.4 0 0 0 6 20ZM18 8.8A2.4 2.4 0 1 0 18 4a2.4 2.4 0 0 0 0 4.8Z','M8.4 17.6H16a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h7.6'],pin:['M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15 12 21 12 21Z','M12 12.4a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8Z']}[n]||[]).forEach(q=>{const e=document.createElementNS('http://www.w3.org/2000/svg','path');e.setAttribute('d',q);s.append(e)});return s}
+/* the places of a map one after the other: how many there are, and one step along them. False when there is no step. */
+function storyStops(){const cur=STAGE.scenes[STAGE.at],d=cur&&STORY.by[cur.id];return cur&&cur.scene.kind==='map'?d?d.shots.length-1:((cur.scene.points||[]).length+(cur.scene.regions||[]).length):0}
+function storyStep(by,ask){const d=STORY.by[STORY.id];if(!d||STAGE.playing||storyStops()<2)return false;const i=d.shots.findIndex(x=>x.shot===STORY.shot)+by;if(i<0||i>=d.shots.length)return false;if(!ask){clearTimeout(STORY.walk);STORY.walk=0;storyGo(d.shots[i].shot)}return true}
 function storyGo(shot){
   const cur=STAGE.scenes[STAGE.at];if(!storyOf(cur)||!STORY.th)return;const r=STORY.th.querySelector('.sy-places'),x=r?r.scrollLeft:0;
   STORY.shot=shot;storyWords(null,cur);const q=STORY.th.querySelector('.sy-places');if(q){q.scrollLeft=x;const on=q.querySelector('.on');if(on&&(on.offsetLeft<q.scrollLeft||on.offsetLeft+on.offsetWidth>q.scrollLeft+q.clientWidth))q.scrollLeft=on.offsetLeft-40}
+  const n=STAGE.scenes.length,at=STAGE.at,set=(k,off)=>{const b=STORY.th.querySelector(k);if(b)b.disabled=off};set('.stg-prev',at===0&&!storyStep(-1,true));set('.stg-next',at>=n-1&&!storyStep(1,true));
   storyPicture();storyPost();
 }
 async function storyLoad(id){
@@ -51,7 +69,7 @@ async function storyLoad(id){
   if(STORY.id!==id||!STORY.th)return;const had=STORY.by[id];STORY.by[id]=d;storyDress(d);
   // a list of the places says more than a dot on a country, while their streets are being drawn
   const art=STORY.th.querySelector('.stg-art'),cur=STAGE.scenes[STAGE.at];if(d.look==='city'&&art&&!art._list&&!STORY.th.classList.contains('on')){art._list=true;art.textContent='';stageSteps(art,{ordered:false,items:cur.scene.points.map(p=>({title:p.label||'',text:p.note||''}))})}
-  if(!had||had.shots.length!==d.shots.length||had.credit!==d.credit||had.cant!==d.cant)storyWords(null,STAGE.scenes[STAGE.at]);storyPicture();
+  if(!had||had.shots.length!==d.shots.length||had.credit!==d.credit||had.cant!==d.cant||JSON.stringify(had.ways)!==JSON.stringify(d.ways)){storyWords(null,STAGE.scenes[STAGE.at]);const q=STORY.th.querySelector('.stg-next');if(q&&storyStep(1,true))q.disabled=false}storyPicture();
 }
 function storyPad(){                                             // the picture stands clear of what lies over it
   const t=STORY.th,h=t.clientHeight,w=t.querySelector('.sy-words'),hd=t.querySelector('.stg-head'),r=t.getBoundingClientRect().top,k=t.getBoundingClientRect().height/Math.max(1,h)||1;
@@ -70,10 +88,12 @@ function storyPicture(){
   if(!d.cant&&STORY.asked!==ask){STORY.asked=ask;apiJSON('/api/stage/room/'+encodeURIComponent(STORY.id)+'/draw',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({shape:storyShape(),night})}).catch(()=>{})}
 }
 function storySlow(){STORY.slow=true;if(STORY.frame){STORY.frame.remove();STORY.frame=null}STORY.key='';if(STORY.th)STORY.th.classList.remove('on');storyLoad(STORY.id)}
-addEventListener('message',e=>{                                  // only from the frame it made, and only two things
+addEventListener('message',e=>{                                  // only from the frame it made, and only what is named here
   const f=STORY.frame;if(!f||e.source!==f.contentWindow)return;const m=e.data||{};
   if(m.ready){f._ok=true;clearTimeout(f._t);if((m.errors||[]).length)return storySlow();f.classList.add('in');if(STORY.th)STORY.th.classList.add('on');[...STORY.pics.children].forEach(x=>{if(x!==f)setTimeout(()=>x.remove(),900)});storyPost()}
   if(typeof m.pace==='number'&&m.pace>120)storySlow();
+  // a name in the picture was tapped: go to that place, when it is one of this scene's
+  const d=STORY.by[STORY.id],x=typeof m.tap==='string'&&d&&d.shots.find(q=>q.shot!=='all'&&q.name===m.tap);if(x){clearTimeout(STORY.walk);STORY.walk=0;storyGo(STORY.shot===x.shot?'all':x.shot)}
 });
 function storyPost(){const f=STORY.frame;if(f&&f._ok)f.contentWindow.postMessage({shot:STORY.shot},'*')}
 /* a picture was taken: the server says so to every screen of this person */

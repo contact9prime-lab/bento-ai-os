@@ -95,12 +95,40 @@ def test_a_station_beside_the_cafes_is_a_signpost_and_not_a_cafe():
     assert storyroom.signposts({"title": "Cafés near the metro", "points": at}) == [1]
 
 
-def test_places_near_each_other_share_a_neighbourhood_and_keep_their_direction():
-    parts = stageplace._parts([(0, 0), (300, 100), (6000, 0), (6100, 200), (0, -9000)])
-    assert sorted(map(sorted, parts)) == [[0, 1], [2, 3], [4]]
-    put = stageplace._lay([(0, 0), (9000, 0), (0, -9000)], [430, 430, 430])
-    assert put[1][0] > 0 and abs(put[1][1]) < 1 and put[1][0] < 9000, "nearer, in the same direction"
-    assert put[2][1] < 0 and abs(put[2][0]) < 1
+def test_a_city_is_drawn_right_through_with_its_real_distances():
+    """Asked with a picture of cafés standing in fog: "why is there so much cloud". Nothing is pulled together now."""
+    assert stageplace._discs([(0, 0), (900, 400), (-1500, 200)]) == [[0.0, 0.0, pytest.approx(1513.27 + 450, abs=1)]], "close together: every building between them"
+    apart = stageplace._discs([(0, 0), (60, 40), (9000, 0), (-9000, 0)])
+    assert [q[:2] for q in apart] == [[0, 0], [9000, 0], [-9000, 0]], "one round of streets does for two next door, and nobody is moved nearer"
+    z, reach = stageplace._wide(9700, 2440)
+    assert z < 14 and reach > 9700 * 2, "the city all round is read from a wider map"
+    js = (UI / "assets" / "stage" / "story.js").read_text(encoding="utf-8")
+    town = js[js.index("async function city()"):js.index("/* ---- what stands on a place")]
+    assert "mist" not in town.lower() and "shortened" not in town
+    assert "p.ox - p.x" in town, "two that would touch stand apart and point at their own spot"
+
+
+def test_the_way_there_is_the_persons_own_map_app():
+    names = [{"n": "Hill Park", "c": "suburb", "p": [200, 0]}, {"n": "Old Town", "c": "city", "p": [9000, 0]}, {"n": "Far Off", "c": "suburb", "p": [8000, 0]}]
+    assert stageplace.area((0, 0), names) == "Hill Park, Old Town"
+    said = stageplace.links(CAFES)
+    assert said[0]["go"].endswith("&travelmode=") and "destination=12.9" in said[0]["go"], "the bare position until the map says where that is"
+    known = {"where": [[p["lat"] + .001, p["lon"]] for p in CAFES], "areas": ["Hill Park, Old Town"] * len(CAFES)}
+    ln = stageplace.links([{**CAFES[0], "label": "Tea & Co/../x?y=1"}, *CAFES[1:]], known)
+    for q in ln:
+        assert all(u.startswith("https://www.google.com/maps/") for u in q.values())
+    assert "destination=Tea%20%26%20Co%2F..%2Fx%3Fy%3D1%2C%20Hill%20Park%2C%20Old%20Town&" in ln[0]["go"], "a name can't add to the address"
+    assert f"{CAFES[0]['lat'] + .001:.5f}" in ln[0]["map"], "where the map has it, not where it was said to be"
+    trip = stageplace.round_trip(CAFES, known)
+    assert trip.count("%7C") == len(CAFES) - 2 and stageplace.round_trip(CAFES[:1]) == "" == stageplace.round_trip(CAFES * 5)
+
+
+def test_the_page_offers_the_way_and_sends_nobodys_position(store):
+    d = storyroom.view(store, {}, scene(kind="map", title="Cafés", points=CAFES), "wide", False)
+    assert len(d["ways"]["places"]) == len(CAFES) and set(d["ways"]["modes"]) == {"driving", "walking", "transit", "bicycling"}
+    assert "ways" not in storyroom.view(store, {}, scene(kind="numbers", title="x", source="y", items=[{"label": "a", "value": "1"}]), "wide", False)
+    assert "noopener noreferrer" in PAGE and "geolocation" not in PAGE and "innerHTML" not in PAGE
+    assert "d.shots.find(q=>q.shot!=='all'&&q.name===m.tap)" in PAGE, "a tap on a name goes only to a place of this scene"
 
 
 def test_the_places_are_walked_and_a_name_is_said_with_its_note(store):
@@ -124,7 +152,7 @@ def test_no_map_is_the_country_seen_from_orbit_and_never_an_error(store, monkeyp
 
 def test_what_the_box_is_handed(store, monkeypatch):
     async def town(points, get=None):
-        return {"parts": [{"x": 0, "z": 0, "r": 430}], "at": [[0, 0, True, 0]] * len(points), "map": {"B": [], "radius": 430}, "short": True, "credit": "© OpenStreetMap contributors"}
+        return {"r": 700, "reach": 7000, "at": [[0, 0, True, "Hill Park"]] * len(points), "discs": [[0, 0, 700]], "wide": {}, "where": [[1, 2]] * len(points), "map": {"B": [], "radius": 700}, "credit": "© OpenStreetMap contributors"}
     monkeypatch.setattr(stageplace, "city", town)
     storyroom._CITY.clear()
     d = asyncio.run(storyroom.read({}, store, scene(kind="map", title="The best cafés", points=CAFES)))

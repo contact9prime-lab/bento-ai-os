@@ -1714,13 +1714,21 @@ things rather than presenting the chart". Six rules:
 **An ordinary answer stands in a world that fits it, at once** (`agentos/storyroom.py` which world and the pictures, `stageplace.py` the real
 streets, `ui/assets/stage/{story,paper}.js` the drawing, `24zo-story.js`, `55d-story.css`, `/api/stage/room/*`, `stage.WORLDS`/`PLACE_THINGS`; `docs/stage.md`,
 `tests/test_story_room.py`, live `packaging/dev/story-room/run.py`). Asked for as "the stage isn't showing the new look on basic chats like show me the best
-cafés in Bangalore", and over a first cut in one room of paper and wood: "why is it looking like medieval earth everywhere". Twelve rules:
+cafés in Bangalore", and over a first cut in one room of paper and wood: "why is it looking like medieval earth everywhere". Sixteen rules:
 - **One look for every subject is the mistake, a third time.** The world comes from the subject (`look_of`, words weighed title first; one word in the small print
   isn't the subject), or from the agent's `look`. Paper is only for history, recipes and the like. A new world needs its row in `LOOKS`, `stage.WORLDS`, a branch in
   `room()`, its colours (`sy-w-`) and the schema: the test compares them.
 - **Nothing here is drawn by an AI**, so it is there in seconds. BIG is the one that is, and is a press away (`big.from_answer`).
-- **A city is its real streets** (OpenStreetMap, 1 to 5 s, kept as a file per set of places). A place is looked up by name and put where the map has it. The way
-  between neighbourhoods is shortened and that is said. No network, or places too far apart: the world from orbit, never an error.
+- **A city is its real streets** (OpenStreetMap, 1 to 5 s, kept as a file per set of places). A place is looked up by name and put where the map has it. No network,
+  or places too far apart: the world from orbit, never an error.
+- **The city is drawn right through, at its real distances, with no fog** (`_discs`, `_wide`, `streets()`). The first cut pulled neighbourhoods together and hid the
+  seams under mist, and the answer was "why is there so much cloud". Buildings stand within `WHOLE` of the middle or round each place, thinning out so there is no rim;
+  roads, water, green and the names of the parts of the city are painted on the ground from a wider zoom. In the wide view a thing is `K` tall and two that would touch
+  stand apart with a line to their own spot; in its own view it stands on it at `k1`.
+- **The way there is a plain link to Google Maps** (`stageplace.links`/`round_trip`, `storyWays`): no key, no request from Bento, no question about where the person is.
+  It asks for the place by name and part of the city (`area`), which finds the listing even when the answer's position was rough.
+- **`read_tile` takes the layers it is `want`ed for.** A dense city is fifty tiles: 33 s of plain Python before, 8 s after, on a busy build machine.
+- **Everything else you can do with a story is behind one button** (`stageMoreMenu`), and a map with one scene is walked place by place by the same arrows (`storyStep`).
 - **The plain card stands there first, and the picture takes its place** (`.on`). In a city the card is the list of places: a dot on a country said nothing.
 - **Three ways, one scene**: live in the locked frame where there is a graphics card, finished pictures, the card. Shapes `wide`, `mid` (a window beside the chat),
   `tall`, `back`, `phone`: a picture cut to fit lost its first and last card.

@@ -284,7 +284,7 @@ function stageNow(main,keep){
   STAGE.scenes.forEach((s,i)=>{const b=sEl('button',i<STAGE.at?'done':i===STAGE.at?'on'+(STAGE.playing?' run':''):'');
     b.title=(i+1)+'. '+(s.scene.title||STAGE_KIND[s.scene.kind]);b.setAttribute('aria-label','scene '+(i+1));
     b.onclick=()=>stageGo(i);prog.append(b)});
-  th.append(prog);
+  if(n>1)th.append(prog);
   const head=sEl('div','stg-head');
   if(STAGE.cur.parent){
     const up=sEl('button','stg-crumb','↖ Back to the story this came from');
@@ -323,10 +323,12 @@ function stageNow(main,keep){
   if(room&&!storyScene(th,cur,box)){const w=sEl('div','sy-words');box.append(w);storyWords(w,cur)}
   // the controls: a glass bar along the bottom
   const bar=sEl('div','stg-bar');
-  const prev=sEl('button','stg-b','‹');prev.title='Previous scene';prev.disabled=STAGE.at===0;prev.onclick=()=>stageGo(STAGE.at-1);
-  const play=sEl('button','stg-b stg-play',STAGE.playing?'❚❚':'▶');play.title=STAGE.playing?'Pause':'Play the story';play.onclick=stagePlay;
-  const next=sEl('button','stg-b','›');next.title='Next scene';next.disabled=STAGE.at>=n-1;next.onclick=()=>stageGo(STAGE.at+1);
-  bar.append(prev,play,next);
+  // a map with one scene is walked place by place, so the arrows and Play say so (24zo-story.js)
+  const walk=typeof storyStep==='function'&&room,places=walk&&storyStops()>1,go=d=>{if(!(walk&&storyStep(d)))stageGo(STAGE.at+d)};
+  const prev=sEl('button','stg-b stg-prev','‹');prev.title=places?'The place before':'Previous scene';prev.setAttribute('aria-label',prev.title);prev.disabled=STAGE.at===0&&!(walk&&storyStep(-1,true));prev.onclick=()=>go(-1);
+  const play=sEl('button','stg-b stg-play'+(places?' wide':''),STAGE.playing?'❚❚':'▶');play.title=STAGE.playing?'Pause':places?'Go to each place in turn':'Play the story';play.setAttribute('aria-label',play.title);if(places)play.append(sEl('span','stg-long',STAGE.playing?' Pause':' Show me round'));play.onclick=stagePlay;
+  const next=sEl('button','stg-b stg-next','›');next.title=places?'The next place':'Next scene';next.setAttribute('aria-label',next.title);next.disabled=STAGE.at>=n-1&&!(walk&&storyStep(1,true));next.onclick=()=>go(1);
+  if(n>1||places)bar.append(prev,play,next);else if(sc.kind==='film'||sc.kind==='video'||sc.kind==='model'||sc.kind==='blueprint'||sc.say)bar.append(play);
   if(!STAGE.cur.xray){
     const deep=sEl('button','stg-b stg-deep','⤵ ');deep.append(sEl('span','stg-long','Go deeper'),sEl('span','stg-short','Deeper'));
     deep.title='Ask for this scene as its own story';
@@ -345,19 +347,23 @@ function stageNow(main,keep){
     k.onclick=()=>stageOpen(STAGE.cur.cid,a,0);bar.append(k)});
   const sp=sEl('span','stg-sp');bar.append(sp);
   const mk=typeof storyBigBtn==='function'?storyBigBtn():null;if(mk)bar.append(mk);
-  if(!STAGE.cur.xray){const keep=sEl('button','stg-b','★');keep.append(sEl('span','stg-long',' Keep'));
-    keep.title='Keep this story as a board, and refresh it if you like';keep.setAttribute('aria-label','Keep');
-    keep.onclick=()=>stageKeepMenu(keep);bar.append(keep)}
-  if(!STAGE.cur.xray&&STAGE.cur.cid)bar.append(stageSaveMenu('conv='+encodeURIComponent(STAGE.cur.cid)+'&answer='+encodeURIComponent(STAGE.cur.answer_to||'')));
-  if(!STAGE.cur.xray&&STAGE.cur.cid&&typeof phoneSend==='function'){const ph=sEl('button','stg-b','➤');ph.append(sEl('span','stg-long',' Phone'));
-    ph.title='Send this story to Telegram or WhatsApp';ph.setAttribute('aria-label','Send to your phone');
-    ph.onclick=()=>phoneSend({cid:STAGE.cur.cid,what:'stage',answer_to:STAGE.cur.answer_to||''});bar.append(ph)}
-  if(STAGE.cur.cid){const chat=sEl('button','stg-b','Chat');chat.title='Open the conversation';
-    chat.onclick=()=>{if(typeof openConv==='function'){openApp('chat');openConv(STAGE.cur.cid)}};
-    bar.append(chat)}
+  if(STAGE.cur.cid||!STAGE.cur.xray){const more=sEl('button','stg-b stg-more-b','⋯');more.append(sEl('span','stg-long',' Keep or send'));more.type='button';more.title='Keep it, save it as a file, send it to your phone';
+    more.setAttribute('aria-label',more.title);more.setAttribute('aria-haspopup','true');more.onclick=()=>stageMoreMenu(more);bar.append(more)}
   th.append(bar);
   if(STAGE.awaiting)th.append(stageWaiting());
   stageMusicMood(sc.kind);
+}
+/* What you can do with a story besides look at it. One list behind one button: four buttons in a row said nothing about
+   which to press, and "Chat" stood there twice. */
+function stageMoreMenu(btn){
+  const host=btn.closest('.stg');if(!host)return;const was=host.querySelector('.stg-more');host.querySelectorAll('.st-keepbox').forEach(x=>x.remove());if(was)return;
+  const c=STAGE.cur,box=sEl('div','st-keepbox stg-more'),row=(ic,label,sub,fn)=>{const b=sEl('button','stg-more-i');b.type='button';b.append(sEl('i','',ic),sEl('b','',label),sEl('span','',sub));b.onclick=fn;box.append(b)};
+  if(!c.xray)row('★','Keep as a board','Ask it again every day if you like',()=>{box.remove();stageKeepMenu(btn)});
+  if(!c.xray&&c.cid)row('⤓','Save as a file','PowerPoint, Word or PDF',()=>{const b=stageSaveMenu('conv='+encodeURIComponent(c.cid)+'&answer='+encodeURIComponent(c.answer_to||''));b.hidden=true;host.append(b);box.remove();b.onclick();b.remove()});
+  if(!c.xray&&c.cid&&typeof phoneSend==='function')row('➤','Send to your phone','Telegram or WhatsApp',()=>{box.remove();phoneSend({cid:c.cid,what:'stage',answer_to:c.answer_to||''})});
+  if(c.cid&&typeof openConv==='function')row('✦','Open in Chat','The whole conversation',()=>{openApp('chat');openConv(c.cid)});
+  host.append(box);const f=box.querySelector('button');if(f)f.focus();
+  const off=e=>{if(!box.isConnected||!box.contains(e.target)&&!btn.contains(e.target)||e.key==='Escape'){box.remove();removeEventListener('pointerdown',off,true);box.onkeydown=null}};addEventListener('pointerdown',off,true);box.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();off(e);btn.focus()}};
 }
 /* The story as a file to keep or pass on (stagedoc.py): a deck, a document, a PDF. Plain links with
    `download`, so the browser saves them and a remote browser gets the file where the person is.

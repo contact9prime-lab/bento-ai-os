@@ -67,10 +67,16 @@ def _fields(b):
 
 
 def _packed(b):
-    out, i = [], 0
-    while i < len(b):
-        v, i = _vint(b, i)
-        out.append(v)
+    out, r, s = [], 0, 0
+    for c in b:                                                                          # most of a tile is this, so it is one plain loop
+        if c < 128:
+            out.append(r | c << s if s else c)
+            r = s = 0
+        else:
+            r |= (c & 127) << s
+            s += 7
+            if s > 63:
+                raise ValueError("bad tile")
     return out
 
 
@@ -93,7 +99,7 @@ def _val(b):
 WANT = {"building", "poi", "water", "park", "landcover", "transportation", "transportation_name", "place"}
 
 
-def read_tile(b: bytes, x: int, y: int, to) -> list:
+def read_tile(b: bytes, x: int, y: int, to, want=WANT) -> list:
     """[(layer, kind, properties, parts)], points through `to(tile x, tile y)`."""
     if b[:2] == b"\x1f\x8b":
         b = gzip.decompress(b)
@@ -103,7 +109,7 @@ def read_tile(b: bytes, x: int, y: int, to) -> list:
             continue
         fs = list(_fields(layer))
         name = next((v.decode() for k, v in fs if k == 1), "")
-        if name not in WANT:
+        if name not in want:
             continue
         keys = [v.decode("utf-8", "replace") for k, v in fs if k == 3]
         vals = [_val(v) for k, v in fs if k == 4]
@@ -256,7 +262,7 @@ def tidy(rows: list, rad: float, k: float, cx: float, cy: float) -> dict:
                 seen.add(key)
                 d["P"].append({"n": str(p["name"])[:80], "c": str(p.get("class") or "")[:24], "s": str(p.get("subclass") or "")[:24], "p": c})
         elif name == "place" and p.get("name") and parts:
-            d["places"].append({"n": str(p["name"])[:80], "p": parts[0][0]})
+            d["places"].append({"n": str(p["name"])[:80], "c": str(p.get("class") or "")[:24], "p": parts[0][0]})
         elif name == "water" and ty == 3:
             d["W"] += [r for r in parts if len(r) > 3]
         elif name in ("park", "landcover") and ty == 3 and p.get("class") in ("grass", "wood", "park", "public_park", None):

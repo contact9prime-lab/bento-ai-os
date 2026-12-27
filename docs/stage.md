@@ -6,12 +6,23 @@ the chain of cause and effect. The written answer still comes too. The Stage pla
 
 ## Each answer stands in a world of its own
 
-Ask "show me the best cafés in Bangalore" and you're over Bangalore. The real streets round each café come up
-out of the mist, every building where it stands, with a cup of coffee on each place. Tap a name to go there.
+Ask "show me the best cafés in Bangalore" and you're over Bangalore: its real roads, lakes and parks, with a cup
+of coffee on each place. Tap a name to go down to its street, where every building stands where it is.
 
-![Eight cafés on the Stage in the daytime: neighbourhoods of Bangalore rising out of mist, a steaming steel tumbler with a name over it on each](screenshots/stage-cafes.jpg)
+![Eight cafés on the Stage in the daytime: the real map of Bangalore with its roads, lakes and parks, a steaming steel tumbler with a name over it on each place](screenshots/stage-cafes.jpg)
 
-![One of them up close: a tumbler standing over the real buildings round Koshy's](screenshots/stage-cafes-place.jpg)
+![One of them up close: a tumbler standing over the real buildings and trees round Koshy's, with Directions and Open in Google Maps beside its name](screenshots/stage-cafes-place.jpg)
+
+### Get there
+
+- **Directions** opens the way from where you are in Google Maps. Pick Drive, Walk, Bus and train or Cycle beside
+  it, and your choice is remembered.
+- **Open in Google Maps** shows the place itself: opening hours, photos and reviews.
+- **One trip to all of them** is one route past every place, nearest next. It takes up to nine places on a
+  computer. Some phone browsers take three.
+- **▶ Show me round** goes to each place in turn. The arrows go one at a time.
+
+Bento never asks where you are. The map app works that out itself.
 
 Bento picks the world from what you asked about:
 
@@ -33,8 +44,9 @@ Bento picks the world from what you asked about:
   its place as soon as it's drawn: a few seconds where there's a graphics card, and up to half a minute where
   this machine draws it in software.
 - **The streets are real**, from OpenStreetMap, and a place the map knows by name is put exactly where it is.
-  The empty way between neighbourhoods is shortened, or a city would be miles of roofs with a few dots on it.
-  Only the streets round the places in the answer are looked up, never where you are.
+  Distances are the real ones. Where places stand far apart, each has its own buildings and the city between them is
+  drawn as roads, water and parks. Two places next door stand apart in the wide view and point at their own spot.
+  Only the map round the places in the answer is looked up, never where you are.
 - **On a phone** a list, a timeline or a table stays words you can read and scroll, in front of its world.
 - **Telegram and WhatsApp** get the same pictures.
 - **✦ Make it BIG** has Bento draw a place for that one question ([below](#answer-big-a-place-made-for-one-question)).
@@ -210,10 +222,10 @@ the nearer the faster.
 
 ### As a file: PowerPoint, Word or PDF
 
-**Save as** on the Stage saves the story you are looking at as a PowerPoint deck, a Word document or
+**⋯ Keep or send**, then **Save as a file**, saves the story you are looking at as a PowerPoint deck, a Word document or
 a PDF. A blueprint's **Export** menu offers Word and PowerPoint beside its drawing sheets.
 
-![Save as on the Stage, on a desktop and on a phone](screenshots/stage-save-as.png)
+![The Keep or send list open on the Stage: keep as a board, save as a file, send to your phone, open in Chat](screenshots/stage-save-as.png)
 
 You can also ask for it. "Give me that as a deck" or "send it as a Word file" makes your agent save the
 story and name the file, which shows as a file chip in the chat and is sent to you on Telegram or
@@ -564,7 +576,7 @@ straight away, as before. On Telegram and WhatsApp you get those pictures; a BIG
 Every story stays with its chat. The Stage's **Library** lists everything you've been shown, newest
 first, by the question you asked.
 
-**★ Keep** makes a story a **board**. A board can stay as it is, or ask its question again every hour,
+**⋯ Keep or send**, then **Keep as a board**, makes a story a **board**. A board can stay as it is, or ask its question again every hour,
 day or week: the agent looks the facts up afresh and shows the new story, and the board points at it.
 If a refresh shows nothing, the board keeps the last story and says why. Refreshes are listed in
 Missions → History. With nobody watching, a refresh can show scenes and look things up; anything that

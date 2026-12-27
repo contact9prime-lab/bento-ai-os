@@ -31,7 +31,7 @@ SIZES = {"wide": (1440, 900), "mid": (944, 752), "tall": (400, 690), "back": (40
 KEEP = 120                                      # pictures and maps, the newest
 PLACES = 12
 PHONE_S = 75
-VERSION = 3                                     # raise it when the drawing changes, and every picture is taken again
+VERSION = 10                                     # raise it when the drawing changes, and every picture is taken again
 _ONE = asyncio.Semaphore(1)
 _FIRST: set = set()                              # scenes somebody is looking at and hasn't seen yet: they go before another's close-ups
 _BUSY: dict = {}
@@ -184,11 +184,27 @@ def worth(v, unit: str) -> str:
     return f"{unit}{n}." if unit[:1] in "$€£₹¥" and unit else f"{n}{'' if unit[:1] in '%°' else ' '}{unit}".strip() + "."
 
 
+def _city_file(store, sc: dict) -> Path:
+    return folder(store) / ("city-" + hashlib.sha256(json.dumps([VERSION, [[p["lat"], p["lon"], p.get("label")] for p in sc["points"]]]).encode()).hexdigest()[:20] + ".json")
+
+
+def ways(store, sc: dict) -> dict:
+    """The way to each place of a city's map, for the person's own map app: {places: [{map, go}], all, modes}. Sharper
+    once the streets were read (the place's own position, and the part of the city it is in)."""
+    from . import stageplace
+    known = {}
+    with contextlib.suppress(OSError, ValueError):
+        known = json.loads(_city_file(store, sc).with_suffix(".where").read_text(encoding="utf-8"))
+    pts = sc["points"][:PLACES]
+    known = {k: v[:PLACES] for k, v in known.items()}
+    return {"places": stageplace.links(pts, known), "all": stageplace.round_trip(pts, known), "modes": stageplace.TRAVEL}
+
+
 async def _city(store, sc: dict) -> dict | None:
     """The town under the places, kept beside the pictures. None when the map can't be had: then it is the country's map."""
     from . import stageplace
-    s = "city-" + hashlib.sha256(json.dumps([VERSION, [[p["lat"], p["lon"], p.get("label")] for p in sc["points"]]]).encode()).hexdigest()[:20]
-    f = folder(store) / (s + ".json")
+    f = _city_file(store, sc)
+    s = f.stem
     if s in _CITY:
         return _CITY[s]
     try:
@@ -199,6 +215,7 @@ async def _city(store, sc: dict) -> dict | None:
         except Exception:                                             # noqa: BLE001 - no network, no town there: the map of the country says it too
             return None
         with contextlib.suppress(OSError):
+            await asyncio.to_thread(_put, f.with_suffix(".where"), json.dumps({"where": d["where"], "areas": [a[3] for a in d["at"]]}).encode())
             await asyncio.to_thread(_put, f, json.dumps(d, separators=(",", ":")).encode())
     _CITY.clear()                                                     # one at a time: a town is two megabytes
     _CITY[s] = d
@@ -259,7 +276,7 @@ async def read(cfg: dict, store, sc: dict) -> dict:
         city = await _city(store, sc) if in_city(sc) else None
         if city:
             import base64
-            x["city"], d["credit"] = {k: city[k] for k in ("parts", "at", "short")}, city.get("credit") or ""
+            x["city"], d["credit"] = {k: city[k] for k in ("r", "reach", "at", "discs", "wide")}, city.get("credit") or ""
             x["thing"], x["signposts"] = thing_of(sc), signposts(sc)
             d["sources"]["town"] = {"kind": "place", "file": "town", "credit": d["credit"]}
             d["assets"]["town"] = "data:application/json;base64," + base64.b64encode(json.dumps(city["map"], separators=(",", ":")).encode()).decode()
@@ -335,7 +352,7 @@ async def draw(cfg: dict, store, sc: dict, shape: str, night: bool = False, only
         d = await read(cfg, store, sc)
         await asyncio.to_thread(lambda: folder(store).mkdir(mode=0o700, parents=True, exist_ok=True))
         dpr = {"wide": 1.25, "mid": 1.6}.get(shape, 2)
-        html = await asyncio.to_thread(page, d, night, {"wide": [70, 0, 220, 0], "mid": [78, 0, 270, 0], "tall": [100, 0, 320, 0]}.get(shape, [14, 0, 14, 0]), "still", "full", dpr, shape == "back")
+        html = await asyncio.to_thread(page, d, night, {"wide": [70, 0, 220, 0], "mid": [78, 0, 270, 0], "tall": [70 if in_city(sc) else 100, 0, 372 if in_city(sc) else 320, 0]}.get(shape, [14, 0, 14, 0]), "still", "full", dpr, shape == "back")
 
         class Yield(Exception):
             """Somebody is waiting for the first picture of another scene."""
@@ -376,7 +393,7 @@ def view(store, cfg: dict, sc: dict, shape: str, night: bool) -> dict:
         return {"sig": "", "shots": [], "taken": [], "cant": "It is drawn its own way.", "credit": ""}
     from . import bigsource
     return {"sig": sig(sc), "shots": shots(sc), "taken": taken(store, sc, shape, night), "cant": cant(cfg), "credit": bigsource.OSM if in_city(sc) else "",
-            "look": "city" if in_city(sc) else look_of(sc), "tint": tint(sc)}
+            "look": "city" if in_city(sc) else look_of(sc), "tint": tint(sc), **({"ways": ways(store, sc)} if in_city(sc) else {})}
 
 
 async def for_phone(cfg: dict, store, sc: dict, shot: str = "all") -> bytes | None:
