@@ -14,7 +14,7 @@ function cslLine(t){
 function cslDoor(o){
   if(!o||!o.app)return null;
   const go={goals:()=>o.id?goalOpen(o.id):openApp('goals'),projects:()=>{openApp('projects');if(o.id)projOpen(o.id)},
-    missions:()=>o.id?pursuitOpen(o.id):o.flow?msOpen({kind:'mission',name:o.flow}):openApp('jobs')}[o.app];
+    missions:()=>o.mission?missionOpen(o.mission):o.id?pursuitOpen(o.id):o.flow?msOpen({kind:'mission',name:o.flow}):openApp('jobs')}[o.app];
   return go?kBtn('Open in '+{goals:'Goals',missions:'Missions',projects:'Projects'}[o.app],go,{kind:'quiet',icon:'external'}):null;
 }
 async function chatSlashThing(text,into){

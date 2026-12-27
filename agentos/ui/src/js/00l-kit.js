@@ -47,7 +47,7 @@ function kBtn(label,on,o){
 }
 function kLink(label,href){const a=kEl('a','k-link',label);a.href=href;a.target='_blank';a.rel='noopener noreferrer';return a}
 
-function kMark(icon,tint,size){const m=kEl('span','k-mark'+(size?' '+size:''));kTint(m,tint);m.append(kIc(icon||'sparkles'));m.setAttribute('aria-hidden','true');return m}
+function kMark(icon,tint,size,busy){const m=kEl('span','k-mark'+(size?' '+size:'')+(busy?' busy':''));kTint(m,tint);m.append(kIc(icon||'sparkles'));m.setAttribute('aria-hidden','true');return m}
 
 /* one of the person's own apps: the icon the dock draws for it (01-app-icons.js) */
 function kAppMark(icon,name,seed,px){const m=kEl('span','k-appmark');m.append(iconTileEl(icon,name,seed,px||40));m.setAttribute('aria-hidden','true');return m}
@@ -162,7 +162,9 @@ function barStays(b){
   s.addEventListener('scroll',on,{passive:true});ro.observe(s);if(b.parentElement!==s)ro.observe(b.parentElement);on();
 }
 
+/* `acts`: buttons that answer it without opening it. They stand beside the row, never inside it: a button in a button is neither */
 function kRow(o){
+  if(o.acts&&o.acts.filter(Boolean).length){const w=kEl('div','k-rowacts');w.append(kRow({...o,acts:null}),kKids(kEl('div','k-acts'),o.acts));return w}
   const r=kEl(o.on?'button':'div','k-row');
   if(o.on){r.type='button';r.onclick=o.on}
   if(o.lead)r.append(o.lead);
@@ -785,7 +787,8 @@ function kTrack(parts){
    on says what shows it is done; the ones after it only their name */
 function kRoad(stages){
   const l=kEl('ol','k-road');l.setAttribute('aria-label','The plan');
-  stages.forEach((s,i)=>{const li=kEl('li',(s.state||'')+(s.busy?' busy':'')),d=kEl('span','k-road-d'),t=kEl('div','k-road-t');
+  stages.forEach((s,i)=>{const li=kEl('li',(s.state||'')+(s.busy?' busy':'')),d=kEl('span','k-road-d'),t=kEl(s.on?'button':'div','k-road-t');
+    if(s.on){t.type='button';t.onclick=s.on;t.setAttribute('aria-label',s.label||'Change '+s.title)}
     if(s.state==='done')d.append(kIc('check',14));else d.textContent=String(i+1);
     if(s.state==='now'){li.setAttribute('aria-current','step');t.append(kEl('span','k-eyebrow',s.busy||'Now'))}
     t.append(kEl('b','',s.title));if(s.sub)t.append(kEl('span','k-road-s',s.sub));

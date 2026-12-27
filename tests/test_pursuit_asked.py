@@ -139,7 +139,7 @@ def test_every_state_has_a_look_and_the_page_asks_for_it():
     for states in pursuitasked.AT.values():
         for k in set(states) - {"check"}:                        # that one is the card that asks
             assert re.search(rf"\b{k}:\[", table), k
-    assert "goalAskedCard(d)" in (SRC / "js" / "14h-pursuit.js").read_text(), "the mission's own page shows it too"
+    assert "goalAskedCard(m," in (SRC / "js" / "27i-goalthink.js").read_text(), "the goal's page shows it"
     assert "reading:[" in (SRC / "js" / "14h-pursuit.js").read_text()
 
 

@@ -73,7 +73,9 @@ def judge():
 PLAN = {"approach": "Let people try a class before asking them to join.", "beliefs": [
     {"text": "People join after trying a class", "sure": 55, "evidence": "31 of 38 who joined this year came to an evening first", "wrong_if": "nobody who tries joins"},
     {"text": "Thursdays fill faster than Mondays", "sure": 40, "evidence": "12 names so far, too few to tell", "wrong_if": "Monday has more"}],
-    "missing": [{"ask": "How many can you teach at once?", "why": "It decides how many evenings to plan."}], "now": {"n": 12, "source": "class list"}}
+    "missing": [{"ask": "How many can you teach at once?", "why": "It decides how many evenings to plan."}], "now": {"n": 12, "source": "class list"},
+    "road": [{"title": "Find out why people join", "done_when": "We know where all of them came from", "state": "done"}, {"title": "Fill two try-out evenings", "done_when": "20 people have a seat", "to_n": 20, "unit": "seats", "state": "now"},
+             {"title": "Turn visitors into members", "done_when": "30 on the class list", "to_n": 30, "unit": "students", "state": "todo"}, {"title": "Keep the class full", "done_when": "40 on the list for two weeks", "state": "todo"}]}
 STUDY = {"questions": [{"q": "What brings people to evening classes, and how many who try one join?", "why": "It decides what to do first", "where": "web"},
     {"q": "Who is on the class list, and how did each of them find the room?", "why": "The real starting number", "where": "here"},
     {"q": "What does a try-out evening cost to run?", "why": "How many can be held", "where": "here"},

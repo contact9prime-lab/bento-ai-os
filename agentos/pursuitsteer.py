@@ -147,7 +147,7 @@ def goal_moved(store, pid: str, was: dict, now: float) -> bool:
         was = {**was, **p["turn_was"]}
     _drop(store, pend)
     pm._set(store, pid, turn_said=para(words + ".", 900), turn_from="goal", turn_was=was)
-    pm.note(store, pid, "you", "You changed the goal. " + para(words, 500) + ".", now, data={"turn": True, "words": para(words, 500)})
+    pm.note(store, pid, "you", "You changed the goal. " + para(words, 500) + ".", now, data={"turn": True, "goal": True, "words": para(words, 500)})
     return True
 
 

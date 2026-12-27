@@ -270,7 +270,7 @@ function gbNext(g,c){
   if(f.kind==='mission')return gbWaits(f.ask,()=>pursuitOpen(f.ask.pid));
   if(f.kind==='question')return gbQuestion(s,h,t=>goalAnswer(g,s,t||(!s.ask&&h&&h.advice?h.advice+' (Bento’s choice)':'')));
   if(f.kind==='bento'){const w=g.working||{},a=w.asked,x=w.status;                  // what they asked of it first, then what it is doing
-    if(a&&a.state!=='check')return gbNow('You asked: \u201c'+a.words+'\u201d',a.title,gbP(a.say));
+    if(a&&a.state!=='check')return gbNow(a.goal?'You changed the goal':'You asked: \u201c'+a.words+'\u201d',a.title,gbP(a.say));
     return x?gbNow('Nothing for you now',x.title,gbP([x.line,x.also].filter(Boolean).join(' '))):gbNow('Nothing for you now',s?'Bento is on it: '+s.title:'Bento is on it',gbP(s?cap(s.when):w.say))}
   if(f.kind!=='step'&&f.kind!=='checkpoint')return null;
   const eye=(f.kind==='checkpoint'?'A checkpoint':'Your next step')+(s.when?', '+s.when:''),bar=gbStepBar({id:g.id,step:s});
@@ -297,7 +297,7 @@ function gbMission(body,c,m){
   if(w)body.append(gbWaits(w,()=>pursuitOpen(c.id)));
   const rows=[m.doing&&gbRow('Now',m.doing.title,m.doing.sub),m.next&&gbRow('Next',m.next.title,m.next.sub||m.next.why),m.did&&gbRow('Last',m.did.title,m.did.sub||m.did.words)].filter(Boolean);
   if(rows.length)body.append(gbEl('div','gb-rows','',...rows));
-  body.append(gbEl('div','gb-end','',gbBtn('Open the mission',()=>pursuitOpen(c.id),'quiet line')));
+  body.append(gbEl('div','gb-end','',gbBtn('Open the goal',()=>pursuitOpen(c.id),'quiet line')));
   gbThought(body,c,m);
 }
 /* the thought behind the picture: why this thing, what one of them is, what will change, and whether they'd have it another way */

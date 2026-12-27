@@ -175,8 +175,16 @@ def mend(store, cfg: dict | None = None) -> None:
 
 # ---- one that was already working, not tied to its goal ------------------------------------------
 
+#: Words that tell two things of one kind apart: the Monday class isn't the Thursday class said another way.
+APART = [set("monday tuesday wednesday thursday friday saturday sunday".split()), set("january february march april may june july august september october november december".split()),
+         set("spring summer autumn winter".split()), set("morning afternoon evening night".split())]
+
+
 def _alike(a: dict, b: dict) -> int:
     from . import pursuitstudy
+    x, y = ({w.rstrip("s") if w.rstrip("s") in d else w for w in re.findall(r"[a-z]+", t["title"].lower()) for d in [set().union(*APART)]} for t in (a, b))
+    if any(x & kind and y & kind and not x & y & kind for kind in APART):
+        return 0
     return pursuitstudy._near(f"{a['title']} {a['target']}", f"{b['title']} {b['target']}")
 
 
@@ -410,11 +418,13 @@ def view(cfg: dict, store, g: dict, rows: list[dict], now: float | None = None) 
     p = mission(store, g["id"])
     if p:
         return {"mission": {**pm.view(store, p, cfg, now, full=True), "log": [], "goal": None}, "offer": None, "untied": None}
+    over = next((x for x in sorted(pm.listing(store), key=lambda x: -(x["ended_at"] or 0)) if x["goal_id"] == g["id"] and not _open(x)), None)
+    past = {**pm.view(store, over, cfg, now, full=True), "log": [], "goal": None} if over else None      # what it thought and learned stays readable
     if g["state"] != "active":
-        return {"mission": None, "offer": None, "untied": None}
+        return {"mission": None, "offer": None, "untied": None, "past": past}
     u = untied(store, g)
     o = from_goal(cfg, store, g, rows, now)
-    return {"mission": None, "offer": o if o["people"] else None, "untied": {"id": u["id"], "title": u["title"]} if u else None}
+    return {"mission": None, "offer": o if o["people"] else None, "untied": {"id": u["id"], "title": u["title"]} if u else None, "past": past}
 
 
 def brief(store, g: dict, now: float | None = None) -> dict | None:

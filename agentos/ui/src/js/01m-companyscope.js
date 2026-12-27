@@ -34,11 +34,11 @@ function companyWindows(){
   const typing=v=>{const a=document.activeElement;return !!(a&&/^(TEXTAREA|INPUT)$/.test(a.tagName)&&a.value&&v&&v.contains(a))};
   const stay=app=>typing(((winsOf(app)||[])[0]||{}).el);
   try{
-    const m=JOBS.view==='pursuit'?((PURSUIT.d||{}).pursuits||[]).find(p=>p.id===PURSUIT.sel):JOBS.view==='studio'?JOBS.installed.find(j=>j.name===MSTUDIO.sel):null;
+    const m=JOBS.view==='mission'?((PURSUIT.d||{}).pursuits||[]).find(p=>GMISSION.d&&p.id===GMISSION.d.pid):JOBS.view==='studio'?JOBS.installed.find(j=>j.name===MSTUDIO.sel):null;
     if(m&&!coHere(m.company||'')&&!stay('jobs'))JOBS.view='list';
     if(JOBS.tab==='run')refreshApp('jobs');
   }catch(e){}
-  try{if(GOALS.view==='one'&&GOALS.one&&!coHere(GOALS.one.company_name||'')&&!stay('goals')){GOALS.view='list';GOALS.id='';GOALS.one=null}
+  try{if(['one','mind'].includes(GOALS.view)&&GOALS.one&&!coHere(GOALS.one.company_name||'')&&!stay('goals')){GOALS.view='list';GOALS.id='';GOALS.one=null}
     goalPaint()}catch(e){}
   try{if(PROJ.view==='one'&&PROJ.one&&!coHere((PROJ.one.company||{}).name||'')&&!stay('projects')){PROJ.view='list';PROJ.one=null}
     projPaint()}catch(e){}

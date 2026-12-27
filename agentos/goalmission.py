@@ -96,7 +96,8 @@ def brief(store, p: dict, s: dict, now: float, cards: dict | None = None) -> dic
 
 def listing(store, p: dict, now: float, cards: dict | None = None, recent: float = SHOWN_S) -> list[dict]:
     """A goal's missions: those that wait for the person first, then those at work, then the ones just handed back."""
-    rows = [s for s in pm.steps(store, p["id"], 40) if s["state"] in (*pm.WORKING, "planned") or now - (s["ended_at"] or s["started_at"]) < recent]
+    held = {a["step_id"] for a in pm.asks(store, p["id"]) + pm.asks(store, p["id"], "unsure") if a["step_id"]}       # one that waits for a yes is there however long it has waited
+    rows = [s for s in pm.steps(store, p["id"], 40) if s["state"] in (*pm.WORKING, "planned") or s["id"] in held or now - (s["ended_at"] or s["started_at"]) < recent]
     out = [brief(store, p, s, now, cards) for s in rows]
     rank = {"yes": 0, "working": 1, "next": 2}
     return sorted(out, key=lambda x: (rank.get(x["standing"]["state"], 3), -x["at"]))

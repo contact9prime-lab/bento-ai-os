@@ -27529,7 +27529,7 @@ async def api_goals():
     gm, store, cfg = _goals_mod(), state["store"], state["cfg"]
     busy = _GOAL_BUSY.get(usersmod.current() or "", {})
     return {"goals": [{**gm.view(store, g, cfg), "busy": busy.get(g["id"], "")} for g in gm.listing(store)],
-            "due": gm.due_now(store, cfg), "starters": gm.starters(store, cfg),
+            "due": gm.due_now(store, cfg), "starters": gm.starters(store, cfg), "offer": _pursuit().for_company(cfg, store),
             "companies": [{"id": c["id"], "name": c["name"]} for c in companymod.companies(cfg)],
             "projects": [{"name": p["name"], "title": p.get("title") or p["name"], "goal": p.get("goal") or ""}
                          for p in _projects_mod().load_all()],
@@ -28408,7 +28408,7 @@ def _pursuit_live(p: dict) -> dict | None:
     store = state["store"]
     with contextlib.suppress(Exception):
         s = next((x for x in _pursuit().at_work(store, p["id"])[::-1] if x["state"] == "doing" and x["run_id"]), None)
-        if s:
+        if s and not live:                                     # while the goal itself thinks, what it thinks about is what is said
             kid = store.db.execute("SELECT id, ref FROM fabric_runs WHERE parent_run=? AND status='running' ORDER BY started_at DESC LIMIT 1", (s["run_id"],)).fetchone()
             if kid:
                 ev = store.db.execute("SELECT payload FROM fabric_events WHERE run_id=? AND type='step' ORDER BY ts DESC LIMIT 1", (kid["id"],)).fetchone()

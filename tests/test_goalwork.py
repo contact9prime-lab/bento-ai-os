@@ -292,3 +292,11 @@ def test_the_terminal_starts_it_from_the_goal(w, monkeypatch, capsys):
     with pytest.raises(SystemExit):
         cli.main()
     assert "already works on that goal" in capsys.readouterr().out
+
+
+def test_a_class_on_another_day_is_not_the_same_class():
+    a = lambda t, target="40 students on the list": {"title": t, "target": target}                    # noqa: E731
+    assert gw._alike(a("Fill the Thursday pottery class"), a("Fill the Monday pottery class")) == 0
+    assert gw._alike(a("Fill the Thursday pottery class"), a("Fill my pottery class on Thursdays")) >= 2
+    assert gw._alike(a("Fill the Thursday pottery class"), a("Get the pottery class full")) >= 2
+    assert gw._alike(a("Run the spring sale"), a("Run the autumn sale")) == 0
