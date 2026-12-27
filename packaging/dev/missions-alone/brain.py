@@ -212,7 +212,7 @@ def _reply(body):
         if big:
             return ("I can work on that, but it can go very different ways, so three things first:\n\n1. **How much of the 200 can you afford to lose?** None of it, 50 dollars, or all of it.\n"
                     "2. **By when do you want it?** Within a year, in five years, or no hurry.\n3. **Small orders often, or a few shares held for months?**\n\n"
-                    "Tell me here, or tap the answers on its page in Missions. Nobody works on it until then."), None
+                    "Tell me here, or tap the answers on the goal's page. Nobody works on it until then."), None
         return ("It's working on it now. You'll see each step in Missions, and it asks before anything is sent." if "work_on_goal" in called else "Sure."), None
     if "mcp_broker_place_order" in tools:
         m = re.search(r"about 20 dollars of (\w+)", words)

@@ -300,7 +300,7 @@ def first_words(store, p: dict, qs: list[dict]) -> str:
     out.append(("One thing only you can tell me before I plan it:" if len(qs) == 1 else f"{len(qs)} things only you can tell me before I plan it:") + "\n\n"
                + "\n\n".join(f"{i}. **{a['title']}**" + (f"\n\n   {a['body']}" if a["body"] else "") + ("\n\n" + "\n".join(f"   - {c}" for c in a["args"]["choices"]) if a["args"].get("choices") else "")
                              for i, a in enumerate(qs, 1)))
-    out.append("Answer here in your own words, or on its page in Missions. Leave one out and I'll choose, and say what I chose.")
+    out.append("Answer here in your own words, or on the goal's page. Leave one out and I'll choose, and say what I chose.")
     return "\n\n".join(out)
 
 

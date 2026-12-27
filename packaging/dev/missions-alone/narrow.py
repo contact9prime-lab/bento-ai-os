@@ -15,7 +15,7 @@ import time
 import run as R
 from run import BASE, HERE, MEASURE, OUT, PORT, PY, TREE, call, check, page
 
-SEED = ("from agentos import config as c, company\nfrom agentos.memory import Store\ncfg,s=c.load_config(),Store()\ncompany.create(cfg,s,'Small Bets','A small account, traded with care','')\n"
+SEED = ("from agentos import config as c, company\nfrom agentos.memory import Store\ncfg,s=c.load_config(),Store()\ncompany.create(cfg,s,'Small Bets','A small account, traded with care','')\ncfg['company']['desktop']={'theme':'porcelain','scenes':{'1':'aurora'},'kept':True}\n"
         "for n,w in (('trader','Reads prices and places orders.'),('sceptic','Sceptic. Finds what is wrong with an idea.')):\n"
         " s.save_subagent({'name':n,'soul':w,'tools':['recall','save_report'],'builtin':0,'model':''})\n company.add_person(cfg,s,cfg['company']['id'],n,'Trading')\n"
         "cfg['company']['principles']=['Never borrow to invest']\nc.save_config(cfg)\n")
