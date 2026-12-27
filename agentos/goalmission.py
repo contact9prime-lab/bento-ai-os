@@ -80,7 +80,8 @@ def line(store, p: dict, s: dict, now: float, st: dict) -> str:
         return pm.plain(r["what"] + (f": {r['detail']}" if r["detail"] else ""), 120) if r else "It has just gone out."
     if st["state"] == "yes":
         a = next((a for a in pm.asks(store, p["id"]) + pm.asks(store, p["id"], "unsure") if a["step_id"] == s["id"]), None)
-        return pm.plain(a["title"], 140) if a and a["title"] != s["title"] else "Ready, and it needs your yes."
+        over = a and a["body"].startswith("You allowed steps like this")                 # why a kind they allowed asks after all: said where the yes is
+        return (pm.plain(a["title"], 140) + (". " + pm.plain(a["body"], 160) if over else "")) if a and (over or a["title"] != s["title"]) else "Ready, and it needs your yes."
     if st["state"] == "next":
         return pm.plain(s["why"], 140)
     did = pm._did(s, now)

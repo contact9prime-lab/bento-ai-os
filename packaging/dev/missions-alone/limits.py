@@ -147,6 +147,7 @@ async def walk(b, book, env):
     check("45 a day" in a.get("sub", "") and len(orders()) == 2, "and says which limit: " + a.get("sub", "")[:120].replace("\n", " "))
     await settled()
     await both(f"pursuitOpen('{pid}');goalRoot().scrollTop=0", 2200)
+    check("45 a day" in await p.locator(".win .k").inner_text(), "the row says which limit it would pass")
     await shot("over")
     call("POST", f"/api/pursuits/asks/{a['id']}", {"yes": True, "allow": {**a["allow"], "change": ["symbol"], "each": 25, "day": 500, "times": 9, "unit": "$"}})
     await until("a wider yes does it", lambda: len(orders()) == 3)

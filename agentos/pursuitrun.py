@@ -205,13 +205,13 @@ class Engine:
         if not ok:
             if p["look_why"] != why:
                 pm.note(self.store, pid, "limit", why + ".", now)
-            if why == pm.OUT_OF_AI:
-                pm.ask_more(self.store, p, now)
+            if why == pm.OUT_OF_AI or p["look_why"] == p["woke_why"] or p["look_why"].startswith("To go straight on"):      # out of looks only matters with something to go on with
+                pm.ask_more(self.store, p, now, looks=why != pm.OUT_OF_AI)
             pm._set(self.store, pid, next_look=max(at, now + 60), look_why=why)
             await self.tell(p)
             return False
         self.live[pid] = {"now": "Looking at where it stands", "since": now, "heard": p["wakes"]}
-        pm.note(self.store, pid, "look", p["look_why"], now)
+        pm.note(self.store, pid, "look", p["look_why"], now, data={"yours": 1} if pm.asked_for(p) else None)
         await self.tell(p)
         try:
             await self._look(p)

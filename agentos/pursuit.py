@@ -950,7 +950,14 @@ def stop_step(store, pid: str, why: str, now: float, drop: bool = False, sid: st
 # ---- limits, in code ----------------------------------------------------------------------------
 
 def looks_today(store, pid: str, now: float) -> int:
-    return store.db.execute("SELECT COUNT(*) c FROM pursuit_log WHERE pid=? AND kind='look' AND at>=?", (pid, _midnight(now))).fetchone()["c"]
+    """The looks it took by itself. One the person caused (`asked_for`) isn't counted against them."""
+    return store.db.execute("SELECT COUNT(*) c FROM pursuit_log WHERE pid=? AND kind='look' AND at>=? AND data NOT LIKE '%\"yours\"%'", (pid, _midnight(now))).fetchone()["c"]
+
+
+def asked_for(p: dict) -> bool:
+    """It is about to look because of something the person did (`wake` says so in its own words), never because of a reason a
+    model wrote: that one is kept in look_why only."""
+    return bool(p["woke_why"]) and p["look_why"] == p["woke_why"] and p["woke_why"].startswith(("You ", "Your "))
 
 
 def tokens_today(store, p: dict, now: float) -> int:
@@ -1014,6 +1021,7 @@ def live_of(p: dict):
     return None
 
 OUT_OF_AI = "It has used today's AI limit"
+OUT_OF_LOOKS = "It has looked"
 
 
 def day_tokens(p: dict, now: float) -> int:
@@ -1022,17 +1030,27 @@ def day_tokens(p: dict, now: float) -> int:
     return p["limits"]["tokens_day"] + (int(m.get("tokens") or 0) if m.get("day") == dt.datetime.fromtimestamp(now).date().isoformat() else 0)
 
 
-def ask_more(store, p: dict, now: float) -> bool:
-    """Out of today's AI with work left: ask once a day, rather than fall silent until tomorrow (a real run did, a quarter
-    of an hour after it began). Yesterday's question is taken away."""
+def day_looks(p: dict, now: float) -> int:
+    m = p.get("more") or {}
+    return p["limits"]["looks_day"] + (int(m.get("looks") or 0) if m.get("day") == dt.datetime.fromtimestamp(now).date().isoformat() else 0)
+
+
+def ask_more(store, p: dict, now: float, looks: bool = False) -> bool:
+    """Out of today's AI, or of today's looks, with work left: ask once a day for each, rather than fall silent until
+    tomorrow (a real run did, a quarter of an hour after it began). Yesterday's question is taken away."""
     since = _midnight(now)
     for a in asks(store, p["id"]):
         if a["kind"] == "more" and a["at"] < since:
             store.db.execute("UPDATE pursuit_asks SET state='refused', answered_at=? WHERE id=?", (now, a["id"]))
             _unfile(store, a["id"])
     store.db.commit()
-    if store.db.execute("SELECT 1 FROM pursuit_asks WHERE pid=? AND kind='more' AND at>=?", (p["id"], since)).fetchone():
+    if any(bool(_j(r["args"], {}).get("looks")) == looks for r in store.db.execute("SELECT args FROM pursuit_asks WHERE pid=? AND kind='more' AND at>=?", (p["id"], since))):
         return False
+    if looks:
+        add_ask(store, p["id"], "more", f"“{plain(p['title'], 80)}” has looked {day_looks(p, now)} times today. Carry on today?",
+                f"Something came back that it hasn't weighed yet. A yes gives it {p['limits']['looks_day']} more looks, today only. Otherwise it goes on tomorrow.",
+                args=json.dumps({"looks": True}), now=now)
+        return True
     add_ask(store, p["id"], "more", f"“{plain(p['title'], 80)}” has used today's AI. Carry on today?",
             f"{tokens_today(store, p, now):,} AI tokens so far, and it has more to do. A yes gives it {p['limits']['tokens_day']:,} more, today only. Otherwise it goes on tomorrow.", now=now)
     return True
@@ -1043,8 +1061,8 @@ def may_look(store, p: dict, now: float) -> tuple[bool, str, float]:
     market, a shop), and studying, counting and planning are done at any hour. A step that needs it open waits
     for that (pursuitrun)."""
     tomorrow = _midnight(now) + 86400 + 60
-    if looks_today(store, p["id"], now) >= p["limits"]["looks_day"]:
-        return False, f"It has looked {p['limits']['looks_day']} times today, your limit", tomorrow
+    if not asked_for(p) and looks_today(store, p["id"], now) >= day_looks(p, now):
+        return False, f"{OUT_OF_LOOKS} {day_looks(p, now)} times today, your limit", tomorrow
     if tokens_today(store, p, now) >= day_tokens(p, now):
         return False, OUT_OF_AI, tomorrow
     return True, "", now
@@ -1308,7 +1326,7 @@ def answer(store, aid: str, yes: bool | None, text: str = "", now: float | None 
     elif a["kind"] == "brief":
         st, line_ = ("answered", "You said yes to how it would be done.") if yes else ("refused", "You said no to the extra people and tools." + (f" {t}" if t else ""))
     elif a["kind"] == "more":
-        st, line_ = ("answered", "You gave it more AI for today.") if yes else ("refused", "You said it goes on tomorrow.")
+        st, line_ = ("answered", "You gave it more looks for today." if a["args"].get("looks") else "You gave it more AI for today.") if yes else ("refused", "You said it goes on tomorrow.")
     elif a["kind"] == "real":
         st, line_ = ("answered", "You said yes to real money.") if yes else ("refused", "You said to stay on paper." + (f" {t}" if t else ""))
     elif a["kind"] == "turn":
@@ -1344,8 +1362,9 @@ def answer(store, aid: str, yes: bool | None, text: str = "", now: float | None 
     if a["kind"] == "more":
         p = get(store, a["pid"])
         if yes and p:
-            t0, m = dt.datetime.fromtimestamp(now).date().isoformat(), p.get("more") or {}
-            _set(store, p["id"], more={"day": t0, "tokens": p["limits"]["tokens_day"] + (int(m.get("tokens") or 0) if m.get("day") == t0 else 0)})
+            t0, m, k = dt.datetime.fromtimestamp(now).date().isoformat(), p.get("more") or {}, "looks" if a["args"].get("looks") else "tokens"
+            m = m if m.get("day") == t0 else {}
+            _set(store, p["id"], more={**m, "day": t0, k: p["limits"][k + "_day"] + int(m.get(k) or 0)})
             wake(store, p["id"], "You gave it more for today", now)
         return ask_get(store, aid)
     if a["kind"] == "real" and yes:

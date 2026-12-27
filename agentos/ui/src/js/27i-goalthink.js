@@ -32,7 +32,7 @@ function goalThought(main,g){
   // a mission that waits for a yes comes before the banner that says so: the button is what they came for
   // one card says what is going on: while it does what they just asked, that one
   const theirs=said&&m.asked&&said.dataset.asked===m.asked.state&&['working','starting'].includes(m.asked.state)&&['working','thinking'].includes(s.state);
-  const shown=s.state==='yes'&&(m.missions||[]).some(x=>x.standing.state==='yes'),one=!!said&&said.dataset.asked!=='chat',pulse=theirs?null:shown?goalQuiet(m,one):goalPulse(g,m,one),   // `one`: the card above has Pause already
+  const shown=s.state==='yes'&&!s.card&&(m.missions||[]).some(x=>x.standing.state==='yes'),one=!!said&&said.dataset.asked!=='chat',pulse=theirs?null:shown?goalQuiet(m,one):goalPulse(g,m,one),   // `one`: the card above has Pause already
     work=goalAtWork(g,m);
   main.append(...(shown?[work,pulse]:s.state==='studying'?[pulse,goalStudying(m),work]:[pulse,work]).filter(Boolean),goalWay(g,m));
 }
@@ -44,7 +44,8 @@ function goalQuiet(m,one){
 /* what it is doing this minute, in a line, with what stops it and what wakes it */
 function goalPulse(g,m,one){
   const s=m.status,[tone,icon]=PURSUIT_NOW[s.state]||PURSUIT_NOW.asleep,on=m.state==='active',nx=s.state==='asleep'?m.next:null;
-  const c=kNow({small:true,tone,icon,title:s.title,line:s.line,facts:[s.since&&on?kClock(s.since,s.state==='yes'||s.state==='question'?'Waiting ':'For '):'',s.also,PURSUIT.since&&s.state==='asleep'?'New since you looked: '+PURSUIT.since:''].filter(Boolean),
+  // a step a mission may only take with a yes has the approval card every face shows, here where it is said to wait
+  const c=kNow({small:true,tone,icon,title:s.title,line:s.line,box:s.card?pursuitCardBox(s.card):null,facts:[s.since&&on?kClock(s.since,s.state==='yes'||s.state==='question'?'Waiting ':'For '):'',s.also,PURSUIT.since&&s.state==='asleep'?'New since you looked: '+PURSUIT.since:''].filter(Boolean),
     actions:[on&&s.state==='asleep'?kBtn('Wake it now',()=>pursuitDo('wake','','It\u2019s looking now.'),{size:'sm'}):null,
       nx&&nx.can&&nx.at?kBtn('Do it now',()=>pursuitDo(nx.yours?'wake':'next-now',nx.title,'It\u2019s on it.'),{size:'sm'}):null,
       on?one?null:goalPause():kBtn('Carry on',()=>pursuitDo('resume','','\u2713 Working again.'),{size:'sm',kind:'primary'})].filter(Boolean),

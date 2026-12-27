@@ -147,7 +147,7 @@ It keeps looking things up as it works, before anything it isn't sure of.
 - **After every three results it steps back.** What worked, what didn't, what it still doesn't know. A better way of doing the same
   thing it takes by itself and says so under the plan, with the reason. Another direction it asks you first. It does this too after
   a quiet week, and whenever you press **Rethink it**.
-- **Out of today's AI, it asks.** *Carry on today* gives it as much again, for today only. Say nothing and it goes on tomorrow.
+- **Out of today's AI or today's looks, it asks.** *Carry on today* gives it as much again, for today only. Say nothing and it goes on tomorrow.
 
 ## When it's over
 
@@ -219,7 +219,7 @@ agent: *"tell the pottery goal to stop the ads"*.
 
 | | Starts at | |
 |---|---|---|
-| Looks | 24 | How often it wakes up and decides |
+| Looks | 24 | How often it wakes up by itself. What you ask for is done all the same, and isn't counted |
 | Posts and messages | 2 | Each one is still asked |
 | AI tokens | 2,000,000 | Then it asks whether to carry on today, or goes on tomorrow |
 | Minutes between looks | 5 | |

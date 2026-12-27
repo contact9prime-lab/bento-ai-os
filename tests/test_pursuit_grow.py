@@ -340,3 +340,26 @@ def test_a_second_class_isnt_full_because_the_first_one_is(w):
     assert q["to_n"] is None and q["now_n"] is None and gm.get(w.store, q["goal_id"])["now_n"] is None, "the first class's 40 doesn't count"
     tick(w)
     assert now_of(w, p)["state"] == "active", "and it isn't finished the moment it starts"
+
+
+def test_out_of_looks_it_still_does_what_you_ask_and_asks_to_carry_on(w):
+    """Found by pressing it: with the day's looks used up, "Do it now" was noted and then nothing happened until tomorrow."""
+    from agentos import pursuitsteer as ps
+    w.answers["next"] = lambda: nxt(go_on=True)
+    p = start(w, limits={"looks_day": 2})
+    w.go(0.2, until=lambda: "your limit" in now_of(w, p)["look_why"])
+    assert "your limit" in now_of(w, p)["look_why"] and pm.looks_today(w.store, p["id"], w.t) == 2
+    a = [x for x in pm.asks(w.store, p["id"]) if x["kind"] == "more"]
+    assert len(a) == 1 and "looked 2 times today. Carry on today?" in a[0]["title"] and "2 more looks, today only" in a[0]["body"]
+    ps.set_next(w.store, p["id"], "Count who came in March", w.t, at_once=True)
+    w.go(0.02)
+    assert any("Count who came in March" in s["title"] for s in pm.steps(w.store, p["id"], 10)), "what the person asked for is done"
+    assert pm.looks_today(w.store, p["id"], w.t) == 2, "and it isn't counted against its own looks"
+    pm.answer(w.store, a[0]["id"], True, now=w.t)
+    assert pm.day_looks(now_of(w, p), w.t) == 4 and pm.day_looks(now_of(w, p), w.t + DAY) == 2 and pm.day_tokens(now_of(w, p), w.t) == p["limits"]["tokens_day"]
+
+
+def test_a_reason_the_ai_wrote_never_passes_for_the_persons(w):
+    p = start(w)
+    pm.sleep_until(w.store, p, 60, "You asked for this", w.t)
+    assert not pm.asked_for(now_of(w, p))
