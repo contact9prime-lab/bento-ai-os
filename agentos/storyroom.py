@@ -31,7 +31,7 @@ SIZES = {"wide": (1440, 900), "mid": (944, 752), "tall": (400, 690), "back": (40
 KEEP = 120                                      # pictures and maps, the newest
 PLACES = 12
 PHONE_S = 75
-VERSION = 2                                     # raise it when the drawing changes, and every picture is taken again
+VERSION = 3                                     # raise it when the drawing changes, and every picture is taken again
 _ONE = asyncio.Semaphore(1)
 _FIRST: set = set()                              # scenes somebody is looking at and hasn't seen yet: they go before another's close-ups
 _BUSY: dict = {}
@@ -137,6 +137,16 @@ def thing_of(sc: dict) -> str:
         if n[best]:
             return best
     return "beacon"
+
+
+#: A metro stop beside four cafés is there to find them by, so it gets a light and not a cup.
+WAY = re.compile(r"\b(?:metro|subway|stations?|airport|terminal|bus stop|junction|parking)\b", re.I)
+
+
+def signposts(sc: dict) -> list[int]:
+    """The places that only show the way, by number: a station, unless its name says it is the thing itself."""
+    own = THINGS.get(thing_of(sc))
+    return [i for i, p in enumerate(sc.get("points") or []) if WAY.search(p.get("label") or "") and not (own and re.search(rf"\b(?:{own})\b", (p.get("label") or "").lower()))]
 
 
 def in_city(sc: dict) -> bool:
@@ -250,7 +260,7 @@ async def read(cfg: dict, store, sc: dict) -> dict:
         if city:
             import base64
             x["city"], d["credit"] = {k: city[k] for k in ("parts", "at", "short")}, city.get("credit") or ""
-            x["thing"] = thing_of(sc)
+            x["thing"], x["signposts"] = thing_of(sc), signposts(sc)
             d["sources"]["town"] = {"kind": "place", "file": "town", "credit": d["credit"]}
             d["assets"]["town"] = "data:application/json;base64," + base64.b64encode(json.dumps(city["map"], separators=(",", ":")).encode()).decode()
         x["regions"] = [{**r, **_countries()[bigsource.plain(r["country"])]} for r in x.get("regions") or [] if bigsource.plain(r["country"]) in _countries()]

@@ -90,6 +90,11 @@ def test_what_stands_on_each_place(title, thing):
     assert storyroom.thing_of({"title": title, "points": []}) == thing
 
 
+def test_a_station_beside_the_cafes_is_a_signpost_and_not_a_cafe():
+    at = [{"label": n, "lat": 12.9 + i / 500, "lon": 77.5} for i, n in enumerate(["Garden Room", "Hill Road Metro", "Station Café", "Old Mill"])]
+    assert storyroom.signposts({"title": "Cafés near the metro", "points": at}) == [1]
+
+
 def test_places_near_each_other_share_a_neighbourhood_and_keep_their_direction():
     parts = stageplace._parts([(0, 0), (300, 100), (6000, 0), (6100, 200), (0, -9000)])
     assert sorted(map(sorted, parts)) == [[0, 1], [2, 3], [4]]
