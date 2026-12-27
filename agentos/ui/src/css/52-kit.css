@@ -310,6 +310,7 @@ body.dev-touch .k :is(.k-btn,.k-tab,.k-check,.k-link,.k-stp,.k-in-link),body.dev
 /* ---- chat: the desktop's own chat panel, pinned to one conversation, in a kit frame ---- */
 .k .k-chat{display:flex;height:var(--h,640px);border:1px solid var(--k-line);border-radius:var(--k-r-card);overflow:hidden;background:var(--k-surface)}
 .k .k-chat>.task-chat{flex:1;min-width:0;min-height:0}
+body.phone .k .k-chat .cp-in{min-height:44px}
 /* ---- aside: main content with a column kept beside it ---- */
 .k .k-aside{display:grid;grid-template-columns:minmax(0,1fr) var(--aside,400px);gap:var(--k-gap);align-items:start}
 .k .k-aside>:first-child{min-width:0;display:flex;flex-direction:column;gap:var(--k-gap)}
@@ -669,10 +670,14 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 .k .k-track>li.done{color:var(--k-mute)}.k .k-track>li.now{color:var(--k-ink);font-weight:650}
 .k .k-track>li:before{content:"";position:absolute;left:0;right:0;top:-1px;height:2px;background:transparent}
 .k .k-track>li.done:before{background:color-mix(in srgb,var(--n) 34%,transparent)}.k .k-track>li.now:before{background:var(--n);height:3px;top:-2px}
+/* the round at the foot of a card that waits for an answer, and the steps being done inside a small banner */
+.k .k-card>.k-track{--n:var(--acc);margin:4px calc(-1*var(--k-pad)) calc(-1*var(--k-pad));border-radius:0 0 var(--k-r-card) var(--k-r-card)}
+.k .k-now.sm>.k-now-b{padding-left:56px}@container k (max-width:700px){.k .k-now.sm>.k-now-b{padding-left:0}}
+.k .k-now.sm .k-eyebrow{white-space:normal;overflow-wrap:anywhere}
 .k .k-clock{font-variant-numeric:tabular-nums;white-space:nowrap}
 @container k (max-width:700px){.k .k-now{padding:14px 16px 0}.k .k-now{grid-template-columns:auto minmax(0,1fr);gap:14px}.k .k-now>.k-acts{grid-column:1/-1;order:1}.k .k-now>.k-track{order:2}.k .k-now-m{width:46px;height:46px}
   .k .k-now .k-title{font-size:29px}.k .k-now-l{font-size:var(--fs-base)}.k .k-now-f{flex-direction:column}.k .k-track{margin:0 -16px;padding:0 6px}.k .k-track>li{font-size:var(--fs-sm);padding:11px 1px 12px}}
-.k .k-now.sm{padding:14px 18px 0;gap:12px 14px}.k .k-now.sm .k-title{font-size:23px}.k .k-now.sm .k-now-l{font-size:var(--fs-base)}.k .k-now.sm .k-now-m{width:42px;height:42px}.k .k-now.sm .k-track{margin:0 -18px}.k .k-now.sm .k-now-m .k-ic{width:20px;height:20px}
+.k .k-now.sm:not(:has(>.k-track)){padding-bottom:16px}.k .k-now.sm{padding:14px 18px 0;gap:12px 14px}.k .k-now.sm .k-title{font-size:23px}.k .k-now.sm .k-now-l{font-size:var(--fs-base)}.k .k-now.sm .k-now-m{width:42px;height:42px}.k .k-now.sm .k-track{margin:0 -18px}.k .k-now.sm .k-now-m .k-ic{width:20px;height:20px}
 /* what can be done about it goes under it, so its words have the whole width */
 .k .k-now:not(.sm)>.k-acts{grid-column:1/-1;justify-content:flex-start;margin-top:-2px}
 /* a plan as a path of stages */
@@ -683,6 +688,8 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 .k .k-road-d{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:var(--fs-md);font-weight:650;border:2px solid var(--k-line-strong);background:var(--k-surface);color:var(--k-mute)}
 .k .k-road>.done>.k-road-d{border-color:transparent;background:color-mix(in srgb,var(--ok) 18%,var(--k-surface));color:color-mix(in srgb,var(--ok) 80%,var(--txt))}
 .k .k-road>.now>.k-road-d{border-color:transparent;background:var(--acc-grad);color:var(--on-acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 16%,transparent)}
+.k .k-road>.busy>.k-road-d{position:relative}.k .k-road>.busy>.k-road-d:after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2.5px solid transparent;border-top-color:var(--acc);animation:k-turn 1.5s linear infinite}
+@media (prefers-reduced-motion:reduce){.k .k-road>.busy>.k-road-d:after,.k .k-now.busy .k-now-m:after{animation:none;border-color:var(--n,var(--acc))}}
 .k .k-road-t{min-width:0;display:flex;flex-direction:column;gap:3px;overflow-wrap:anywhere}.k .k-road-t b{font-weight:550;line-height:1.35;text-wrap:balance}
 .k .k-road>.now b{font-weight:680;color:var(--k-ink)}.k .k-road-s{font-size:var(--fs-md);line-height:1.45}
 @container k (max-width:860px){.k .k-road{flex-direction:column}.k .k-road>li{flex-direction:row;gap:14px;padding:0 0 18px}.k .k-road>li:last-child{padding-bottom:0}.k .k-road-t{padding-top:4px}

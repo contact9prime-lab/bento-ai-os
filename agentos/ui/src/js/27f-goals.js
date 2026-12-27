@@ -39,9 +39,11 @@ async function renderGoals(body,w){
   body.style.cssText='padding:0;height:100%';
   if(!body.querySelector(':scope > .k'))body.replaceChildren(kRoot());
   await goalLoad();
-  let n=0;                                               // a mission at work on it says more every few seconds
+  let n=0;                                               // a mission at work on it says more every few seconds, and what its chat is doing changes by itself
+  winTick(w,()=>{const g=GOALS.one,c=GOALS.view==='one'&&goalTalking(g)&&w.el.querySelector('[data-asked=chat] .k-now-l'),t=c&&actText(g.conversation_id);if(t){const s=t.charAt(0).toUpperCase()+t.slice(1)+'.';if(c.textContent!==s)c.textContent=s}},1000,{key:'goaltalk',now:false});
   winTick(w,async()=>{const g=GOALS.one,m=g&&g.mission,h=g&&g.now&&g.now.help;if(GOALS.view!=='one'||!m&&!(h&&h.state==='making'))return;
-    if(m&&!(h&&h.state==='making')&&!(m.reading||m.state==='active'&&(m.doing.run_id||!m.doing.sub||!(m.approaches||[]).length))&&++n%10)return;
+    const on=m&&(['reading','working','thinking','studying'].includes(m.status.state)||m.asked&&m.asked.state!=='done'||m.state==='active'&&!(m.approaches||[]).length);
+    if(m&&!(h&&h.state==='making')&&!on&&++n%10)return;
     const d=await goalApi(goalUrl(GOALS.id)).catch(()=>null),same=x=>JSON.stringify(x,(k,v)=>k==='at'?undefined:v);
     if(d&&GOALS.one&&d.id===GOALS.one.id&&same(d)!==same(GOALS.one)){GOALS.one=d;goalPaint()}},3000,{key:'goal',now:false});
 }
@@ -79,6 +81,11 @@ function goalOpen(id){openApp('goals');GOALS.view='one';GOALS.id=id;GOALS.one=nu
 function goalStartNew(said){openApp('goals');GOALS.view='new';GOALS.form={text:said||'',start:'',due:''};GOALS.draft=GOALS.ask=GOALS.ways=null;return goalLoad()}
 /* The same, planned at once: what setup hands over (14b), so a goal is planned in one place. */
 function goalPlanNow(said){return goalStartNew(said).then(()=>goalMakeDraft())}
+/* a turn in the open goal's own chat began or ended (09-websocket.js): the page says so in the same moment */
+function goalHear(cid,on){
+  if(typeof GOALS==='undefined'||!GOALS||GOALS.view!=='one'||!GOALS.one||GOALS.one.conversation_id!==cid||!goalRoot())return;
+  if(on)goalPaint();else goalLoad();
+}
 function goalBack(){GOALS.view='list';GOALS.id='';GOALS.one=null;goalPaint()}
 
 function goalPaint(){
@@ -272,7 +279,7 @@ function goalOne(page){
   main.append(kHead({strip:true,back:{label:'Goals',on:goalBack},eyebrow:how?g.title:'',title:how?how.charAt(0).toUpperCase()+how.slice(1)+(/[.!?]$/.test(how)?'':'.'):g.title,sub:how?'':g.target,tint:t,pic:gbPic('goal:'+g.id),
     facts:[kChip(st.words,st.tone),g.left,g.due_words,g.company_name].filter(Boolean),
     actions:[kBtn('Show me',()=>lookOpen({kind:'goal',id:g.id}),{icon:'sparkles',size:'sm'}),kBtn('Edit',()=>goalEditSheet(g),{icon:'k_edit',kind:'quiet',size:'sm'}),phoneNewsBtn(g.tells,g.title,goalPaint),coSwitch(g.company_name||'')].filter(Boolean)}));
-  if(g.busy)main.append(kNote('Bento is working on this now: '+g.busy,'ok'));
+  if(g.busy&&!((g.now||{}).kind==='bento'&&!g.mission))main.append(kNote('Bento is working on this now: '+g.busy,'ok'));
   if(g.state==='paused')main.append(kNote('Paused. Nothing comes to you until it is active again.',''),kBar({},kBtn('Carry on',()=>goalPut(g,{state:'active'}),{kind:'primary'})));
   if(st.state==='date')main.append(kCard({title:'Did you get there?',sub:'The finish date has passed.'},kBar({},kBtn('Yes, reached',()=>goalPut(g,{state:'reached'}),{kind:'primary',icon:'check'}),
     kBtn('Not yet, move the date',()=>goalEditSheet(g)))));
@@ -318,7 +325,6 @@ function goalWorking(main,g){
       kBtn('Carry on',()=>pursuitDo('resume','','✓ Working again.',null,m.id),{size:'sm',kind:'primary'}),kBtn('See all of it',()=>pursuitOpen(m.id),{size:'sm'})];
   main.append(kSec({title:'Bento works on it',sub:m.say},pursuitNowSmall(m,acts),
     pursuitRoad(m,true),pursuitFound(m),
-    m.reading?kNote('It’s reading what you asked it to change.'):null,
     ...(m.waiting||[]).map(a=>a.kind==='turn'?pursuitTurn(a):pursuitWaiting(a)),
     getting?null:kGrid(200,m.did?kCard({eyebrow:'Just did',title:m.did.title,body:m.did.sub},pursuitFile(m.did)):null,
       m.next?kCard({eyebrow:'Next',title:m.next.title,body:m.next.sub}):null),

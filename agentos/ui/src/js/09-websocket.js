@@ -611,7 +611,7 @@ function handle(ev){
                           speaker:ev.speaker||'',department:ev.department||'',
                           // `@a @b …` is a huddle: the room answers, each in turn
                           huddle:ev.huddle||null};
-      if(_cid){RUNNING.add(_cid);STREAMS[_cid]={html:'',text:''};actBegin(_cid);copilotHear(_cid,true);
+      if(_cid){RUNNING.add(_cid);STREAMS[_cid]={html:'',text:''};actBegin(_cid);copilotHear(_cid,true);if(typeof goalHear==='function')goalHear(_cid,true);
         if(ev.huddle)actMove(_cid,'think',{msg:'huddle · '+ev.huddle[0]+' opens'});}
       if(_cur)setRunning(true);
       // Who is answering shows from the first second: the name and face go up now, with
@@ -784,7 +784,7 @@ function handle(ev){
       if(!ev.build&&typeof taskDeskDone==='function')taskDeskDone(_cid);   // ask whether to close its desktop
       if(typeof stageTurnEnd==='function')stageTurnEnd(_cid);   // a Go deeper that came back in words
       if(!ev.build&&typeof movementPulse==='function')movementPulse('turnend',ev.conversation_id);
-      if(_cid){RUNNING.delete(_cid);delete STREAMS[_cid];copilotHear(_cid,false);actDone(_cid);agentQueueFlush(_cid);}
+      if(_cid){RUNNING.delete(_cid);delete STREAMS[_cid];copilotHear(_cid,false);actDone(_cid);agentQueueFlush(_cid);if(typeof goalHear==='function')goalHear(_cid,false);}
       updateSpin();
       // "Aria replied" is for a reply. A turn that ended on an error is not one —
       // the bubble announced a reply over "ConnectError: All connection attempts failed".

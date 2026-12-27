@@ -158,6 +158,22 @@ as it stands. Nothing is asked again, and the goal stays on. From then on the tw
 
 ![The same goal's plan on a phone: three steps done, the one Bento is on lit, and the one for you today](screenshots/goal-plan-phone.png)
 
+### You asked for something: where is it?
+
+Say it in the goal's chat, or press **Change direction**. The top of the page answers in the same second and keeps your words there until something came of them:
+
+| It says | It means |
+|---|---|
+| **Bento is on what you just said** | Your message is being answered. The line under it is the step it's at. |
+| **Reading what you asked** | You want it to go another way. It says back what it understood first. |
+| **You check** | What stops, what starts and what comes next. Nothing changes until you say yes. |
+| **Going the way you said**, **Working on what you asked** | It picks the first step, then does it. What its people do is listed under it. |
+| **The first thing you asked for is done** | What came of it. It stays for half a day. |
+
+![A goal just after a change was agreed: the words that were asked, the step being done for them with a ring that turns, and the round from Asked to Result](screenshots/goal-asked.png)
+
+![The same on a phone, while it reads what was asked](screenshots/goal-asked-phone.png)
+
 A mission that was already working on the same thing isn't tied by itself. The goal's page offers it: **Tie
 them together**. One goal has one mission at a time. When a mission ends, the goal goes back to being looked
 after once a week.

@@ -348,7 +348,7 @@ function kChat(w,cid,title,height,placeholder){
 /* A page with a chat beside it may be drawn again while the chat has the cursor, only not under a hand that is typing:
    true says wait, and `redo` is called when the hand has rested. Before, a cursor resting in the chat held back all news. */
 function kChatBusy(box,redo){
-  const left=box&&box.contains(document.activeElement)?2500-(Date.now()-(box._typed||0)):0;
+  const i=document.activeElement,left=box&&box.contains(i)&&i.value!==''?2500-(Date.now()-(box._typed||0)):0;   // an emptied box was just sent
   if(left<=0)return false;
   if(!box._redo)box._redo=setTimeout(()=>{box._redo=0;redo()},left+40);
   return true;
@@ -785,9 +785,9 @@ function kTrack(parts){
    on says what shows it is done; the ones after it only their name */
 function kRoad(stages){
   const l=kEl('ol','k-road');l.setAttribute('aria-label','The plan');
-  stages.forEach((s,i)=>{const li=kEl('li',s.state||''),d=kEl('span','k-road-d'),t=kEl('div','k-road-t');
+  stages.forEach((s,i)=>{const li=kEl('li',(s.state||'')+(s.busy?' busy':'')),d=kEl('span','k-road-d'),t=kEl('div','k-road-t');
     if(s.state==='done')d.append(kIc('check',14));else d.textContent=String(i+1);
-    if(s.state==='now'){li.setAttribute('aria-current','step');t.append(kEl('span','k-eyebrow','Now'))}
+    if(s.state==='now'){li.setAttribute('aria-current','step');t.append(kEl('span','k-eyebrow',s.busy||'Now'))}
     t.append(kEl('b','',s.title));if(s.sub)t.append(kEl('span','k-road-s',s.sub));
     li.append(d,t);l.append(li)});
   return l;

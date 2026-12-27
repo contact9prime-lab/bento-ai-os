@@ -127,7 +127,7 @@ async function pursuitRender(body,w){
   // a step in progress says more every few seconds; otherwise a change arrives by itself (09c-live.js)
   let n=0;
   if(w)winTick(w,()=>{const o=PURSUIT.one;if(JOBS.view!=='pursuit'||JOBS.tab!=='run'||!o)return;
-    const busy=o.reading||['working','thinking','studying','yes'].includes((o.status||{}).state)||o.state==='active'&&!(o.approaches||[]).length;   // reading a change, working, or still studying
+    const busy=o.reading||o.asked&&o.asked.state!=='done'||['working','thinking','studying','yes'].includes((o.status||{}).state)||o.state==='active'&&!(o.approaches||[]).length;   // reading a change, working, or still studying
     if(busy||++n%10===0)pursuitAgain(body)},3000,{key:'pursuit',now:false});
 }
 async function pursuitAgain(body){
@@ -149,7 +149,7 @@ async function pursuitDo(action,text,said,more,pid){
 /* What it is doing now, in a few words, comes from the server (pursuitmind.status): the page, the list, a phone and a
    terminal say the same. [tone, icon, where it is in its round] */
 var PURSUIT_NOW={yes:['you','bell',2],question:['you','k_chat',2],working:['busy','zap',2],thinking:['busy','sparkles',1],studying:['busy','k_book',0],
-  asleep:['rest','moon',4],paused:['rest','k_pause',-1],reached:['done','check',-1],ended:['rest','k_flag',-1]};
+  reading:['busy','sparkles',1],asleep:['rest','moon',4],paused:['rest','k_pause',-1],reached:['done','check',-1],ended:['rest','k_flag',-1]};
 function pursuitTrack(d){
   const s=d.status,at=s.title==='Looking back'?3:(s.state==='yes'||s.state==='question')&&!s.card?(!d.ready?0:s.state==='yes'?2:4):(PURSUIT_NOW[s.state]||[])[2];
   return at>=0?['Study','Think','Work','Look back','Sleep'].map((label,i)=>({label,state:i===at?'now':i<at?'done':''})):[];
@@ -182,7 +182,7 @@ function pursuitPage(d){
     over?pursuitOnward(d):null,
     d.reach&&!(d.waiting||[]).some(a=>(a.sub||'').includes(d.reach.slice(0,80)))?kNote('This looks out of reach. '+d.reach,'warn'):null,   // its question says it already
     d.paper?kBar({},kNote('On paper. Orders are written down and nothing is spent. '+d.paper_words),!d.ready?null:kBtn('Use real money',async()=>{if(await osConfirm('Use real money?','Each order asks you first, until you allow a kind. Practice results stay marked as practice.',{confirmText:'Use real money'}))pursuitDo('real','','\u2713 It uses real money from now on. Each order asks you.')},{size:'sm'})):null,
-    d.reading?kNote('It\u2019s reading what you asked it to change. It says back what it understood in a moment.'):null,
+    s.state==='reading'?null:goalAskedCard(d),
     ...asks,
     pursuitRoad(d),
     s.state==='studying'?hand:null,pursuitFound(d),s.state==='studying'?null:hand,
@@ -191,13 +191,15 @@ function pursuitPage(d){
       ({plan:pursuitPlan,research:pursuitStudy,data:pursuitData,knows:pursuitKnows,ran:pursuitRan}[tab]||pursuitThinks)(d)));
   return kAside(main,pursuitSide(d,open),340);
 }
+/* somebody is at it this minute: the stage it's on turns, here and on its goal's page */
+function pursuitBusy(d){return d.state==='active'&&(PURSUIT_NOW[(d.status||{}).state]||[])[0]==='busy'}
 /* its plan as stages, and the one way of going about it. Rethink reads everything again and changes it when there is a better way */
 function pursuitRoad(d,small){
   const g=d.grow||{},open=d.state==='active'||d.state==='paused',road=g.road||[];
   if(!road.length)return null;
   const again=d.state==='active'&&!small?kBtn('Rethink it',()=>pursuitDo('rethink','','It\u2019s going over all of it again.'),{size:'sm',icon:'refresh'}):null;if(again)again.dataset.pursuit='rethink';
   return kSec({title:'The plan',sub:small?'':d.approach||'',actions:[again,open?kBtn('Change direction',()=>pursuitRedirect('','','',d.id),{size:'sm',kind:'quiet'}):null].filter(Boolean)},
-    kCard({},kRoad(road.map(s=>({title:s.title,state:s.state==='todo'?'':s.state}))),(at=>at&&at.done_when?kText('Done when: '+at.done_when.charAt(0).toLowerCase()+at.done_when.slice(1).replace(/\.$/,'')+'.'):null)(road.find(s=>s.state==='now'))),
+    kCard({},kRoad(road.map(s=>({title:s.title,state:s.state==='todo'?'':s.state,busy:s.state==='now'&&pursuitBusy(d)?'Working on it now':''}))),(at=>at&&at.done_when?kText('Done when: '+at.done_when.charAt(0).toLowerCase()+at.done_when.slice(1).replace(/\.$/,'')+'.'):null)(road.find(s=>s.state==='now'))),
     small?null:(g.grew||[]).length?kNote(g.grew[0].text+' \u00b7 '+jobAgo(g.grew[0].at)):null);
 }
 /* the few things worth knowing, and what there is to open: what somebody comes to this page for */
@@ -323,13 +325,16 @@ function pursuitTurn(a){
     catch(e){toast(e.message||String(e),{kind:'err'});refreshApp('jobs')}finally{PURSUIT.busy=false}};
   const part=(name,rows)=>rows.length?kStack(kText(name,true),kLines(rows)):null;
   const yes=kBtn('Yes, go that way',()=>say(true),{kind:'primary',icon:'check'});yes.dataset.ask='yes';
-  const c=kCard({selected:true,eyebrow:mine?'Before it changes direction':'It wants to change direction',title:t.understood||a.title,
-      sub:t.unread?'Bento couldn\u2019t work out the details, so these are your own words.':mine?'This is what it understood. Nothing changes until you say yes.':'It carries on as it is until you answer.'},
+  // the change itself is the title, and what goes with it is under it: three bold lines were read as one block
+  const say_=t.understood||a.title,at=say_.length>120?(say_.search(/[.!?] /)+1):0,head=at>20?say_.slice(0,at):say_,rest=at>20?say_.slice(at).trim():'';
+  const c=kCard({selected:true,eyebrow:mine?'Before it changes direction':'It wants to change direction',title:head,sub:rest,
+      body:t.unread?'Bento couldn\u2019t work out the details, so these are your own words.':mine?'This is what it understood. Nothing changes until you say yes.':'It carries on as it is until you answer.'},
     kGrid(200,part('It stops',[t.step?t.step_title+' (being done now)':'',...(t.stops||[])].filter(Boolean)),part('It starts',t.starts||[]),
       part('Next',[t.next&&t.next.title?t.next.title:'It decides from there'])),
     part('What else changes',[...(t.goal_words||[]),t.effect,...(t.keeps||[])].filter(Boolean)),
     t.approach&&t.approach!==t.understood&&!t.back?kText('From now on: '+t.approach):null,
-    kBar({},yes,mine&&!t.back?kBtn('That\u2019s not it',()=>pursuitRedirect('Say it again',t.understood,'',a.pid)):null,kBtn('Keep it as it was',()=>say(false),{kind:'quiet'})));
+    kBar({},yes,mine&&!t.back?kBtn('That\u2019s not it',()=>pursuitRedirect('Say it again',t.understood,'',a.pid)):null,kBtn('Keep it as it was',()=>say(false),{kind:'quiet'})),
+    mine&&!t.back?kTrack(['Asked','Read','You check','On it','Result'].map((label,i)=>({label,state:i<2?'done':i===2?'now':''}))):null);
   c.dataset.ask=a.id;return c;
 }
 function pursuitRedirect(title,was,said,pid){

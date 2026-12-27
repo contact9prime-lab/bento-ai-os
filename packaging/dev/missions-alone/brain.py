@@ -7,6 +7,7 @@ tools, does what a team would: the master hands the step to its people and finis
 asks the connected service to send the invitation, which Bento keeps for the person's yes.
 """
 import json
+import os
 import re
 import sys
 import time
@@ -16,7 +17,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import StreamingResponse
 
 app = FastAPI()
-SLOW = 0.6
+SLOW, THINK = 0.6, float(os.environ.get("BRAIN_THINK", "0"))
 
 DRAFT = {"title": "Fill the Thursday pottery class", "target": "40 students on the class list", "measure": "Names on the class list, read from classes.csv",
          "unit": "students", "from": 19, "to": 40, "due": "2027-02-28", "hours": {}, "risks": ["message", "post"], "limits": {"sends_day": 2, "looks_day": 12},
@@ -178,8 +179,13 @@ def _reply(body):
         if "Study for this goal" in words:
             return "", ("finish", {"summary": "Q1\n31 of 38 who joined last year came to an evening first (classes.csv).\n\nQ2\n19 on the class list today. 12 heard of it from a friend, 7 walked past (classes.csv).\n\nQ3\nAbout 40 in clay and firing for ten people (costs.csv)."})
         return "", ("finish", {"summary": "FINISHED\n\nThe invitation is written and waiting for your yes. 19 on the class list."})
+    told = re.search(r"Stop the open evenings[^\n<]*", next((_text(m.get("content")) for m in msgs[::-1] if m.get("role") == "user"), ""))
+    if told and "mission_tell" in tools:                       # a change of direction said in a goal's own chat
+        if "mission_tell" not in called:
+            return "", ("mission_tell", {"mission": "Thursday pottery", "say": told[0], "action": "redirect"})
+        return "I've passed that on. It says back what it understood first, and nothing changes until you say yes.", None
     if "work_on_goal" in tools:                                # the lead, in chat
-        if "WAYS TO REACH" in words and "work_on_goal" not in called and re.search("by yourself|40 students", words):
+        if not THINK and "WAYS TO REACH" in words and "work_on_goal" not in called and re.search("by yourself|40 students", words):
             d = DRAFT
             return "", ("work_on_goal", {"title": "Fill the Monday pottery class", "target": d["target"], "measure": d["measure"], "unit": d["unit"], "from_n": 3, "to_n": 12,
                                          "due": d["due"], "risks": d["risks"], "first": d["first"]})
@@ -223,7 +229,8 @@ async def chat(req: Request):
     body = await req.json()
     model = str(body.get("model") or "fake-1")
     text, call = _reply(body)
-    await asyncio.sleep(SLOW)
+    # a real AI takes its time over these two: long enough to see what the page says meanwhile (asked.py)
+    await asyncio.sleep(THINK if THINK and "WANTS TO CHANGE DIRECTION" in str(body.get("messages")) and not body.get("tools") or THINK and body.get("tools") else SLOW)
     if not body.get("stream"):
         return {"id": "x", "object": "chat.completion", "model": model, "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": text}}],
                 "usage": {"prompt_tokens": 900, "completion_tokens": 200, "total_tokens": 1100}}

@@ -791,6 +791,18 @@ opened, with an eleven-step plan in Goals beside it that it never read: "it does
 - **"Nothing counted yet" is never the headline** (`say_words`): it says what it is doing.
 Measured with real Claude Code: asked in chat 9 s, studied 6 of 6 questions in under 2 minutes, planned, first step out 3 minutes after the ask.
 
+**What they last asked for is on the page until something came of it** (`agentos/pursuitasked.py` `last`, `view()["asked"]`, the `reading` state in
+`pursuitmind.status`, `goalNow`/`goalAskedCard`/`goalTalkCard`/`goalHear` in 27h and 27f, `kRoad`'s `busy`; `docs/goals.md`, `tests/test_pursuit_asked.py`, live
+`packaging/dev/missions-alone/asked.py`, which types it and reads the page every quarter of a second). Reported with three screenshots of a goal that said only
+"Bento is on it": "it is not showing the progress or some state that reflects that I have changed the direction". Six rules:
+- **Nothing is stored for it**: the line of what they said (`turn`, `said`, `next` on it), the change waiting for a yes, and the steps begun after it.
+- **A cursor resting in a page's own chat holds nothing back** (`liveRepaint` skips `.k-chat`; the page has `kChatBusy`). That was the real cause: after Enter the
+  cursor stays, and every repaint waited for focus to leave. An emptied box is a sent one, or the first word came 2.6 s late (0.3 s now).
+- **Its chat at work is said by the page itself** (`goalHear` on turn_start and turn_end), and gives way as soon as the mission has the words.
+- **What they just asked comes before what waited already** (`goalguide.asked`). Found live: an older approval stood in front of the answer.
+- **The first thing on a goal's page says what is happening**, never only "Bento is on it"; each state has a look in `GOAL_ASKED`.
+- **What somebody says yes to is whole sentences** (`pm.whole`), never cut with "…".
+
 **A goal and the mission on it are one thing, and the mission starts from the goal** (`agentos/goalwork.py`, `pursuit_steps.goal_step`/`goal_ends`,
 `POST /api/goals/{gid}/mission`, `goalStart`/`goalWorking`/`goalTie` in 27f, `bento goals start|tie`; `docs/goals.md`, `tests/test_goalwork.py`, live
 `packaging/dev/missions-alone/goal.py`, real `real.py --case shut --from-goal`). Asked for as "initiate the intuitive mission from the goal itself so its

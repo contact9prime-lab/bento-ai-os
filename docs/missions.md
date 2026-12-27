@@ -140,6 +140,7 @@ The top of its page says it in a few words, and so do your phone and the termina
 | It says | It means |
 |---|---|
 | **Working** | Somebody is on a step. Each thing they do is listed under it as it happens: what, on what, what came back and how long it took. |
+| **Reading what you asked** | You just asked it to change something. It says back what it understood before anything changes. |
 | **Studying**, **Thinking**, **Looking back** | It's finding out what it must know, choosing a step, or comparing what happened with what it expected. |
 | **Waiting for your yes** | It can't go on without you. What it wants to do is right there, with the buttons. |
 | **It has a question for you** | Tap an answer or write your own. It carries on with other work meanwhile, and says when. |

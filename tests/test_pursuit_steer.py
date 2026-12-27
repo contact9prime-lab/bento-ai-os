@@ -533,7 +533,7 @@ def test_the_timeline_can_be_narrowed(w):
 def test_the_terminal_says_all_of_it(w):
     p = begun(w)
     steer.redirect(w.store, p["id"], "companies", w.t)
-    assert "reading what you asked" in pm.text(pm.view(w.store, now_of(w, p), w.cfg, w.t, full=True))
+    assert "READING WHAT YOU ASKED" in pm.text(pm.view(w.store, now_of(w, p), w.cfg, w.t, full=True))
     tick(w)
     t = pm.text(pm.view(w.store, now_of(w, p), w.cfg, w.t, full=True))
     assert "WAITING FOR YOU" in t and "It stops: Try-out evenings." in t and "limits stay" in t or "It may lead" in t

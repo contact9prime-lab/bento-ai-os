@@ -389,13 +389,16 @@ def view(cfg: dict, store, g: dict, rows: list[dict], now: float | None = None) 
     return {"mission": None, "offer": o if o["people"] else None, "untied": {"id": u["id"], "title": u["title"]} if u else None}
 
 
-def brief(store, g: dict) -> dict | None:
-    """One line for the list: that a mission works on it, and whether it waits for the person."""
+def brief(store, g: dict, now: float | None = None) -> dict | None:
+    """One line for the list: that a mission works on it, what it is doing now, where what the person last asked of
+    it is, and whether it waits for them."""
+    from . import pursuitasked, pursuitmind
     p = mission(store, g["id"])
     if not p:
         return None
-    st = pm.standing(p, pm.points(store, p["id"]), time.time())
-    return {"id": p["id"], "state": p["state"], "say": pm.say_words(store, p, st), "pace": st["state"],
+    now, live = time.time() if now is None else now, pm.live_of(p)
+    st = pm.standing(p, pm.points(store, p["id"]), now)
+    return {"status": pursuitmind.status(store, p, now, live), "asked": pursuitasked.last(store, p, now, live), "id": p["id"], "state": p["state"], "say": pm.say_words(store, p, st), "pace": st["state"],
             "waiting": len(pm.asks(store, p["id"]) + pm.asks(store, p["id"], "unsure"))}
 
 
