@@ -91,7 +91,7 @@ Under them is **Your agent, on a schedule**: prompts it runs on a clock, with **
 **New mission** opens a page of its own: describe your own first, then the ready-made ones for who
 you are. A mission you've just made opens by itself. With no missions yet, the tab opens there.
 
-![Missions opens with how things stand beside a picture of the goal, then a card for each mission](screenshots/missions-list-desk.png)
+![Missions: what is out for your goals, with the yes right there, then your own standing jobs](screenshots/missions-list-desk.png)
 
 ![New mission: Describe your own at the top, then the ready-made missions by who you are](screenshots/missions-new-desk.png)
 
@@ -99,7 +99,7 @@ you are. A mission you've just made opens by itself. With no missions yet, the t
 
 On a phone it's one column, and every control is a full fingertip tall.
 
-![Missions on a phone: the picture, how things stand, then each mission as a card](screenshots/missions-list-phone.png)
+![Missions on a phone: how things stand, then what is out for your goals](screenshots/missions-list-phone.png)
 
 <img src="screenshots/missions-new-phone.png" alt="New mission on a phone: Describe your own, then the ready-made missions" width="300">
 

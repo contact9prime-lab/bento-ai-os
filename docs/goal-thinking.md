@@ -7,7 +7,7 @@ known. Say what you want to reach and Bento works on it day after day.
 asks you what only you can say. It sends out missions, each with one order. A mission does its order and
 hands back what it found, and the goal decides again.
 
-![A goal Bento works on: the bar with 10 of 40, a mission waiting for a yes, the smaller goal it's on, the way there and what it thinks](screenshots/goal-working.png)
+![A goal Bento works on: 19 of 40 students so far, a mission waiting for a yes, the smaller goal it's on, the way there and what it thinks](screenshots/goal-working.png)
 
 | | What it is | What you find there |
 |---|---|---|
