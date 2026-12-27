@@ -330,6 +330,8 @@ class TelegramBridge(usersmod.Scoped):
             # a blueprint is several pictures (its drawing, parts, how it works, each part opened)
             items = stagemod.still_items(scenes)
             if pngs and len(pngs) == len(items):
+                from . import storyroom
+                pngs = await storyroom.dress(self.cfg, self.store, items, pngs)      # the same places the Stage shows
                 caps = [stagemod.still_caption_for(sc, v, i, len(items)) for i, (sc, v) in enumerate(items)]
                 q = stagemod.question_of(self.store, ans)
                 if q:
@@ -342,7 +344,7 @@ class TelegramBridge(usersmod.Scoped):
                                             text=f"▶ {sc.get('title') or 'Video'}\n"
                                                  f"https://www.youtube.com/watch?v={sc['video']}"
                                                  + (f"&t={int(sc['start'])}" if sc.get("start") else ""))
-                    await self.send_clips(scenes, chat_id, items, pngs)
+                    await self.send_clips([sc for sc in scenes if not storyroom.in_city(sc)], chat_id, items, pngs)
                     await self.send_narration(scenes, chat_id)
                     await self.send_blueprint_docs(rows, ans, chat_id)
                     return "sent"
@@ -498,7 +500,7 @@ class TelegramBridge(usersmod.Scoped):
                 async with httpx.AsyncClient(timeout=120) as client:
                     r = await client.post(api_url(token, "sendMediaGroup"),
                                           data={"chat_id": str(chat_id), "media": _j.dumps(media)},
-                                          files={f"p{i}": (f"scene{at + i + 1}.png", b, "image/png")
+                                          files={f"p{i}": (f"scene{at + i + 1}." + ("jpg" if b[:2] == b"\xff\xd8" else "png"), b, "image/jpeg" if b[:2] == b"\xff\xd8" else "image/png")
                                                  for i, b in enumerate(part)})
                 data = r.json()
                 if not data.get("ok"):

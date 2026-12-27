@@ -158,6 +158,52 @@ def offer(store, conversation_id: str, question: str, answer: str = "", facts=No
     return save(store, r), said
 
 
+def scene_facts(scenes: list) -> list[dict]:
+    """What the scenes of an answer already say, as facts the drawing may show."""
+    out: list[dict] = []
+
+    def add(label, value, unit="", src=""):
+        if str(label or "").strip() and str(value if value is not None else "").strip():
+            out.append({"id": f"f{len(out) + 1}", "label": label, "value": value, "unit": unit, "source": src})
+    for sc in scenes:
+        k, src, unit = sc.get("kind"), sc.get("source") or "", sc.get("unit") or ""
+        if k == "numbers":
+            for i in sc.get("items") or []:
+                add(i["label"] or sc.get("title"), i["value"], i.get("unit") or "", src)
+        elif k == "map":
+            for i in [*(sc.get("points") or []), *(sc.get("regions") or [])]:
+                name = i.get("label") if "lat" in i else i.get("country")
+                add(name, i["value"] if i.get("value") is not None else i.get("note") or i.get("label") or "on the map", unit if i.get("value") is not None else "", src)
+        elif k == "chart":
+            for s in sc.get("series") or []:
+                pts = s["points"] if len(s["points"]) <= 14 else [s["points"][0], max(s["points"], key=lambda p: p[1]), min(s["points"], key=lambda p: p[1]), s["points"][-1]]
+                for x, y in pts:
+                    add(f"{s.get('name') or sc.get('title')}, {x}", y, unit, src)
+        elif k in ("steps", "timeline"):
+            for i in sc.get("items") or sc.get("events") or []:
+                add(i.get("title") or i.get("when"), i.get("text") or i.get("label") or i.get("title"), "", src)
+        elif k == "table":
+            for row in (sc.get("rows") or [])[:14]:
+                add(row[0], "; ".join(f"{c}: {v}" for c, v in zip(sc["columns"][1:], row[1:]) if v), "", src)
+    return out
+
+
+def from_answer(store, conversation_id: str, answer_to: str) -> dict:
+    """An answer that is on the Stage as an ordinary story, offered as a picture made for it alone."""
+    from . import stage
+    st = next((x for x in stage.stories(store, conversation_id) if x["answer_to"] == answer_to), None)
+    if not st:
+        raise ValueError("that answer isn't on the Stage any more")
+    had = next((r for r in listing(store, conversation_id) if r["answer_to"] == answer_to and r["state"] not in ("declined", "failed", "stopped")), None)
+    if had:
+        return had
+    said = store.db.execute("SELECT content FROM messages WHERE conversation_id=? AND role='assistant' AND created_at>=(SELECT created_at FROM messages WHERE id=?) ORDER BY created_at LIMIT 1", (conversation_id, answer_to)).fetchone()
+    scenes = [x["scene"] for x in st["scenes"]]
+    q = stage.question_of(store, answer_to) or scenes[0].get("title") or ""
+    r, _ = offer(store, conversation_id, q, str(said[0] if said else ""), scene_facts(scenes))
+    return save(store, {**r, "answer_to": answer_to})
+
+
 def mission_facts(store, name: str) -> list[dict]:
     """A mission's own record as facts with ids that stay the same, so its picture can be redrawn."""
     from . import livescene, pursuit

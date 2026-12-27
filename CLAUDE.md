@@ -1711,14 +1711,45 @@ things rather than presenting the chart". Six rules:
   never sits over the part it is about, and Details scrolls the art, never `scrollIntoView` (which scrolled
   the Stage's own room).
 
+**An ordinary answer stands in a world that fits it, at once** (`agentos/storyroom.py` which world and the pictures, `stageplace.py` the real
+streets, `ui/assets/stage/{story,paper}.js` the drawing, `24zo-story.js`, `55d-story.css`, `/api/stage/room/*`, `stage.WORLDS`/`PLACE_THINGS`; `docs/stage.md`,
+`tests/test_story_room.py`, live `packaging/dev/story-room/run.py`). Asked for as "the stage isn't showing the new look on basic chats like show me the best
+cafés in Bangalore", and over a first cut in one room of paper and wood: "why is it looking like medieval earth everywhere". Sixteen rules:
+- **One look for every subject is the mistake, a third time.** The world comes from the subject (`look_of`, words weighed title first; one word in the small print
+  isn't the subject), or from the agent's `look`. Paper is only for history, recipes and the like. A new world needs its row in `LOOKS`, `stage.WORLDS`, a branch in
+  `room()`, its colours (`sy-w-`) and the schema: the test compares them.
+- **Nothing here is drawn by an AI**, so it is there in seconds. BIG is the one that is, and is a press away (`big.from_answer`).
+- **A city is its real streets** (OpenStreetMap, 1 to 5 s, kept as a file per set of places). A place is looked up by name and put where the map has it. No network,
+  or places too far apart: the world from orbit, never an error.
+- **The city is drawn right through, at its real distances, with no fog** (`_discs`, `_wide`, `streets()`). The first cut pulled neighbourhoods together and hid the
+  seams under mist, and the answer was "why is there so much cloud". Buildings stand within `WHOLE` of the middle or round each place, thinning out so there is no rim;
+  roads, water, green and the names of the parts of the city are painted on the ground from a wider zoom. In the wide view a thing is `K` tall and two that would touch
+  stand apart with a line to their own spot; in its own view it stands on it at `k1`.
+- **The way there is a plain link to Google Maps** (`stageplace.links`/`round_trip`, `storyWays`): no key, no request from Bento, no question about where the person is.
+  It asks for the place by name and part of the city (`area`), which finds the listing even when the answer's position was rough.
+- **`read_tile` takes the layers it is `want`ed for.** A dense city is fifty tiles: 33 s of plain Python before, 8 s after, on a busy build machine.
+- **Everything else you can do with a story is behind one button** (`stageMoreMenu`), and a map with one scene is walked place by place by the same arrows (`storyStep`).
+- **The plain card stands there first, and the picture takes its place** (`.on`). In a city the card is the list of places: a dot on a country said nothing.
+- **Three ways, one scene**: live in the locked frame where there is a graphics card, finished pictures, the card. Shapes `wide`, `mid` (a window beside the chat),
+  `tall`, `back`, `phone`: a picture cut to fit lost its first and last card.
+- **On a phone's Stage a list, a timeline and a table stay words** (`READ`, shape `back` draws the empty world behind them). Photographed, they were 8px high.
+- **The first picture of what somebody looks at goes before another scene's close-ups** (`_FIRST`), and a window made bigger drops the small one's (`_NOW`).
+- **Raise `VERSION` with every change to the drawing**, or homes keep the old pictures.
+- **Exposure is fixed per world**, never metered: a black sky over a bright land burned the land white.
+- **The page's words lie over the picture**, so `data.quiet`/`data.pad` keep names and things clear of them, and names are white at night whatever is behind.
+- **The room is kept through a repaint** (`storyKeep`), so everything else in `stagePaint` has to be put right by hand: the chat beside it stayed on the last answer.
+- **Phones get them too** (`dress`, 75 s for a story, then what isn't drawn goes as it was). No test starts a browser for it (`conftest.py` stands `cant` in).
+Measured with real Claude Code: "show me the best cafés in Bangalore" put nine real cafés on the Stage 56 s after it was asked, with one `show_scene`. Drawn in software the
+city takes 15 to 30 s. Not seen here: a real graphics card, where it is live.
+
 **A BIG answer is a place made for one question, drawn by the AI in a locked box** (`agentos/big.py` the offer, direction, drawing and
 records, `bigsource.py` maps, photographs and scans, `bigscene.py` the box and the checks, `bigshoot.py` the photographer,
 `ui/assets/stage/{engine,surfaces,place,map}.js` + `GUIDE.md`, `stage_examples/`, `24zm-big.js`, `54-big.css`, `/api/stage/big*`, `show_big`, `bento
 stage pictures`; `docs/stage.md`, design `docs/design/the-stage.md`, `tests/test_big.py`, live `packaging/dev/big/run.py` (every screen, only the AI
 scripted) and `real.py` (one question with real Claude Code)). Two earlier Stages were rejected ("too stiff", "it doesn't look very good still") because every
 subject was put into one look. Part B1 of the brief; B2 to B6 are in the design. Fourteen rules:
-- **Words first, then an offer** (`stage.OFFER_LINE`, the card under the answer). Nothing is spent before the person's yes, except when they already
-  said show me. A phone channel, a board's refresh and a schedule keep `show_scene` (`note(offer=False)`).
+- **An ordinary scene at once, then an offer** (`stage.OFFER_LINE`, the card under the answer). Nothing is spent on a BIG one before the person's yes,
+  except when they said BIG. A phone channel, a board's refresh and a schedule keep `show_scene` (`note(offer=False)`).
 - **There is no template.** The AI decides the subject, the light and the eye, then writes the scene. The engine is ours: light, camera, labels, checks.
   A look that keeps coming back means an example is being copied; change `GUIDE.md`, never add a style.
 - **The code it writes is a stranger's.** Three walls: `bigscene.refuse` (names), `CSP` (sandbox, no network) and the desktop's sandboxed frame. The page

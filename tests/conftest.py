@@ -69,6 +69,9 @@ def _never_touch_the_real_config(tmp_path, monkeypatch):
     async def _nothing_loaded(base_url):
         return {}
     monkeypatch.setattr(_providers, "ollama_loaded", _nothing_loaded)
+    # No test starts a browser to draw an ordinary scene (storyroom.py): the phones' stories would each wait for one.
+    from agentos import storyroom as _storyroom
+    monkeypatch.setattr(_storyroom, "cant", lambda cfg: "Nothing is drawn in the tests.")
     from agentos import integrity
     monkeypatch.setattr(integrity, "_hold", None)
     monkeypatch.setattr(integrity, "_cache", (0.0, None))

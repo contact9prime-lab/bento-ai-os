@@ -170,8 +170,8 @@ def test_the_tool_files_and_broadcasts(tmp_path):
 def test_answer_big_is_a_persons_setting():
     from agentos import users, config
     assert "stage" in users.USER_KEYS and config.DEFAULTS["stage"]["big"] is True
-    # words first, then an offer to see it (big.py); a phone, a board and a schedule are shown a story straight away
-    assert "Answer in words first" in stage.note({}) and "show_big" in stage.note({}) and "never ask it in words" in stage.note({})
+    # an ordinary scene at once, then an offer of a BIG one (big.py); a phone, a board and a schedule are shown a story straight away
+    assert "Answer in words, short" in stage.note({}) and "show_big" in stage.note({}) and "never ask it in words" in stage.note({})
     assert "THE STAGE. Answer BIG" in stage.note({}, offer=False) and "THE STAGE. Answer BIG" in stage.note({}, surface="telegram")
     assert "make_deck" in stage.note({}), "a story, and the files that are not one"
     assert "when they ask" in stage.note({"stage": {"big": False}})

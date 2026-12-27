@@ -41,7 +41,7 @@ export function place(T, B, D) {
     let best = new Set; const seen = new Set; for (const k of g.keys()) { if (seen.has(k)) continue; const c = new Set([k]), st = [k]; while (st.length) for (const o of g.get(st.pop()).e.keys()) if (!c.has(o)) { c.add(o); st.push(o) } for (const o of c) seen.add(o); if (c.size > best.size) best = c } return graph = { g, best } };
   const gone = new Set, open = new Set, looks = new Map, glow = [];
   const C = {
-    name: D.name, radius: D.radius,
+    name: D.name, radius: D.radius, map: D,
     /* a named thing on the map: {name, kind, at:[x,0,z]} */
     find(q) { const w = plain(q), all = [...D.P.map(p => ({ name: p.n, kind: p.s || p.c, at: [p.p[0], 0, p.p[1]] }))], hit = all.filter(p => plain(p.name) === w)[0] || all.filter(p => plain(p.name).includes(w)).sort((a, b) => a.name.length - b.name.length || Math.hypot(a.at[0], a.at[2]) - Math.hypot(b.at[0], b.at[2]))[0]; if (!hit) throw new Error(`the map has no "${q}" here. Near the middle it has ${all.sort((a, b) => Math.hypot(a.at[0], a.at[2]) - Math.hypot(b.at[0], b.at[2])).slice(0, 12).map(p => p.name).join(', ')}`); return hit },
     count: D.B.length, near(p, r = 80, kinds = null) { const q = xz(p); return D.P.map(p => ({ name: p.n, kind: p.s || p.c, at: [p.p[0], 0, p.p[1]], far: Math.hypot(p.p[0] - q[0], p.p[1] - q[1]) })).filter(p => p.far < r && (!kinds || kinds.includes(p.kind))).sort((a, b) => a.far - b.far) },

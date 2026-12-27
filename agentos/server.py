@@ -7160,7 +7160,14 @@ async def api_stage_big_new(req: Request):
     b = await req.json()
     store, uid = state["store"], usersmod.current()
     mission, q = str(b.get("mission") or ""), str(b.get("question") or "").strip()[:400]
+    here, ans = str(b.get("conversation") or ""), str(b.get("answer_to") or "")
     try:
+        if here:                                                     # an answer that is on the Stage already, made BIG
+            got = big.from_answer(store, here, ans)
+            got = big.begin(state["cfg"], state["toolbox"], got["id"], _big_tell(uid))
+            if got["row"]:
+                await _big_tell(uid)({"type": "stage", **got["row"]})
+            return {"big": big.view(got["r"]), "conversation_id": here}
         if mission and not q:
             q = f"How is “{next((f['value'] for f in big.mission_facts(store, mission) if f['id'] == 'title'), mission)}” going?"
         if not q:
@@ -7239,6 +7246,71 @@ async def api_stage_big_still(bid: str, size: str, i: int):
     except ValueError:
         f = None
     return FileResponse(f, media_type="image/jpeg", headers={"Cache-Control": "no-store"}) if f else JSONResponse({"error": "no picture yet"}, status_code=404)
+
+
+def _stage_scene(sid: str) -> dict | None:
+    r = state["store"].db.execute("SELECT scene FROM stage_scenes WHERE id=?", (sid,)).fetchone()
+    return json.loads(r[0]) if r else None
+
+
+@app.get("/api/stage/room/{sid}")
+async def api_stage_room(sid: str, shape: str = "wide", night: bool = False):
+    """One ordinary scene in the Stage's look (storyroom.py): the places to stand in it, and which pictures are taken."""
+    from . import storyroom
+    sc = _stage_scene(sid)
+    if not sc:
+        return JSONResponse({"error": "that scene isn't here"}, status_code=404)
+    return await asyncio.to_thread(storyroom.view, state["store"], state["cfg"], sc, shape if shape in ("wide", "mid", "tall", "back") else "wide", night)
+
+
+@app.get("/api/stage/room/{sid}/page")
+async def api_stage_room_page(sid: str, night: bool = False, pad: str = "", level: str = "full"):
+    """The scene drawn live, in the Stage's locked frame."""
+    from . import bigscene, storyroom
+    sc = _stage_scene(sid)
+    if not sc:
+        return JSONResponse({"error": "that scene isn't here"}, status_code=404)
+    try:
+        d = await storyroom.read(state["cfg"], state["store"], sc)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=422)
+    room = [int(x) for x in pad.split(",") if x.strip().isdigit()][:4]
+    html = await asyncio.to_thread(storyroom.page, d, night, room, "live", level if level in ("full", "cinematic") else "full")
+    return HTMLResponse(html, headers={"Content-Security-Policy": bigscene.CSP, "Cache-Control": "no-store"})
+
+
+@app.post("/api/stage/room/{sid}/draw")
+async def api_stage_room_draw(sid: str, body: dict = None):
+    """Take the finished pictures of a scene, for a screen that can't draw it live."""
+    from . import storyroom
+    b, cfg, store, uid, sc = body or {}, state["cfg"], state["store"], usersmod.current(), _stage_scene(sid)
+    if not sc:
+        return JSONResponse({"error": "that scene isn't here"}, status_code=404)
+    why = storyroom.cant(cfg)
+    if why or not storyroom.drawable(sc):
+        return JSONResponse({"error": why or "it is drawn its own way"}, status_code=409)
+    shape, night = b.get("shape") if b.get("shape") in ("wide", "mid", "tall", "back") else "wide", bool(b.get("night"))
+
+    async def tell(sig, shot):
+        await state["broadcast_user"]({"type": "stage_room", "sig": sig, "shot": shot}, uid)
+
+    async def go():
+        try:
+            await storyroom.draw(cfg, store, sc, shape, night, (), tell)
+        except Exception as e:                                       # noqa: BLE001 - it is on paper either way
+            store.log("stage", f"a scene couldn't be drawn: {e}"[:300])
+    state["box_jobs"] = state.get("box_jobs") or set()
+    t = asyncio.create_task(go())
+    state["box_jobs"].add(t)
+    t.add_done_callback(state["box_jobs"].discard)
+    return {"started": True}
+
+
+@app.get("/api/stage/room/still/{sig}/{shape}/{when}/{shot}")
+async def api_stage_room_still(sig: str, shape: str, when: str, shot: str):
+    from . import storyroom
+    f = storyroom.picture(state["store"], sig, shape, when == "night", shot)
+    return FileResponse(f, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"}) if f else JSONResponse({"error": "no picture yet"}, status_code=404)
 
 
 @app.get("/api/stage/library")

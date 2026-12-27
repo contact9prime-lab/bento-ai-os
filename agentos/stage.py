@@ -68,6 +68,12 @@ FIELDS = {
     "model": ("solids", "style", "weather", "ground"),
 }
 
+# an ordinary answer stands in a world that fits it (storyroom.py), and a place on a city's map carries what it is about.
+# Bento picks both from the words; the agent may name them.
+WORLD_KINDS = ("chart", "map", "numbers", "timeline", "steps", "table", "image")
+WORLDS = ("studio", "night", "space", "sea", "paper")
+PLACE_THINGS = ("cup", "glass", "bowl", "bed", "book", "bag", "tree", "house", "temple", "health", "ball")
+
 # A blueprint takes a thing apart instead of presenting it: its parts, how they connect,
 # the real numbers and how sure anyone is of each, and what nobody can tell from outside.
 # Asked for as "give me a fine blueprint of Burj Khalifa … opens the building inside out and
@@ -203,13 +209,20 @@ def clean(spec: dict) -> tuple[dict, list[str]]:
     kind = str(spec.get("kind") or "").strip().lower()
     if kind not in KINDS:
         raise ValueError(f"kind must be one of {', '.join(KINDS)}")
-    dropped = [k for k in spec if k not in COMMON + FIELDS[kind] and not k.startswith("_")]
+    own = {"look": WORLDS, "thing": PLACE_THINGS if kind == "map" else ()} if kind in WORLD_KINDS else {}
+    dropped = [k for k in spec if k not in COMMON + FIELDS[kind] and k not in own and not k.startswith("_")]
     sc: dict = {"kind": kind, "title": _s(spec.get("title"), 120),
                 "caption": _s(spec.get("caption"), TEXT),
                 "say": _s(spec.get("say") or "", TEXT),
                 "source": _s(spec.get("source"), 200),
                 "illustrative": bool(spec.get("illustrative"))}
     getattr(_KIND, kind)(spec, sc, dropped)
+    for k, may in own.items():
+        v = str(spec.get(k) or "").strip().lower()
+        if v in may:
+            sc[k] = v
+        elif v:
+            dropped.append(f"{k} {v[:24]!r}")
     measured = (kind in NEEDS_SOURCE and not (kind == "map" and not any(
         r.get("value") is not None for r in sc.get("regions", []) + sc.get("points", [])))) or (
         kind == "film" and any(sh.get("value") is not None or sh.get("items")
@@ -1373,15 +1386,22 @@ ASKED_LINE = ("show_scene puts a chart, a map, key numbers, a timeline, steps, a
 
 
 #: How an answer worth seeing gets made: words first, then the offer (big.py). `SHOW` is the tool's name.
-OFFER_LINE = ("Answer in words first, short and complete. Then, when SEEING it would tell this person more than the words did, "
-              "call show_big with their question, your short answer and the facts: a place and where something is in it, what "
-              "happened somewhere, a journey, how much of each, how something works or grew, how their own week or money or mission "
-              "is going. Bento draws a real place for that one question, and it asks them first with a button under your answer, so "
-              "never ask it in words yourself. When they already said show me, or BIG, pass now: true. Give it the facts you have "
+OFFER_LINE = ("Answer in words, short and complete. When they ask to SEE something (show me, where is, compare, map, chart), or the "
+              "answer is places, amounts, dates or a list worth looking at, call show_scene with the answer itself as soon as you have "
+              "it, before you write: one to three scenes, the first saying it all. It is on their screen at once, each in a world that "
+              "fits it: places in one city stand on that city's own streets, so give each its exact name, lat, lon and a note of a few "
+              "words; a map of the world is seen from orbit; numbers, charts, steps, dates and tables stand in a room of their own. "
+              "Then, when a picture made for this one question would tell them more still (a place and what happened there, a journey, "
+              "how something works or grew, how their own week or money or mission is going), call show_big with their question, your "
+              "short answer and the facts. Bento draws a real place for it in several minutes, and it asks them first with a button "
+              "under your answer, so never ask it in words yourself. Pass now: true only when they said BIG. Give it the facts you have "
               "looked up with where each came from, and for their own things (files, sales, tables) the actual figures, because the "
-              "picture may show nothing else. Not for a fact, a yes or no, small talk, or something you did for them. For a quick "
-              "chart, map, table or video they ask for by name, use show_scene, which is instant. When they want something shown changed, "
-              "call the same tool again with the change: it is kept as a new version. ")
+              "picture may show nothing else. Neither is for a fact, a yes or no, small talk, or something you did for them. When they "
+              "want something shown changed, call the same tool again with the change: it is kept as a new version. ")
+#: with Answer BIG off: a scene only when they ask to see something, a BIG one only when they say so
+OFFER_ASKED = (("or the answer is places, amounts, dates or a list worth looking at, call show_scene", "call show_scene"),
+               ("Then, when a picture made for this one question would tell them more still (a place and what happened there, a journey, "
+                "how something works or grew, how their own week or money or mission is going), call show_big", "When they ask to see it BIG, call show_big"))
 
 PHONE_LINE = ("This person is on their phone ({surface}). They do not see the Stage live: right after "
               "your reply, every scene you show is sent to them as pictures with a caption each, so "
@@ -1410,8 +1430,11 @@ def note(cfg: dict, tool: str = "show_scene", surface: str = "", offer: bool = T
     # asking for a blueprint is asking to see one, so its guidance goes with Answer BIG off too
     line = BIG_LINE if settings(cfg)["big"] else ASKED_LINE + " " + BP_LINE + " " + MODEL_LINE
     if offer and tool.endswith("show_scene") and surface not in ("telegram", "whatsapp", "task"):
-        line = (OFFER_LINE if settings(cfg)["big"] else OFFER_LINE.replace("Then, when SEEING it would tell this person more than the words did, call show_big",
-                "When they ask to see it BIG, call show_big")) + ASKED_LINE + " " + BP_LINE + " " + MODEL_LINE
+        line = OFFER_LINE
+        if not settings(cfg)["big"]:
+            for a, b in OFFER_ASKED:
+                line = line.replace(a, b)
+        line = line + ASKED_LINE + " " + BP_LINE + " " + MODEL_LINE
         line = line.replace("show_big", tool[:-len("show_scene")] + "show_big")
     out = "THE STAGE. " + line.replace("show_scene", tool)
     if tool.endswith("show_scene"):
