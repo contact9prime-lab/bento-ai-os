@@ -181,6 +181,7 @@ async def use(pw, ids):
     await p.locator(".k-sheet").get_by_role("button", name="Save").click()
     await until("a step changed", lambda: any(s["title"] == "Buy two pairs of socks" for s in one()["steps"]))
     await p.evaluate(f"()=>goalOpen('{ids['cust']}')")
+    await k.locator(".k-tab", has_text="going").click()
     await k.get_by_label("Where it stands now").fill("4")
     await k.get_by_role("button", name="Record it").click()
     await until("a number recorded", lambda: one(ids["cust"])["now_n"] == 4)
@@ -191,6 +192,7 @@ async def use(pw, ids):
     await until("and carried on", lambda: one(ids["cust"])["state"] == "active")
     await p.evaluate("()=>{goalStartNew('x');GOALS.draft=" + json.dumps(DRAFT) + ";}")
     await p.wait_for_timeout(700)
+    await k.locator("summary", has_text="The whole plan").click()
     await k.get_by_role("button", name="Leave out Write 500 words").click()
     await k.get_by_role("button", name="Keep this goal").click()
     await until("a plan kept, without the step left out", lambda: any(
