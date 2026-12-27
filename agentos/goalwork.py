@@ -447,6 +447,7 @@ def words(v: dict) -> list[str]:
         return ["  Bento works on it by itself" + (" (paused)" if m["state"] == "paused" else "") + f": {m['say']}",
                 *([f"    Now: {m['doing']['title']}" + (f"  {m['doing']['sub']}" if m["doing"].get("sub") else "")] if m.get("doing") else []),
                 *([f"    Next: {m['next']['title']}"] if m.get("next") else []),
+                *[f"    Mission #{x['id']}: {x['title']} ({x['standing']['words'].lower()})" for x in m.get("missions") or []],
                 *[f"    Waiting for them [{a['id']}]: {a['title']}" for a in m["waiting"][:4]]]
     if v.get("untied"):
         return [f"  A mission about the same thing isn't tied to it: {v['untied']['title']}"]

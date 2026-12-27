@@ -754,7 +754,7 @@ def line(store, message: str, prefix: str = "", cfg: dict | None = None) -> str:
         out = ("\n\nTWO WAYS TO REACH SOMETHING. When the steps are the PERSON'S (they run, study, practise, decide), keep it with "
                f"{prefix}goal_save. When most of the work is something you and your agents can do (find, write, compare, build, sort, watch, reach out, "
                f"trade, grow), call {prefix}work_on_goal: it shows them one card with the goal, how progress is counted, the limits and who works on it, and "
-               "after their yes a mission works on it by itself, deciding each step, sleeping and waking, and asking before anything is sent, posted, bought "
+               "after their yes the goal thinks for itself: it sets smaller goals, sends missions out, learns from each, sleeps and wakes, and asks before anything is sent, posted, bought "
                "or traded. Suggest it yourself, don't wait to be asked for it. A job you can finish in this turn is neither: just do it. If you can't tell whose steps they are, ask that in one line. Use one of the "
                "two, never both.\n")
     co = for_company(cfg, store) if cfg and not out else None
@@ -763,8 +763,8 @@ def line(store, message: str, prefix: str = "", cfg: dict | None = None) -> str:
                f"({prefix}work_on_goal), once in a chat and never again if they pass.\n")
     rows = listing(store, "active")
     if rows:
-        out += ("\n\nMISSIONS WORKING BY THEMSELVES (" + f"{prefix}mission_status has each in full; {prefix}mission_tell passes on what the person says about one, "
-                "pauses it or wakes it):\n" + "\n".join(f"- {p['title']}: {standing(p, [], time.time())['words']}" for p in rows[:6]) + "\n")
+        out += ("\n\nGOALS YOU WORK ON BY YOURSELF (" + f"{prefix}mission_status has each in full, with its missions; {prefix}mission_tell passes on what the person says about one, "
+                f"pauses it or wakes it; {prefix}goal_update changes its finish or date, and then its missions are looked at again):\n" + "\n".join(f"- {p['title']}: {standing(p, [], time.time())['words']}" for p in rows[:6]) + "\n")
     return out
 
 

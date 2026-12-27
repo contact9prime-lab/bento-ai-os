@@ -249,6 +249,34 @@ def test_a_changed_goal_says_what_happens_to_each_mission_and_waits_for_the_yes(
     drive(go())
 
 
+def test_the_number_in_the_finish_is_the_number(w):
+    p = start(w)
+    gm.edit(w.cfg, w.store, p["goal_id"], {"target": "60 students on the class list"})
+    assert gm.get(w.store, p["goal_id"])["to_n"] == 60 == pm.get(w.store, p["id"])["to_n"]
+    gm.edit(w.cfg, w.store, p["goal_id"], {"target": "A full class every week"})
+    assert gm.get(w.store, p["goal_id"])["to_n"] == 60, "nothing to read there, so it stays"
+
+
+def test_the_agent_in_chat_changes_the_goal_and_speaks_to_one_mission(w):
+    from agentos import parts
+    from types import SimpleNamespace
+
+    async def go():
+        p = await begun(w)
+        tb = SimpleNamespace(store=w.store, cfg=w.cfg, fabric=None)
+        s = goalmission.find(w.store, "Hold an open evening")
+        got = await parts.mission_status(tb, "#" + s["id"])
+        assert "Its order: Plan one evening" in got and "Hold an open evening" in await parts.mission_status(tb)
+        assert "Its goal hears that now" in await parts.mission_tell(tb, s["id"], "The room is shut in January")
+        assert "THE WAY THERE" not in got and p["title"] in await parts.mission_status(tb, p["title"])
+        assert "which of its missions" in await parts.mission_tell(tb, p["title"], action="stop")
+        assert "Stopped" in await parts.mission_tell(tb, "#" + s["id"], action="stop") and w.engine.stops() == [s["run_id"]]
+        assert "Fill the pottery classes" in pm.line(w.store, "hello") and "goal_update changes its finish" in pm.line(w.store, "hello")
+        for t in list(w.gates):
+            await w.back(t, "Done.")
+    drive(go())
+
+
 def test_a_no_puts_the_goal_back(w):
     async def go():
         p = await begun(w)

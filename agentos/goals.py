@@ -332,15 +332,18 @@ def view(store, goal: dict, cfg: dict | None = None, now: float | None = None, f
     from . import goalguide
     out["now"] = goalguide.focus(store, goal, out, now)
     f = goalguide.fit(store, goal["id"])
+    from . import goalaims, goalmission
+    out["aims"] = [{**a, "words": goalaims.words(a)} for a in goalaims.listing(store, goal["id"])]
     out["fit"] = f
     if full:
         out["steps"] = [{**s, "when": when_words(s, now), "late": late_days(s, now),
                          "owner_words": owner_words(s["owner"]) if s["kind"] == "work" else ""} for s in rows]
         out["log"] = log(store, goal["id"])
         out["belongs"] = belongs(store, goal["id"])
+        out["joined"] = goalmission.joined_view(store, goal["id"], time.time() if now is None else now)
         out.update(goalwork.view(cfg or {}, store, goal, rows, now))
         if out["mission"]:
-            out["look_words"] = "The mission looks after the plan"
+            out["look_words"] = "Bento thinks about it by itself"
     return out
 
 
@@ -645,6 +648,10 @@ def edit(cfg: dict, store, gid: str, patch: dict, who: str = "you") -> dict:
                 cid = co["id"]
             out[k] = cid
             out["space_id"] = _space_of(cfg, store, cid)
+    if "target" in out and "to_n" not in out and g["to_n"] is not None:       # "40 students" became "60 students": the number is the finish too
+        was, now_ = (list(dict.fromkeys(_num(x) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", t))) for t in (g["target"], out["target"]))
+        if g["to_n"] in was and g["to_n"] not in now_ and len(now_) == 1:
+            out["to_n"] = now_[0]
     if not out:
         return g
     store.db.execute("UPDATE goals SET " + ", ".join(f"{k}=?" for k in out) + ", updated_at=? WHERE id=?",
@@ -1047,6 +1054,9 @@ def text(v: dict) -> str:
         head.append(f"  Started from: {v['start']}")
     if v.get("why"):
         head.append(f"  Why: {_plain(v['why'], 300)}")
+    if v.get("aims"):
+        head.append("  Smaller goals: " + "; ".join(f"[{a['state']}] {a['title']}" + (f" ({a['words']})" if a["words"] else "") for a in v["aims"]))
+    head += [f"  Feeds it: {j['title']}" + (f", last {j['ago']}: {j['last']}" if j["last"] else "") for j in v.get("joined") or []]
     from . import goalwork, together
     head += goalwork.words(v)
     head += [f"  For it already: {x}" for x in together.words(v.get("belongs") or {})[:10]]

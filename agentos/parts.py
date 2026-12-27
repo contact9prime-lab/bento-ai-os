@@ -182,21 +182,33 @@ async def work_on_goal(tb, _conv: str = "", **a) -> str:
         return f"[error] {e}"
     pursuit.soon()
     hours = " It does that at any hour; only what needs the place open waits for its opening hours." if p["hours"] else ""
-    return (f"Started: “{p['title']}” (mission {p['flow']}). It is looking into it right now: the thing itself, who does it well, what works and what goes wrong. In a few minutes it asks them, here in this chat and on their phone, only what looking couldn't answer; "
-            f"then it plans and works by itself.{hours} {'It works from the plan on their goal and ticks its steps there. ' if p['goal_id'] else ''}It is in Missions, with what it did, is doing "
-            "and does next. "
+    return (f"Started: “{p['title']}”. It is looking into it right now: the thing itself, who does it well, what works and what goes wrong. In a few minutes it asks them, here in this chat and on their phone, only what looking couldn't answer; "
+            f"then it plans and works by itself.{hours} {'It is in Goals: what Bento thinks, the smaller goals on the way, and the missions it sends out. ' if p['goal_id'] else ''}"
             + ("Money starts ON PAPER: it practises, and nothing is bought or sold until they press Use real money there; after that each order asks. " if p["paper"] else "It asks them before anything is sent, posted, bought or traded. ")
             + "Say that in two lines: that it's looking first, and that its questions come in a few minutes. Ask them nothing now, and don't do its first step yourself. When they answer its questions "
-            "in chat, call mission_tell with this mission and their words.")
+            "in chat, call mission_tell with this goal and their words.")
 
 
 async def mission_tell(tb, mission: str, say: str = "", action: str = "") -> str:
     """What the person said about one of their missions, passed on (pursuitsteer.py). Their limits are not here."""
-    from . import pursuit, pursuitsteer as steer
-    p = pursuit.get(tb.store, mission) or next((x for x in pursuit.listing(tb.store) if mission.lower() in x["title"].lower()), None)
+    from . import goalmission, pursuit, pursuitsteer as steer
+    p, now = thinking_of(tb.store, mission), time.time()
+    one = None if p else goalmission.find(tb.store, mission)          # one mission of a goal: its goal hears it, or it stops
+    if one:
+        try:
+            if action == "stop":
+                goalmission.stop(tb.store, one["id"], now)
+            else:
+                goalmission.tell(tb.store, one["id"], say, now)
+        except pursuit.PursuitError as e:
+            return f"[error] {e}"
+        pursuit.soon()
+        return ("Stopped. Its goal decides what to do instead." if action == "stop" else "Its goal hears that now, and decides what it changes.") + "\n" + goalmission.text(goalmission.view(tb.cfg, tb.store, one["id"], now))
     if not p:
-        return "[error] no mission working by itself is called that. " + (", ".join(x["title"] for x in pursuit.listing(tb.store)) or "There are none yet.")
-    pid, now, said = p["id"], time.time(), ""
+        return "[error] Bento works on no goal called that, and has no mission out by that name. " + (", ".join(x["title"] for x in pursuit.listing(tb.store)) or "It works on none yet.")
+    if action == "stop":
+        return "[error] say which of its missions to stop, by its name or its #id. To stop working on the goal, use pause."
+    pid, said = p["id"], ""
     try:
         on = next((a for a in pursuit.asks(tb.store, pid) if a["kind"] == "onward"), None)
         if action == "rethink":
@@ -234,6 +246,14 @@ async def mission_tell(tb, mission: str, say: str = "", action: str = "") -> str
         return f"[error] {e}"
     pursuit.soon()
     return "\n".join(x for x in (said, pursuit.text(pursuit.view(tb.store, pursuit.get(tb.store, pid), tb.cfg, full=True))) if x)
+
+
+def thinking_of(store, ref: str) -> dict | None:
+    """What Bento does for a goal, named by the goal, its id, or how its record is called."""
+    from . import goals, goalwork, pursuit
+    ref = str(ref or "").strip().strip("#")
+    g = goals.get(store, ref) if ref else None
+    return (goalwork.mission(store, g["id"]) if g else None) or pursuit.get(store, ref) or next((x for x in pursuit.listing(store) if ref and ref.lower() in x["title"].lower()), None)
 
 
 def mission_card(store, args: dict) -> str:
@@ -403,9 +423,14 @@ async def mission_status(tb, mission: str = "", part: str = "") -> str:
     from . import jobs, missionview, runlog, together
     store, cfg = tb.store, tb.cfg
     m = together.Map(store)
-    from . import pursuit
+    from . import goalmission, pursuit
     if mission:
-        p = pursuit.get(store, mission) or next((x for x in pursuit.listing(store) if mission.lower() in x["title"].lower()), None)
+        one = pursuit.step(store, mission.strip().strip("#"))
+        p = None if one else thinking_of(store, mission)
+        one = one or (None if p else goalmission.find(store, mission))
+        if one:
+            q = pursuit.get(store, one["pid"])
+            return (tools_tainted() if q and q["tainted"] else "") + goalmission.text(goalmission.view(cfg, store, one["id"]))
         if p:
             from . import pursuitmind
             if part in pursuitmind.PARTS and part != "now":
@@ -425,17 +450,22 @@ async def mission_status(tb, mission: str = "", part: str = "") -> str:
                     + (f": {r['said'][:160]}" if r.get("said") else "") for r in runs]
         return "\n".join(out)
     rows = jobs.installed(store, every=True, cfg=cfg)
-    if not rows:
+    went = goalmission.every(store, time.time())
+    if not rows and not went:
         return "No missions yet. create_flow writes one, switched off for the person to turn on."
-    out = []
+    out = [f"- #{x['id']} {x['title']}: {x['standing']['words'].lower()}. For the goal {x['goal']['title']}" + (f". {x['line']}" if x["line"] else "") for x in went]
+    if went and any(p["tainted"] for p in pursuit.listing(store)):
+        out[0] = tools_tainted() + out[0]
+    feeds, thinking = {j["flow"]: j for j in goalmission.joins(store)}, {p["flow"] for p in pursuit.listing(store)}
     for r in rows:
-        if r.get("kind") in ("desk", "builtin"):
+        if r.get("kind") in ("desk", "builtin") or r["name"] in thinking:
             continue
         back = together.of(store, "mission", r["name"], m)
         last = r.get("last") or {}
         out.append(f"- {r['name']}: {'on' if r['enabled'] else 'switched off'}"
                    + (f", {r['next']}" if r.get("next") and r["enabled"] else "")
                    + (f", project {back['project']['title']}" if back["project"] else "")
+                   + (", feeds a goal" if r["name"] in feeds else "")
                    + (f". Last run: {last.get('status')}" if last.get("status") else ". Has not run")
                    + (f". {(r.get('title') or '')[:100]}" if r.get("title") else ""))
     return "\n".join(out) or "No missions yet, only the departments' own desks."
@@ -634,12 +664,12 @@ SCHEMAS = [
      "parameters": _p(company=_s("its name now; left out, the open one"), name=_s("a new name"), about=_s("one line on what it does"),
                       objective=_s("what it is for"))},
     {"name": "mission_status",
-     "description": "Their missions, or one in full: what it is doing now, who works on it and how it went. For any question about "
-                    "one that works by itself, read the part that answers it.",
-     "parameters": _p(mission=_s("its name; left out, all of them"),
+     "description": "What is being done: the missions out for their goals and the ones of their own, or one in full. Named a goal Bento "
+                    "works on, it says what Bento thinks about it: read the part that answers the question.",
+     "parameters": _p(mission=_s("a mission's name or #id, or a goal's; left out, all of them"),
                       part={"type": "string", "enum": ["now", "thinking", "research", "data", "knows", "ran"]})},
     {"name": "work_on_goal",
-     "description": "Start a mission that works towards a goal BY ITSELF: it studies, plans, does steps and judges them. "
+     "description": "Work towards a goal BY ITSELF: Bento studies, sets smaller goals, sends missions out and learns from each. "
                     "For work you and the agents do over days, not the person's own steps (goal_save) or one timed job "
                     "(create_flow). They see one card. Never invent where they start.",
      "parameters": _p(title=_s("a few words, a verb first, no date", True), target=_s("the finish, clear enough to check", True),
@@ -649,10 +679,10 @@ SCHEMAS = [
                       hours=_s("when that is open: 'mon-fri 09:15-15:30'"), company=_s("whose people, or none"),
                       services={"type": "array", "items": {"type": "string"}, "description": "connected ones to use"})},
     {"name": "mission_tell",
-     "description": "Pass on what they said about a mission that works by itself. Words alone are heard next; redirect: another way "
-                    "(they confirm); rethink: all of it again; knows: a fact; skip: drop the step; yes/no: what it asked about.",
-     "parameters": _p(mission=_s("its name", True), say=_s("their words"),
-                      action=_s("", enum=["redirect", "rethink", "next", "knows", "skip", "yes", "no", "pause", "resume", "wake"]))},
+     "description": "Pass on what they said about a goal Bento works on, or one mission of it. Words alone are heard next; redirect: another way "
+                    "(they confirm); rethink: all of it again; knows: a fact; skip: drop the step; stop: that mission; yes/no: what it asked. A new finish or date is goal_update.",
+     "parameters": _p(mission=_s("the goal's name, or a mission's #id", True), say=_s("their words"),
+                      action=_s("", enum=["redirect", "rethink", "next", "knows", "skip", "stop", "yes", "no", "pause", "resume", "wake"]))},
     {"name": "schedule_list", "description": "The schedules set up here, each with its id, when it runs and what it does.",
      "parameters": _p()},
     {"name": "schedule_change", "description": "Change, pause, resume or remove a schedule or a reminder. "
