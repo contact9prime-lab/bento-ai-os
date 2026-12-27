@@ -185,7 +185,7 @@ def text(store, cfg: dict, kind: str, id_: str) -> str:
 
 def _drawing() -> str:
     from . import bigscene
-    return "\n".join((bigscene._ENGINE / f).read_text(encoding="utf-8") for f in ("things.js", "workroom.js"))
+    return "\n".join((bigscene._ENGINE / f).read_text(encoding="utf-8") for f in ("things.js", "paper.js", "workroom.js"))
 
 
 def page(d: dict, night: bool = False, pad: list | None = None, mode: str = "live", level: str = "full", dpr: float = 0) -> str:

@@ -1226,7 +1226,7 @@ function mdlOfMap(sc,world){
 function stageD3ok(){return !(window.STAGE_REPORT&&!window.MDL_THREE)&&!window.STAGE_STILL&&!stageReduced()&&!mdlLite()&&mdlGLok()}
 function stageD3flat(){try{return localStorage.getItem('stage.flat')==='1'}catch(e){return false}}   // '1' flat, '0' asked for 3D, nothing: 3D where there is room
 function stageD3(art,sc,model,redraw,before){
-  if(!model||!stageD3ok())return false;
+  if(!model||!stageD3ok()||art.classList.contains('flat'))return false;     // on paper, under a picture of its own (24zo-story.js)
   const flip=flat=>{try{localStorage.setItem('stage.flat',flat?'1':'0')}catch(e){}art.textContent='';stageWide(art,false);redraw(art,sc)};
   // a phone's width holds a chart's names and values better flat: there it is built only when asked
   let asked=false;try{asked=localStorage.getItem('stage.flat')==='0'}catch(e){}

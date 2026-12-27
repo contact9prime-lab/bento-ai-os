@@ -4,6 +4,56 @@ Ask something worth seeing and your agent shows it as it answers. "Where are the
 earth?" puts them on a world map. "How does the market behave when volatility is low?" gets a chart and
 the chain of cause and effect. The written answer still comes too. The Stage plays the story next to it.
 
+## Each answer stands in a world of its own
+
+Ask "show me the best cafés in Bangalore" and you're over Bangalore: its real roads, lakes and parks, with a cup
+of coffee on each place. Tap a name to go down to its street, where every building stands where it is.
+
+![Eight cafés on the Stage in the daytime: the real map of Bangalore with its roads, lakes and parks, a steaming steel tumbler with a name over it on each place](screenshots/stage-cafes.jpg)
+
+![One of them up close: a tumbler standing over the real buildings and trees round Koshy's, with Directions and Open in Google Maps beside its name](screenshots/stage-cafes-place.jpg)
+
+### Get there
+
+- **Directions** opens the way from where you are in Google Maps. Pick Drive, Walk, Bus and train or Cycle beside
+  it, and your choice is remembered.
+- **Open in Google Maps** shows the place itself: opening hours, photos and reviews.
+- **One trip to all of them** is one route past every place, nearest next. It takes up to nine places on a
+  computer. Some phone browsers take three.
+- **▶ Show me round** goes to each place in turn. The arrows go one at a time.
+
+Bento never asks where you are. The map app works that out itself.
+
+Bento picks the world from what you asked about:
+
+| You ask about | It stands |
+|---|---|
+| Places in one city | On that city's own streets, sunlit by day and lit up at night. A cup, a bowl, a bed, a book or a temple says what kind of place it is |
+| Places across a country or the world | On the Earth, seen from orbit. A country rises as high as its number |
+| Space | On the Moon, with the Earth in the sky |
+| Money and technology | In a dark room of glass and light |
+| The sea and the weather | Over open water |
+| History, recipes, books | On paper, on a sunny wall |
+| Anything else | In a clean, bright studio |
+
+![How far each Moon mission went: four bars on a dark panel standing on the Moon, the Earth above](screenshots/stage-moon.jpg)
+
+![The wettest places on Earth: four lights standing on the globe, seen from orbit](screenshots/stage-orbit.jpg)
+
+- **It's there at once.** What you asked for is on a plain card the moment your agent has it. The picture takes
+  its place as soon as it's drawn: a few seconds where there's a graphics card, and up to half a minute where
+  this machine draws it in software.
+- **The streets are real**, from OpenStreetMap, and a place the map knows by name is put exactly where it is.
+  Distances are the real ones. Where places stand far apart, each has its own buildings and the city between them is
+  drawn as roads, water and parks. Two places next door stand apart in the wide view and point at their own spot.
+  Only the map round the places in the answer is looked up, never where you are.
+- **On a phone** a list, a timeline or a table stays words you can read and scroll, in front of its world.
+- **Telegram and WhatsApp** get the same pictures.
+- **✦ Make it BIG** has Bento draw a place for that one question ([below](#answer-big-a-place-made-for-one-question)).
+- You can say which world: "show it on the Moon", "put it on paper".
+
+![The same answer on a 390px phone](screenshots/stage-cafes-phone.jpg)
+
 ## What it can show
 
 | Scene | What it is for |
@@ -144,7 +194,8 @@ drawn while the scene is lit, and neither is what hangs on it.
 
 ### Charts and maps, built
 
-A bar, line or area chart and a map are built the same way, and they fill the Stage.
+In the video a phone gets, and in the pages the [skills](skills.md) make, a bar, line or area chart and a map are
+built the same way as a model.
 
 ![A bar chart built in 3D on the Stage: seven bars rising from the sheet, each with its name and value on a tag, a labelled rule at the back, the title laid over the top](screenshots/stage-3d-chart.png)
 
@@ -156,15 +207,8 @@ A bar, line or area chart and a map are built the same way, and they fill the St
   note. A country with a value stands up out of the land. A journey is arcs in the air.
 - **Tour** goes round the bars or the places and shows what each one is. For a bar that's its
   rank, worked out from the numbers shown. For a place it's the agent's note.
-- **Flat** brings the flat drawing back, and **3D** on the flat one builds it again. The page
-  remembers which you chose. A pie and a scatter are always flat, and on a phone's width a chart
-  or a map stays flat until you press **3D**.
-
-The flat drawing is still there, and it's what a phone's width shows first:
-
-![The same chart flat on the Stage, with a Flat button pressed](screenshots/stage-3d-chart-flat.png)
-
-![The chart on a 390px phone: flat, with a 3D button in its corner](screenshots/stage-3d-chart-phone.png)
+- **Flat** brings the flat drawing back, and **3D** on the flat one builds it again. A pie and a
+  scatter are always flat, and on a phone's width a chart or a map stays flat until you press **3D**.
 
 ![A map built in 3D: the world as washed land on a blue sea, five red pins of different heights with numbered names](screenshots/stage-3d-map.png)
 
@@ -178,10 +222,10 @@ the nearer the faster.
 
 ### As a file: PowerPoint, Word or PDF
 
-**Save as** on the Stage saves the story you are looking at as a PowerPoint deck, a Word document or
+**⋯ Keep or send**, then **Save as a file**, saves the story you are looking at as a PowerPoint deck, a Word document or
 a PDF. A blueprint's **Export** menu offers Word and PowerPoint beside its drawing sheets.
 
-![Save as on the Stage, on a desktop and on a phone](screenshots/stage-save-as.png)
+![The Keep or send list open on the Stage: keep as a board, save as a file, send to your phone, open in Chat](screenshots/stage-save-as.png)
 
 You can also ask for it. "Give me that as a deck" or "send it as a Word file" makes your agent save the
 story and name the file, which shows as a file chip in the chat and is sent to you on Telegram or
@@ -443,9 +487,10 @@ and the bars at the top show where you are.
 
 ## Answer BIG: a place made for one question
 
-Ask something and you get the answer in words first. When seeing it would tell you more, a line under the
-answer asks: **Would you like to see it?** Say yes, or ask with "show me BIG", and Bento makes a picture you
-can move round in, for that one question.
+Ask something and you get the answer in words, with an ordinary scene beside it when there's something to see.
+When a picture made for that one question would tell you more still, a line under the answer asks: **Would you
+like to see it?** Say yes, press **✦ Make it BIG**, or ask with "show me BIG", and Bento makes a picture you can
+move round in. It takes several minutes and more AI.
 
 ![A question answered in words, with the offer under it](screenshots/big-offer.png)
 
@@ -509,12 +554,8 @@ straight away, as before. On Telegram and WhatsApp you get those pictures; a BIG
 - **The Stage app** opens by itself when a scene arrives for the chat on your screen (Chat, the
   Office's chat, or the prompt bar). Turn "Open by itself on this screen" off under Boards if you'd
   rather open it yourself.
-- **On a phone** the Stage's top and its controls take one row each, with short labels, so the answer
-  gets the room. A map is drawn in the frame's own shape and its numbered places are one row of cards you
-  swipe through. Before (left) and after (right), at 390px:
-
-  ![Before, on a 390px phone: the map's notes list with no map, and the numbers cut to one card](screenshots/stage-phone-before.png)
-  ![After: the map with its places and one row of notes, and all three numbers](screenshots/stage-phone-after.png)
+- **On a phone** the Stage's top and its controls take one row each, with short labels, so the answer gets the
+  room, and its places are one row of names you swipe through.
 - **Chat** puts a ▶ Play chip under each answer that has a story, also when you reopen the chat later.
 - **Telegram** gets the story first, then the words: one album, a picture per scene, with the question on
   top and each scene's title, takeaway and source under it. A map lists what happened at each place, numbered
@@ -535,7 +576,7 @@ straight away, as before. On Telegram and WhatsApp you get those pictures; a BIG
 Every story stays with its chat. The Stage's **Library** lists everything you've been shown, newest
 first, by the question you asked.
 
-**★ Keep** makes a story a **board**. A board can stay as it is, or ask its question again every hour,
+**⋯ Keep or send**, then **Keep as a board**, makes a story a **board**. A board can stay as it is, or ask its question again every hour,
 day or week: the agent looks the facts up afresh and shows the new story, and the board points at it.
 If a refresh shows nothing, the board keeps the last story and says why. Refreshes are listed in
 Missions → History. With nobody watching, a refresh can show scenes and look things up; anything that
@@ -560,6 +601,9 @@ Stage".
   photographs, scans), `bigscene.py` (the locked box and the checks), `bigshoot.py` (the photographer),
   `ui/assets/stage/` (the drawing engine and the page its artist reads), `24zm-big.js` (everything outside the
   picture). The design is in [design/the-stage.md](design/the-stage.md).
+- An ordinary answer's world: `agentos/storyroom.py` (which world, what stands on a place, the pictures),
+  `stageplace.py` (the real streets), `ui/assets/stage/story.js` and `paper.js` (the drawing), `24zo-story.js` (the page).
+  `packaging/dev/story-room/run.py` photographs them all on a throwaway home.
 - `agentos/stage.py` reads each scene field by field (`clean`), files it under the person's message it
   answers, keeps boards, and builds the Telegram page (`report_html`). It has no HTTP or asyncio.
 - `show_scene` is a safe tool: it draws on the person's own screen and stores a row. The conversation is

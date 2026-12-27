@@ -1,0 +1,107 @@
+/* An ordinary answer on the Stage (24zo-story.js): the picture fills the room and its words lie at its foot. Until the
+   picture is there, the same thing stands on a plain card. The colours are the world's the picture is drawn in
+   (storyroom.look_of), not a theme's, because the picture is the ground here: `sy-w-<world>` sets them, `lt` is a light one. */
+.stg.sy{--sg:9 12 20;--si:255 255 255;--sd:200 209 228;--sa:#8fd3ff;--sb:#182238;--sy-card:#0f1626;--sy-ink:#f1f5ff;--sy-dim:#a9b4cc;--sy-line:rgba(160,180,230,.22);--sy-acc:#6fc9ff;
+  color:rgb(var(--si));background:rgb(var(--sg))}
+.stg.sy-w-city{--sg:26 34 48;--sb:#8592a8;--sa:#ffd08a}
+.stg.sy-w-orbit,.stg.sy-w-space{--sg:4 7 13;--sb:#0c1a33;--sa:#ffc070}
+.stg.sy-w-night{--sg:5 8 16;--sb:#101b36;--sa:#63dcff}
+.stg.sy-w-sea{--sg:8 26 36;--sb:#8fa3a8;--sa:#ffb08a}
+.stg.sy-w-paper{--sg:26 17 10;--si:255 247 234;--sd:226 209 184;--sb:#6a4b30;--sa:#f3c987;--sy-card:#f7f0df;--sy-ink:#1c130c;--sy-dim:#5d4a38;--sy-line:rgba(110,80,40,.28);--sy-acc:#8f2416}
+.stg.sy-w-studio{--sg:22 27 40;--sb:#3b4660;--sa:#ffc58a}
+.stg.sy.lt{--si:16 20 30;--sd:44 52 68;--sa:#14306f;--sy-card:#fff;--sy-ink:#10141e;--sy-dim:#4a5264;--sy-line:rgba(20,30,60,.14);--sy-acc:#2447d8}
+.stg.sy.lt.sy-t0{--sg:176 198 246;--sb:#c9d8fa}.stg.sy.lt.sy-t1{--sg:171 226 208;--sb:#c6eede;--sa:#0b5a44;--sy-acc:#0b7a5b}
+.stg.sy.lt.sy-t2{--sg:248 190 160;--sb:#fcd8c6;--sa:#8a2c12;--sy-acc:#c23a17}.stg.sy.lt.sy-t3{--sg:206 192 248;--sb:#e0d7fb;--sa:#4a1fb0;--sy-acc:#5b2bd0}
+.stg.sy .stg-bg{inset:0;animation:none;background:radial-gradient(90% 80% at 45% 18%,var(--sb),rgb(var(--sg)) 78%)}
+.stg.sy::after{background:none}
+.sy-pics{position:absolute;inset:0;z-index:0;opacity:0;transition:opacity .8s ease;pointer-events:none}
+.stg.sy.on .sy-pics{opacity:1;pointer-events:auto}
+.sy-frame,.sy-pic{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .9s ease}
+.sy-pic{object-fit:cover;object-position:50% 40%}.sy-frame.in,.sy-pic.in{opacity:1}
+.stg.sy>:not(.sy-pics):not(.stg-bg){z-index:1}
+.stg.sy.room::after{z-index:0;opacity:0;transition:opacity .8s ease;background:linear-gradient(180deg,rgb(var(--sg)/.72) 0,rgb(var(--sg)/.5) 56px,rgb(var(--sg)/0) 120px),linear-gradient(0deg,rgb(var(--sg)/.94) 0,rgb(var(--sg)/.8) min(160px,24%),rgb(var(--sg)/0) min(330px,44%))}
+.stg.sy.lt.room::after{background:linear-gradient(0deg,rgb(var(--sg)/.9) 0,rgb(var(--sg)/.7) min(160px,24%),rgb(var(--sg)/0) min(310px,42%))}
+.stg.sy.on::after{opacity:1}
+.stg.sy .stg-q{font:500 14px/1.3 inherit;font-family:inherit;letter-spacing:0;text-transform:none;color:rgb(var(--sd))}
+.stg.sy .stg-prog button::before{background:rgb(var(--si)/.22)}.stg.sy .stg-prog button.done::before{background:rgb(var(--si)/.8)}
+.stg.sy .stg-prog button.on::before{background:linear-gradient(90deg,var(--sa) 0 var(--p,100%),rgb(var(--si)/.22) 0)}
+.stg.sy .stg-kicker{font:500 14px/1.3 inherit;font-family:inherit;letter-spacing:0;text-transform:none;color:var(--sa)}
+.stg.sy .stg-title{font:640 clamp(23px,min(3.3cqw,6cqh),42px)/1.12 inherit;font-family:inherit;letter-spacing:-.02em;background:none;-webkit-background-clip:border-box;background-clip:border-box;color:rgb(var(--si));margin:2px 0 4px}
+.stg.sy-w-paper .stg-title,.stg.sy-w-city .stg-title{font-family:Fraunces,Georgia,serif;font-weight:560;letter-spacing:-.01em}
+.stg.sy .stg-cap{background:rgb(var(--sg)/.7);border-color:rgb(var(--si)/.16);font-family:inherit}
+/* the scene: its card above, its words below. Once the picture is there the card is gone and the room can be turned */
+.stg.sy.room .stg-scene{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;padding:8px 28px 0;animation:none;gap:14px}
+.stg.sy.room .stg-scene>.stg-art{grid-row:1;transition:opacity .5s ease}.stg.sy.room .stg-scene>.sy-words{grid-row:2}
+.stg.sy.on .stg-scene{pointer-events:none}.stg.sy.on .stg-scene>.stg-art{opacity:0;visibility:hidden}
+.stg.sy.on.back .stg-scene>.stg-art{opacity:1;visibility:visible;pointer-events:auto;background:color-mix(in srgb,var(--sy-card) 94%,transparent);justify-content:flex-start;align-self:end;height:auto;max-height:100%}
+.sy-words{max-width:980px;min-width:0;position:relative}
+.stg.sy.on .sy-words button,.stg.sy.on .sy-words a{pointer-events:auto}
+.sy-eye{font-size:14px;color:var(--sa)}
+.sy-wait{font-size:14px;color:rgb(var(--sd))}.stg.sy.on .sy-wait{display:none}
+.sy-line{margin:2px 0 0;font-size:clamp(15px,1.25cqw,17px);line-height:1.5;color:rgb(var(--sd));max-width:76ch}
+.stg .sy-src{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:4px;font-size:12px;color:rgb(var(--sd))}.stg .sy-src .st-src,.stg .sy-src a{font-size:12px;font-weight:400;color:rgb(var(--sd));text-transform:none;letter-spacing:0;margin:0;padding:0;border:0}
+.stg .sy-src .st-illus{color:var(--sa)}
+.sy-places{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:8px -10px 0;scroll-behavior:smooth}
+.sy-places button{flex:none;min-height:40px;padding:0 13px;border:0;border-radius:999px;background:none;color:rgb(var(--sd));font:500 14px/1.2 inherit;font-family:inherit;cursor:pointer;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sy-places button:hover{background:rgb(var(--si)/.10)}.sy-places button.on{background:rgb(var(--si)/.18);color:rgb(var(--si))}
+.sy-places button:focus-visible{outline:2px solid var(--sa);outline-offset:-2px}
+.stg.sy .stg-bar{background:none;border:0;backdrop-filter:none;margin:4px 20px 12px;padding:6px 0}
+.stg.sy .stg-b,.stg.sy .stg-ver button,.stg.sy .stg-crumb{min-height:40px;min-width:40px;border-radius:999px;border:1px solid rgb(var(--si)/.24);background:rgb(var(--sg)/.6);color:rgb(var(--si));font-weight:500;font-size:14px}
+.stg.sy .stg-b:hover:not(:disabled){background:color-mix(in srgb,rgb(var(--sg)) 82%,rgb(var(--si)))}.stg.sy .stg-b:focus-visible{outline:2px solid var(--sa);outline-offset:2px}
+.stg.sy .stg-play{background:rgb(var(--si));color:rgb(var(--sg));border-color:transparent}.stg.sy.lt .stg-play{color:#fff}
+.stg.sy .stg-play:hover:not(:disabled){background:rgb(var(--si)/.86)}
+.stg.sy .stg-deep{background:rgb(var(--sg)/.6)}
+.stg.sy .stg-wait{background:rgb(var(--sg)/.88);border-color:rgb(var(--si)/.2)}.stg.sy .stg-wait i{background:var(--sa);box-shadow:none}
+.stg.sy .st-keepbox{background:rgb(var(--sg));color:rgb(var(--si));border-color:rgb(var(--si)/.2);z-index:4!important}
+.stg.sy .stg-empty-h{color:rgb(var(--si))}.stg.sy .stg-empty p{color:rgb(var(--sd))}
+/* on its card: the drawing 24l makes, in the world's ink */
+.stg.sy.room .stg-art{--txt:var(--sy-ink);--dim:var(--sy-dim);--dim2:var(--sy-dim);--line:var(--sy-line);--bg:var(--sy-card);--bg2:var(--sy-card);--bg3:var(--sy-card);--acc:var(--sy-acc);
+  color:var(--sy-ink);background:var(--sy-card);border-radius:14px;box-shadow:0 18px 44px rgba(6,10,24,.28);padding:18px 22px;max-width:1080px;width:100%;box-sizing:border-box;margin:0 auto;overflow:auto;justify-content:safe center}
+.stg.sy.room .stg-art .st-axis text,.stg.sy.room .stg-art .st-pie-l,.stg.sy.room .stg-art .st-val,.stg.sy.room .stg-art .st-tagtext{fill:var(--sy-ink)}
+.stg.sy.room .stg-art .st-grid{stroke:var(--sy-line)}.stg.sy.room .stg-art .st-legend{color:var(--sy-dim)}
+.stg.sy.room .stg-art .st-sea{fill:color-mix(in srgb,var(--sy-card) 88%,#2f7fc0)}.stg.sy.room .stg-art .st-grat line{stroke:var(--sy-line)}
+.stg.sy.room .stg-art .st-country{fill:color-mix(in srgb,var(--sy-card) 80%,var(--sy-ink));stroke:var(--sy-line)}.stg.sy.room .stg-art .st-country.on{fill:color-mix(in srgb,var(--sy-acc) calc(var(--t,1)*78%),color-mix(in srgb,var(--sy-card) 80%,var(--sy-ink)));stroke:var(--sy-acc);filter:none}
+.stg.sy.room .stg-art .st-tag{fill:var(--sy-card);stroke:var(--sy-line)}.stg.sy.room .stg-art .st-pt,.stg.sy.room .stg-art .st-pulse{fill:var(--sy-acc)}
+.stg.sy.room .stg-art .st-arcs path{stroke:var(--sy-acc);filter:none}
+.stg.sy.room .stg-art .st-num,.stg.sy.room .stg-art .st-step,.stg.sy.room .stg-art .st-mapnotes li{background:color-mix(in srgb,var(--sy-card) 95%,var(--sy-ink));border-color:var(--sy-line);backdrop-filter:none;color:var(--sy-ink)}
+.stg.sy.room .stg-art .st-num-v{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:var(--sy-acc);filter:none;font-weight:600}
+.stg.sy.room .stg-art .st-num-l,.stg.sy.room .stg-art .st-step-x,.stg.sy.room .stg-art .st-tl-n,.stg.sy.room .stg-art .st-num-n{color:var(--sy-dim)}
+.stg.sy.room .stg-art .st-arrow,.stg.sy.room .stg-art .st-tl-w{color:var(--sy-acc);text-shadow:none}.stg.sy.room .stg-art .st-step-n{background:var(--sy-acc);color:var(--sy-card)}
+.stg.sy.room .stg-art .st-tl-dot{background:var(--sy-acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--sy-acc) 20%,transparent)}.stg.sy.room .stg-art .st-tl-e::before{background:color-mix(in srgb,var(--sy-acc) 35%,transparent)}
+.stg.sy.room .stg-art .st-tablewrap{border:0;background:none}.stg.sy.room .stg-art .st-table th{background:var(--sy-card);color:var(--sy-acc)}.stg.sy.room .stg-art .st-table td{border-top-color:var(--sy-line)}
+.stg.sy.room .stg-art .st-mapnotes b{color:var(--sy-ink)}
+.stg.sy.room .stg-art .stg-pic{border-radius:6px;box-shadow:none;background:none}.stg.sy.room .stg-art .stg-pic img{object-fit:contain;animation:none}
+@media (pointer:coarse){.sy-places button,.stg.sy .stg-b,.stg.sy .stg-ver button,.stg.sy .stg-crumb{min-height:44px;min-width:44px}}
+body.dev-mobile .stg.sy.room:not(.lt)::after{background:linear-gradient(180deg,rgb(var(--sg)/.72) 0,rgb(var(--sg)/.5) 84px,rgb(var(--sg)/0) 170px),linear-gradient(0deg,rgb(var(--sg)/.94) 0,rgb(var(--sg)/.8) min(230px,34%),rgb(var(--sg)/0) min(400px,54%))}
+body.dev-mobile .stg.sy.room .stg-scene{padding:8px 18px 0}body.dev-mobile .stg.sy.room .stg-art{padding:12px}
+body.dev-mobile .stg.sy .stg-bar{margin:4px 10px 8px}body.dev-mobile .stg.sy .stg-title{font-size:24px}
+body.dev-mobile .sy-line{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+@container (max-aspect-ratio:8/10){.stg.sy.room .stg-title{font-size:24px}}
+@container (max-height:520px){.sy-line{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.stg.sy .stg-bar{margin:2px 14px 6px}}
+@media (prefers-reduced-motion:reduce){.sy-pics,.sy-frame,.sy-pic,.stg.sy.room::after{transition:none}}
+/* the way there: one button, how you travel beside it, and the place's own page */
+.sy-ways{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 2px}
+.sy-gogo{display:inline-flex;align-items:stretch;border-radius:999px;background:rgb(var(--si));color:rgb(var(--sg));overflow:hidden}
+.stg .sy-ways a{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 16px;font:600 14.5px/1.2 var(--font,inherit);text-decoration:none;white-space:nowrap;box-sizing:border-box}
+.stg .sy-ways .sy-go{color:inherit;padding-right:12px}.stg .sy-ways .sy-go:hover{background:rgb(var(--sg)/.10)}
+.stg .sy-ways .sy-map{border-radius:999px;border:1px solid rgb(var(--si)/.34);background:rgb(var(--sg)/.55);color:rgb(var(--si));font-weight:500}.stg .sy-ways .sy-map:hover{background:rgb(var(--sg)/.85)}
+.stg .sy-how{min-height:42px;border:0;border-left:1px solid rgb(var(--sg)/.22);border-radius:0;background:transparent;color:inherit;font:500 14px/1.2 var(--font,inherit);padding:0 30px 0 12px;cursor:pointer;box-shadow:none;width:auto;margin:0;appearance:none;-webkit-appearance:none}
+.stg .sy-gogo{position:relative}.stg .sy-gogo::after{content:'';position:absolute;right:14px;top:50%;width:7px;height:7px;margin-top:-6px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:rotate(45deg);pointer-events:none}
+.stg .sy-how option{color:#10141e;background:#fff}
+.sy-ways a:focus-visible,.sy-how:focus-visible{outline:2px solid var(--sa);outline-offset:2px}
+.sy-ic{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+@media (pointer:coarse){.stg .sy-ways a,.stg .sy-how{min-height:44px}}
+.stg .stg-play.wide{padding:0 18px;font-weight:600}
+/* everything else you can do with a story, in one list */
+.stg .stg-more{display:grid;gap:2px;padding:8px;min-width:270px}
+.stg .stg-more-i{display:grid;grid-template-columns:28px 1fr;column-gap:8px;align-items:center;text-align:left;min-height:52px;padding:8px 10px;border:0;border-radius:10px;background:none;color:inherit;cursor:pointer;font-family:inherit}
+.stg .stg-more-i i{grid-row:1/3;font-style:normal;font-size:17px;text-align:center}.stg .stg-more-i b{font-size:14.5px;font-weight:600;line-height:1.25}.stg .stg-more-i span{font-size:12.5px;opacity:.78;line-height:1.3}
+.stg .stg-more-i:hover,.stg .stg-more-i:focus-visible{background:rgb(127 140 170/.22);outline:none}
+.stg .stg-more .stg-long{display:inline}
+/* on a wide Stage the way there stands beside the words, so the picture keeps its room */
+@container (min-width:860px){.stg.sy .sy-words{max-width:none}.stg.sy .sy-words:has(.sy-ways){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:24px}.stg.sy .sy-words:has(.sy-ways)>*{grid-column:1/-1}
+  .stg.sy .sy-words:has(.sy-ways)>:is(.sy-line,.sy-src){grid-column:1}.stg.sy .sy-words>.sy-ways{grid-column:2;grid-row:3/5;align-self:center;flex-wrap:nowrap;margin:0}.stg.sy .sy-words:has(.sy-ways)>.stg-title{grid-row:2}
+  .stg.sy .sy-words:has(.sy-ways)>.sy-line{grid-row:3}.stg.sy .sy-words:has(.sy-ways)>.sy-src{grid-row:4}.stg.sy .sy-words:has(.sy-ways)>.sy-places{grid-row:5}}
+body.dev-mobile .stg-bar:has(.stg-play.wide) .stg-prev{display:none}body.dev-mobile .stg .sy-src,body.dev-mobile .stg .sy-src :is(span,a,.st-src){font-size:11px;line-height:1.3}
+body.dev-mobile .stg .sy-ways{gap:6px}body.dev-mobile .stg .sy-ways a{padding:0 11px;gap:6px;font-size:14px}body.dev-mobile .stg .sy-how{padding:0 26px 0 9px;max-width:92px}body.dev-mobile .stg .sy-gogo::after{right:11px}
+body.dev-mobile .stg.sy.room:not(.lt):has(.sy-ways)::after{background:linear-gradient(180deg,rgb(var(--sg)/.72) 0,rgb(var(--sg)/.5) 84px,rgb(var(--sg)/0) 170px),linear-gradient(0deg,rgb(var(--sg)/.96) 0,rgb(var(--sg)/.88) min(300px,46%),rgb(var(--sg)/0) min(430px,66%))}

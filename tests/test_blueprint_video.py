@@ -184,7 +184,13 @@ def test_telegram_sends_a_blueprint_with_no_form_as_a_walk_through(monkeypatch):
     me, sent, _ = _tg(clips=False)
     assert asyncio.run(TelegramBridge.send_clips(me, [flow], 7, items, [b"p"] * len(items))) == 0 and sent == []
     src = (ROOT / "agentos/telegram.py").read_text()
-    assert "self.send_clips(scenes, chat_id, items, pngs)" in src
+    # everything but a map of one city gets its video: that one's pictures already are the place
+    assert "self.send_clips([sc for sc in scenes if not storyroom.in_city(sc)], chat_id, items, pngs)" in src
+    from agentos import storyroom
+    at = [{"name": "A", "lat": 12.97, "lon": 77.64}, {"name": "B", "lat": 12.98, "lon": 77.60}]
+    far = [{"name": "A", "lat": 12.97, "lon": 77.64}, {"name": "B", "lat": 48.85, "lon": 2.35}]
+    town, world = (stage.clean({"kind": "map", "title": "Two places", "points": p, "source": "a guide"})[0] for p in (at, far))
+    assert storyroom.in_city(town) and not storyroom.in_city(world) and not storyroom.in_city(flow)
 
 
 class _Link:
