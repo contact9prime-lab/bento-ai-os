@@ -441,6 +441,7 @@ function islShellWant(){
     else if(here&&here!==home)want[here]=1;
   });
   ISL.shells.forEach(s=>{if(OF3.focus===s.name||OF3.follow===s.name)want[s.key]=1});
+  if(typeof WK==='object'&&WK.on&&WK.room)want[WK.room]=1;                     // somebody walked up to it
   return want;
 }
 function islShells(now,dt){
@@ -639,7 +640,7 @@ function islWorld(S,still,L,v){
   // ---- each room's building ----
   sh.rooms.forEach((q,i)=>{const col=v.colors[q.r.color]||'#94a3b8';if(grand)grShell(S,q,Math.max(0,sh.rooms.filter(o=>o.r.kind==='dept').indexOf(q)),col);else islShell(S,q,SET.shell,col,v);obst.push({rect:q})});
   // ---- the houses: each department's district, behind its room as the camera sees it ----
-  const b=of3Basis(1e9),scr=(x,z)=>({sx:x*b.right.x+z*b.right.z,sy:x*b.up.x+z*b.up.z});
+  const b=of3Basis(1e9,true),scr=(x,z)=>({sx:x*b.right.x+z*b.right.z,sy:x*b.up.x+z*b.up.z});
   const panes=[];
   const roomBox=q=>{const cs=[[q.cx-q.hx,q.cz-q.hz],[q.cx+q.hx,q.cz-q.hz],[q.cx-q.hx,q.cz+q.hz],[q.cx+q.hx,q.cz+q.hz]].map(c=>scr(c[0],c[1]));
     return {x0:Math.min(...cs.map(c=>c.sx)),x1:Math.max(...cs.map(c=>c.sx)),y0:Math.min(...cs.map(c=>c.sy)),y1:Math.max(...cs.map(c=>c.sy))}};
@@ -944,7 +945,7 @@ function islLight(){
   const sunAt=Lg.sun.position.clone();if(Lg.off){Lg.sun.position.x+=Lg.off[0];Lg.sun.position.z+=Lg.off[1]}
   Lg.sun.color.copy(sunC);Lg.sun.intensity=a[4]+(b[4]-a[4])*k;
   Lg.hemi.intensity=a[5]+(b[5]-a[5])*k;Lg.hemi.color.copy(top).lerp(new T.Color(night>.5?'#9db4e8':'#ffffff'),.5+night*.2);
-  OF3.scene.background=hor.clone();
+  OF3.scene.background=hor.clone();ISL.air={top:top.clone(),hor:hor.clone()};
   ISL_FX.u.uDay.value=1-night;ISL.base={sun:Lg.sun.intensity*(1+(OF3.hq?night*.7:0)),hemi:Lg.hemi.intensity*(OF3.hq?.62+night*1.05:1),sky:hor.clone().lerp(top,.35),sunC:sunC.clone()};
   islEnv(top.clone(),hor.clone(),new T.Color(SET.grass[0]).multiplyScalar(.5*(1-night*.8)));
   if(ISL.water){const u=ISL.water;u.uSky.value.copy(hor);u.uSunCol.value.copy(sunC);u.uNight.value=night;
@@ -1023,7 +1024,7 @@ function islCars(){
 function islMoving(){const tr=ISL.train;return !!(OF3.island&&((tr&&(tr.to!==undefined||ISL.queue.length))||islShellsMoving()))}
 /* ---------------- the time of day, as an input ---------------- */
 function islControls(){
-  if(!OF3.ui||OF3.ui.querySelector('.isl-time')){if(typeof tgButtons==='function')tgButtons();return islControlsPaint()}
+  if(!OF3.ui||OF3.ui.querySelector('.isl-time')){tuButtons();if(typeof tgButtons==='function')tgButtons();return islControlsPaint()}
   const t=document.createElement('div');t.className='isl-time';t.setAttribute('role','group');t.setAttribute('aria-label','Time and weather in the town');
   t.innerHTML='<button class="isl-tb" data-isl="open" title="Time and weather" aria-label="Time and weather"></button>'
     +'<div class="isl-tr" hidden><input type="range" min="0" max="24" step="0.25" aria-label="Hour of the day">'
@@ -1034,7 +1035,7 @@ function islControls(){
     if(b.dataset.isl==='live')islSetHour(null)};
   t.querySelector('input').oninput=e=>islSetHour(e.target.value);
   const wx=t.querySelector('select');if(wx)wx.onchange=e=>islWeatherSet(e.target.value);
-  OF3.ui.appendChild(t);islControlsPaint();if(typeof tgButtons==='function')tgButtons();
+  OF3.ui.appendChild(t);islControlsPaint();tuButtons();if(typeof tgButtons==='function')tgButtons();
 }
 function islControlsPaint(){
   const t=OF3.ui&&OF3.ui.querySelector('.isl-time');if(!t)return;
@@ -1044,7 +1045,7 @@ function islControlsPaint(){
   t.querySelector('.isl-live').hidden=!islHourSet();
   const x=t.querySelector('select');if(x){let w='auto';try{w=localStorage.getItem('island.weather')||'auto'}catch(e){}x.value=ISL_WX[w]?w:'auto'}
 }
-function islControlsOff(){const t=OF3.ui&&OF3.ui.querySelector('.isl-time');if(t)t.remove()}
+function islControlsOff(){if(OF3.ui)OF3.ui.querySelectorAll('.tu-b').forEach(b=>b.remove());const t=OF3.ui&&OF3.ui.querySelector('.isl-time');if(t)t.remove()}
 /* Is the 3D office drawn as a town? The Town scene always is; a window when its look is. */
 function islWanted(){
   const v=OFFICE.view;if(!v||v.zero)return false;

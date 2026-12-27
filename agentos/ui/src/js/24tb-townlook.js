@@ -141,12 +141,14 @@ var ISL_WATER_V='varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.
 function islWaterF(){return `uniform sampler2D uField;uniform vec4 uBox;uniform float uTime,uNight,uFoam,uCover,uDay,uWind,uRain,uMist,uFogD;uniform vec3 uDeep,uShallow,uSky,uSun,uSunCol,uMistCol,uSand,uFogC;varying vec3 vW;
   ${ISL_GLSL}
   float wv(vec2 p,float t){float a=0.;
-    a+=iN(p*.62+vec2(t*.21,t*.13))*.9;a+=iN(p*1.35+vec2(-t*.24,t*.19))*.5;a+=iN(p*2.9+vec2(t*.4,-t*.27))*.26;a+=iN(p*6.1-vec2(t*.5,t*.42))*.13;return a;}
+    a+=iN(p*.62+vec2(t*.21,t*.13))*.9;a+=iN(p*1.35+vec2(-t*.24,t*.19))*.5;a+=iN(p*2.9+vec2(t*.4,-t*.27))*.26;a+=iN(p*6.1-vec2(t*.5,t*.42))*.13;
+    // long low waves going somewhere: without them the surface only simmered, and read as still
+    float b=iN(p*.31+vec2(t*.05,-t*.04))*6.;a+=(sin(p.x*1.15+p.y*.72-t*1.05+b)*.5+sin(p.x*-.55+p.y*1.7-t*1.3+b*1.4)*.32)*.2;return a;}
   void main(){
     vec2 uv=(vW.xz-uBox.xy)/uBox.zw+.5;
     float inside=step(0.,uv.x)*step(uv.x,1.)*step(0.,uv.y)*step(uv.y,1.);
     float d=mix(4.6,(128.-texture2D(uField,uv).r*255.)/28.,inside);
-    vec2 p=vW.xz;float t=uTime*(.7+uWind*.6),e=.09,h0=wv(p,t);
+    vec2 p=vW.xz;float t=uTime*(1.15+uWind*.8),e=.09,h0=wv(p,t);
     vec2 gr=vec2(wv(p+vec2(e,0.),t)-h0,wv(p+vec2(0.,e),t)-h0)/e;
     vec3 N=normalize(vec3(-gr.x*(.09+uWind*.12),1.,-gr.y*(.09+uWind*.12)));
     vec3 V=normalize(cameraPosition-vW),L=normalize(uSun);
@@ -166,8 +168,13 @@ function islWaterF(){return `uniform sampler2D uField;uniform vec4 uBox;uniform 
     // the sun on the water
     vec3 H=normalize(L+V);float sp=pow(max(dot(N,H),0.),190.),sp2=pow(max(dot(normalize(N+vec3(gr.x,0.,gr.y)*.1),H),0.),42.);
     c+=uSunCol*(sp*1.5+sp2*.1)*(1.-uCover*.55)*(1.-cl*uDay)*mix(1.,.5,uNight);
+    // and where a wave turns it into your eye
+    float gl=iN(p*7.3+vec2(t*.9,t*.5))*iN(p*8.9-vec2(t*.7,-t*.8));c+=mix(uSunCol,vec3(1.),.35)*smoothstep(.62,.8,gl)*smoothstep(1.05,1.5,h0)*(.16+.3*fres)*(1.-uCover*.5)*mix(1.,.55,uNight);
+    // at night the long waves carry the light of the sky towards you: dark water hid that they were moving at all
+    float lw=iN(p*.31+vec2(t*.05,-t*.04))*6.,ro=sin(p.x*1.15+p.y*.72-t*1.05+lw)*.6+sin(p.x*-.55+p.y*1.7-t*1.3+lw*1.4)*.4;
+    c+=mix(uSky,uSunCol,.45)*smoothstep(.25,.95,ro)*(.35+.65*iN(p*vec2(3.1,5.3)+t*.5))*uNight*.16*smoothstep(.3,1.6,d);
     // waves that reach the shore, broken up, and the wet line they leave
-    float br=iF(p*2.4+vec2(t*.12,0.)),ph=d*2.7+uTime*.34+br*1.1,li=fract(ph);
+    float br=iF(p*2.4+vec2(t*.12,0.)),ph=d*2.7+uTime*.5+br*1.1,li=fract(ph);
     float lap=smoothstep(.0,.1,li)*smoothstep(.36,.1,li)*smoothstep(1.25,.18,d)*smoothstep(.02,.12,d);
     float edge=smoothstep(.3,.06,d+(br-.5)*.24)*step(-.6,d);
     vec2 pw=vec2(p.x*.8+p.y*.6,-p.x*.6+p.y*.8);float caps=smoothstep(1.2,1.32,h0+(uWind-.45)*.3)*smoothstep(.52,.75,iN(vec2(pw.x*3.,pw.y*13.)+t))*smoothstep(1.2,2.6,d);
@@ -192,12 +199,13 @@ function islWaterLite(){return `uniform sampler2D uField;uniform vec4 uBox;unifo
           float d=mix(4.6,(128.0-texture2D(uField,uv).r*255.0)/28.0,inside);
           float shore=1.0-smoothstep(0.0,2.2,d);
           vec2 q=vW.xz*1.1;
-          float w1=n(q+vec2(uTime*.25,uTime*.18)),w2=n(q*2.3-vec2(uTime*.3,-uTime*.2)),w3=n(q*5.1+vec2(uTime*.5,uTime*.35));
+          float w1=n(q+vec2(uTime*.42,uTime*.3)),w2=n(q*2.3-vec2(uTime*.5,-uTime*.34)),w3=n(q*5.1+vec2(uTime*.8,uTime*.56));
+          float roll=sin(q.x*1.05+q.y*.66-uTime*1.5+w1*4.);
           vec3 nrm=normalize(vec3((w1-.5)*.35+(w2-.5)*.18+(w3-.5)*.08,1.0,(w2-.5)*.35+(w3-.5)*.08));
           vec3 V=normalize(cameraPosition-vW);
           float fres=pow(1.0-max(dot(V,nrm),0.0),3.0);
           vec3 c=mix(uDeep,uShallow,shore);
-          c=mix(c,uSky,fres*.5);
+          c*=.97+.06*roll+.07*(w2-.5);c=mix(c,uSky,clamp(fres*.5+max(0.,roll)*.05,0.,.6));
           float glint=pow(max(dot(reflect(-normalize(uSun),nrm),V),0.0),110.0);
           c+=uSunCol*glint*(1.0-uNight)*1.3;
           float foam=smoothstep(.55,.2,d)*(1.0-smoothstep(.2,.05,d));

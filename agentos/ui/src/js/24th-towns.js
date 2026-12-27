@@ -24,7 +24,7 @@ async function twOpen(tab){
 }
 function twClose(){if(!TW.el)return;TW.el.remove();TW.el=null;document.body.classList.remove('tw-on');twFrame();if(TW.back&&TW.back.isConnected)TW.back.focus()}
 /* The whole town in what the sheet leaves free, and back again. */
-function twFrame(){if(!OF3.view||!OFFICE.L)return;OF3.focus=null;OF3.follow='';OF3.userMoved=false;OF3.padSig=of3PadSig();OF3.fit=of3FitView();of3Go(OF3.fit,450)}
+function twFrame(){if(!OF3.view||!OFFICE.L)return;OF3.focus=null;OF3.follow='';OF3.userMoved=false;OF3.padSig=of3PadSig();OF3.fit=tuFront(of3FitView);of3Go(OF3.fit,450)}
 /* One change at a time: the sheet waits for the answer, and a refusal is said in it. */
 async function twDo(fn){
   if(TW.busy)return;TW.busy=true;twPaint();

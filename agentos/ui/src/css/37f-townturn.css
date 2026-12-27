@@ -1,0 +1,6 @@
+/* The Town under a hand (24tm-townturn.js): it says it can be turned, and a finger's drag is the town's. */
+body.imm-island:not(.has-win):not(.kiosk) :is(#desktop,#home),.of-cv3.tu{cursor:grab}
+body.imm-island:not(.kiosk) :is(#desktop,#wall){touch-action:none}
+body.tu-on,body.tu-on :is(#desktop,#home,.of-cv3){cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+/* the cards ride along without a lag of their own, and take no tap while the town is moving */
+body.tu-on .of3-ui>*{pointer-events:none;transition:none}

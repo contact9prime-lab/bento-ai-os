@@ -898,11 +898,11 @@ function officeFrame(now){
   const play=typeof TG==='object'&&TG.on,out=OF3.island&&OF3.hq&&OF3.view&&OF3.ch/OF3.view.h>125&&islStrolling();      // close enough to see a step
   const light=officeLight(),every=work?(light?1/8:1/30):decor?(light?1/4:1/30):(light?2:sea?1/15:1/6);
   // 1/75, not 1/60: a 60 Hz screen's frames are never exactly on time, and one judged early is skipped
-  const due=play?(OF3.hq?1/75:1/30):out?Math.min(every,1/24):every;
+  const due=play?(OF3.hq?1/75:1/30):tuEvery(out?Math.min(every,1/24):every,work);       // 24tm: how the town keeps up with a hand
   if(dt<due){
     // not due yet: wait on a timer, not on every refresh (a frame asked for is a frame drawn)
     O.raf=-1;O.wait=setTimeout(()=>{O.raf=requestAnimationFrame(officeFrame)},Math.max(4,(due-dt)*1000-4));return}
-  O.last=now;
+  O.last=now;tuPace(dt);
   // one bad frame must not end the loop: an exception here used to leave the
   // Office blank until it was closed and opened again
   try{officeStep(Math.min(.1,dt));officeDraw()}catch(e){console.warn('office frame',e)}

@@ -21,6 +21,7 @@
    Cost: walls and roofs join the town's one mesh; every lamp is one set of points; windows are
    instanced. Drawn in software or on a small screen (OF3.hq false) the snow is in the colours, there
    are fewer firs and no light on the ground. GUI and SUI: this. TUI: `bento office setting citadel`. */
+var GR_NEAR=33;                                // how far out the eye may stand where there are hills
 var GR={view:null,arch:'point',turn:[],drift:[],beam:null,glow:[],pools:[],panes:[],sky:null,pts:null,win:null,pool:null,tex:{},fog:null};
 var GR_FOV=44,GR_LOW=.45,GR_SKY=.3;             // how wide the picture is, and how low you stand (OF3_DIR's middle number)
 var GR_PALE='#e3cabd',GR_GOLD='#e9b04a',GR_IRON='#2b2533';
@@ -44,13 +45,15 @@ function grDir(h){
   return [1,OF3_DIR[1]+(GR_LOW-OF3_DIR[1])*k,1];
 }
 function grFrame(t,h,asp,b){
-  const T=OF3.T,D=h/Math.tan(GR_FOV*Math.PI/360);
+  const T=OF3.T;let D=h/Math.tan(GR_FOV*Math.PI/360),fov=GR_FOV;
+  // from the side and the back the hills stand where the eye would be, so it comes in front of them and sees wider
+  const s=typeof tuSide==='function'?tuSide():0;if(s&&D>GR_NEAR){D+=(GR_NEAR-D)*s;fov=2*Math.atan(h/D)*180/Math.PI}
   if(!OF3.cam||!OF3.cam.isPerspectiveCamera)OF3.cam=new T.PerspectiveCamera(GR_FOV,asp,.5,900);
-  const c=OF3.cam;c.fov=GR_FOV;c.aspect=asp;c.near=Math.max(.4,D*.05);c.far=D+600;
-  c.position.copy(t).addScaledVector(b.d,D);c.lookAt(t);
+  const c=OF3.cam;c.fov=fov;c.aspect=asp;c.near=Math.max(.4,D*.05);c.far=D+600;
+  c.position.copy(t).addScaledVector(b.d,D);if(s&&GR.farH)c.position.y=Math.max(c.position.y,GR.farH(c.position.x,c.position.z)+2.2);c.lookAt(t);
   // the picture's window is moved up, not tilted: walls stay upright and there is a sky over them
   if(GR.low>.001)c.setViewOffset(OF3.cw,OF3.ch,0,-OF3.ch/2*GR_SKY*GR.low,OF3.cw,OF3.ch);else if(c.view)c.clearViewOffset();
-  if(GR.pts)GR.pts.uS.value=OF3.ch*OF3.r.getPixelRatio()/(2*Math.tan(GR_FOV*Math.PI/360));
+  if(GR.pts)GR.pts.uS.value=OF3.ch*OF3.r.getPixelRatio()/(2*Math.tan(fov*Math.PI/360));
   if(GR.sky)GR.sky.position.copy(c.position);
   // the far shore stays in the mist however far back a tall phone has to stand
   if(OF3.scene&&OF3.scene.fog){OF3.scene.fog.density=.0098*(GR.view?GR.view.fog:1)*Math.min(1,30/D);if(GR.fog)GR.fog.uFogD.value=OF3.scene.fog.density}
