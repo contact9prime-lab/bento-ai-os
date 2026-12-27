@@ -10,6 +10,11 @@
 - **On a phone** lists, timelines and tables stay easy to read. Telegram and WhatsApp get the same pictures.
 - Years on a chart no longer have a comma, and a price has its sign in front.
 
+## 0.133.1 — 2026-12-26
+
+- The filming script for a daily video, `packaging/dev/reel/daily/winter.py`: the Town as Emberwick, a mission's room and its sealed letter. Nothing changes in the product.
+- The videos' narrator can be Supertonic as well as Kokoro (`voice.py --supertonic`), with several takes of each line.
+
 ## 0.133.0 — 2026-12-26
 
 **The six ready-made towns, rebuilt as places**
