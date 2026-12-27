@@ -138,17 +138,17 @@ def main():
             p.click("button:text-is('Walk')")
         p.wait_for_timeout(1800)
         me = p.evaluate(ME)
-        check(me["on"] and p.evaluate("()=>!!document.querySelector('.wk')"), f"Walk takes you to the street: {me}")
+        check(me["on"] and p.evaluate("()=>!!document.querySelector('.twk')"), f"Walk takes you to the street: {me}")
         shot("3-street")
         if a.phone:
-            r = p.evaluate("()=>{const r=document.querySelector('.wk-stick').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}")
+            r = p.evaluate("()=>{const r=document.querySelector('.twk-stick').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}")
             touch("touchStart", tuple(r))
             touch("touchMove", (r[0] + 10, r[1] - 40))
             p.wait_for_timeout(1500)
             touch("touchEnd")
             n = p.evaluate(ME)
             check(abs(n["x"] - me["x"]) + abs(n["z"] - me["z"]) > .5, f"the stick walks: {n}")
-            small = p.evaluate("()=>[...document.querySelectorAll('.wk button')].map(e=>{const r=e.getBoundingClientRect();return [r.width,r.height,r.left,r.right,e.textContent]})"
+            small = p.evaluate("()=>[...document.querySelectorAll('.twk button')].map(e=>{const r=e.getBoundingClientRect();return [r.width,r.height,r.left,r.right,e.textContent]})"
                                ".filter(r=>r[0]<43.5||r[1]<43.5||r[2]<0||r[3]>390.5)")
             check(not small, f"every control is 44px and on the screen: {small[:4]}")
         else:
@@ -188,10 +188,10 @@ def main():
             check(p.evaluate("()=>!wkShut(WK.x,WK.z)&&WK.lift<.1"), "and F sets you down where there is ground")
             p.keyboard.press("Escape")
         else:
-            p.tap(".wk-done")
+            p.tap(".twk-done")
         p.wait_for_timeout(700)
         v = p.evaluate(AT)
-        check(not p.evaluate(ME)["on"] and p.evaluate("()=>!document.querySelector('.wk')&&!WK.sky"), "leaving takes it all away")
+        check(not p.evaluate(ME)["on"] and p.evaluate("()=>!document.querySelector('.twk')&&!WK.sky"), "leaving takes it all away")
         check(a.phone or abs(v["h"] - front["h"]) < .2 and abs(v["yaw"]) < .01, f"and you are back where you looked from: {v}")
         shot("6-back")
         b.close()

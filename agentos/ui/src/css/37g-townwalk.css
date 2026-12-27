@@ -1,17 +1,17 @@
 /* Walking in the Town (24tn-townwalk.js): the picture is yours to look round, with one row of controls in the
    Town's own dark glass. Approvals, messages and dialogs stay above it. */
-.wk{position:absolute;inset:0;z-index:5;font-family:var(--font,inherit);color:#eef0ff;user-select:none;-webkit-user-select:none;--tt:max(38px,var(--tap,38px))}
-.wk.full{position:fixed;z-index:9000}
-.wk *{box-sizing:border-box}.wk [hidden]{display:none!important}
-.wk-pad{position:absolute;inset:0;cursor:grab;touch-action:none}.wk-pad:active{cursor:grabbing}
-.wk-head{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:calc(100% - 24px);padding:9px 16px;border-radius:999px;background:rgba(18,21,38,.84);border:1px solid rgba(255,255,255,.14);font-size:14px;line-height:1.3;pointer-events:none}
-.wk.full .wk-head{top:46px}
-.wk-at{font-size:15px;font-weight:650;white-space:nowrap}.wk-tip{color:#c3c8e6}
-.wk-bar{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:8px;padding:8px;border-radius:16px;background:rgba(18,21,38,.84);border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 24px rgba(0,0,0,.3)}
-.wk .wk-bar .tw-b{min-width:44px;touch-action:none;white-space:nowrap}
-.wk-stick{position:absolute;left:22px;bottom:96px;width:124px;height:124px;border-radius:50%;background:rgba(18,21,38,.55);border:1px solid rgba(255,255,255,.3);touch-action:none;display:grid;place-items:center}
-.wk-stick i{width:52px;height:52px;border-radius:50%;background:rgba(238,240,255,.88);box-shadow:0 4px 12px rgba(0,0,0,.35)}
-body.wk-on :is(#omnibar,#omnicards,#home,#icons,#widgets,#taskbar,#aibubble,.of3-zoom,.isl-time,.tq-more){visibility:hidden!important}
-body.has-win .wk.full,body.deck-full .wk.full{display:none}
-@media (max-width:760px){.wk-at:not([hidden])+.wk-tip{display:none}.wk-tip{font-size:13px}.wk-bar{gap:6px;padding:6px;bottom:calc(14px + env(safe-area-inset-bottom,0px))}.wk .wk-bar .tw-b{padding:0 11px;--tt:44px;min-height:44px}
-  body.phone .wk.full{z-index:9400}}
+.twk{position:absolute;inset:0;z-index:5;font-family:var(--font,inherit);color:#eef0ff;user-select:none;-webkit-user-select:none;--tt:max(38px,var(--tap,38px))}
+.twk.full{position:fixed;z-index:9000}
+.twk *{box-sizing:border-box}.twk [hidden]{display:none!important}
+.twk-pad{position:absolute;inset:0;cursor:grab;touch-action:none}.twk-pad:active{cursor:grabbing}
+.twk-head{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:calc(100% - 24px);padding:9px 16px;border-radius:999px;background:rgba(18,21,38,.84);border:1px solid rgba(255,255,255,.14);font-size:14px;line-height:1.3;pointer-events:none}
+.twk.full .twk-head{top:46px}
+.twk-at{font-size:15px;font-weight:650;white-space:nowrap}.twk-tip{color:#c3c8e6}
+.twk-bar{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:8px;padding:8px;border-radius:16px;background:rgba(18,21,38,.84);border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.twk .twk-bar .tw-b{min-width:44px;touch-action:none;white-space:nowrap}
+.twk-stick{position:absolute;left:22px;bottom:96px;width:124px;height:124px;border-radius:50%;background:rgba(18,21,38,.55);border:1px solid rgba(255,255,255,.3);touch-action:none;display:grid;place-items:center}
+.twk-stick i{width:52px;height:52px;border-radius:50%;background:rgba(238,240,255,.88);box-shadow:0 4px 12px rgba(0,0,0,.35)}
+body.twk-on :is(#omnibar,#omnicards,#home,#icons,#widgets,#taskbar,#aibubble,.of3-zoom,.isl-time,.tq-more){visibility:hidden!important}
+body.has-win .twk.full,body.deck-full .twk.full{display:none}
+@media (max-width:760px){.twk-at:not([hidden])+.twk-tip{display:none}.twk-tip{font-size:13px}.twk-bar{gap:6px;padding:6px;bottom:calc(14px + env(safe-area-inset-bottom,0px))}.twk .twk-bar .tw-b{padding:0 11px;--tt:44px;min-height:44px}
+  body.phone .twk.full{z-index:9400}}

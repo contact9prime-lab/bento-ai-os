@@ -6988,21 +6988,21 @@ body.tu-on,body.tu-on :is(#desktop,#home,.of-cv3){cursor:grabbing!important;user
 body.tu-on .of3-ui>*{pointer-events:none;transition:none}
 /* Walking in the Town (24tn-townwalk.js): the picture is yours to look round, with one row of controls in the
    Town's own dark glass. Approvals, messages and dialogs stay above it. */
-.wk{position:absolute;inset:0;z-index:5;font-family:var(--font,inherit);color:#eef0ff;user-select:none;-webkit-user-select:none;--tt:max(38px,var(--tap,38px))}
-.wk.full{position:fixed;z-index:9000}
-.wk *{box-sizing:border-box}.wk [hidden]{display:none!important}
-.wk-pad{position:absolute;inset:0;cursor:grab;touch-action:none}.wk-pad:active{cursor:grabbing}
-.wk-head{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:calc(100% - 24px);padding:9px 16px;border-radius:999px;background:rgba(18,21,38,.84);border:1px solid rgba(255,255,255,.14);font-size:14px;line-height:1.3;pointer-events:none}
-.wk.full .wk-head{top:46px}
-.wk-at{font-size:15px;font-weight:650;white-space:nowrap}.wk-tip{color:#c3c8e6}
-.wk-bar{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:8px;padding:8px;border-radius:16px;background:rgba(18,21,38,.84);border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 24px rgba(0,0,0,.3)}
-.wk .wk-bar .tw-b{min-width:44px;touch-action:none;white-space:nowrap}
-.wk-stick{position:absolute;left:22px;bottom:96px;width:124px;height:124px;border-radius:50%;background:rgba(18,21,38,.55);border:1px solid rgba(255,255,255,.3);touch-action:none;display:grid;place-items:center}
-.wk-stick i{width:52px;height:52px;border-radius:50%;background:rgba(238,240,255,.88);box-shadow:0 4px 12px rgba(0,0,0,.35)}
-body.wk-on :is(#omnibar,#omnicards,#home,#icons,#widgets,#taskbar,#aibubble,.of3-zoom,.isl-time,.tq-more){visibility:hidden!important}
-body.has-win .wk.full,body.deck-full .wk.full{display:none}
-@media (max-width:760px){.wk-at:not([hidden])+.wk-tip{display:none}.wk-tip{font-size:13px}.wk-bar{gap:6px;padding:6px;bottom:calc(14px + env(safe-area-inset-bottom,0px))}.wk .wk-bar .tw-b{padding:0 11px;--tt:44px;min-height:44px}
-  body.phone .wk.full{z-index:9400}}
+.twk{position:absolute;inset:0;z-index:5;font-family:var(--font,inherit);color:#eef0ff;user-select:none;-webkit-user-select:none;--tt:max(38px,var(--tap,38px))}
+.twk.full{position:fixed;z-index:9000}
+.twk *{box-sizing:border-box}.twk [hidden]{display:none!important}
+.twk-pad{position:absolute;inset:0;cursor:grab;touch-action:none}.twk-pad:active{cursor:grabbing}
+.twk-head{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:calc(100% - 24px);padding:9px 16px;border-radius:999px;background:rgba(18,21,38,.84);border:1px solid rgba(255,255,255,.14);font-size:14px;line-height:1.3;pointer-events:none}
+.twk.full .twk-head{top:46px}
+.twk-at{font-size:15px;font-weight:650;white-space:nowrap}.twk-tip{color:#c3c8e6}
+.twk-bar{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:8px;padding:8px;border-radius:16px;background:rgba(18,21,38,.84);border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.twk .twk-bar .tw-b{min-width:44px;touch-action:none;white-space:nowrap}
+.twk-stick{position:absolute;left:22px;bottom:96px;width:124px;height:124px;border-radius:50%;background:rgba(18,21,38,.55);border:1px solid rgba(255,255,255,.3);touch-action:none;display:grid;place-items:center}
+.twk-stick i{width:52px;height:52px;border-radius:50%;background:rgba(238,240,255,.88);box-shadow:0 4px 12px rgba(0,0,0,.35)}
+body.twk-on :is(#omnibar,#omnicards,#home,#icons,#widgets,#taskbar,#aibubble,.of3-zoom,.isl-time,.tq-more){visibility:hidden!important}
+body.has-win .twk.full,body.deck-full .twk.full{display:none}
+@media (max-width:760px){.twk-at:not([hidden])+.twk-tip{display:none}.twk-tip{font-size:13px}.twk-bar{gap:6px;padding:6px;bottom:calc(14px + env(safe-area-inset-bottom,0px))}.twk .twk-bar .tw-b{padding:0 11px;--tt:44px;min-height:44px}
+  body.phone .twk.full{z-index:9400}}
 /* ================= a small machine's own screen =================
    body.lite-screen is set by 01b-immersive.js (liteScreen) on a Pi's own screen and never for
    a phone or laptop looking at it. A decoration that animates forever makes the compositor
@@ -60523,7 +60523,7 @@ function wkTick(dt){
   WK.moving=Math.abs(WK.x+WK.z*7+WK.a*13+WK.p*17+WK.eye*19-was)>1e-5;
   // the building you stand at opens
   const U=OF3_U,L=OFFICE.L.rooms||[];let best='',bd=.62;L.forEach(r=>{const dx=Math.max(r.x/U-WK.x,0,WK.x-(r.x+r.w)/U),dz=Math.max(r.y/U-WK.z,0,WK.z-(r.y+r.h)/U),d=Math.hypot(dx,dz);if(d<bd){bd=d;best=r.kind+':'+r.name}});
-  if(best!==WK.room){WK.room=best;const r=L.find(q=>q.kind+':'+q.name===best),w=WK.el&&WK.el.querySelector('.wk-at');if(w){w.textContent=r?r.label||r.name:'';w.hidden=!r}}
+  if(best!==WK.room){WK.room=best;const r=L.find(q=>q.kind+':'+q.name===best),w=WK.el&&WK.el.querySelector('.twk-at');if(w){w.textContent=r?r.label||r.name:'';w.hidden=!r}}
   wkFrame();
 }
 
@@ -60537,12 +60537,12 @@ async function wkOpenTown(){
   const w0=!!OF3.focus,d=of3Basis(OF3.view.h).d,m=TU.free||OF3.focus?{x:OF3.view.x,z:OF3.view.z}:{x:0,z:0},q=Math.hypot(d.x,d.z)||1,r=TU.free||OF3.focus?1.1:2.6,at=wkOpen(m.x+d.x/q*r,m.z+d.z/q*r,true);
   Object.assign(WK,{on:true,x:at.x,z:at.z,a:Math.atan2(d.x,d.z)-(TU.free||w0?0:.4),p:.02,up:0,lift:0,eye:0,keys:{},ptr:{},stick:null,to:null,room:'',in:OFFICE.static?1:0});
   if(OF3.focus)of3Focus(null);OF3.anim=null;OF3.follow='';OF3.userMoved=true;OF3.yaw=0;OF3.tilt=0;TU.v=0;TU.want=null;
-  document.body.classList.add('wk-on');wkHud();addEventListener('keydown',wkKey,true);addEventListener('keyup',wkKeyUp,true);addEventListener('blur',wkLet);officeKick();
+  document.body.classList.add('twk-on');wkHud();addEventListener('keydown',wkKey,true);addEventListener('keyup',wkKeyUp,true);addEventListener('blur',wkLet);officeKick();
 }
 function wkClose(quiet){
   if(!WK.on)return;const w=WK.was||{};WK.on=false;WK.grid=null;WK.room='';wkSkyOff();
   removeEventListener('keydown',wkKey,true);removeEventListener('keyup',wkKeyUp,true);removeEventListener('blur',wkLet);
-  if(WK.el)WK.el.remove();WK.el=null;document.body.classList.remove('wk-on');
+  if(WK.el)WK.el.remove();WK.el=null;document.body.classList.remove('twk-on');
   if(quiet||!OF3.scene)return;
   OF3.yaw=w.yaw||0;OF3.tilt=w.tilt||0;TU.free=!!w.free;OF3.userMoved=!!w.mine;OF3.anim=null;OF3.padSig=of3PadSig();OF3.fit=tuFront(of3FitView);of3Frame(w.free&&w.view?w.view:tuFit(OF3.yaw));officeKick();
   if(WK.back&&WK.back.isConnected&&WK.back.focus)WK.back.focus();
@@ -60556,12 +60556,12 @@ function wkKey(e){
 }
 function wkKeyUp(e){WK.keys.fast=e.shiftKey;const k=WK_KEYS[e.code];if(k)WK.keys[k]=false}
 function wkHud(){
-  const full=of3HQ(),touch=matchMedia('(pointer:coarse)').matches,host=full?document.body:OF3.ui.parentElement,e=WK.el=tgE('section','wk'+(full?' full':''),null,{'aria-label':'Walking in the town'});
-  const pad=tgE('div','wk-pad'),head=tgE('div','wk-head'),bar=tgE('div','wk-bar');
-  head.append(tgE('b','wk-at','',{hidden:''}),tgE('span','wk-tip',touch?'Drag to look. Tap a spot to walk there.':'Arrow keys walk, a drag looks round. Click a spot to walk there.'));
-  const hold=(t,label,k)=>{const b=tgE('button','tw-b wk-b',t,{type:'button','aria-label':label,title:label}),set=v=>ev=>{ev.stopPropagation();WK.keys[k]=v;officeKick()};b.onpointerdown=ev=>{try{b.setPointerCapture(ev.pointerId)}catch(x){}set(true)(ev)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=set(false);
+  const full=of3HQ(),touch=matchMedia('(pointer:coarse)').matches,host=full?document.body:OF3.ui.parentElement,e=WK.el=tgE('section','twk'+(full?' full':''),null,{'aria-label':'Walking in the town'});
+  const pad=tgE('div','twk-pad'),head=tgE('div','twk-head'),bar=tgE('div','twk-bar');
+  head.append(tgE('b','twk-at','',{hidden:''}),tgE('span','twk-tip',touch?'Drag to look. Tap a spot to walk there.':'Arrow keys walk, a drag looks round. Click a spot to walk there.'));
+  const hold=(t,label,k)=>{const b=tgE('button','tw-b twk-b',t,{type:'button','aria-label':label,title:label}),set=v=>ev=>{ev.stopPropagation();WK.keys[k]=v;officeKick()};b.onpointerdown=ev=>{try{b.setPointerCapture(ev.pointerId)}catch(x){}set(true)(ev)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=set(false);
     b.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();set(true)(ev)}};b.onkeyup=set(false);return b};
-  const done=tgE('button','tw-b pri wk-done','Done',{type:'button'});done.onclick=()=>wkClose();
+  const done=tgE('button','tw-b pri twk-done','Done',{type:'button'});done.onclick=()=>wkClose();
   bar.append(hold('⟲','Turn left','tl'),hold('⟳','Turn right','tr'),hold('▲ Up','Go up over the roofs','up'),hold('▼ Down','Come back down','dn'),done);
   e.append(pad,head,bar);if(touch)e.append(wkStickEl());
   pad.onpointerdown=ev=>{if(ev.button>0)return;try{pad.setPointerCapture(ev.pointerId)}catch(x){}WK.ptr[ev.pointerId]={x:ev.clientX,y:ev.clientY,X:ev.clientX,Y:ev.clientY,on:false};officeKick()};
@@ -60578,7 +60578,7 @@ function wkGoTo(cx,cy){
 }
 /* the stick under a thumb: how far it is pushed is how fast you go */
 function wkStickEl(){
-  const s=tgE('div','wk-stick',null,{role:'group','aria-label':'Walk'}),n=tgE('i');s.append(n);
+  const s=tgE('div','twk-stick',null,{role:'group','aria-label':'Walk'}),n=tgE('i');s.append(n);
   const mv=ev=>{const r=s.getBoundingClientRect(),R=r.width/2,x=(ev.clientX-r.left-R)/R,y=(ev.clientY-r.top-R)/R,d=Math.max(1,Math.hypot(x,y));WK.stick={x:x/d,y:y/d};n.style.transform=`translate(${x/d*R*.55}px,${y/d*R*.55}px)`;officeKick()},off=()=>{WK.stick=null;n.style.transform=''};
   s.onpointerdown=ev=>{ev.stopPropagation();try{s.setPointerCapture(ev.pointerId)}catch(x){}mv(ev)};s.onpointermove=ev=>{if(WK.stick)mv(ev)};s.onpointerup=s.onpointercancel=off;return s;
 }

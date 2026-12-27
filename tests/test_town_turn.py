@@ -115,8 +115,8 @@ def test_it_goes_when_the_town_goes_and_approvals_stay_above():
     assert "wkClose(true)" in _fn(TURN, "tuReset")
     for off in ("removeEventListener('keydown',wkKey,true)", "removeEventListener('keyup',wkKeyUp,true)", "wkSkyOff()", "WK.el.remove()"):
         assert off in _fn(WALK, "wkClose"), off
-    assert int(re.search(r"\.wk\.full\{position:fixed;z-index:(\d+)", CSS)[1]) < 12000, "under dialogs and approval cards"
-    assert "body.has-win .wk.full" in CSS and ".ap-float" in _fn(WALK, "wkKey"), "a window or a card takes the keys back"
+    assert int(re.search(r"\.twk\.full\{position:fixed;z-index:(\d+)", CSS)[1]) < 12000, "under dialogs and approval cards"
+    assert "body.has-win .twk.full" in CSS and ".ap-float" in _fn(WALK, "wkKey"), "a window or a card takes the keys back"
     assert "--tt:44px" in CSS, "a fingertip's size on a phone"
 
 

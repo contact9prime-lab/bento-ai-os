@@ -123,7 +123,7 @@ function wkTick(dt){
   WK.moving=Math.abs(WK.x+WK.z*7+WK.a*13+WK.p*17+WK.eye*19-was)>1e-5;
   // the building you stand at opens
   const U=OF3_U,L=OFFICE.L.rooms||[];let best='',bd=.62;L.forEach(r=>{const dx=Math.max(r.x/U-WK.x,0,WK.x-(r.x+r.w)/U),dz=Math.max(r.y/U-WK.z,0,WK.z-(r.y+r.h)/U),d=Math.hypot(dx,dz);if(d<bd){bd=d;best=r.kind+':'+r.name}});
-  if(best!==WK.room){WK.room=best;const r=L.find(q=>q.kind+':'+q.name===best),w=WK.el&&WK.el.querySelector('.wk-at');if(w){w.textContent=r?r.label||r.name:'';w.hidden=!r}}
+  if(best!==WK.room){WK.room=best;const r=L.find(q=>q.kind+':'+q.name===best),w=WK.el&&WK.el.querySelector('.twk-at');if(w){w.textContent=r?r.label||r.name:'';w.hidden=!r}}
   wkFrame();
 }
 
@@ -137,12 +137,12 @@ async function wkOpenTown(){
   const w0=!!OF3.focus,d=of3Basis(OF3.view.h).d,m=TU.free||OF3.focus?{x:OF3.view.x,z:OF3.view.z}:{x:0,z:0},q=Math.hypot(d.x,d.z)||1,r=TU.free||OF3.focus?1.1:2.6,at=wkOpen(m.x+d.x/q*r,m.z+d.z/q*r,true);
   Object.assign(WK,{on:true,x:at.x,z:at.z,a:Math.atan2(d.x,d.z)-(TU.free||w0?0:.4),p:.02,up:0,lift:0,eye:0,keys:{},ptr:{},stick:null,to:null,room:'',in:OFFICE.static?1:0});
   if(OF3.focus)of3Focus(null);OF3.anim=null;OF3.follow='';OF3.userMoved=true;OF3.yaw=0;OF3.tilt=0;TU.v=0;TU.want=null;
-  document.body.classList.add('wk-on');wkHud();addEventListener('keydown',wkKey,true);addEventListener('keyup',wkKeyUp,true);addEventListener('blur',wkLet);officeKick();
+  document.body.classList.add('twk-on');wkHud();addEventListener('keydown',wkKey,true);addEventListener('keyup',wkKeyUp,true);addEventListener('blur',wkLet);officeKick();
 }
 function wkClose(quiet){
   if(!WK.on)return;const w=WK.was||{};WK.on=false;WK.grid=null;WK.room='';wkSkyOff();
   removeEventListener('keydown',wkKey,true);removeEventListener('keyup',wkKeyUp,true);removeEventListener('blur',wkLet);
-  if(WK.el)WK.el.remove();WK.el=null;document.body.classList.remove('wk-on');
+  if(WK.el)WK.el.remove();WK.el=null;document.body.classList.remove('twk-on');
   if(quiet||!OF3.scene)return;
   OF3.yaw=w.yaw||0;OF3.tilt=w.tilt||0;TU.free=!!w.free;OF3.userMoved=!!w.mine;OF3.anim=null;OF3.padSig=of3PadSig();OF3.fit=tuFront(of3FitView);of3Frame(w.free&&w.view?w.view:tuFit(OF3.yaw));officeKick();
   if(WK.back&&WK.back.isConnected&&WK.back.focus)WK.back.focus();
@@ -156,12 +156,12 @@ function wkKey(e){
 }
 function wkKeyUp(e){WK.keys.fast=e.shiftKey;const k=WK_KEYS[e.code];if(k)WK.keys[k]=false}
 function wkHud(){
-  const full=of3HQ(),touch=matchMedia('(pointer:coarse)').matches,host=full?document.body:OF3.ui.parentElement,e=WK.el=tgE('section','wk'+(full?' full':''),null,{'aria-label':'Walking in the town'});
-  const pad=tgE('div','wk-pad'),head=tgE('div','wk-head'),bar=tgE('div','wk-bar');
-  head.append(tgE('b','wk-at','',{hidden:''}),tgE('span','wk-tip',touch?'Drag to look. Tap a spot to walk there.':'Arrow keys walk, a drag looks round. Click a spot to walk there.'));
-  const hold=(t,label,k)=>{const b=tgE('button','tw-b wk-b',t,{type:'button','aria-label':label,title:label}),set=v=>ev=>{ev.stopPropagation();WK.keys[k]=v;officeKick()};b.onpointerdown=ev=>{try{b.setPointerCapture(ev.pointerId)}catch(x){}set(true)(ev)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=set(false);
+  const full=of3HQ(),touch=matchMedia('(pointer:coarse)').matches,host=full?document.body:OF3.ui.parentElement,e=WK.el=tgE('section','twk'+(full?' full':''),null,{'aria-label':'Walking in the town'});
+  const pad=tgE('div','twk-pad'),head=tgE('div','twk-head'),bar=tgE('div','twk-bar');
+  head.append(tgE('b','twk-at','',{hidden:''}),tgE('span','twk-tip',touch?'Drag to look. Tap a spot to walk there.':'Arrow keys walk, a drag looks round. Click a spot to walk there.'));
+  const hold=(t,label,k)=>{const b=tgE('button','tw-b twk-b',t,{type:'button','aria-label':label,title:label}),set=v=>ev=>{ev.stopPropagation();WK.keys[k]=v;officeKick()};b.onpointerdown=ev=>{try{b.setPointerCapture(ev.pointerId)}catch(x){}set(true)(ev)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=set(false);
     b.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();set(true)(ev)}};b.onkeyup=set(false);return b};
-  const done=tgE('button','tw-b pri wk-done','Done',{type:'button'});done.onclick=()=>wkClose();
+  const done=tgE('button','tw-b pri twk-done','Done',{type:'button'});done.onclick=()=>wkClose();
   bar.append(hold('⟲','Turn left','tl'),hold('⟳','Turn right','tr'),hold('▲ Up','Go up over the roofs','up'),hold('▼ Down','Come back down','dn'),done);
   e.append(pad,head,bar);if(touch)e.append(wkStickEl());
   pad.onpointerdown=ev=>{if(ev.button>0)return;try{pad.setPointerCapture(ev.pointerId)}catch(x){}WK.ptr[ev.pointerId]={x:ev.clientX,y:ev.clientY,X:ev.clientX,Y:ev.clientY,on:false};officeKick()};
@@ -178,7 +178,7 @@ function wkGoTo(cx,cy){
 }
 /* the stick under a thumb: how far it is pushed is how fast you go */
 function wkStickEl(){
-  const s=tgE('div','wk-stick',null,{role:'group','aria-label':'Walk'}),n=tgE('i');s.append(n);
+  const s=tgE('div','twk-stick',null,{role:'group','aria-label':'Walk'}),n=tgE('i');s.append(n);
   const mv=ev=>{const r=s.getBoundingClientRect(),R=r.width/2,x=(ev.clientX-r.left-R)/R,y=(ev.clientY-r.top-R)/R,d=Math.max(1,Math.hypot(x,y));WK.stick={x:x/d,y:y/d};n.style.transform=`translate(${x/d*R*.55}px,${y/d*R*.55}px)`;officeKick()},off=()=>{WK.stick=null;n.style.transform=''};
   s.onpointerdown=ev=>{ev.stopPropagation();try{s.setPointerCapture(ev.pointerId)}catch(x){}mv(ev)};s.onpointermove=ev=>{if(WK.stick)mv(ev)};s.onpointerup=s.onpointercancel=off;return s;
 }
