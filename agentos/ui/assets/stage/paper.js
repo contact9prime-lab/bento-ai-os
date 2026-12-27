@@ -13,13 +13,13 @@ const rounded = (w, h, r) => { const s = new T.Shape(), a = w / 2, b = h / 2; s.
 /* a slab's face gives off a little light of its own, so its words stay black on white (or white on black) in any world */
 const lit = m => { if (SLAB && SLAB.glow) { m.emissive = new T.Color('#ffffff'); m.emissiveMap = m.map; m.emissiveIntensity = SLAB.glow; if (SLAB.dark) { m.color.set('#3a3a3a'); m.envMapIntensity = .25 } else { m.envMapIntensity = .12; m.color.set('#b9bcc4') } } return m };
 function slabOn(w, h, draw, at, o) {
-  const m = B.painted(Math.round(w * (o.px || PX)), Math.round(h * (o.px || PX)), (g, a, b) => { g.fillStyle = SLAB.sheet; g.fillRect(0, 0, a, b); draw(g, a, b) }, { rough: SLAB.rough ?? .55 });
-  lit(m);
+  let m = B.painted(Math.round(w * (o.px || PX)), Math.round(h * (o.px || PX)), (g, a, b) => { g.fillStyle = SLAB.sheet; g.fillRect(0, 0, a, b); draw(g, a, b) }, { rough: SLAB.rough ?? .55 });
+  lit(m); if (SLAB.flat) m = new T.MeshBasicMaterial({ map: m.map, color: new T.Color(...SLAB.flat), fog: false });      // words that have to be as dark as ink
   const r = Math.min(.16, w * .06, h * .12), f = new T.ShapeGeometry(rounded(w, h, r), 12), p = f.attributes.position, u = f.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / w + .5, p.getY(i) / h + .5);
-  const g = new T.Group; g.position.set(at[0], at[1], at[2] + .05); B.scene.add(g); const b = B.mesh(new T.ExtrudeGeometry(rounded(w, h, r), { depth: .09, bevelEnabled: true, bevelSize: .012, bevelThickness: .012, bevelSegments: 2, curveSegments: 12 }), 'plastic', { color: SLAB.back, rough: .3, at: [0, 0, -.012], on: g }); const e = B.mesh(f, m, { at: [0, 0, .094], on: g, casts: false }); e.receiveShadow = !SLAB.dark; return e;
+  const g = new T.Group; g.position.set(at[0], at[1], at[2] + .05); if (o.lies) { g.position.z = at[2]; g.rotation.set(-Math.PI / 2, 0, o.turn || 0); g.scale.z = .5 } B.scene.add(g); const b = B.mesh(new T.ExtrudeGeometry(rounded(w, h, r), { depth: .09, bevelEnabled: true, bevelSize: .012, bevelThickness: .012, bevelSegments: 2, curveSegments: 12 }), 'plastic', { color: SLAB.back, rough: .3, at: [0, 0, -.012], on: g }); const e = B.mesh(f, m, { at: [0, 0, .094], on: g, casts: false }); e.receiveShadow = !SLAB.dark; return e;
 }
 function sheetOn(w, h, draw, at, turn, o = {}) {              // on the wall when it stands, on the table when it lies
-  if (SLAB && !o.lies) return slabOn(w, h, draw, at, o);
+  if (SLAB) return slabOn(w, h, draw, at, { ...o, turn });
   const m = B.painted(Math.round(w * (o.px || PX)), Math.round(h * (o.px || PX)), (g, a, b) => { grain(g, a, b, o.color || PAPER[Math.floor(B.rnd(at[0] * 7 + at[1]) * 4)]); draw(g, a, b) }, { rough: .95, side: T.DoubleSide });
   const e = B.mesh(o.flat ? new T.PlaneGeometry(w, h) : leafOf(w, h, o.lies ? .06 : .16), m, { at, turn: o.lies ? [-Math.PI / 2, 0, turn] : [0, 0, turn] });
   if (!o.lies && !o.bare) B.ball(.045, 'gold', { color: '#c79a4a', rough: .3, at: [at[0] - Math.sin(-turn) * h * .45, at[1] + h * .45, at[2] + .06] });

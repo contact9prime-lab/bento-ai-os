@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.137.0 — 2026-12-27
+
+**A goal and a mission have their room in the new Stage**
+
+- **It stands in a place that suits it**: a dark room of light for money and technology, the Moon for space, a deck over open water, paper by a window for history, books and crafts, and a bright studio for everything else. Before, every one was wood and paper.
+- **Change the scene** in the room picks another place. *Let Bento choose* goes back.
+- **What you're counting stands out**: a bar under the title, and in the dark each thing you've reached is a block of light.
+- **The room is at the top of a goal's page**, small. Tap it and it opens.
+- Telegram and WhatsApp get the same room with a goal's or mission's news.
+
 ## 0.136.0 — 2026-12-27
 
 **Ask a goal for something, and its page shows what happens to it**

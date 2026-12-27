@@ -276,7 +276,7 @@ function goalOne(page){
   const t=goalTint(g),st=g.standing,acts=g.steps.filter(s=>s.kind!=='question');
   const main=kStack();
   const how=g.to_n!=null&&g.progress_words||'';        // what somebody wants to know first is how far they are
-  main.append(kHead({strip:true,back:{label:'Goals',on:goalBack},eyebrow:how?g.title:'',title:how?how.charAt(0).toUpperCase()+how.slice(1)+(/[.!?]$/.test(how)?'':'.'):g.title,sub:how?'':g.target,tint:t,pic:gbPic('goal:'+g.id),
+  main.append(kHead({strip:true,back:{label:'Goals',on:goalBack},eyebrow:how?g.title:'',title:how?how.charAt(0).toUpperCase()+how.slice(1)+(/[.!?]$/.test(how)?'':'.'):g.title,sub:how?'':g.target,tint:t,pic:roomPic('goal',g.id,'goal:'+g.id),
     facts:[kChip(st.words,st.tone),g.left,g.due_words,g.company_name].filter(Boolean),
     actions:[kBtn('Show me',()=>lookOpen({kind:'goal',id:g.id}),{icon:'sparkles',size:'sm'}),kBtn('Edit',()=>goalEditSheet(g),{icon:'k_edit',kind:'quiet',size:'sm'}),phoneNewsBtn(g.tells,g.title,goalPaint),coSwitch(g.company_name||'')].filter(Boolean)}));
   if(g.busy&&!((g.now||{}).kind==='bento'&&!g.mission))main.append(kNote('Bento is working on this now: '+g.busy,'ok'));

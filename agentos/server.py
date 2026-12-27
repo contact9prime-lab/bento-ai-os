@@ -27378,7 +27378,7 @@ async def api_workroom_draw(kind: str, rid: str, body: dict = None):
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=404)
     shape, night = b.get("shape") if b.get("shape") in ("wide", "tall") else "wide", bool(b.get("night"))
-    shots = tuple(c["shot"] for c in workroom.chapters(d))
+    shots = tuple(c["shot"] for c in workroom.chapters(d) if not b.get("only") or c["shot"] == b["only"])
 
     async def tell(sig):
         await state["broadcast_user"]({"type": "workroom", "sig": sig}, uid)
@@ -27394,6 +27394,16 @@ async def api_workroom_draw(kind: str, rid: str, body: dict = None):
     state["box_jobs"].add(t)
     t.add_done_callback(state["box_jobs"].discard)
     return {"started": True}
+
+
+@app.put("/api/workroom/{kind}/{rid}/look")
+async def api_workroom_look(kind: str, rid: str, body: dict = None):
+    """Which world a mission's room stands in. '' lets Bento choose again."""
+    from . import workroom
+    try:
+        return {"look": workroom.set_look(state["store"], state["cfg"], kind, rid, (body or {}).get("look"))}
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
 
 
 @app.get("/api/workroom/still/{sig}/{shape}/{when}/{shot}")

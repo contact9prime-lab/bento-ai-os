@@ -126,7 +126,7 @@ def test_the_drawing_is_locked_in_like_any_other(box):
     d = workroom.read(box.store, box.cfg, "mission", p["id"])
     html = workroom.page(d)
     assert "<script>alert(1)" not in html
-    for f in ("things.js", "workroom.js"):
+    for f in ("things.js", "world.js", "workroom.js"):
         code = (UI / "assets/stage" / f).read_text()
         assert not re.search(r"\b(fetch|XMLHttpRequest|document|localStorage|import)\b\s*[(.]", re.sub(r"/\*.*?\*/|//[^\n]*", "", code, flags=re.S)), f
     assert "box.js" and bigscene.CSP
@@ -232,3 +232,46 @@ def test_the_paper_wall_has_the_plan_too(box):
     p = mission(box)
     v = workroom.view(box.store, box.cfg, "mission", p["id"])
     assert v["wall"]["road"] == workroom.read(box.store, box.cfg, "mission", p["id"])["road"]
+
+
+def test_a_room_stands_in_the_world_its_subject_has_and_the_person_may_change_it(box):
+    from agentos import storyroom
+    assert set(workroom.WORLDS) == {*storyroom.LOOKS, "studio"}
+    p = mission(box)
+    first = workroom.read(box.store, box.cfg, "mission", p["id"])
+    assert first["look"] == storyroom.look_of({"title": p["title"], "caption": p["target"], "items": [{"text": p["why"]}]}) and not first["chosen"]
+    assert workroom._look(box.store, "goal:x", "Turn $200 into $1,000 with US shares", "")["look"] == "night"
+    assert workroom._look(box.store, "goal:x", "Send a small satellite up", "")["look"] == "space"
+    assert workroom._look(box.store, "goal:x", "Forty new customers", "40 by June")["look"] == "studio"
+    # one word in the reasons under it isn't the subject
+    assert workroom._look(box.store, "goal:x", "Forty new customers", "40 by June", "The data says spring is best")["look"] == "studio"
+    assert workroom.set_look(box.store, box.cfg, "mission", p["id"], "sea") == "sea"
+    d = workroom.read(box.store, box.cfg, "mission", p["id"])
+    v = workroom.view(box.store, box.cfg, "mission", p["id"])
+    assert d["look"] == "sea" and v["chosen"] and v["wall"]["look"] == "sea" and v["sig"] != workroom.sig(first)
+    with pytest.raises(ValueError):
+        workroom.set_look(box.store, box.cfg, "mission", p["id"], "../lava")
+    workroom.set_look(box.store, box.cfg, "mission", p["id"], "")
+    assert workroom.read(box.store, box.cfg, "mission", p["id"])["look"] == first["look"]
+
+
+def test_every_world_is_drawn_and_has_its_own_plain_wall():
+    world, room = ((bigscene._ENGINE / f).read_text() for f in ("world.js", "workroom.js"))
+    css = (UI / "src/css/55c-workroom.css").read_text()
+    for k in workroom.WORLDS:
+        assert k == "paper" or f"LOOK === '{k}'" in world, k
+        assert k == "paper" or f".w-{k}" in css, k
+    assert "const wall = room()" in room and "bench()" in room and "innerHTML" not in room
+
+
+def test_the_moon_gets_the_earth_and_nobody_else_carries_it(box):
+    p = mission(box)
+    assert '"earth"' not in workroom.page(workroom.read(box.store, box.cfg, "mission", p["id"]))
+    workroom.set_look(box.store, box.cfg, "mission", p["id"], "space")
+    assert '"earth"' in workroom.page(workroom.read(box.store, box.cfg, "mission", p["id"]))
+
+
+def test_the_same_picture_moves_over_when_the_page_is_drawn_again():
+    js = (UI / "src/js/24zn-workroom.js").read_text()
+    assert "had&&had.src===src)return put(had.b)" in js
+    assert "roomPic('goal',g.id" in (UI / "src/js/27f-goals.js").read_text()

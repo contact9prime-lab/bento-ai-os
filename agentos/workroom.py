@@ -14,6 +14,8 @@ Rules:
 - **The same drawing everywhere**: live in the Stage's locked frame, finished pictures where that is too much, and a
   picture beside the news on Telegram and WhatsApp. The words of the frame are data; nothing in it can act.
 - **Its own picture is an AI's work and is asked for** (big.py). When there is one, it is a chapter here too.
+- **It stands in the world its subject has** (storyroom.look_of, as an answer does): a bright studio, a dark room of
+  light for money and technology, the Moon, open water, or paper by a window. The person can choose another (`set_look`).
 - Pictures belong to one state (`sig`) and are never backed up.
 
 Faces: GUI, phone and SUI draw it (24zn). TUI: `text`, and `bento mission show`. No agent tool."""
@@ -39,6 +41,34 @@ def _cut(t, n: int) -> str:
     from .goals import _plain
     t = " ".join(re.sub(r"[*_`#>]+", "", str(t or "")).split())
     return t if len(t) <= n else _plain(t, n)
+
+
+#: The worlds a room can stand in, in the words somebody chooses one by. The drawing is assets/stage/world.js.
+WORLDS = {"studio": "Bright studio", "night": "Light in the dark", "space": "The Moon", "sea": "Open water", "paper": "Paper and wood"}
+_DDL = "CREATE TABLE IF NOT EXISTS room_looks (ref TEXT PRIMARY KEY, look TEXT, at REAL)"
+
+
+def _look(store, ref: str, title: str, about: str, more: str = "") -> dict:
+    """Which world this one is in: the person's choice, else what it is about, the title first."""
+    from . import storyroom
+    store.db.execute(_DDL)
+    r = store.db.execute("SELECT look FROM room_looks WHERE ref=?", (ref,)).fetchone()
+    mine = r["look"] if r and r["look"] in WORLDS else ""
+    return {"look": mine or storyroom.look_of({"title": title, "caption": about, "items": [{"text": more}]}), "chosen": bool(mine)}
+
+
+def set_look(store, cfg: dict, kind: str, id_: str, look: str) -> str:
+    """The person's choice of world. '' lets Bento choose again. A goal its mission works on has its mission's room."""
+    look = str(look or "")
+    if look and look not in WORLDS:
+        raise ValueError("it can stand in " + ", ".join(WORLDS.values()))
+    d = read(store, cfg, kind, id_)
+    if look:
+        store.db.execute("INSERT INTO room_looks (ref, look, at) VALUES (?,?,?) ON CONFLICT(ref) DO UPDATE SET look=excluded.look, at=excluded.at", (f"{d['kind']}:{d['id']}", look, time.time()))
+    else:
+        store.db.execute("DELETE FROM room_looks WHERE ref=?", (f"{d['kind']}:{d['id']}",))
+    store.db.commit()
+    return look
 
 
 def _question(q: str) -> str:
@@ -75,9 +105,9 @@ def _mission(store, cfg: dict, p: dict) -> dict:
     live = pm.live_of(p)
     v = pm.view(store, p, cfg, full=True, live=live)
     g, s, qs = v["grow"], v["status"], (v.get("study") or {}).get("questions") or []
-    cards = [{"q": "", "a": _cut(x["text"], 170), "src": _cut(x.get("from"), 60)} for x in g["learned"][:CARDS]]
+    cards = [{"q": "", "a": _cut(re.sub(r"^NOT FOUND\b", "Not found", x["text"]), 170), "src": _cut(x.get("from"), 60)} for x in g["learned"][:CARDS]]
     if not cards:
-        cards = [{"q": _question(q["q"]), "a": _cut(q["answer"], 130), "src": q.get("where") or ""} for q in qs if q.get("answer")][:CARDS]
+        cards = [{"q": _question(q["q"]), "a": _cut(re.sub(r"^NOT FOUND\b", "Not found", q["answer"]), 130), "src": q.get("where") or ""} for q in qs if q.get("answer")][:CARDS]
     cards += [{"q": _question(q["q"]), "a": "", "src": ""} for q in qs if not q.get("answer")]
     waits = [w for w in v["waiting"] if w.get("title")]
     cell = goalbox._mission_cell(store, p, goalbox.picked(store), time.time())
@@ -89,7 +119,7 @@ def _mission(store, cfg: dict, p: dict) -> dict:
             "now": now or (f"by {_day(p['due'])}" if p["due"] else ""), "ends": goal_ends if now else "", "cards": cards[:CARDS],
             "road": [{"t": _cut(r["title"], 60), "s": "" if r["state"] == "todo" or v["state"] not in ("active", "paused") and r["state"] == "now" else r["state"], "done_when": r.get("done_when") or ""} for r in g["road"][:STEPS]],
             "made": made, "ask": {"t": _cut(waits[0]["title"], 200)} if waits else None, "status": s, "round": g["round"], "standing": v["standing"]["words"], "looked": len([q for q in qs if q.get("answer")]),
-            "asking": len([q for q in qs if not q.get("answer")]), "step": (v["step"] or {}).get("title") or "", "waits": len(waits), **_thing(cell, p["title"])}
+            "asking": len([q for q in qs if not q.get("answer")]), "step": (v["step"] or {}).get("title") or "", "waits": len(waits), **_look(store, "mission:" + p["id"], p["title"], p.get("target") or "", p.get("why") or ""), **_thing(cell, p["title"])}
 
 
 def _goal(store, cfg: dict, g: dict) -> dict:
@@ -111,7 +141,7 @@ def _goal(store, cfg: dict, g: dict) -> dict:
             "cards": [{"q": _cut(s["title"], 60), "a": _cut(s["result"], 170), "src": s.get("when") or ""} for s in reversed(done)][:CARDS],
             "road": [{"t": _cut(s["title"], 60), "s": "done" if s["state"] == "done" else "now" if n and s["id"] == n["id"] else "", "done_when": ""} for s in road[:STEPS]],
             "made": [], "ask": {"t": _cut(asks[0]["title"], 200)} if asks else None, "round": 1, "standing": v["standing"]["words"], "looked": 0, "asking": 0, "step": n["title"] if n else "", "waits": len(asks),
-            "status": {"state": "question" if asks else "working", "title": n["title"] if n else v["standing"]["words"], "line": " · ".join(x for x in (n["when"] if n else "", v["left"]) if x)}, **_thing(cell, title)}
+            "status": {"state": "question" if asks else "working", "title": n["title"] if n else v["standing"]["words"], "line": " · ".join(x for x in (n["when"] if n else "", v["left"]) if x)}, **_look(store, "goal:" + g["id"], title, v.get("target") or "", v.get("why") or ""), **_thing(cell, title)}
 
 
 def _day(iso: str) -> str:
@@ -159,13 +189,13 @@ def chapters(d: dict) -> list[dict]:
 def sig(d: dict) -> str:
     """One state of the room: what is drawn in it, never the words beside it."""
     from . import bigscene
-    seen = {k: d[k] for k in ("title", "over", "now", "ends", "cards", "road", "made", "ask", "thing", "tint", "marks", "of")}
+    seen = {k: d[k] for k in ("title", "over", "now", "ends", "cards", "road", "made", "ask", "thing", "tint", "marks", "of", "look")}
     return hashlib.sha256((json.dumps(seen, sort_keys=True, default=str) + _drawing() + str(bigscene.__file__)).encode()).hexdigest()[:20]
 
 
 def view(store, cfg: dict, kind: str, id_: str) -> dict:
     d = read(store, cfg, kind, id_)
-    return {**{k: d[k] for k in ("kind", "id", "title", "state", "waits", "status")}, "sig": sig(d), "chapters": chapters(d), "wall": {k: d[k] for k in ("now", "ends", "cards", "over", "tint", "road")}, "own": own_picture(store, d), "cant": cant(cfg)}
+    return {**{k: d[k] for k in ("kind", "id", "title", "state", "waits", "status")}, "sig": sig(d), "chapters": chapters(d), "wall": {k: d[k] for k in ("now", "ends", "cards", "over", "tint", "road", "look")}, "chosen": d["chosen"], "worlds": WORLDS, "own": own_picture(store, d), "cant": cant(cfg)}
 
 
 def own_picture(store, d: dict) -> dict | None:
@@ -185,13 +215,16 @@ def text(store, cfg: dict, kind: str, id_: str) -> str:
 
 def _drawing() -> str:
     from . import bigscene
-    return "\n".join((bigscene._ENGINE / f).read_text(encoding="utf-8") for f in ("things.js", "paper.js", "workroom.js"))
+    return "\n".join((bigscene._ENGINE / f).read_text(encoding="utf-8") for f in ("things.js", "paper.js", "world.js", "workroom.js"))
 
 
 def page(d: dict, night: bool = False, pad: list | None = None, mode: str = "live", level: str = "full", dpr: float = 0) -> str:
     from . import bigscene
     pad = [max(0, min(900, int(x))) for x in (list(pad or []) + [0, 0, 0, 0])[:4]]
-    box = {**{k: d[k] for k in ("title", "over", "now", "ends", "cards", "made", "ask", "thing", "tint", "marks", "of")}, "road": [{"t": r["t"], "s": r["s"]} for r in d["road"]], "night": bool(night)}
+    box = {**{k: d[k] for k in ("title", "over", "now", "ends", "cards", "made", "ask", "thing", "tint", "marks", "of", "look")}, "road": [{"t": r["t"], "s": r["s"]} for r in d["road"]], "night": bool(night)}
+    if d["look"] == "space":
+        from . import storyroom
+        box["earth"] = storyroom._coasts()
     return bigscene.document(_drawing(), [], {}, None, mode=mode, level=level, dpr=dpr, title="Mission", more={"box": box, "pad": pad, "quiet": True})
 
 
@@ -225,7 +258,7 @@ async def draw(cfg: dict, store, d: dict, shape: str, night: bool = False, shots
     try:
         folder(store).mkdir(mode=0o700, parents=True, exist_ok=True)
         # room for the words the page lays over it: at the foot of a wide screen, under the picture on a tall one
-        html = await asyncio.to_thread(page, d, night, {"wide": [30, 0, 190, 0], "tall": [40, 0, 250, 0]}.get(shape, [0, 0, 0, 0]), "still", "full", 1.25 if shape == "wide" else 2)
+        html = await asyncio.to_thread(page, d, night, {"wide": [66, 0, 215, 0], "tall": [40, 0, 250, 0]}.get(shape, [0, 0, 0, 0]), "still", "full", 1.25 if shape == "wide" else 2)
 
         async def kept(g: dict) -> None:
             if g["jpeg"] and not g["report"].get("errors"):

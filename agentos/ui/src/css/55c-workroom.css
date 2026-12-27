@@ -43,4 +43,19 @@ body.wr-on #pops,body.wr-on .approval.ap-float{z-index:1000500}body.wr-on .dlg-s
   .wr-top .wr-in{overflow-x:auto;scrollbar-width:none}
   .wr-shade{background:linear-gradient(180deg,rgba(12,8,5,.6) 0,rgba(12,8,5,0) 80px),linear-gradient(0deg,rgba(12,8,5,.96) 0,rgba(12,8,5,.92) 220px,rgba(12,8,5,0) 330px)}
 }
-@media (prefers-reduced-motion:reduce){.wr,.wr-frame,.wr-pic,.wr-say>div{transition:none;animation:none}}
+/* the worlds that aren't paper and wood (agentos/workroom.py WORLDS): the same wall in their colours until the picture is there */
+.wr:has(.wr-plain:not(.w-paper)){background:#0b0e16;color:#f6f8ff}
+.wr-plain:is(.w-studio,.w-night,.w-space,.w-sea){font-family:Inter,system-ui,sans-serif;color:#12151d;background:linear-gradient(180deg,#8fb0ee,#c3d6fa)}
+.wr-plain.w-sea{background:linear-gradient(180deg,#e3dccb 0 38%,#2f7d8c 38%,#0f4a5c)}.wr-plain.w-night{background:linear-gradient(180deg,#0b1020,#05070d)}.wr-plain.w-space{background:linear-gradient(180deg,#020308 0 42%,#6d6a66 42%,#3a3836)}
+.wr-plain:is(.w-studio,.w-night,.w-space,.w-sea) :is(.wr-sheet,.wr-card,.wr-road){transform:none!important;border-radius:14px;border-top:0;background:#fff}
+.wr-plain:is(.w-studio,.w-night,.w-space,.w-sea) .wr-sheet b{font-family:Inter,system-ui,sans-serif;font-weight:700}.wr-plain:is(.w-studio,.w-night,.w-space,.w-sea) :is(i,.wr-road){font-style:normal;color:#434b5c}
+.wr-plain:is(.w-studio,.w-night,.w-space,.w-sea) .wr-stamp{transform:none;border:0;border-radius:8px;background:#3355ff;color:#fff;font-family:Inter,system-ui,sans-serif}
+.wr-plain:is(.w-night,.w-space){color:#f3f6ff}.wr-plain:is(.w-night,.w-space) :is(.wr-sheet,.wr-card,.wr-road){background:#0e1424;box-shadow:inset 0 0 0 1px #4fd8ff55}.wr-plain:is(.w-night,.w-space) :is(i,.wr-road,.wr-road li){color:#b9c4dc}.wr-plain:is(.w-night,.w-space) .wr-road li.now{color:#fff}
+.wr:has(.wr-plain:not(.w-paper)) .wr-shade{background:linear-gradient(180deg,rgba(6,8,14,.5) 0,rgba(6,8,14,0) 90px),linear-gradient(0deg,rgba(6,8,14,.92) 0,rgba(6,8,14,.80) 150px,rgba(6,8,14,.45) 230px,rgba(6,8,14,0) 320px)}
+.wr:has(.wr-plain:not(.w-paper)) :is(.wr-h,.wr-line,.wr-eye){text-shadow:0 1px 14px rgba(6,8,14,.75)}
+.wr:has(.wr-plain:not(.w-paper)) :is(.wr-h){font-family:Inter,system-ui,sans-serif;font-weight:680;letter-spacing:-.015em}.wr:has(.wr-plain:not(.w-paper)) .wr-line{color:#dbe2f2}.wr:has(.wr-plain:not(.w-paper)) .wr-eye{color:#8fd0ff}
+.wr:has(.wr-plain:not(.w-paper)) .wr-b{border-color:rgba(210,225,255,.3);background:rgba(16,22,36,.6);color:#f6f8ff}.wr:has(.wr-plain:not(.w-paper)) .wr-b.first{background:#fff;color:#12151d}.wr:has(.wr-plain:not(.w-paper)) .wr-b:is(.quiet,.tab){border-color:transparent;background:rgba(10,14,24,.5)}.wr:has(.wr-plain:not(.w-paper)) .wr-b.tab{background:none;color:#cfd8ec}.wr:has(.wr-plain:not(.w-paper)) .wr-b.tab.on{background:rgba(210,225,255,.2);color:#fff}
+/* the room small, at the head of a goal's page */
+.rm-pic,.rm-open{position:absolute;inset:0}.rm-open{padding:0;border:0;background:none;cursor:pointer;overflow:clip;border-radius:inherit}.rm-open img{width:100%;height:100%;object-fit:cover;object-position:50% 12%;display:block;transition:transform .5s ease}.rm-open:hover img{transform:scale(1.04)}.rm-open:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+@media (prefers-reduced-motion:reduce){.rm-open img{transition:none}.wr,.wr-frame,.wr-pic,.wr-say>div{transition:none;animation:none}}
+@media (max-aspect-ratio:8/10){.wr:has(.wr-plain:not(.w-paper)) .wr-shade{background:linear-gradient(180deg,rgba(6,8,14,.5) 0,rgba(6,8,14,0) 80px),linear-gradient(0deg,rgba(6,8,14,.96) 0,rgba(6,8,14,.9) 210px,rgba(6,8,14,0) 320px)}}

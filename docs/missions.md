@@ -86,23 +86,31 @@ too, and it is dropped after three days, because by then the world it was writte
 
 When a mission starts, its room opens on your whole screen. **Show me** on its page opens it again.
 
-![The room of a mission: its title on the wall, what it found out pinned beside it, the plan with a stage stamped done, drafts and a sealed letter on the table, and nineteen bowls of forty](screenshots/workroom-desk.png)
+![The room of a mission in a dark room of light: its title with a bar that's half full, what it found out on lit panels, and a block of light for each of the nineteen students it has](screenshots/workroom-night.png)
 
-Everything in it is real. What it found out is pinned to the wall with where it was read. Its questions are up first,
-and each fills in as it's answered. The plan has a stamp on every stage that's done. What it wrote lies on the table.
-The things you're counting stand in their rows, with a mark where the rest will go. A letter with a red seal is
-something it needs from you. When it gets there, the title is stamped.
+**It stands in a place that suits what it's about.** Money and technology get a dark room of light, space gets the Moon,
+anything at sea a deck over open water, and history, books and crafts paper by a window. The rest gets a bright studio.
+**Change the scene** picks another, and *Let Bento choose* goes back. A goal's page shows the same room small, at the top.
+
+![The same mission in a bright studio, with its plan, its drafts and nineteen wrapped parcels of forty on a white table](screenshots/workroom-studio.png)
+
+Everything in it is real. What it found out is up on the wall with where it was read. Its questions are there first,
+and each fills in as it's answered. Every stage that's done is ticked. What it wrote lies on the table.
+The things you're counting stand in their rows, with a place kept for the rest. A sealed letter is
+something it needs from you. When it gets there, the title says so.
 
 It changes while you watch. Press ▶ to be walked round it, or choose a part: *It needs you*, *Found out*, *The plan*,
 *Made*, *How far*. You can answer its question right there. Before the picture is ready, or on a computer that can't
-draw it, the same wall is there in plain paper.
+draw it, the same wall is there in plain cards.
 
-<img src="screenshots/workroom-phone.png" alt="The same room on a phone, with the parts to look at along the bottom" width="300">
+<img src="screenshots/workroom-sea.png" alt="The same room on a phone, on a deck over open water, with the parts to look at along the bottom" width="300">
+
+![The same room in paper and wood: the title on the wall, findings pinned beside it, the plan with a stage stamped done and nineteen bowls of forty](screenshots/workroom-desk.png)
 
 ![It needs you: the question written on a card beside its sealed envelope, with an Answer it button](screenshots/workroom-letter.png)
 
 **Draw its own picture** has your AI make one just for this mission. That takes a few minutes and more of your AI.
-In a terminal, `bento mission room NAME` says what is in it.
+In a terminal, `bento mission room NAME` says what is in it, and `bento mission room NAME night` changes the scene.
 
 ### It does its homework first
 
