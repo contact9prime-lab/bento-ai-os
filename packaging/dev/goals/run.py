@@ -184,7 +184,7 @@ async def use(pw, ids):
     await k.get_by_label("Where it stands now").fill("4")
     await k.get_by_role("button", name="Record it").click()
     await until("a number recorded", lambda: one(ids["cust"])["now_n"] == 4)
-    await k.get_by_role("button", name="Edit").first.click()
+    await k.get_by_role("button", name="Change the goal").first.click()
     await p.locator(".k-sheet").get_by_role("button", name="Pause it").click()
     await until("a goal paused", lambda: one(ids["cust"])["state"] == "paused")
     await k.get_by_role("button", name="Carry on").click()

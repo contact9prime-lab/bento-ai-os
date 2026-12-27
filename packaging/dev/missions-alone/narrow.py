@@ -76,6 +76,7 @@ async def walk(b, book, env):
             if size not in sizes:
                 continue
             await p.wait_for_timeout(900)
+            await p.evaluate("()=>document.querySelectorAll('#toasts .toast').forEach(x=>x.remove())")
             await p.screenshot(path=str(OUT / f"{name}-{size}.png"))
             m = await p.evaluate(MEASURE, ["none", 43.5])
             check(not m["wide"] and not m["hit"] and (size == "desk" or not m["small"]), f"{size} {name}: fits, nothing on another, a fingertip tall {'' if not (m['wide'] or m['hit'] or m['small']) else m}")

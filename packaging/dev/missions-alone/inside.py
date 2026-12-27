@@ -129,7 +129,8 @@ def telegram(port):
         try:
             b = await req.json()
         except Exception:                                             # noqa: BLE001
-            b = dict(req.query_params)
+            b = {**req.query_params, **{k: v for k, v in (await req.form()).items() if isinstance(v, str)}}      # one that comes with a picture is a form
+            b["reply_markup"] = json.loads(b["reply_markup"]) if b.get("reply_markup") else {}
         if method == "getMe":
             return {"ok": True, "result": {"id": 1, "is_bot": True, "username": "bento_bot", "first_name": "Bento"}}
         if method == "getUpdates":
@@ -138,9 +139,9 @@ def telegram(port):
             while time.time() - t0 < min(float(b.get("timeout") or 0), 2) and not UPD:
                 await asyncio.sleep(0.2)
             return {"ok": True, "result": list(UPD)}
-        if method == "sendMessage":
+        if method in ("sendMessage", "sendPhoto"):
             NEXT[0] += 1
-            SENT.append({"at": time.time(), "id": NEXT[0], "text": str(b.get("text") or ""), "rows": (b.get("reply_markup") or {}).get("inline_keyboard") or []})
+            SENT.append({"at": time.time(), "id": NEXT[0], "text": str(b.get("text") or b.get("caption") or ""), "rows": (b.get("reply_markup") or {}).get("inline_keyboard") or []})
             return {"ok": True, "result": {"message_id": NEXT[0], "chat": {"id": CHAT}, "date": int(time.time())}}
         return {"ok": True, "result": {"message_id": int(b.get("message_id") or 0)} if method == "editMessageText" else True}
     uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
@@ -278,6 +279,7 @@ async def main():
             say("Why did the Thursday mission do that?")
             a = await until("asked on Telegram, it answers from its own record", lambda: next((x for x in SENT if not x.get("me") and "It chose" in x["text"]), None), 60)
             print("       on Telegram:", a.get("text", "")[:160])
+            await d.locator("[data-mind=open]").first.click()
             await d.get_by_label("Ask it, or tell it something").fill("Why not 26?")
             await d.locator("[data-talk=ask]").click()
             await until("asked on its page, it answers there", lambda: any("26 brought" in t["a"] for t in one()["talk"]), 40)

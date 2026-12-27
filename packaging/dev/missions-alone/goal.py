@@ -27,9 +27,7 @@ sat = gm.create(cfg, store, "Open the studio on Saturdays", target="40 people in
     {"title": "Work out what a Saturday costs to run", "by": "bento"}, {"title": "Find out which weekend classes nearby sell out", "by": "bento"},
     {"title": "Ask Dana whether she can teach on Saturdays", "by": "you", "due": day(0), "detail": "She has said she'd like more hours"},
     {"title": "Write the page for the website", "by": "bento"}, {"title": "Invite the evening students", "by": "bento"}])["goal"]
-gm.remove(store, gm.find(store, "Find a second room")["id"])     # the one its mission was given, for one with a plan
-gm.create(cfg, store, "Find a second room for Mondays", target="A signed lease", due=day(60), company="Clay Room", plan=[{"title": "List rooms with a kiln", "by": "bento"}, {"title": "Visit two", "by": "you"}])
-room = gm.find(store, "Find a second room")
+room = gm.create(cfg, store, "Rent a second room for the Monday class", target="A signed lease", due=day(60), company="Clay Room", plan=[{"title": "List rooms with a kiln", "by": "bento"}, {"title": "Visit two", "by": "you"}])["goal"]             # said another way: the one Bento works on already has a goal of its own
 draft = gm.preview(cfg, store, {"title": "Launch a spring course", "target": "Twelve people have paid", "due": day(75), "start": "", "why": "", "unit": "people", "from_n": 0, "to_n": 12, "company": "Clay Room", "plan": [
     {"title": "See which past courses filled, and at what price", "by": "bento"}, {"title": "Decide the six evenings", "by": "you", "due": day(2)}, {"title": "Write the course page", "by": "bento", "due": day(4)},
     {"title": "Invite everybody who came last year", "by": "bento", "due": day(6)}, {"title": "How many can you teach at once?", "kind": "question"}]})
