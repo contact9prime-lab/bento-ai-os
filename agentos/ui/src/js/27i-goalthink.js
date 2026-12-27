@@ -33,7 +33,7 @@ function goalThought(main,g){
   if(m.twin&&!goalApart(m.id,m.twin.id))main.append(kAsk({title:'Is this the same as your goal \u201c'+m.twin.title+'\u201d?',sub:'They become one. It works from that plan and ticks its steps there.'},[kBtn('They\u2019re different',()=>{goalApart(m.id,m.twin.id,true);goalPaint()}),kBtn('Yes, make them one',()=>goalTie(m.twin.id,m.id),{kind:'primary'})]));
   // a mission that waits for a yes comes before the banner that says so: the button is what they came for
   // one card says what is going on: while it does what they just asked, that one
-  const theirs=said&&m.asked&&said.dataset.asked===m.asked.state&&['working','starting'].includes(m.asked.state)&&['working','thinking'].includes(s.state);
+  const theirs=said&&m.asked&&said.dataset.asked===m.asked.state&&(s.state==='reading'||['working','starting'].includes(m.asked.state)&&['working','thinking'].includes(s.state));
   const shown=s.state==='yes'&&!s.card&&(m.missions||[]).some(x=>x.standing.state==='yes'),told=asks.length&&s.ask&&(m.waiting||[]).some(a=>a.id===s.ask),pulse=theirs||held?null:shown||told?goalQuiet(m,one):goalPulse(g,m,one),   // `told`: the question itself is on the page
     work=goalAtWork(g,m);
   main.append(...(shown?[work,pulse]:s.state==='studying'?[pulse,goalStudying(m),work]:[pulse,work]).filter(Boolean),goalWay(g,m));

@@ -9951,6 +9951,7 @@ body.dev-touch .k :is(.k-btn,.k-tab,.k-check,.k-link,.k-stp,.k-in-link),body.dev
 .k .k-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;min-height:56px;padding:10px var(--k-pad);border:0;background:none;color:inherit;font:inherit;text-align:left;width:100%}
 .k .k-row+.k-row{border-top:1px solid var(--k-line)}
 .k button.k-row{cursor:pointer}.k button.k-row:hover{background:var(--k-tone)}
+@media (hover:none){.k button.k-row:hover{background:none}}   /* a finger leaves its hover behind it */
 .k .k-row-txt{flex:1 1 180px;min-width:0;display:flex;flex-direction:column;gap:1px}
 .k button.k-row .k-row-txt{flex-basis:140px}
 .k .k-links{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;font-size:var(--fs-sm);color:var(--k-mute)}
@@ -70710,7 +70711,7 @@ function goalThought(main,g){
   if(m.twin&&!goalApart(m.id,m.twin.id))main.append(kAsk({title:'Is this the same as your goal \u201c'+m.twin.title+'\u201d?',sub:'They become one. It works from that plan and ticks its steps there.'},[kBtn('They\u2019re different',()=>{goalApart(m.id,m.twin.id,true);goalPaint()}),kBtn('Yes, make them one',()=>goalTie(m.twin.id,m.id),{kind:'primary'})]));
   // a mission that waits for a yes comes before the banner that says so: the button is what they came for
   // one card says what is going on: while it does what they just asked, that one
-  const theirs=said&&m.asked&&said.dataset.asked===m.asked.state&&['working','starting'].includes(m.asked.state)&&['working','thinking'].includes(s.state);
+  const theirs=said&&m.asked&&said.dataset.asked===m.asked.state&&(s.state==='reading'||['working','starting'].includes(m.asked.state)&&['working','thinking'].includes(s.state));
   const shown=s.state==='yes'&&!s.card&&(m.missions||[]).some(x=>x.standing.state==='yes'),told=asks.length&&s.ask&&(m.waiting||[]).some(a=>a.id===s.ask),pulse=theirs||held?null:shown||told?goalQuiet(m,one):goalPulse(g,m,one),   // `told`: the question itself is on the page
     work=goalAtWork(g,m);
   main.append(...(shown?[work,pulse]:s.state==='studying'?[pulse,goalStudying(m),work]:[pulse,work]).filter(Boolean),goalWay(g,m));
