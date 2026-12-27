@@ -92,7 +92,8 @@ def last(store, p: dict, now: float, live: dict | None = None) -> dict | None:
         who = row["data"].get("read_by")
         if hand and hand["state"] == "doing":
             return is_("heard", "It heard you", f"{who[:1].upper() + who[1:]} has read it and works with it now." if who else
-                       (f"That is next, as soon as \u201c{hand['title']}\u201d is done." if kind == "next" else f"Whoever is on \u201c{hand['title']}\u201d reads it at their next step."))
+                       (f"That goes out next, beside \u201c{hand['title']}\u201d." if kind == "next" and len(pm.at_work(store, p["id"])) < pm.OUT_AT_ONCE else
+                        f"That goes out as soon as one of the missions at work is back." if kind == "next" else f"Whoever is on \u201c{hand['title']}\u201d reads it at their next step."))
         return is_("heard", "It heard you", "It is deciding what to do about it." if live or p["next_look"] <= now + 60 else f"It decides with that {pm.when_words(p['next_look'], now)}.")
     return is_("starting", "Going the way you said", "It is choosing the first step." if live or p["next_look"] <= now + 60 else f"Its first step that way comes {pm.when_words(p['next_look'], now)}.", begun)
 

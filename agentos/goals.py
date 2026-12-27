@@ -525,7 +525,7 @@ def _place(cfg: dict, store, goal: dict, s: dict, dropped: list) -> dict:
 
 def create(cfg: dict, store, title: str, target: str = "", due: str = "", start: str = "", why: str = "",
            plan=None, company: str = "", unit: str = "", from_n=None, to_n=None, look: str = "",
-           conversation_id: str = "", who: str = "you", now: float | None = None) -> dict:
+           conversation_id: str = "", who: str = "you", now: float | None = None, made: bool = False) -> dict:
     """Keep a goal. `company` names one of the person's companies; '' lets the words decide and
     'none' keeps it out of every company. Returns {goal, dropped, company}."""
     ensure(store)
@@ -539,7 +539,7 @@ def create(cfg: dict, store, title: str, target: str = "", due: str = "", start:
     twin = next((g for g in live if g["title"].lower() == title.lower()), None)
     if twin:
         raise GoalError(f"“{twin['title']}” is already one of your goals. Change that one, or give this another name.")
-    if len(live) >= MAX_GOALS:
+    if len(live) >= MAX_GOALS and not made:            # one Bento was asked to work on is always kept
         raise GoalError(f"{MAX_GOALS} goals at once is the most. Finish or let one go first.")
     if look and look not in CHECKS:
         raise GoalError("how often to look at it is weekly, daily or off")
@@ -838,9 +838,12 @@ def remove(store, gid: str) -> bool:
         return False
     _close_brief(store, gid)
     from . import goalwork
-    p = goalwork.mission(store, gid)
-    if p:                                             # the mission stays, on its own
+    from . import goalaims, goalmission
+    for p in [p for p in goalwork.pm.listing(store) if p["goal_id"] == gid]:      # its thinking is the goal's own, and goes with it
         goalwork.pm._set(store, p["id"], goal_id="")
+        goalwork.pm.remove(store, p["id"])
+    goalaims.forget(store, gid)
+    goalmission.forget(store, gid)                    # missions of the person's own stay as they are
     for t in ("goal_steps", "goal_log"):
         store.db.execute(f"DELETE FROM {t} WHERE goal_id=?", (gid,))
     store.db.execute("DELETE FROM goals WHERE id=?", (gid,))

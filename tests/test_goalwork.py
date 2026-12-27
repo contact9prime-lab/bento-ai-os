@@ -202,14 +202,14 @@ def test_reached_or_let_go_on_the_goal_ends_the_mission(w):
     gm.edit(w.cfg, w.store, w.g["id"], {"state": "active"})
     q = go(w)
     gm.remove(w.store, w.g["id"])
-    assert pm.get(w.store, q["id"])["state"] == "active" and not pm.get(w.store, q["id"])["goal_id"], "a deleted goal leaves its mission on its own"
+    assert pm.get(w.store, q["id"]) is None and not w.store.get_flow(q["flow"]), "a deleted goal takes its thinking and its missions with it"
 
 
 def test_one_already_working_on_the_same_thing_is_tied_when_you_say_so(w):
     p = pm.create(w.cfg, w.store, {"title": "Fill the Thursday pottery class", "target": "Students on the list", "due": gm.today(time.time() + 200 * DAY)}, now=NOW)
     v = gm.view(w.store, w.g, w.cfg, full=True)
     assert v["untied"]["id"] == p["id"] and v["mission"] is None, "offered, never done by itself"
-    assert pm.view(w.store, p, w.cfg, NOW, full=True)["goal"] == {"id": w.g["id"], "title": w.g["title"], "tied": False}
+    assert pm.view(w.store, p, w.cfg, NOW, full=True)["twin"] == {"id": w.g["id"], "title": w.g["title"]}
     gw.tie(w.cfg, w.store, p["id"], w.g["id"], NOW)
     q = pm.get(w.store, p["id"])
     assert q["goal_id"] == w.g["id"] and q["to_n"] == 40 and q["target"] == "40 students on the list" and q["now_n"] == 12, "the goal's finish wins"

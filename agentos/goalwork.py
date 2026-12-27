@@ -25,7 +25,7 @@ import contextlib
 import re
 import time
 
-from . import goals as gm
+from . import goalaims, goals as gm
 from . import pursuit as pm
 
 #: What a goal and its mission say alike, with the longest each side keeps.
@@ -108,28 +108,36 @@ def may_start(store, gid: str) -> None:
 
 
 def began(store, p: dict, now: float) -> None:
-    """A mission took this goal on: Goals starts no more of Bento's steps, and the goal itself stays on."""
-    pm._set(store, p["id"], goal_given=1)                     # deleted later, it isn't made again
+    """Bento took this goal on: Goals starts no more of Bento's steps, and the goal itself stays on."""
     store.db.execute("UPDATE goals SET state='active', look_why='', ended_at=0 WHERE id=?", (p["goal_id"],))
     store.db.commit()
     gm.note_change(store, p["goal_id"], "Bento works on this by itself now. Your own steps still come to you.", "change", "you")
 
 
+def same(store, title: str, busy: bool = True) -> dict | None:
+    """The open goal of this very name; with `busy`, only when Bento works on it already."""
+    g = next((g for g in gm.listing(store) if g["title"].lower() == pm.plain(title, 90).lower() and g["state"] in ("active", "paused")), None)
+    return g if g and bool(mission(store, g["id"])) == busy else None
+
+
+#: `pursuits.goal_given`: it was the person's goal, or one made here for what they asked for in other words.
+THEIRS, MADE = 1, 2
+
+
 def give_goal(cfg: dict, store, p: dict, now: float) -> dict | None:
-    """Every mission is for something the person wants, so it is in Goals too. Before, one asked for in chat was
-    only in Missions, and Goals said "What do you want to reach?" while Bento was working on it."""
-    if goal_for(store, p):                                    # one they keep may be the same thing: tying those is theirs to say
-        return None
-    pm._set(store, p["id"], goal_given=1)
-    same = next((g for g in gm.listing(store) if g["title"].lower() == p["title"].lower() and g["state"] in ("active", "paused")), None)
-    if same and mission(store, same["id"]):
-        return None
+    """The thinking is a goal's, so whatever Bento works towards by itself is one. When the person keeps another goal that may be
+    the same thing, its page offers to make them one (`twin`): that is theirs to say."""
+    had = same(store, p["title"], busy=False)
+    pm._set(store, p["id"], goal_given=THEIRS if had else MADE)
     try:
-        g = same or gm.create(cfg, store, p["title"], target=p["target"], due=p["due"], why=p["why"], company=gm._company_name(cfg, p["company"]) if p["company"] else "none", unit=p["unit"],
-                              from_n=p["from_n"], to_n=p["to_n"], look="off", conversation_id=p["conversation_id"], who="Bento", now=now)["goal"]
-    except gm.GoalError:                                      # too many of them, or a date it won't take: the mission works all the same
+        g = had or gm.create(cfg, store, p["title"], target=p["target"], due=p["due"], why=p["why"], company=gm._company_name(cfg, p["company"]) if p["company"] else "none", unit=p["unit"],
+                              from_n=p["from_n"], to_n=p["to_n"], look="off", conversation_id=p["conversation_id"], who="Bento", now=now, made=True)["goal"]
+    except gm.GoalError:
         return None
+    road = p.get("road") or []
     pm._set(store, p["id"], goal_id=g["id"])
+    if road:
+        goalaims.put(store, g["id"], road, now)
     if p["now_n"] is not None and g["now_n"] is None:
         store.db.execute("UPDATE goals SET now_n=? WHERE id=?", (p["now_n"], g["id"]))
         store.db.commit()
@@ -152,9 +160,12 @@ def mend(store, cfg: dict | None = None) -> None:
     """At start: goals an earlier version paused when it handed them over are on again, and a mission that is in
     no goal gets its own once (never when a goal about the same thing is there: tying those is the person's)."""
     for p in pm.listing(store):
-        if _open(p) and not p["goal_id"] and not p["goal_given"]:
-            with contextlib.suppress(Exception):
-                give_goal(cfg or {}, store, p, time.time())
+        with contextlib.suppress(Exception):
+            if _open(p) and not (p["goal_id"] and gm.get(store, p["goal_id"])):
+                pm._set(store, p["id"], goal_id="")
+                give_goal(cfg or {}, store, pm.get(store, p["id"]), time.time())
+            elif p["goal_id"] and p["road"] and not goalaims.listing(store, p["goal_id"], all_=True):      # its stages become smaller goals, once
+                goalaims.put(store, p["goal_id"], p["road"])
     for p in pm.listing(store, "active"):
         g = goal_of(store, p)
         if g and g["state"] == "paused":
@@ -169,10 +180,20 @@ def _alike(a: dict, b: dict) -> int:
     return pursuitstudy._near(f"{a['title']} {a['target']}", f"{b['title']} {b['target']}")
 
 
+def _made(p: dict) -> bool:
+    """Its goal was made here for it, so it may still be another way of saying one they already kept."""
+    return _open(p) and (p["goal_given"] == MADE or not p["goal_id"])
+
+
 def untied(store, g: dict) -> dict | None:
-    """A mission about the same thing that was started somewhere else."""
-    best = max(((_alike(p, g), p) for p in pm.listing(store) if _open(p) and not p["goal_id"]), key=lambda x: x[0], default=(0, None))
+    """Something Bento works on that is about the same thing and was started somewhere else."""
+    best = max(((_alike(p, g), p) for p in pm.listing(store) if _made(p) and p["goal_id"] != g["id"]), key=lambda x: x[0], default=(0, None))
     return best[1] if best[0] >= 2 else None
+
+
+def twin(store, p: dict) -> dict | None:
+    """The goal the person kept that this one may really be."""
+    return goal_for(store, p) if _made(p) else None
 
 
 def goal_for(store, d: dict) -> dict | None:
@@ -192,16 +213,23 @@ def tie(cfg: dict, store, pid: str, gid: str, now: float | None = None) -> dict:
     where it has one, and the mission's fills what the goal left open."""
     now = time.time() if now is None else now
     p, g = pm.get(store, pid), gm.get(store, gid)
+    goalaims.ensure(store)
     if not p or not g:
         raise pm.PursuitError("that mission is no longer here" if not p else "that goal is no longer here")
     may_start(store, gid)
     if not _open(p):
-        raise pm.PursuitError("that mission is over")
-    pm._set(store, p["id"], goal_id=gid)
+        raise pm.PursuitError("that is over")
+    if p["goal_id"] and not _made(p):
+        raise pm.PursuitError("it already works on a goal of yours")
+    old = p["goal_id"]
+    pm._set(store, p["id"], goal_id=gid, goal_given=THEIRS)
+    if old:                                                   # the two become one: what was made for it moves over
+        store.db.execute("UPDATE goal_aims SET goal_id=? WHERE goal_id=? AND NOT EXISTS (SELECT 1 FROM goal_aims WHERE goal_id=? AND state!='dropped')", (gid, old, gid))
+        gm.remove(store, old)
     f = {k: g[k] for k in ("target", "due", "unit", "to_n") if g[k] not in ("", None) and g[k] != p[k]}
     if f:
         with contextlib.suppress(pm.PursuitError):             # a date that has passed stays the goal's to settle
-            pm.edit(cfg, store, p["id"], f, now)
+            pm.edit(cfg, store, p["id"], f, now, moved=False)
     p = pm.get(store, p["id"])
     for k in ("target", "due", "unit", "to_n", "now_n", "from_n"):
         if g[k] in ("", None) and p[k] not in ("", None):
@@ -213,7 +241,7 @@ def tie(cfg: dict, store, pid: str, gid: str, now: float | None = None) -> dict:
         pm.measured(store, p, g["now_n"], "your goal", now, "said")
     store.db.commit()
     began(store, p, now)
-    pm.note(store, p["id"], "you", f"You tied it to your goal “{g['title']}”: it works from that plan now.", now)
+    pm.note(store, p["id"], "you", f"You made it one with your goal “{g['title']}”: it works from that plan now.", now)
     if p["state"] == "active":
         pm.wake(store, p["id"], "It has your goal's plan now", now)
     return pm.get(store, p["id"])

@@ -81,6 +81,8 @@ def goals_beside(store, p: dict) -> list[dict]:
     out = []
     with contextlib.suppress(Exception):
         for g in goals.listing(store):
+            if g["id"] == p["goal_id"] and p["goal_given"] == 2 and not goals.steps(store, g["id"]):
+                continue                                     # made here for this very thing, with nothing in it yet
             if g["id"] == p["goal_id"] or (g["state"] in ("active", "paused") and (
                     _near(t, f"{g['title']} {g['target']}") >= 2 or (p["company"] and g["company"] == p["company"] and _near(t, f"{g['title']} {g['target']}")))):
                 out.append(g)

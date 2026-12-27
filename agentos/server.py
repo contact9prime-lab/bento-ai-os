@@ -27674,6 +27674,10 @@ async def api_goal_edit(gid: str, body: dict):
 async def api_goal_delete(gid: str):
     gm, store = _goals_mod(), state["store"]
     g = gm.get(store, gid)
+    from . import goalwork
+    p = goalwork.mission(store, gid) if g else None
+    if p:                                                # what Bento does for it ends with it
+        _pursuit_halt(p)
     if not gm.remove(store, gid):
         return JSONResponse({"error": "that goal is no longer here"}, status_code=404)
     gm.ledger(store, usersmod.current(), "goal.write", g, "deleted")
@@ -27712,6 +27716,71 @@ async def api_goal_step(gid: str, sid: str, body: dict):
         _goal_soon(usersmod.current() or "")
     g = gm.get(store, gid)
     return _goal_full(g) if g else {"ok": True}
+
+
+@app.post("/api/goals/{gid}/aims")
+async def api_goal_aims(gid: str, body: dict):
+    """The smaller goals, in the person's hands: {add}, {id, title|done_when|due|to_n}, {id, done|now|drop: true}."""
+    from . import goalaims
+    gm, store = _goals_mod(), state["store"]
+    try:
+        said = goalaims.change(store, gid, body or {})
+    except Exception as e:                                           # noqa: BLE001
+        return _goal_err(e)
+    g = gm.get(store, gid)
+    gm.ledger(store, usersmod.current(), "goal.write", g, said or "nothing changed")
+    return _goal_full(g)
+
+
+@app.post("/api/goals/{gid}/join")
+async def api_goal_join(gid: str, body: dict):
+    """A mission of the person's own feeds this goal, or no longer: {flow} or {flow, leave: true}."""
+    from . import goalmission
+    gm, store, b = _goals_mod(), state["store"], body or {}
+    try:
+        if b.get("leave"):
+            goalmission.leave(store, str(b.get("flow") or ""))
+        else:
+            goalmission.join(store, str(b.get("flow") or ""), gid)
+    except _pursuit().PursuitError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    g = gm.get(store, gid)
+    if not g:
+        return JSONResponse({"error": "that goal is no longer here"}, status_code=404)
+    gm.ledger(store, usersmod.current(), "goal.write", g, f"{b.get('flow')} {'no longer feeds' if b.get('leave') else 'feeds'} it")
+    return _goal_full(g)
+
+
+@app.get("/api/goals/missions/{sid}")
+async def api_goal_mission_one(sid: str):
+    """One mission of a goal: its order, what it did, what waits, what it handed back."""
+    from . import goalmission
+    s = goalmission.find(state["store"], sid)
+    p = _pursuit().get(state["store"], s["pid"]) if s else None
+    if not p:
+        return JSONResponse({"error": "that mission is no longer here"}, status_code=404)
+    return goalmission.view(state["cfg"], state["store"], s["id"], cards=_pursuit_cards(p))
+
+
+@app.post("/api/goals/missions/{sid}")
+async def api_goal_mission_do(sid: str, body: dict):
+    """{tell: words}: the goal hears it. {stop: true}: this one stops, the others go on."""
+    from . import goalmission
+    store, b = state["store"], body or {}
+    s = goalmission.find(store, sid)
+    p = _pursuit().get(store, s["pid"]) if s else None
+    if not p:
+        return JSONResponse({"error": "that mission is no longer here"}, status_code=404)
+    try:
+        if b.get("stop"):
+            goalmission.stop(store, s["id"], time.time())
+        else:
+            q = goalmission.tell(store, s["id"], b.get("tell"), time.time())
+            _pursuit_heard(p, str(q["said_id"]), f"About “{s['title']}”: {b['tell']}")
+    except _pursuit().PursuitError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    _pursuit_changed(p, ("stopped: " if b.get("stop") else "said something about: ") + s["title"])
+    return goalmission.view(state["cfg"], store, s["id"], cards=_pursuit_cards(p))
 
 
 @app.post("/api/goals/{gid}/progress")
@@ -27963,6 +28032,7 @@ def _pursuit_engine(uid: str):
             await state["broadcast_user"]({"type": "changed", "topics": ["missions", "brief"]}, uid)
         e = _PURSUITS[uid] = pursuitrun.Engine(None, None, ask, run, tell=tell, may_act=_sb.may_act)
         e.web, e.speak = look_up, speak
+        e.spawn, e.back = _pursuit_task, lambda _pid: _pursuits_soon(uid)        # its missions work beside the thinking
     e.store, e.cfg = state["store"], state["cfg"]
     engine = execmod.resolve_engine(state["cfg"])                    # only an agent CLI brings a web search
     e.look_up = e.web if engine != "aria" and execmod.drives(engine) else None
@@ -28002,6 +28072,7 @@ async def _pursuits_tick(uid: str) -> None:
         due = e.due()
         for rid in e.stops():                                        # a step stopped on any face
             state["fabric"].cancel(rid)
+        _pursuit_realigned(store)
         for p in pm.listing(store, "active"):                        # one step never uses up the day
             if pm.heavy(store, p, time.time()):
                 _pursuit_heard(p, "heavy:" + p["id"] + str(int(time.time())), pm.HEAVY_WORDS)
@@ -28019,6 +28090,18 @@ async def _pursuits_tick(uid: str) -> None:
     except Exception as ex:                                          # noqa: BLE001
         with contextlib.suppress(Exception):
             store.log("error", f"missions: {type(ex).__name__}: {ex}"[:300])
+
+
+def _pursuit_realigned(store) -> None:
+    """A goal changed and one of its missions with it: whoever is on it hears that at their next step."""
+    from . import asides, goalmission
+    pm = _pursuit()
+    for s in goalmission.changed_untold(store):
+        p = pm.get(store, s["pid"])
+        if p:
+            asides.add(usersmod.current() or "", "flow:" + p["flow"], f"change:{s['id']}:{hash(s['changed']) & 0xffffff:x}",
+                       f"The goal changed. For the mission “{s['title']}”: {s['changed']} (If you are on another mission, this isn't for you.)", to="all")
+        pm.step_set(store, s["id"], changed_told=1)
 
 
 #: Accounts whose watches are being checked now: a slow service never has two checks at once.
@@ -28324,7 +28407,7 @@ def _pursuit_live(p: dict) -> dict | None:
     live = dict((e.live.get(p["id"]) if e else None) or {}) or None
     store = state["store"]
     with contextlib.suppress(Exception):
-        s = next((x for x in _pursuit().steps(store, p["id"], 3) if x["state"] == "doing" and x["run_id"]), None)
+        s = next((x for x in _pursuit().at_work(store, p["id"])[::-1] if x["state"] == "doing" and x["run_id"]), None)
         if s:
             kid = store.db.execute("SELECT id, ref FROM fabric_runs WHERE parent_run=? AND status='running' ORDER BY started_at DESC LIMIT 1", (s["run_id"],)).fetchone()
             if kid:
@@ -28388,9 +28471,16 @@ def _pursuit_cards(p: dict) -> list[dict]:
         if e.get("flow") == p["flow"] and (e.get("uid") or "") == uid:
             c = e.get("card") or {}
             run = state["store"].fabric_run(e.get("run_id") or "") or {}
-            out.append({"id": aid, "name": e.get("name") or "", "goal": c.get("goal") if not c.get("said") else _pursuit().tool_words(e.get("name") or ""), "who": (run.get("ref") if run.get("parent_run") else "") or "Bento",
+            out.append({"id": aid, "step": _pursuit()._step_now(state["store"], p["id"], e.get("run_id") or "") or "", "name": e.get("name") or "", "goal": c.get("goal") if not c.get("said") else _pursuit().tool_words(e.get("name") or ""), "who": (run.get("ref") if run.get("parent_run") else "") or "Bento",
                         "at": e.get("asked_at") or 0})
     return sorted(out, key=lambda x: x["at"])
+
+
+def _pursuit_halt(p: dict) -> None:
+    """Whatever is being done for it stops now."""
+    for s in _pursuit().at_work(state["store"], p["id"]):
+        if s["run_id"]:
+            state["fabric"].cancel(s["run_id"])
 
 
 def _pursuit_or_404(pid: str):
@@ -28412,7 +28502,15 @@ def _pursuit_changed(p: dict, words: str) -> dict:
 async def api_pursuits():
     """The missions that work by themselves, what waits on the person, and what could be started."""
     pm, store = _pursuit(), state["store"]
-    return {"pursuits": [_pursuit_view(p) for p in pm.listing(store)], "offer": pm.for_company(state["cfg"], store),
+    from . import goalmission
+    now, rows, cards = time.time(), pm.listing(store), {}
+    for p in rows:
+        if p["state"] in pm.OPEN_STATES:
+            cards.update({c["step"]: c for c in _pursuit_cards(p) if c["step"]})
+    titles = {g["id"]: g["title"] for g in _goals_mod().listing(store)}
+    return {"pursuits": [_pursuit_view(p) for p in rows], "missions": goalmission.every(store, now, cards),
+            "joins": {j["flow"]: {"id": j["goal_id"], "title": titles[j["goal_id"]]} for j in goalmission.joins(store) if j["goal_id"] in titles},
+            "goals": [{"id": k, "title": v} for k, v in titles.items()], "offer": pm.for_company(state["cfg"], store),
             "ready": jobsmod.readiness(state["cfg"]), "limits": {k: {"default": d, "low": lo, "high": hi} for k, (d, lo, hi) in pm.LIMITS.items()},
             "risks": pm.RISKS}
 
@@ -28512,7 +28610,7 @@ async def api_pursuit_edit(pid: str, body: dict):
 def _pursuit_heard(p: dict, ref: str, words) -> None:
     """What the person said is read by whoever is working on it now, at their next step."""
     from . import asides
-    if any(s["state"] == "doing" and s["run_id"] for s in _pursuit().steps(state["store"], p["id"], 3)):
+    if any(s["state"] == "doing" and s["run_id"] for s in _pursuit().at_work(state["store"], p["id"])):
         asides.add(usersmod.current() or "", "flow:" + p["flow"], ref, words, to="all")
 
 
@@ -28636,9 +28734,7 @@ async def api_pursuit_delete(pid: str):
     p = _pursuit_or_404(pid)
     if not p:
         return JSONResponse(_NO_PURSUIT, status_code=404)
-    for s in _pursuit().steps(state["store"], p["id"], 3):
-        if s["state"] == "doing" and s["run_id"]:
-            state["fabric"].cancel(s["run_id"])
+    _pursuit_halt(p)
     _pursuit().remove(state["store"], p["id"])
     with contextlib.suppress(Exception):
         state["store"].audit_add(uid=usersmod.current() or "", principal_kind="user", surface="gui", action="flow.write", resource=f"flow:{p['flow']}",

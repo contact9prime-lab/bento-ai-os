@@ -89,7 +89,7 @@ def test_the_plan_and_what_it_learned_are_on_every_face(w):
     assert [s["title"] for s in v["grow"]["road"]] == [s["title"] for s in ROAD] and v["grow"]["learned"][0]["from"] == "last spring's list"
     t = pm.text(v)
     assert "> 1. Learn what fills a class" in t and "Evenings fill twice as fast" in t
-    assert "THE STAGES: 1. Learn what fills a class [now]" in asked(w, "next")[0]
+    assert "THE SMALLER GOALS, in order" in asked(w, "next")[0] and "[now] Learn what fills a class" in asked(w, "next")[0]
     assert v["standing"]["state"] == "just started" or v["standing"]["state"] == "ahead", "no pace on the first day"
 
 
@@ -251,22 +251,26 @@ def test_a_mission_asked_for_in_chat_is_in_goals_too(w):
     assert g["title"] == p["title"] and g["to_n"] == 40 and g["now_n"] == 12 and g["due"] == p["due"] and gw.mission(w.store, g["id"])["id"] == p["id"]
     gm.remove(w.store, g["id"])
     gw.mend(w.store, w.cfg)
-    assert not now_of(w, p)["goal_id"], "let go by the person, it isn't made again"
+    assert now_of(w, p) is None and not gm.listing(w.store), "let go by the person, its thinking goes too and nothing is made again"
 
 
 def test_one_from_before_gets_its_goal_once(w):
     p = start(w)
-    gm.remove(w.store, p["goal_id"])
-    pm._set(w.store, p["id"], goal_given=0)
+    pm._set(w.store, p["id"], goal_given=0, goal_id="")
+    pm._set(w.store, p["id"], road=[{"title": "Find out what brings people", "state": "done"}, {"title": "Fill the evenings", "state": "now"}])
+    w.store.db.execute("DELETE FROM goals")
     gw.mend(w.store, w.cfg)
+    assert [a["state"] for a in now_of(w, p)["road"]] == ["done", "now"], "its stages are the goal's smaller goals now"
     assert gm.get(w.store, now_of(w, p)["goal_id"])["title"] == p["title"]
 
 
-def test_a_goal_you_keep_for_the_same_thing_is_offered_and_no_second_is_made(w):
+def test_a_goal_you_keep_for_the_same_thing_is_offered_and_never_joined_by_itself(w):
     g = gm.create(w.cfg, w.store, "Fill the pottery classes this winter", target="40 students")["goal"]
     p = start(w)
-    assert not p["goal_id"] and [x["id"] for x in gm.listing(w.store)] == [g["id"]]
-    assert pm.view(w.store, p, w.cfg, w.t, full=True)["goal"]["tied"] is False
+    v = pm.view(w.store, p, w.cfg, w.t, full=True)
+    assert p["goal_id"] not in ("", g["id"]) and v["goal"]["id"] == p["goal_id"] and v["twin"]["id"] == g["id"], "the thinking is always a goal's; which goal is theirs to say"
+    q = gw.tie(w.cfg, w.store, p["id"], g["id"], w.t)
+    assert q["goal_id"] == g["id"] and [x["id"] for x in gm.listing(w.store)] == [g["id"]] and pm.view(w.store, q, w.cfg, w.t, full=True)["twin"] is None
 
 
 # ---- a mission that runs again

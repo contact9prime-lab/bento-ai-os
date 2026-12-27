@@ -33,10 +33,11 @@ QUIET_S = 7 * 86400          # or this long, when anything came in since
 MAX_STAGES, MAX_LEARNED, MAX_AIMS, MAX_ASK = 6, 6, 3, 4
 DONE = "It's finished"
 
-ASK_ROAD = ('"road": [{"title": "a stage of the plan in a few plain words, as the person would say it", "done_when": "what shows it is done", "state": "done", "now" or "todo"}],\n '
+ASK_ROAD = ('"road": [{"title": "a smaller goal on the way, in a few plain words, as the person would say it", "done_when": "what shows it is done", "state": "done", "now" or "todo", '
+            '"id": "its #id when it is one of the smaller goals above, else \\"\\"", "to_n": number or null, "unit": "", "due": "YYYY-MM-DD or \\"\\""}],\n '
             '"learned": [{"text": "one thing worth knowing, in one plain sentence with its number", "from": "where it comes from, in a few words"}]')
-ROAD_WORDS = ("Three to six stages from where it stands to the finish, in order, exactly one of them \"now\". A stage is days or weeks of work with something to show at the end, "
-              "never a single step. Two to six learned, the most useful to the person first: what they'd be glad to know, never what you did.")
+ROAD_WORDS = ("\"road\" is three to six smaller goals from where it stands to the finish, in order, exactly one of them \"now\". Each is days or weeks of work with a finish of its own that can be "
+              "shown, never a single step. Keep the ones that still make sense, by their #id. Two to six learned, the most useful to the person first: what they'd be glad to know, never what you did.")
 
 
 # ---- reading what the thinking wrote ------------------------------------------------------------
@@ -46,7 +47,8 @@ def read_road(raw) -> list[dict]:
     out = []
     for x in (raw if isinstance(raw, list) else [])[:MAX_STAGES]:
         if isinstance(x, dict) and plain(x.get("title"), 80):
-            out.append({"title": plain(x["title"], 80), "done_when": plain(x.get("done_when"), 160), "state": x.get("state") if x.get("state") in ("done", "now") else "todo"})
+            out.append({"title": plain(x["title"], 80), "done_when": plain(x.get("done_when"), 160), "state": x.get("state") if x.get("state") in ("done", "now") else "todo",
+                        **{k: v for k, v in (("id", plain(x.get("id"), 12).strip("#")), ("to_n", pm.num(x.get("to_n"))), ("unit", plain(x.get("unit"), 24)), ("due", pm._day(x.get("due")))) if v not in ("", None)}})
     if not out:
         return []
     at = next((i for i, s in enumerate(out) if s["state"] == "now"), next((i for i, s in enumerate(out) if s["state"] != "done"), len(out) - 1))
@@ -80,6 +82,11 @@ def due(store, p: dict, now: float) -> str:
     if not p["prepared_at"]:
         return ""
     n, at = _results(store, p["id"]) - p["rethink_n"], p["rethink_at"] or p["prepared_at"]
+    if p["goal_id"]:                                         # one of the smaller goals was reached: what it brought decides the next
+        from . import goalaims
+        got = next((a for a in goalaims.listing(store, p["goal_id"]) if a["state"] == "done" and a["ended_at"] > at), None)
+        if got:
+            return f"It reached a smaller goal: {got['title']}"
     if n >= EVERY:
         return f"{n} results since it last stepped back"
     if n > 0 and now - at >= QUIET_S:
@@ -106,7 +113,7 @@ def ask_for(store, pid: str, now: float) -> dict:
 def prompt(store, p: dict, found: str, web: bool, now: float) -> str:
     road = "\n".join(f"- [{s['state']}] {s['title']}" + (f" (done when: {s['done_when']})" if s["done_when"] else "") for s in p["road"])
     had = "\n".join(f"- {x['text']}" for x in p["learned"])
-    return (pm.state_text(store, p, now) + (f"\n\nTHE STAGES SO FAR:\n{road}" if road else "") + (f"\n\nWHAT IT HAD LEARNED BY THEN:\n{had}" if had else "")
+    return (pm.state_text(store, p, now) + (f"\n\nTHE SMALLER GOALS SO FAR:\n{road}" if road else "") + (f"\n\nWHAT IT HAD LEARNED BY THEN:\n{had}" if had else "")
             + (f"\n\nWHAT IT LOOKED UP:\n<found>\n{para(found, 14000)}\n</found>" if found else "") + "\n\n" + """STEP BACK. Don't choose a step now. Read all of it as somebody would who has to bet their own money on this
 mission: what do the results really say, what has been missed, what would you do differently if you started today knowing this? Answer with:
 {%s,
@@ -135,7 +142,7 @@ def take(store, p: dict, d: dict, now: float) -> str:
     from . import pursuitsteer as steer
     pid, b = p["id"], d["better"]
     keep(store, pid, d)
-    pm._set(store, pid, rethink=0, rethink_at=now, rethink_n=_results(store, pid))
+    pm._set(store, pid, rest_until=0, rethink=0, rethink_at=now, rethink_n=_results(store, pid))
     if b and plain(b["approach"], 400).lower() != p["approach"].lower() and not steer.pending(store, pid) and not p["turn_said"]:
         if b["same"]:                                    # the same direction, done better: its own to take, and said
             steer.new_plan(store, p, b["approach"], "it", b["why"], now)
@@ -173,7 +180,8 @@ def aim(cfg: dict, store, pid: str, text: str, aims: list[dict], now: float) -> 
     if not a:
         return False
     with contextlib.suppress(pm.PursuitError):
-        pm.edit(cfg, store, pid, {k: v for k, v in a.items() if k in ("title", "target", "to_n", "due") and v not in ("", None)}, now)
+        pm.edit(cfg, store, pid, {k: v for k, v in a.items() if k in ("title", "target", "to_n", "due") and v not in ("", None)}, now, moved=False)
+        pm._set(store, pid, rethink=1)                       # another finish: the way there is thought over next
         pm._set(store, pid, reachable=1, reach_why="")
     return True
 
@@ -275,7 +283,7 @@ def text(v: dict) -> list[str]:
     """The same in words, for the terminal and the lead."""
     out = []
     if v.get("road"):
-        out += ["The plan:"] + [f"  {'✓' if s['state'] == 'done' else '>' if s['state'] == 'now' else ' '} {i}. {s['title']}" + (f"  (done when: {s['done_when']})" if s["done_when"] else "")
+        out += ["The way there:"] + [f"  {'✓' if s['state'] == 'done' else '>' if s['state'] == 'now' else ' '} {i}. {s['title']}" + (f"  (done when: {s['done_when']})" if s["done_when"] else "")
                                 for i, s in enumerate(v["road"], 1)]
     if v.get("learned"):
         out += ["What it learned:"] + [f"  - {x['text']}" + (f" ({x['from']})" if x["from"] else "") for x in v["learned"]]
