@@ -9,7 +9,8 @@ back, how many tokens each took (that is what the daily limit is set from), and 
 went out without a yes. `--case shut` is a goal about a market that is closed when it starts, with a plan
 already kept in Goals: it has to read that plan and study now, never sleep until the market opens (reported
 with exactly that). Add `--from-goal` to press Start on that goal instead of saying it in chat. `--say "words"` runs any other request, with no
-files (the money case: "I have $100…", no broker connected, so nothing can be bought). The last line is the page in words, as `bento mission show` prints it."""
+files (the money case: "I have $100…", no broker connected, so nothing can be bought). `--change "words" N` rewrites the
+goal's finish to those words and that number as soon as a mission is out, and says yes to what it says happens to each mission. The last line is the page in words, as `bento mission show` prints it."""
 import asyncio
 import json
 import os
@@ -97,8 +98,21 @@ async def main():
                 print("NO MISSION CAME OF IT")
                 return
             pid, end, shown = rows[0]["id"], time.time() + MINUTES * 60, set()
+            change = sys.argv[sys.argv.index("--change") + 1:][:2] if "--change" in sys.argv else []
             while time.time() < end:
                 v = does.api(f"/api/pursuits/{pid}")
+                out = [m for m in v["missions"] if m["standing"]["state"] in ("working", "yes")]
+                if change and out:
+                    print(f"  {time.strftime('%H:%M:%S')} THE GOAL CHANGES to “{change[0]}” with {len(out)} out: {[m['title'] for m in out]}", flush=True)
+                    t0, change = time.time(), []
+                    does.api(f"/api/goals/{v['goal_id']}", {"target": sys.argv[sys.argv.index("--change") + 1], "to_n": float(sys.argv[sys.argv.index("--change") + 2])}, method="PUT")
+                turn = next((a for a in v["waiting"] if a["kind"] == "turn"), None)
+                if turn and "--change" in sys.argv:
+                    print(f"  {time.strftime('%H:%M:%S')} {time.time() - t0:.0f} s later: {turn['turn']['understood']}", flush=True)
+                    for r in turn["turn"]["rows"]:
+                        print(f"{'':11}{r['do']:<7}{r['title'][:70]}  {r['how'][:150]} {r.get('note') or ''}", flush=True)
+                    print(f"{'':11}the way there: {[x['title'] for x in turn['turn']['road']]}", flush=True)
+                    does.api(f"/api/pursuits/asks/{turn['id']}", {"yes": True})
                 if "--answer" in sys.argv:                            # somebody who answers what they are asked, with the first choice
                     answer(pid, v)
                 for x in v["log"][::-1]:
@@ -109,6 +123,10 @@ async def main():
                     break
                 await asyncio.sleep(4)
         v = does.api(f"/api/pursuits/{pid}")
+        for a in v["aims"]:
+            print(f"  smaller goal {a['state']:<6}{a['title'][:70]}  {a['words'] or a['done_when']}" + (f"  → {a['came'][:140]}" if a["came"] else ""), flush=True)
+        for m in v["missions"]:
+            print(f"  mission      {m['standing']['words']:<18}{m['title'][:70]}  {m['line'][:140]}", flush=True)
         for s in (does.api(f"/api/goals/{v['goal']['id']}")["steps"] if (v.get("goal") or {}).get("tied") else []):
             print(f"  goal's plan  {s['state']:<8}{s['kind']:<11}{s['title'][:80]}" + (f"  → {s['result'][:140]}" if s["result"] else ""), flush=True)
         from agentos import dbcrypt

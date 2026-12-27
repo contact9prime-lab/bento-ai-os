@@ -156,7 +156,7 @@ def _reply(body):
         if "WHAT MUST BE KNOWN" in words:
             return json.dumps(STUDY), None
         if "THE PERSON CHANGED THE GOAL" in words:             # each mission that is out gets a word of its own
-            out = re.findall(r"- #(\w+) ([^\n\[]+?) \[(?:being done|about to go out)\]", words)
+            out = re.findall(r"- #(\w+) ([^\n\[]+?) \[(?:being done|about to go out|ready, waiting for their yes)\]", words)
             return json.dumps({**MOVED, "missions": [{"id": i, "do": "change", "how": "Ask each of them to bring a friend"} if t.startswith("Invite") else {"id": i, "do": "carry", "how": "The same list helps either way"} for i, t in out]}), None
         if "WANTS TO CHANGE DIRECTION" in words:
             return json.dumps(TURN), None

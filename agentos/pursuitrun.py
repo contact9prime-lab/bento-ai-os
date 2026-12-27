@@ -378,6 +378,13 @@ class Engine:
         if d["reached"] and self._ask_reached(p, now):
             pm.sleep_until(self.store, p, 24 * 60, "You say whether it's reached", now)
             return
+        # one that is out already, or ready and only missing a yes, isn't sent out a second time beside itself
+        twice = {s["title"].lower() for s in goalmission.out(self.store, p) if s["state"] != "planned"}
+        d["with"] = [i for i in d["with"] if d["options"][i]["title"].lower() not in twice]
+        if d["pick"] is not None and d["options"][d["pick"]]["title"].lower() in twice and not d["options"][d["pick"]].get("theirs"):
+            d["pick"] = d["with"].pop(0) if d["with"] else None
+            if d["pick"] is not None:
+                d.update(why=d["options"][d["pick"]]["why"], expect=d["options"][d["pick"]].get("expect") or pm._expect(None))
         o = d["options"][d["pick"]] if d["pick"] is not None else {}
         opens = pm.open_at(p["hours"], now)
         if o.get("when_open") and opens > now:                       # chosen now, done when what it acts on opens

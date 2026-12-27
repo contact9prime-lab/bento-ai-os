@@ -158,7 +158,7 @@ def find(store, ref: str) -> dict | None:
     s = pm.step(store, ref) if ref else None
     if s or not ref:
         return s
-    r = store.db.execute("SELECT id FROM pursuit_steps WHERE lower(title)=? ORDER BY started_at DESC LIMIT 1", (ref.lower(),)).fetchone()
+    r = store.db.execute("SELECT id FROM pursuit_steps WHERE lower(title)=? ORDER BY started_at DESC, n DESC LIMIT 1", (ref.lower(),)).fetchone()
     return pm.step(store, r["id"]) if r else None
 
 
@@ -293,9 +293,23 @@ ASK = """,
  """
 
 
+def ready(store, p: dict) -> list[dict]:
+    """Missions whose work is over and whose result still waits for the person's yes. Nothing of them has gone out yet."""
+    held = {}
+    for r in store.db.execute("SELECT step_id, state, title FROM pursuit_asks WHERE pid=? AND kind='action' AND step_id!='' AND state IN ('waiting','approved','started','unsure')", (p["id"],)).fetchall():
+        held.setdefault(r["step_id"], []).append(r)
+    return [{**s, "ask": held[s["id"]][0]["title"]} for s in pm.steps(store, p["id"], 40)[::-1] if s["state"] == "judging" and s["id"] in held and all(r["state"] == "waiting" for r in held[s["id"]])]
+
+
+def out(store, p: dict) -> list[dict]:
+    """Every mission of the goal a change could still reach."""
+    return pm.at_work(store, p["id"], planned=True) + ready(store, p)
+
+
 def out_text(store, p: dict, now: float) -> str:
-    rows = pm.at_work(store, p["id"], planned=True)
-    return "" if not rows else "MISSIONS OUT NOW:\n" + "\n".join(f"- #{s['id']} {s['title']} [{'being done' if s['state'] in pm.WORKING else 'about to go out'}]: {pm.plain(s['brief'], 240)}" for s in rows)
+    say = lambda s: "being done" if s["state"] in pm.WORKING else "ready, waiting for their yes" if s["state"] == "judging" else "about to go out"      # noqa: E731
+    rows = out(store, p)
+    return "" if not rows else "MISSIONS OUT NOW:\n" + "\n".join(f"- #{s['id']} {s['title']} [{say(s)}]: {pm.plain(s['brief'], 240)}" + (f" Ready to go: {s['ask']}." if s.get("ask") else "") for s in rows)
 
 
 def read(d: dict) -> dict:
@@ -311,14 +325,16 @@ def realign(store, p: dict, t: dict) -> list[dict]:
     """Every mission of the goal with what happens to it. Worked out here: one the thinking left out carries on, and one that isn't
     this goal's isn't touched."""
     want = {r["id"]: r for r in t.get("missions") or []}
-    out = []
-    for s in pm.at_work(store, p["id"], planned=True):
+    rows, waits = [], {a["step_id"] for a in pm.asks(store, p["id"]) if a["kind"] == "action"}
+    for s in out(store, p):
         w = want.get(s["id"]) or {"do": "carry", "how": ""}
-        out.append({"id": s["id"], "kind": "goal", "title": s["title"], "do": w["do"] if w["do"] != "new" else "carry", "how": w["how"], "going": s["state"] in pm.WORKING})
+        do = w["do"] if w["do"] != "new" else "carry"
+        rows.append({"id": s["id"], "kind": "goal", "title": s["title"], "do": do, "how": w["how"], "going": s["state"] in pm.WORKING,
+                     "note": {"change": "What was ready is taken back, and comes to you again with that.", "stop": "What was ready to go is dropped."}.get(do, "") if s["id"] in waits else ""})
     for j in joined_view(store, p["goal_id"], time.time()):
         w = want.get(j["flow"]) or {"do": "carry", "how": ""}
-        out.append({"id": j["flow"], "kind": "own", "title": j["title"], "do": w["do"] if w["do"] != "new" else "carry", "how": w["how"], "going": False})
-    return out + [{"id": "", "kind": "goal", "title": x["title"], "do": "new", "how": x["done_when"] and f"Done when: {pm.inside(x['done_when'])}." or pm.plain(x["brief"], 200), "brief": x["brief"], "done_when": x["done_when"], "going": False}
+        rows.append({"id": j["flow"], "kind": "own", "title": j["title"], "do": w["do"] if w["do"] != "new" else "carry", "how": w["how"], "going": False})
+    return rows + [{"id": "", "kind": "goal", "title": x["title"], "do": "new", "how": x["done_when"] and f"Done when: {pm.inside(x['done_when'])}." or pm.plain(x["brief"], 200), "brief": x["brief"], "done_when": x["done_when"], "going": False}
                   for x in t.get("new") or []]
 
 
@@ -341,17 +357,24 @@ def apply(store, p: dict, rows: list[dict], now: float) -> list[str]:
                 said.append(f"{r['title']} hears this at its next run: {r['how']}")
             continue
         s = pm.step(store, r["id"]) if r["id"] else None
+        over = bool(s) and s["pid"] == p["id"] and any(x["id"] == s["id"] for x in ready(store, p))       # its work is done, and nothing of it has gone out
         if r["do"] == "new" and room > 0:
             room -= 1
             pm.order(store, p, r["title"], r.get("brief") or r["title"], "It is part of the way you agreed to.", r.get("done_when") or "", now=now, by="bento")
             said.append(f"New: {r['title']}")
-        elif not s or s["pid"] != p["id"] or s["state"] not in (*pm.WORKING, "planned"):
+        elif not s or s["pid"] != p["id"] or not over and s["state"] not in (*pm.WORKING, "planned"):
             continue
         elif r["do"] == "stop":
-            pm.stop_step(store, p["id"], r["how"] or "The goal changed.", now, drop=True, sid=s["id"])
+            pm.stop_step(store, p["id"], r["how"] or "The goal changed.", now, drop=True, sid=s["id"], over=over)
             said.append(f"Stopped: {s['title']}")
         elif r["do"] == "change" and r["how"]:
-            pm.step_set(store, s["id"], changed=r["how"], changed_told=0)
+            took = pm.take_back(store, p["id"], s["id"])                 # words written for the old goal are never what a yes sends
+            if over:
+                pm.stop_step(store, p["id"], r["how"], now, sid=s["id"], over=True)
+                pm.order(store, p, s["title"], f"{s['brief']}\n\nThe goal has changed since this was first done: {r['how']} Get it ready again with that.\n\nWhat it came to the first time:\n{pm.plain(s['result'], 900)}",
+                         "The goal changed, so it is got ready again.", (s["expect"] or {}).get("what") or "", now=now, by="bento")
+            else:
+                pm.step_set(store, s["id"], changed=r["how"] + (" What you had ready was taken back: get it ready again with this." if took else ""), changed_told=0)
             said.append(f"Changed: {s['title']}. {r['how']}")
     return said
 

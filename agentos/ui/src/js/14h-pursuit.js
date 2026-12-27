@@ -222,7 +222,7 @@ function pursuitTurn(a){
 var PURSUIT_MOVES={carry:['Carries on','ok'],change:['Changes','acc'],stop:['Stops','warn'],new:['New','acc']};
 function pursuitMoves(r){
   const m=PURSUIT_MOVES[r.do]||PURSUIT_MOVES.carry,own=r.kind==='own';
-  const x=kRow({lead:kMark(own?'clock':'zap',own?GOAL_TINTS[3]:GOAL_TINTS[1],'sm'),title:r.title,sub:own&&r.do==='stop'?'It no longer feeds this goal. It keeps running for you. '+(r.how||''):r.how||(r.do==='carry'?'The same work still helps.':''),meta:[kChip(m[0],m[1])]});
+  const x=kRow({lead:kMark(own?'clock':'zap',own?GOAL_TINTS[3]:GOAL_TINTS[1],'sm'),title:r.title,sub:(r.note?(r.how?r.how.replace(/[.]$/,'')+'. ':'')+r.note:'')||(own&&r.do==='stop'?'It no longer feeds this goal. It keeps running for you. '+(r.how||''):r.how||(r.do==='carry'?'The same work still helps.':'')),meta:[kChip(m[0],m[1])]});
   x.dataset.move=r.do;return x;
 }
 function pursuitRedirect(title,was,said,pid){

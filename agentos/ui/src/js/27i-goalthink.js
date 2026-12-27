@@ -32,8 +32,8 @@ function goalThought(main,g){
   // a mission that waits for a yes comes before the banner that says so: the button is what they came for
   // one card says what is going on: while it does what they just asked, that one
   const theirs=said&&m.asked&&said.dataset.asked===m.asked.state&&['working','starting'].includes(m.asked.state)&&['working','thinking'].includes(s.state);
-  const pulse=theirs?kStack():goalPulse(g,m),work=goalAtWork(g,m);
-  main.append(...(s.state==='yes'&&(m.missions||[]).some(x=>x.standing.state==='yes')?[work,pulse]:s.state==='studying'?[pulse,goalStudying(m),work]:[pulse,work]),goalWay(g,m));
+  const pulse=theirs?null:goalPulse(g,m),work=goalAtWork(g,m);
+  main.append(...(s.state==='yes'&&(m.missions||[]).some(x=>x.standing.state==='yes')?[work,pulse]:s.state==='studying'?[pulse,goalStudying(m),work]:[pulse,work]).filter(Boolean),goalWay(g,m));
 }
 function goalPause(){return kBtn('Pause',()=>pursuitDo('pause','','Paused. It does nothing until you say carry on.'),{size:'sm',kind:'quiet',icon:'k_pause'})}
 /* what it is doing this minute, in a line, with what stops it and what wakes it */
@@ -54,12 +54,12 @@ function pursuitTrack(d){
 function goalStudying(m){
   const qs=(m.study||{}).questions||[];
   return qs.length?kCard({eyebrow:'Before it starts',title:'What it\u2019s finding out'},kTrail(qs.map(q=>({what:q.q,who:q.where,detail:'',
-    came:q.state==='none'?'Nothing found.':q.answer?q.answer.replace(/\s+/g,' ').slice(0,180):'',state:q.state==='doing'?'going':q.state==='none'?'bad':q.state==='done'?'ok':'todo'})),{keep:8})):kStack();
+    came:q.state==='none'?'Nothing found.':q.answer?q.answer.replace(/\s+/g,' ').slice(0,180):'',state:q.state==='doing'?'going':q.state==='none'?'bad':q.state==='done'?'ok':'todo'})),{keep:8})):null;
 }
 /* the smaller goal it is on, and the missions out for it */
 function goalAtWork(g,m){
   const at=(g.aims||[]).find(a=>a.state==='now'),all=m.missions||[],open=all.filter(x=>['yes','working','next'].includes(x.standing.state)),back=all.filter(x=>!open.includes(x)).slice(0,3),nx=m.next;
-  if(!at&&!all.length&&m.status.state==='studying')return kStack();
+  if(!at&&!all.length&&m.status.state==='studying')return null;
   const rows=[...open.map(x=>missionRow(x,m)),...back.map(x=>missionRow(x,m))];
   if(!open.length&&nx&&nx.can&&nx.title)rows.unshift(kRow({lead:kMark('clock',GOAL_TINTS[1],'sm'),title:nx.title,sub:nx.sub,meta:[kChip(nx.yours?'Next, your pick':'Next')],acts:[kBtn('Change it',()=>pursuitNextSheet(m),{size:'sm'})]}));
   const c=kCard({eyebrow:at?'The smaller goal it\u2019s on now':'What is out for this goal',title:at?at.title:'',sub:at?at.words||(at.done_when?'Done when: '+pursuitSoft(at.done_when)+'.':''):''},

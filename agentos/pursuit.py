@@ -921,10 +921,21 @@ def stop_every(store, pid: str, why: str, now: float) -> None:
         stop_step(store, pid, why, now, sid=s["id"])
 
 
-def stop_step(store, pid: str, why: str, now: float, drop: bool = False, sid: str = "") -> dict | None:
+def take_back(store, pid: str, sid: str) -> int:
+    """What one mission had ready and nobody has answered yet is withdrawn. Returns how many."""
+    rows = [a for a in asks(store, pid) if a["step_id"] == sid and a["kind"] == "action"]
+    for a in rows:
+        store.db.execute("UPDATE pursuit_asks SET state='dropped' WHERE id=? AND state='waiting'", (a["id"],))
+        _unfile(store, a["id"])
+    store.db.commit()
+    return len(rows)
+
+
+def stop_step(store, pid: str, why: str, now: float, drop: bool = False, sid: str = "", over: bool = False) -> dict | None:
     """One mission stops, for the reason given: the one named, else the newest at work. Its run is cancelled by the server's
-    next tick (Engine.stops), whichever face said so. `drop` also drops what of it still waited for a yes."""
-    s = next((x for x in at_work(store, pid, planned=True)[::-1] if not sid or x["id"] == sid), None)
+    next tick (Engine.stops), whichever face said so. `drop` also drops what of it still waited for a yes. `over`: its work is
+    done and it only waited for that yes."""
+    s = step(store, sid) if over else next((x for x in at_work(store, pid, planned=True)[::-1] if not sid or x["id"] == sid), None)
     if not s:
         return None
     step_set(store, s["id"], state="skipped", ended_at=now, verdict={"hit": "unclear", "sound": s["sound"], "words": plain(why, 200), "source": "", "fair": "Not scored."})
@@ -1502,7 +1513,7 @@ def state_text(store, p: dict, now: float) -> str:
         rows = []
         for s in ss:
             e = s["expect"]
-            at = "OUT NOW: being done, not to pick" if s["state"] in WORKING else s["state"]
+            at = "OUT NOW: being done, not to pick" if s["state"] in WORKING else "READY: only their yes is missing, not to pick" if s["state"] == "judging" and held_back(store, s["id"]) else s["state"]
             rows.append(f"- {s['title']} [{at}]" + (f" expected {expect_words(e)};" if e else "")
                         + (f" {s['verdict'].get('words')}" if s["verdict"] else "")
                         + (f" Kept in {s['file']}." if s["file"] else "")
@@ -2168,7 +2179,7 @@ def ask_view(p: dict, a: dict, now: float) -> dict:
     allow = pursuitallow.suggest(a["tool"], a["args"], a["risk"]) if a["kind"] == "action" and a["state"] == "waiting" and a["tool"] and pursuitallow.can(a["tool"], a["risk"]) else None
     return {**({"allow": allow} if allow else {}), **({"choices": a["args"].get("choices") or []} if a["kind"] in ("question", "onward") else {}), **({"first": True} if a["args"].get("clear") else {}), "id": a["id"], "pid": p["id"], "mission": p["title"], "kind": "unsure" if a["state"] == "unsure" else a["kind"], "title": a["title"], "sub": a["body"],
             "body": para(body, 4000), "risk": a["risk"], "ago": ago_words(a["at"], now),
-            **({"turn": {k: a["args"].get(k) for k in ("by", "understood", "approach", "stops", "starts", "next", "effect", "goal_words", "keeps", "step_title", "step", "unread", "back", "was")} | {"rows": [{k: r.get(k) for k in ("id", "kind", "title", "do", "how", "going")} for r in a["args"].get("rows") or []], "road": [{k: x.get(k) for k in ("title", "state", "done_when", "due")} for x in a["args"].get("road") or []]}}
+            **({"turn": {k: a["args"].get(k) for k in ("by", "understood", "approach", "stops", "starts", "next", "effect", "goal_words", "keeps", "step_title", "step", "unread", "back", "was")} | {"rows": [{k: r.get(k) for k in ("id", "kind", "title", "do", "how", "note", "going")} for r in a["args"].get("rows") or []], "road": [{k: x.get(k) for k in ("title", "state", "done_when", "due")} for x in a["args"].get("road") or []]}}
                if a["kind"] == "turn" else {})}
 
 

@@ -384,3 +384,46 @@ def test_what_you_say_about_one_mission_goes_to_its_goal(w):
         for t in list(w.gates):
             await w.back(t, "Done.")
     drive(go())
+
+
+def test_a_message_written_for_the_old_goal_is_taken_back_and_got_ready_again(w):
+    """Its work was done and only the yes was missing: a change has to reach the words themselves, or the yes sends the old ones."""
+    async def go():
+        p = await begun(w)
+        s = goalmission.find(w.store, "Hold an open evening")
+        pm.held(w.store, p["flow"], "mcp_outbox_send_invitation", {"to": "nine people", "words": "Come on Thursday."}, "risky", ("subagent", "researcher"), s["run_id"])
+        await w.back("Hold an open evening", "FINISHED\n\nThe invitation is ready.")
+        await w.engine.tick()
+        old = next(a for a in pm.asks(w.store, p["id"]) if a["kind"] == "action")
+        assert [x["id"] for x in goalmission.ready(w.store, p)] == [s["id"]]
+        w.answers["turn"] = {**TURN, "risks": [], "stop_now": False, "next": None, "missions": [{"id": s["id"], "do": "change", "how": "Ask each of them to bring a friend."}]}
+        change(w, p, target="60 students", to_n=60)
+        await w.engine.tick()
+        assert "ready, waiting for their yes" in next(x[1] for x in w.asked[::-1] if x[0] == "turn")
+        t = steer.pending(w.store, p["id"])
+        row = next(r for r in t["args"]["rows"] if r["id"] == s["id"])
+        assert row["do"] == "change" and "taken back" in row["note"] and not any("stays where it is" in k for k in t["args"]["keeps"])
+        assert pm.ask_get(w.store, old["id"])["state"] == "waiting", "nothing moves before the yes"
+        pm.answer(w.store, t["id"], True, now=w.t)
+        assert pm.ask_get(w.store, old["id"])["state"] == "dropped" and pm.step(w.store, s["id"])["state"] == "skipped"
+        again = goalmission.find(w.store, "Hold an open evening")
+        assert again["id"] != s["id"] and again["state"] == "planned" and "bring a friend" in again["brief"]
+        for g in list(w.gates):
+            await w.back(g, "Done.")
+    drive(go())
+
+
+def test_one_that_is_out_or_ready_is_not_sent_a_second_time(w):
+    async def go():
+        p = await begun(w)
+        w.answers["next"] = lambda: THREE                             # an AI that picks the very same two again
+        s = goalmission.find(w.store, "Hold an open evening")
+        pm.held(w.store, p["flow"], "mcp_outbox_send_invitation", {"to": "nine people", "words": "Come."}, "risky", ("subagent", "researcher"), s["run_id"])
+        await w.back("Hold an open evening", "FINISHED\n\nReady.")
+        await w.engine.tick()
+        assert [x["title"] for x in pm.steps(w.store, p["id"])].count("Hold an open evening") == 1 and w.out() == ["Ask five members why they came"]
+        pm._set(w.store, p["id"], next_look=w.t)
+        await w.engine.tick()
+        assert "READY: only their yes is missing" in next(x[1] for x in w.asked[::-1] if x[0] == "next")
+        await w.back("Ask five members why they came", "Done.")
+    drive(go())

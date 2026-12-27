@@ -253,13 +253,14 @@ def propose(store, p: dict, t: dict, by: str, now: float) -> str:
     d["keeps"] = ["Your limits stay as they are: " + ", ".join(pm.limit_words(k, p["limits"][k]) for k in ("looks_day", "sends_day")) + "."]
     if new:
         d["keeps"].append("It may lead to something new here: " + ", ".join(pm.RISKS[r] for r in new) + ". Each one still asks you.")
-    waiting = [a for a in pm.asks(store, pid) if a["kind"] == "action"]
+    moves = {r["id"] for r in rows if r["do"] in ("stop", "change")}
+    waiting = [a for a in pm.asks(store, pid) if a["kind"] == "action" and a["step_id"] not in moves]
     if waiting:
         d["keeps"].append(f"What already waits for your yes stays where it is: {len(waiting)}.")
     body = "\n".join(x for x in (
         ("It stops: " + "; ".join(([cur["title"] + " (being done now)"] if d["step"] else []) + (d["stops"] or [])) + ".") if d["step"] or d["stops"] else "",
         ("It starts: " + "; ".join(d["starts"]) + ".") if d["starts"] else "", f"Next: {d['next']['title']}." if (d["next"] or {}).get("title") else "",
-        *(f"{goalmission.DO[r['do']]}: {r['title']}" + (f". {r['how']}" if r["how"] else "") for r in rows if r["do"] != "stop" or r["id"] != d["step"]), *d["goal_words"],
+        *(f"{goalmission.DO[r['do']]}: {r['title']}" + (f". {r['how']}" if r["how"] else "") + (f"{'' if r['how'][-1:] in '.!?' and r['how'] else '.'} {r['note']}" if r.get("note") else "") for r in rows if r["do"] != "stop" or r["id"] != d["step"]), *d["goal_words"],
         "A no puts the goal back the way it was." if moved else "", d["effect"] or "", d["keeps"][-1] if new else "Your limits stay as they are.") if x)
     title = ("The goal changed, so its missions would too. " if moved else "Change direction? " if by == "you" else "It wants to change direction: ") + (d["understood"] or d["approach"])
     aid = pm.add_ask(store, pid, "turn", title, body, args=json.dumps(d), now=now)
