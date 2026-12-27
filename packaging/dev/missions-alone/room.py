@@ -60,7 +60,7 @@ async def shoot(pw, size, ids):
         await p.wait_for_timeout(2200)
         await p.screenshot(path=str(OUT / f"slash-{i}-{size}.png"))
     text = await p.inner_text("#feed")
-    check("Your goals" in text and "Your missions" in text and "The way there" in text, f"{size}: /goals and /missions answer in Chat")
+    check("Your goals" in text and "Your missions" in text and "Its order" in text, f"{size}: /goals and /missions answer in Chat")
     check(not p.errs, f"{size}: no errors on the page {p.errs[:2] or ''}")
     await b.close()
 

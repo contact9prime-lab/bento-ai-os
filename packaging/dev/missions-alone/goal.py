@@ -106,7 +106,7 @@ async def use(pw, home, start, stop):
     check(step("Work out")["state"] == "doing" and not sent(), "use: the step isn't ticked while it waits, and nothing went out")
     await p.wait_for_timeout(3600)
     await p.screenshot(path=str(OUT / "use-waiting-phone.png"))
-    await k.locator("[data-ask] [data-ask=yes]").first.click()
+    await k.locator("[data-ask=yes]").first.click()
     await until("Yes there does that exact step, once", lambda: len(sent()) == 1)
     await until("and the plan's step is ticked", lambda: step("Work out")["state"] == "done")
     await p.evaluate("()=>{GOALS.tab='plan';goalPaint()}")                    # your own steps are on the plan

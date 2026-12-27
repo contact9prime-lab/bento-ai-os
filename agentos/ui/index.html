@@ -70708,21 +70708,22 @@ function goalThought(main,g){
   // a mission that waits for a yes comes before the banner that says so: the button is what they came for
   // one card says what is going on: while it does what they just asked, that one
   const theirs=said&&m.asked&&said.dataset.asked===m.asked.state&&['working','starting'].includes(m.asked.state)&&['working','thinking'].includes(s.state);
-  const shown=s.state==='yes'&&(m.missions||[]).some(x=>x.standing.state==='yes'),pulse=theirs?null:shown?goalQuiet(m):goalPulse(g,m),work=goalAtWork(g,m);
+  const shown=s.state==='yes'&&(m.missions||[]).some(x=>x.standing.state==='yes'),one=!!said&&said.dataset.asked!=='chat',pulse=theirs?null:shown?goalQuiet(m,one):goalPulse(g,m,one),   // `one`: the card above has Pause already
+    work=goalAtWork(g,m);
   main.append(...(shown?[work,pulse]:s.state==='studying'?[pulse,goalStudying(m),work]:[pulse,work]).filter(Boolean),goalWay(g,m));
 }
 function goalPause(){return kBtn('Pause',()=>pursuitDo('pause','','Paused. It does nothing until you say carry on.'),{size:'sm',kind:'quiet',icon:'k_pause'})}
 /* the mission above has the question and its buttons, so all that is left to say is what happens meanwhile */
-function goalQuiet(m){
-  const c=kBar({},kText(m.status.also||'Nothing else goes out until you\u2019ve said.'),m.state==='active'?goalPause():null);c.dataset.pulse=m.status.state;return c;
+function goalQuiet(m,one){
+  const c=kBar({},kText(m.status.also||'Nothing else goes out until you\u2019ve said.'),m.state==='active'&&!one?goalPause():null);c.dataset.pulse=m.status.state;return c;
 }
 /* what it is doing this minute, in a line, with what stops it and what wakes it */
-function goalPulse(g,m){
+function goalPulse(g,m,one){
   const s=m.status,[tone,icon]=PURSUIT_NOW[s.state]||PURSUIT_NOW.asleep,on=m.state==='active',nx=s.state==='asleep'?m.next:null;
   const c=kNow({small:true,tone,icon,title:s.title,line:s.line,facts:[s.since&&on?kClock(s.since,s.state==='yes'||s.state==='question'?'Waiting ':'For '):'',s.also,PURSUIT.since&&s.state==='asleep'?'New since you looked: '+PURSUIT.since:''].filter(Boolean),
     actions:[on&&s.state==='asleep'?kBtn('Wake it now',()=>pursuitDo('wake','','It\u2019s looking now.'),{size:'sm'}):null,
       nx&&nx.can&&nx.at?kBtn('Do it now',()=>pursuitDo(nx.yours?'wake':'next-now',nx.title,'It\u2019s on it.'),{size:'sm'}):null,
-      on?goalPause():kBtn('Carry on',()=>pursuitDo('resume','','\u2713 Working again.'),{size:'sm',kind:'primary'})].filter(Boolean),
+      on?one?null:goalPause():kBtn('Carry on',()=>pursuitDo('resume','','\u2713 Working again.'),{size:'sm',kind:'primary'})].filter(Boolean),
     track:pursuitTrack(m)});
   c.dataset.pulse=s.state;return c;
 }

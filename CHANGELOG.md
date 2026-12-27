@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.138.0 — 2026-12-27
+
+**Goals think, missions do**
+
+- **A goal is where the thinking is.** It studies, sets smaller goals on the way, asks you what only you can say and decides what comes next. Its page reads from the top: how far it is, what needs you, the smaller goal it's on, the way there, and what Bento thinks.
+- **A mission has one order.** Its page says what it was sent to do, everything its people did, what it handed back and what the goal made of it. A goal can have three out at once, and it goes on thinking while they work.
+- **Change the goal and see what that does before anything moves.** Each mission carries on, changes, stops or is new, and nothing happens until your yes. A message that was ready for the old goal is taken back and written again. Say it on the page, in chat, from your phone or in the terminal.
+- **Smaller goals are yours to change too.** Add one, reword it, say it's reached, or have Bento work on it now.
+- **Missions of your own stay on their own.** *Join a goal* lets a goal hear what one brings back. It never changes or stops it.
+- **Missions lists what is out for your goals first**, with the yes button right there, then your standing jobs.
+- **Agents can read Word documents, spreadsheets and decks** in their folder. Before, they got unreadable bytes.
+- **A button you press always takes.** Typing something and then pressing a button could be lost when the page was drawn again in between.
+- What you had running carries on: its plan, what it learned and what you allowed are all still there.
+
 ## 0.137.0 — 2026-12-27
 
 **A goal and a mission have their room in the new Stage**

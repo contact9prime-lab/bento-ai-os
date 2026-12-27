@@ -803,6 +803,31 @@ Measured with real Claude Code: asked in chat 9 s, studied 6 of 6 questions in u
 - **The first thing on a goal's page says what is happening**, never only "Bento is on it"; each state has a look in `GOAL_ASKED`.
 - **What somebody says yes to is whole sentences** (`pm.whole`), never cut with "…".
 
+**A goal thinks and its missions do** (`agentos/goalaims.py`, `goalmission.py`, tables `goal_aims`/`goal_joins`, `pursuit_steps.aim|changed`, `27i-goalthink.js`,
+`14i-goalmission.js`, `/api/goals/{gid}/aims|join`, `/api/goals/missions/{sid}`, `bento goals think|change|aim`, `bento mission show|tell|stop|join`; design
+`docs/design/goals-think-missions-do.md`, guide `docs/goal-thinking.md`, `tests/test_goal_missions.py`, live `packaging/dev/missions-alone/split.py` and, with real Claude Code,
+`real.py --change`). Asked for as "the brain would sit on the goal and mission would just be executor the intuitiveness would sit on goals or micro goals". Where a paragraph
+here still says "the mission decides", read "the goal": the `pursuits` row is the goal's thinking and each `pursuit_steps` row is one mission. Twelve rules:
+- **A mission never changes direction.** It hands its work back or says what is off (`goalmission.off_course`); the goal weighs it and decides.
+- **Up to `OUT_AT_ONCE` are out together**, each a task of its own (`Engine.spawn`), and the goal goes on thinking. One that is out, or ready and only missing a yes, is never sent
+  a second time (`Engine._look`), whatever the AI picks.
+- **A changed goal says what happens to each mission before anything moves** (`realign` → a `turn` ask with `rows`): carry, change, stop, new. A change that stops nothing and brings no
+  new risk just happens and is told. A no puts the goal back.
+- **A change reaches what was only waiting for a yes**: the message written for the old goal is taken back (`pursuit.take_back`) and got ready again. Found live: the card said "Changes"
+  and the old message still went out.
+- **A smaller goal the person added or reworded is theirs**; taking it out is asked.
+- **A mission of the person's own may feed a goal** (`goal_joins`) and is never rewritten, stopped or switched off by it.
+- **Permissions didn't move**: every mission of a goal is a run of that goal's flow. Companies, departments, agents and the gate are as they were.
+- **The page shows one question at a time, and one card says each thing.** A mission waiting for a yes has its buttons in its row, so the banner under it is one quiet line (`goalQuiet`).
+- **What the person did last is first** (`goalAskedCard`), a change of theirs before any other question.
+- **Nothing is drawn again under a finger that is down** (`kHeld` in 00l-kit.js, used by `goalPaint`, `jobPaint` and `liveRepaint`). Typing, then pressing a button, blurred the field, the
+  owed repaint replaced the button between down and up, and the press was lost. A new repaint path asks it too.
+- **Agents can read what people keep** (`agentos/officetext.py` inside `read_file`: .docx, .xlsx, .pptx, stdlib only, capped, no entities). A real mission came back unfinished because the
+  spreadsheet Bento had made was bytes to its own agents. A file with no words says so; bytes are never handed back.
+- **A choice is a whole answer** (the prompts say so): real Claude Code offered "I'll type the titles", which answers nothing.
+Measured with real Claude Code on three goals at once (ten customers changed to twenty, three shares with the market shut, twelve books in a year): studied and agreed in 5 minutes, three
+missions out at 6 to 7, and the change of goal said back in under a minute. A first day used 1.6 to 2.4 million tokens in 10 minutes, most of it study, so it asks to carry on.
+
 **A goal and the mission on it are one thing, and the mission starts from the goal** (`agentos/goalwork.py`, `pursuit_steps.goal_step`/`goal_ends`,
 `POST /api/goals/{gid}/mission`, `goalStart`/`goalWorking`/`goalTie` in 27f, `bento goals start|tie`; `docs/goals.md`, `tests/test_goalwork.py`, live
 `packaging/dev/missions-alone/goal.py`, real `real.py --case shut --from-goal`). Asked for as "initiate the intuitive mission from the goal itself so its
@@ -821,7 +846,7 @@ aligned", after a mission about shares sat beside a goal with an eleven-step pla
   goal's finish wins, and a number somebody counted beats the goal's starting one.
 - **One reading of the pace** (`goalwork.pace`): the page once said On track above "Out of reach at this pace".
 - **Never tied by a guess**: `untied` offers it, a person presses it. In chat, `_pursuit_draft` starts from a kept goal with that title, on the card.
-- **One goal, one open mission** (`may_start`), said in words.
+- **One goal, one thinking** (`may_start`), said in words; it may have several missions out.
 - **`mend` turns goals the older handover paused back on**, at `Engine.boot`.
 - **A tool the orchestrator misnames an argument of answers in words** (`_RunToolbox.execute`). It raised, so the run died with its work half done; the
   scripted study had been failing that way with every check green. Read `fabric_runs.fault` after a live run, not only the page.
