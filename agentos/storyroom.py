@@ -291,7 +291,7 @@ async def read(cfg: dict, store, sc: dict) -> dict:
 
 def _drawing() -> str:
     from . import bigscene
-    return "\n".join((bigscene._ENGINE / f).read_text(encoding="utf-8") for f in ("paper.js", "story.js"))
+    return "\n".join((bigscene._ENGINE / f).read_text(encoding="utf-8") for f in ("paper.js", "world.js", "story.js"))
 
 
 def page(d: dict, night: bool = False, pad: list | None = None, mode: str = "live", level: str = "full", dpr: float = 0, empty: bool = False) -> str:

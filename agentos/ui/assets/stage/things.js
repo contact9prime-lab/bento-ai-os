@@ -11,7 +11,9 @@ function lay(n, q, ratio, most) {                                // ratio: how m
   return { s, at: i => [x0 + step * (i % c + .5), z0 + down * (Math.floor(i / c) + .5)] };
 }
 const each = (c, q, ratio, most, f) => { const L = lay(Math.max(1, c.of), q, ratio, most); for (let i = 0; i < c.of; i++) { const [x, z] = L.at(i); f(i, x, z, L.s, i < c.marks) } q.last = c.marks ? L.at(c.marks - 1) : null; q.end = c.of ? L.at(c.of - 1) : null };
-const liner = (q, surf, color, o) => B.box(q.x1 - q.x0, .02, q.z1 - q.z0, surf, { color, ...o, at: [(q.x0 + q.x1) / 2, .18, (q.z0 + q.z1) / 2] });
+/* what they stand on: a cloth, a tray of clay; in a world that isn't paper and wood, one plain tray (workroom.js) */
+let TRAY = null, HUE = null;                                    // and one colour for all of them, for a world with colours of its own
+const liner = (q, surf, color, o) => TRAY ? TRAY(q) : B.box(q.x1 - q.x0, .02, q.z1 - q.z0, surf, { color, ...o, at: [(q.x0 + q.x1) / 2, .18, (q.z0 + q.z1) / 2] });
 const edge = (x, z, w, d, color) => { const e = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2], [-w / 2, -d / 2]].map(([a, b]) => [x + a, .2, z + b]); for (let i = 0; i < 4; i++) B.tube([e[i], e[i + 1]], .009, 'plain', { color }) };
 const ring = (x, z, s, color) => { const g = new T.TorusGeometry(s, Math.max(.008, s * .09), 8, 34); g.rotateX(Math.PI / 2); B.mesh(g, 'plain', { color, at: [x, .195, z] }) };
 const GLAZE = [['#5f8b7c', '#a9c3ab'], ['#2b4a86', '#6f8fc0'], ['#9c3a20', '#cf7a4a'], ['#6b5a86', '#a99ac0'], ['#8a6a2c', '#d0b06a'], ['#33564a', '#7fa38c']];
@@ -40,13 +42,13 @@ const DRAW = {
     q.last = c.marks ? at(c.marks - 1).toArray().filter((_, i) => i !== 1) : null; q.end = n ? at(n - 1).toArray().filter((_, i) => i !== 1) : null;
   },
   parcels(c, q, seed) {
-    liner(q, 'paper', '#f1e8d6'); const red = [RED, '#2f4a6b', '#3c5a46', '#8a6a2c', '#6b3550', RED][c.tint];
+    liner(q, 'paper', '#f1e8d6'); const red = HUE ? HUE[0] : [RED, '#2f4a6b', '#3c5a46', '#8a6a2c', '#6b3550', RED][c.tint];
     each(c, q, 1.22, 1.15, (i, x, z, s, yes) => { const w = s * .96, d = s * .78, a = (r(i + 5 + seed) - .5) * .12, turn = [0, a, 0];
       if (yes) { const h = s * .36; B.box(w, h, d, 'paper', { color: red, at: [x, .19 + h / 2, z], turn }); B.box(w * 1.01, h * 1.02, d * .13, 'linen', { color: '#f3e7cd', at: [x, .191 + h / 2, z], turn }); B.box(w * .105, h * 1.025, d * 1.01, 'linen', { color: '#f3e7cd', at: [x, .191 + h / 2, z], turn }) }
-      else { B.box(w, .05, d, 'paper', { color: '#e2d3b4', at: [x, .215, z], turn }); B.box(w * .93, .012, d * .91, 'paper', { color: '#d6c49f', at: [x, .245, z], turn }) } });
+      else { B.box(w, .05, d, 'paper', { color: HUE ? HUE[2] : '#e2d3b4', at: [x, .215, z], turn }); B.box(w * .93, .012, d * .91, 'paper', { color: HUE ? HUE[2] : '#d6c49f', at: [x, .245, z], turn }) } });
   },
   bowls(c, q, seed) {
-    liner(q, 'clay', '#cdbba1'); const [a, b] = GLAZE[c.tint];
+    liner(q, 'clay', '#cdbba1'); const [a, b] = HUE || GLAZE[c.tint];
     each(c, q, 1, .95, (i, x, z, s, yes) => { const k = s * .42 / .19; if (yes) B.turned([[.085 * k, 0], [.09 * k, .03 * k], [.15 * k, .1 * k], [.19 * k, .22 * k]], B.surface('glaze', { color: a, color2: b, color3: '#d9c08f', seed: seed + i * 1.4, height: .22 * k, scale: 2.2 / k }), { at: [x, .19, z], thick: .02 * k }); else ring(x, z, s * .3, '#a58f70') });
   },
   pages(c, q, seed) {

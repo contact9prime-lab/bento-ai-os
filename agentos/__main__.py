@@ -5781,6 +5781,12 @@ def _mission_cli(args):
         words, now = " ".join(rest[1:]).strip(), time.time()
         if act == "room":                                           # the room it is worked in, told in words (workroom.py)
             from . import workroom
+            if len(rest) > 1:                                       # which world it stands in: a screen draws it, this only says so
+                try:
+                    workroom.set_look(store, cfg, "mission", p["id"], "" if rest[1] == "auto" else rest[1])
+                except ValueError as e:
+                    fail(f"{e} ({', '.join(workroom.WORLDS)}, or auto)")
+            print("  Stands in: " + workroom.WORLDS[workroom.read(store, cfg, "mission", p["id"])["look"]])
             print("  " + workroom.text(store, cfg, "mission", p["id"]).replace("\n", "\n  "))
             return
         if act == "look":                                           # one part of its mind (pursuitmind.py)

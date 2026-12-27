@@ -18,6 +18,7 @@ from agentos import backup, big, memory, stage, stageplace, storyroom, tools  # 
 
 UI = ROOT / "agentos" / "ui"
 STORY = (UI / "assets" / "stage" / "story.js").read_text(encoding="utf-8")
+WORLD = (UI / "assets" / "stage" / "world.js").read_text(encoding="utf-8")
 PAGE = (UI / "src" / "js" / "24zo-story.js").read_text(encoding="utf-8")
 CAFES = [{"lat": 12.9698, "lon": 77.6412, "label": "Corner Cup", "note": "Flat whites"}, {"lat": 12.9719, "lon": 77.6400, "label": "Clay Room"},
          {"lat": 12.9352, "lon": 77.6146, "label": "Open Air"}]
@@ -70,7 +71,7 @@ def test_the_closed_sets_are_one_list():
     for t in stage.PLACE_THINGS:
         assert re.search(rf"\b{t}[(:]", stand), f"nothing stands for {t}"
     for w in stage.WORLDS:
-        assert f"LOOK === '{w}'" in STORY, f"no world is built for {w}"
+        assert f"LOOK === '{w}'" in WORLD, f"no world is built for {w}"
     css = (UI / "src" / "css" / "55d-story.css").read_text(encoding="utf-8")
     for w in (*stage.WORLDS, "city", "orbit"):
         assert f"sy-w-{w}" in css, f"the page has no colours for {w}"

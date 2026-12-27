@@ -16,7 +16,7 @@ function wrUrl(more){return '/api/workroom/'+WR.ref.kind+'/'+encodeURIComponent(
 /* what a button, a card or a phone's message calls: {kind:'mission'|'goal'|'project', id} */
 function lookOpen(ref){
   if(ref.kind==='project'){openApp('projects');return projOpen(ref.id)}
-  WR.ref=ref;WR.d=null;WR.at=0;WR.play=!matchMedia('(prefers-reduced-motion: reduce)').matches;WR.sig='';wrShow();wrLoad();
+  WR.ref=ref;WR.d=null;WR.at=0;WR.pick=false;WR.play=!matchMedia('(prefers-reduced-motion: reduce)').matches;WR.sig='';wrShow();wrLoad();
 }
 function wrShow(){
   if(!WR.el){
@@ -46,7 +46,7 @@ async function wrLoad(quiet){
 }
 /* the same wall in plain paper: there from the first moment, and all there is where nothing can draw it */
 function wrPlain(){
-  const d=WR.d,w=d.wall||{},host=WR.el.querySelector('.wr-pics'),old=host.querySelector('.wr-plain'),p=wrEl('div','wr-plain t'+(w.tint||0));
+  const d=WR.d,w=d.wall||{},host=WR.el.querySelector('.wr-pics'),old=host.querySelector('.wr-plain'),p=wrEl('div','wr-plain t'+(w.tint||0)+' w-'+(w.look||'paper'));
   const left=wrEl('div','wr-left'),road=(w.road||[]).slice(0,5);
   left.append(wrEl('div','wr-sheet','',wrEl('b','',d.title),w.now?wrEl('i','',w.now+(w.ends?', of '+w.ends:'')):null,w.over?wrEl('span','wr-stamp',w.over):null));
   if(road.length){const l=wrEl('ol','wr-road');road.forEach(x=>l.append(wrEl('li',x.s||'',x.t)));left.append(l)}
@@ -61,7 +61,7 @@ function wrPicture(){
   if(wrLive()){
     const key=WR.d.sig+wrNight();if(WR.sig===key)return;
     WR.sig=key;const old=WR.frame,f=WR.frame=document.createElement('iframe');f.className='wr-frame';f.setAttribute('sandbox','allow-scripts');f.referrerPolicy='no-referrer';f.title=WR.d.title;f.tabIndex=-1;
-    f.src=wrUrl('/page?night='+wrNight()+'&level='+bigLevel()+'&pad=30,0,190,0&v='+WR.d.sig);host.append(f);f._old=old;f._t=setTimeout(()=>{if(!f._ok){WR.slow=true;wrDrop();wrPicture()}},25000);return}
+    f.src=wrUrl('/page?night='+wrNight()+'&level='+bigLevel()+'&pad=66,0,215,0&v='+WR.d.sig);host.append(f);f._old=old;f._t=setTimeout(()=>{if(!f._ok){WR.slow=true;wrDrop();wrPicture()}},25000);return}
   const url=s=>'/api/workroom/still/'+WR.d.sig+'/'+wrShape()+'/'+(wrNight()?'night':'day')+'/'+s;
   if((WR.d.taken||[]).includes(c.shot)){
     const src=url(c.shot);if(host.dataset.src===src)return;host.dataset.src=src;
@@ -75,10 +75,43 @@ addEventListener('message',e=>{                                 // only from the
 });
 function wrPost(){const f=WR.frame,c=WR.d&&WR.d.chapters[WR.at];if(f&&f._ok&&c)f.contentWindow.postMessage({shot:c.shot},'*')}
 /* a picture is taken: the server says so to every screen of this person */
-function workroomEvent(ev){if(WR.on&&(!ev.sig||!WR.d||ev.sig===WR.d.sig))wrLoad(true)}
+function workroomEvent(ev){roomPicsLoad();if(WR.on&&(!ev.sig||!WR.d||ev.sig===WR.d.sig))wrLoad(true)}
+/* the same room small, at the head of a goal's or a mission's page: tap it and it opens. The box's picture stands there
+   until this one is taken, and stays where nothing can draw one. */
+var ROOMPIC={d:{},el:{},t:0};
+function roomPic(kind,id,ref){
+  const e=gbPic(ref);e.dataset.room=kind+'/'+id;e.removeAttribute('aria-hidden');roomPicPaint(e);
+  clearTimeout(ROOMPIC.t);ROOMPIC.t=setTimeout(roomPicsLoad,80);return e;
+}
+function roomPics(){return [...document.querySelectorAll('[data-room]')]}
+function roomPicPaint(e){
+  const src=(ROOMPIC.d[e.dataset.room]||{}).src;if(!src||e.dataset.shown===src)return;e.dataset.shown=src;
+  const key=e.dataset.room,[kind,id]=key.split('/'),had=ROOMPIC.el[key],put=b=>{e.className='rm-pic';e.hidden=false;e.replaceChildren(b)};
+  if(had&&had.src===src)return put(had.b);                    // the page is drawn again every few seconds while something is on: the same picture moves over, so it never blinks
+  const b=wrEl('button','rm-open'),i=wrEl('img');b.type='button';b.setAttribute('aria-label','Open its room');b.onclick=ev=>{ev.stopPropagation();lookOpen({kind,id})};
+  i.alt='';b.append(i);i.onload=()=>{ROOMPIC.el[key]={src,b};roomPics().forEach(x=>{if(x.dataset.room===key){x.className='rm-pic';x.hidden=false;x.replaceChildren(b)}})};i.src=src;
+}
+async function roomPicsLoad(){
+  for(const e of roomPics()){
+    const key=e.dataset.room,was=ROOMPIC.d[key]||{},night=wrNight(),when=night?'night':'day';let d;
+    try{d=await apiJSON('/api/workroom/'+key+'?shape=wide&night='+night)}catch(err){continue}
+    const now=d.sig+when,there=(d.taken||[]).includes('room'),src=there?'/api/workroom/still/'+d.sig+'/wide/'+when+'/room':was.src||'';
+    ROOMPIC.d[key]={src,asked:was.asked};if(e.isConnected)roomPicPaint(e);
+    if(!d.cant&&!there&&was.asked!==now){ROOMPIC.d[key].asked=now;
+      fetch('/api/workroom/'+key+'/draw',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({shape:'wide',night,only:'room'})}).catch(()=>{})}
+  }
+}
 /* ---- going through it ---- */
 function wrTick(){clearTimeout(WR.t);if(!WR.on||!WR.play||!WR.d||WR.d.chapters.length<2)return;WR.t=setTimeout(()=>{const n=WR.d.chapters.length;if(WR.at+1>=n){WR.play=false;wrGo(0)}else wrGo(WR.at+1)},WR.at?7000:6000)}
 function wrPlay(on){WR.play=on;if(on&&WR.at+1>=WR.d.chapters.length)WR.at=0;wrWords();wrPicture();wrPost();wrTick()}
+/* which world it stands in: Bento's own choice, or yours */
+function wrWorlds(){
+  const d=WR.d,foot=wrEl('div','wr-in');foot.append(wrBtn('\u2190',()=>{WR.pick=false;wrWords()},'icon'));foot.lastChild.setAttribute('aria-label','Back');
+  const set=look=>apiJSON(wrUrl('/look'),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({look})}).then(()=>{WR.pick=false;WR.el.querySelector('.wr-foot').scrollLeft=0;const h=WR.el.querySelector('.wr-pics');h.dataset.src='';h.querySelectorAll('.wr-pic').forEach(x=>x.remove());return wrLoad(true)}).then(()=>WR.on&&wrWords()).catch(e=>toast(String(e.message||e),{kind:'err'}));
+  Object.entries(d.worlds||{}).forEach(([k,t])=>{const on=d.wall.look===k,b=wrBtn(t,()=>set(k),'tab'+(on?' on':''));b.setAttribute('aria-pressed',on);foot.append(b)});
+  if(d.chosen)foot.append(wrBtn('Let Bento choose',()=>set(''),'tab'));
+  WR.el.querySelector('.wr-foot').replaceChildren(foot);
+}
 function wrGo(i,mine){
   if(!WR.d)return;if(mine)WR.play=false;WR.at=Math.max(0,Math.min(WR.d.chapters.length-1,i));wrWords();wrPicture();wrPost();wrTick();
 }
@@ -94,11 +127,13 @@ function wrWords(){
   el.querySelector('.wr-say').replaceChildren(say);
   const own=d.own,busy=own&&['directing','gathering','drawing','finishing'].includes(own.state),top=wrEl('div','wr-in');
   top.append(wrBtn('\u2190 Close',wrClose,'quiet'),wrEl('span','wr-sp'));
+  if(!d.cant)top.append(wrBtn('Change the scene',()=>{WR.pick=true;WR.play=false;clearTimeout(WR.t);wrWorlds()},'quiet'));
+  top.append(wrBtn(mission?'Details':'Open the goal',()=>{wrClose();mission?pursuitOpen(d.id):goalOpen(d.id)},'quiet'));
   if(mission&&own&&own.state==='ready')top.append(wrBtn('Its own picture',()=>{wrClose();bigMission(d.id)},'quiet'));
   else if(mission&&busy)top.append(wrEl('span','wr-note','Its own picture is being drawn'));
   else if(mission&&!d.cant)top.append(wrBtn('Draw its own picture',()=>{wrClose();bigMission(d.id)},'quiet'));
-  top.append(wrBtn(mission?'Details':'Open the goal',()=>{wrClose();mission?pursuitOpen(d.id):goalOpen(d.id)},'quiet'));
   el.querySelector('.wr-top').replaceChildren(top);
+  if(WR.pick)return wrWorlds();
   const foot=wrEl('div','wr-in');foot.setAttribute('role','tablist');
   if(d.chapters.length>1)foot.append(wrBtn(WR.play?'\u275a\u275a':'\u25b6',()=>wrPlay(!WR.play),'icon'));foot.lastChild&&foot.lastChild.setAttribute('aria-label',WR.play?'Stop going through it':'Go through it');
   d.chapters.forEach((x,i)=>{const b=wrBtn(WR_NAME[x.shot],()=>wrGo(i,true),'tab'+(i===WR.at?' on':''));b.setAttribute('role','tab');b.setAttribute('aria-selected',i===WR.at);b.dataset.shot=x.shot;foot.append(b)});

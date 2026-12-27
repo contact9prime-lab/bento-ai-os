@@ -887,9 +887,14 @@ the mission". Measured with `inside.py`: three cards for three calculations befo
 - **The machine's events go to its admins**; a person's to that person (`MACHINE`).
 
 **A mission has a room, and it opens as the mission starts** (`agentos/workroom.py`, `ui/assets/stage/workroom.js` and `things.js`,
-`24zn-workroom.js`, `55c-workroom.css`, `/api/workroom/*`, `pursuit.STARTED`/`LIVE_OF`, `bento mission room`; `docs/missions.md#its-room`,
+`24zn-workroom.js`, `55c-workroom.css`, `/api/workroom/*`, `packaging/dev/missions-alone/worlds.py`, `pursuit.STARTED`/`LIVE_OF`, `bento mission room`; `docs/missions.md#its-room`,
 `tests/test_slash_and_room.py`, live run `packaging/dev/missions-alone/room.py`, `--use` for a start seen as a person sees it). Asked for as "if I'm looking at
 the stage for missions, when the machine starts up … it opens up in a very basic, nascent way". Eight rules:
+- **It stands in the world its subject has** (`assets/stage/world.js`, one file for the Stage's answers and for this; `workroom._look` → `storyroom.look_of`, the
+  title first; `WORLDS`, `set_look`, `PUT /api/workroom/…/look`). Asked for as "yes they should get the new stage too". A sheet is a slab outside paper
+  (`SLAB.flat`: unlit, or the studio washed its words grey), counted things take the world's colour (`HUE`), and in the dark each is a block of light
+  (`lights`). A new world needs its row in `WORLDS`, `LOOKS`, a branch in `room()` and a plain wall in 55c; the tests compare them.
+- **The same room, small, is at the head of a goal's page** (`roomPic`): one picture element per goal, moved into each repaint, or it blinks every 3 s.
 - **Everything in it is in the records**: `read()` takes the title, questions, findings, stages, drafts, count and what waits. Nothing is made up for the picture,
   and no AI is asked. "Draw its own picture" is the BIG answer, a tap and said to cost more.
 - **The words are the page's**, over the picture, and are there from the first moment; `wrPlain` is the same wall in paper until a picture comes.
@@ -1724,12 +1729,12 @@ things rather than presenting the chart". Six rules:
   the Stage's own room).
 
 **An ordinary answer stands in a world that fits it, at once** (`agentos/storyroom.py` which world and the pictures, `stageplace.py` the real
-streets, `ui/assets/stage/{story,paper}.js` the drawing, `24zo-story.js`, `55d-story.css`, `/api/stage/room/*`, `stage.WORLDS`/`PLACE_THINGS`; `docs/stage.md`,
+streets, `ui/assets/stage/{world,story,paper}.js` the drawing, `24zo-story.js`, `55d-story.css`, `/api/stage/room/*`, `stage.WORLDS`/`PLACE_THINGS`; `docs/stage.md`,
 `tests/test_story_room.py`, live `packaging/dev/story-room/run.py`). Asked for as "the stage isn't showing the new look on basic chats like show me the best
 cafés in Bangalore", and over a first cut in one room of paper and wood: "why is it looking like medieval earth everywhere". Sixteen rules:
 - **One look for every subject is the mistake, a third time.** The world comes from the subject (`look_of`, words weighed title first; one word in the small print
   isn't the subject), or from the agent's `look`. Paper is only for history, recipes and the like. A new world needs its row in `LOOKS`, `stage.WORLDS`, a branch in
-  `room()`, its colours (`sy-w-`) and the schema: the test compares them.
+  `room()` (world.js), its colours (`sy-w-`) and the schema: the test compares them.
 - **Nothing here is drawn by an AI**, so it is there in seconds. BIG is the one that is, and is a press away (`big.from_answer`).
 - **A city is its real streets** (OpenStreetMap, 1 to 5 s, kept as a file per set of places). A place is looked up by name and put where the map has it. No network,
   or places too far apart: the world from orbit, never an error.
