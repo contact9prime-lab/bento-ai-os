@@ -132,7 +132,7 @@ _ADDED = (("pursuits", "then_title", "TEXT DEFAULT ''"), ("pursuits", "then_why"
           ("pursuits", "cleared_at", "REAL DEFAULT 0"), ("pursuits", "blanket", "INTEGER DEFAULT 0"), ("pursuits", "settled", "TEXT DEFAULT '[]'"), ("pursuits", "talk", "TEXT DEFAULT ''"),
           ("pursuits", "brief", "TEXT DEFAULT '{}'"), ("pursuits", "brief_at", "REAL DEFAULT 0"),
           ("pursuits", "road", "TEXT DEFAULT '[]'"), ("pursuits", "learned", "TEXT DEFAULT '[]'"), ("pursuits", "looked", "INTEGER DEFAULT 0"),
-          ("pursuits", "rethink", "INTEGER DEFAULT 0"), ("pursuits", "rethink_at", "REAL DEFAULT 0"), ("pursuits", "rethink_n", "INTEGER DEFAULT 0"),
+          ("pursuits", "wanted", "TEXT DEFAULT ''"), ("pursuits", "rethink", "INTEGER DEFAULT 0"), ("pursuits", "rethink_at", "REAL DEFAULT 0"), ("pursuits", "rethink_n", "INTEGER DEFAULT 0"),
           ("pursuits", "round", "INTEGER DEFAULT 1"), ("pursuits", "round_at", "REAL DEFAULT 0"), ("pursuits", "onward", "TEXT DEFAULT '{}'"),
           ("pursuits", "onward_due", "INTEGER DEFAULT 0"), ("pursuits", "goal_given", "INTEGER DEFAULT 0"), ("pursuits", "more", "TEXT DEFAULT '{}'"),
           ("pursuit_asks", "allow_id", "TEXT DEFAULT ''"), ("pursuit_asks", "amount", "REAL"), ("pursuit_asks", "under", "TEXT DEFAULT ''"),
@@ -167,6 +167,28 @@ def plain(text, n: int) -> str:
     from . import teamlink
     t = " ".join(teamlink.plain(text, 4000).split())
     return t if len(t) <= n else t[:n].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+
+
+#: How long a goal's finish and its way of counting may be, and the person's own words kept beside them.
+FINISH, WANTED = 300, 1500
+
+
+def wanted_words(p: dict) -> str:
+    """The person's own words when they asked for it, for every prompt that names the goal. The lead's title and finish are
+    a summary, and a summary loses rules: a real goal about shares reached its thinking with "Always hold one…" cut off at
+    200 characters, and its first study question, and a mission, went on looking for the rest."""
+    w = para((p or {}).get("wanted"), WANTED)
+    return f"\nWhat they asked for, in their own words: “{w}” Every rule and limit in it holds." if w else ""
+
+
+def said_in(store, cid: str) -> str:
+    """What the person last wrote in this chat themselves: never Bento's own turn, never a goal's message."""
+    with contextlib.suppress(Exception):
+        for m in reversed(store.get_messages(cid) if cid else []):
+            meta = m.get("meta") or {}
+            if m.get("role") == "user" and not meta.get("by") and not meta.get("goal_work"):
+                return para(m.get("content"), WANTED)
+    return ""
 
 
 def whole(text, n: int) -> str:
@@ -529,7 +551,7 @@ def definition(p: dict, roster: list[dict], on: bool = True) -> dict:
     work = f"missions/{p['flow']}"
     return {"name": p["flow"], "description": p["title"], "enabled": on, "job": "",
             "mission": f"Work towards this goal, one step at a time as Bento decides them: {p['title']}."
-                       + (f" It is reached when: {p['target']}." if p.get("target") else ""),
+                       + (f" It is reached when: {p['target']}." if p.get("target") else "") + wanted_words(p),
             "roster": roster, "space_id": p.get("space_id") or "", "sinks": [], "triggers": [],
             "autonomy_cap": "balanced", "max_delegations": 8, "max_steps": 20, "max_seconds": STEP_SECONDS,
             "permissions": {"tools": ["fetch_url", "recall", "kg_query", "save_report", "read_file", "list_dir", "search_files"],
@@ -619,9 +641,9 @@ def create(cfg: dict, store, d: dict, now: float | None = None) -> dict:
     space = goals._space_of(cfg, store, co["id"]) if co else str(d.get("space_id") or "")
     name = flow_name(store, title)
     lo, hi = num(d.get("from_n")), num(d.get("to_n"))
-    p = {"id": secrets.token_hex(5), "flow": name, "title": title, "target": plain(d.get("target"), 200), "why": para(d.get("why"), 600),
+    p = {"id": secrets.token_hex(5), "flow": name, "title": title, "target": whole(d.get("target"), FINISH), "why": para(d.get("why"), 600), "wanted": para(d.get("wanted"), WANTED),
          "unit": plain(d.get("unit"), 24), "from_n": lo, "to_n": hi, "now_n": lo, "now_at": now if lo is not None else 0,
-         "now_src": "you" if lo is not None else "", "measure": plain(d.get("measure"), 200), "due": _day(d.get("due")),
+         "now_src": "you" if lo is not None else "", "measure": whole(d.get("measure"), FINISH), "due": _day(d.get("due")),
          "hours": clean_hours(d.get("hours")), "limits": clean_limits(d.get("limits")), "risks": clean_risks(d.get("risks")),
          "state": "active", "paper": int("money" in clean_risks(d.get("risks")) and d.get("paper") is not False), "company": (co or {}).get("id") or "", "space_id": space, "goal_id": str(d.get("goal_id") or ""), "conversation_id": str(d.get("conversation_id") or ""),
          "services": services_for(cfg, d), "next_look": now, "look_why": "It's getting ready", "alive_at": now, "seen_at": now, "created_at": now}
@@ -795,9 +817,9 @@ def edit(cfg: dict, store, pid: str, patch: dict, now: float | None = None, move
         if f["due"] and dt.date.fromisoformat(f["due"]) < dt.datetime.fromtimestamp(now).date():
             raise PursuitError("that date has passed")
         said.append(f"finish by {f['due']}" if f["due"] else "no end date")
-    for k, n in (("title", 90), ("target", 200), ("measure", 200), ("unit", 24)):
+    for k, n in (("title", 90), ("target", FINISH), ("measure", FINISH), ("unit", 24)):
         if k in patch:
-            f[k] = plain(patch[k], n)
+            f[k] = whole(patch[k], n) if n == FINISH else plain(patch[k], n)
             said.append(f"{'the finish' if k == 'target' else k} is now “{f[k]}”")
     if not (f.get("title", p["title"])):
         raise PursuitError("a mission needs a name")
@@ -1522,7 +1544,7 @@ THINK_SYSTEM = ("You decide what a mission does next. You have no tools: agents 
 def state_text(store, p: dict, now: float) -> str:
     st = standing(p, points(store, p["id"]), now)
     d = dt.datetime.fromtimestamp(now)
-    out = [f"It is {d.strftime('%A %d %B %Y, %H:%M')}.", f"GOAL: {p['title']}." + (f" Reached when: {p['target']}." if p["target"] else ""),
+    out = [f"It is {d.strftime('%A %d %B %Y, %H:%M')}.", f"GOAL: {p['title']}." + (f" Reached when: {p['target']}." if p["target"] else "") + wanted_words(p),
            f"Progress: {st['words']}" + (f" Counted by: {p['measure']}." if p["measure"] else "")]
     if p["due"]:
         out.append(f"Finish by {p['due']}.")

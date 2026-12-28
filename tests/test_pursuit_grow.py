@@ -179,6 +179,35 @@ def test_out_of_reach_comes_with_finishes_that_can_be_reached(w):
     assert q["due"] == "2027-06-30" and q["reachable"] and gm.get(w.store, q["goal_id"])["due"] == "2027-06-30", "one tap moves the finish, on the goal too"
 
 
+def test_a_finish_that_counts_something_else_starts_its_count_again(w):
+    """Found with a real goal about shares: it went from dollars to trading days checked, and its page read "1,000 of 41 dollars"."""
+    w.answers["plan"] = lambda: plan(reachable=False, reach_why="Ten more in ten weeks is more than the best class added.", instead=[
+        {"words": "Keep the list every week", "target": "Every week to the end of June has the list checked.", "to_n": 26, "unit": "weeks checked", "due": "2027-06-30"},
+        {"words": "25 by summer", "target": "25 students", "to_n": 25, "unit": "Students", "due": "2027-06-30"}])
+    p = start(w)
+    tick(w)
+    a = next(a for a in pm.asks(w.store, p["id"]) if a["kind"] == "question")
+    before = now_of(w, p)
+    assert before["now_n"] is not None and before["unit"] == "students"
+    pm.answer(w.store, a["id"], True, "Keep the list every week", w.t)
+    q, g = now_of(w, p), gm.get(w.store, p["goal_id"])
+    assert (q["unit"], q["to_n"], q["now_n"], q["from_n"]) == ("weeks checked", 26, None, None), "what was counted in students is no start for weeks"
+    assert (g["unit"], g["to_n"], g["now_n"], g["from_n"]) == ("weeks checked", 26, None, None), "and the goal's own number goes with it"
+    words = pm.standing(q, pm.points(w.store, q["id"]), w.t)["words"]
+    assert "students" not in words and " of 26" not in words, words
+
+
+def test_a_finish_in_the_same_unit_keeps_the_count(w):
+    w.answers["plan"] = lambda: plan(reachable=False, reach_why="Too many.", instead=[{"words": "25 by summer", "target": "25 students", "to_n": 25, "unit": "Students", "due": "2027-06-30"}])
+    p = start(w)
+    tick(w)
+    a = next(a for a in pm.asks(w.store, p["id"]) if a["kind"] == "question")
+    was = now_of(w, p)["now_n"]
+    pm.answer(w.store, a["id"], True, "25 by summer", w.t)
+    q = now_of(w, p)
+    assert q["unit"] == "students" and q["to_n"] == 25 and q["now_n"] == was is not None
+
+
 # ---- what comes after
 
 ONWARD = {"words": "40 joined in nine weeks.", "learned": [{"text": "Tuesdays fill first.", "from": "nine weeks of names"}],

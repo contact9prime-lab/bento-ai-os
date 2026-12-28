@@ -182,11 +182,11 @@ WEB_SYSTEM = ("You find things out for a mission. Search the web, read the best 
 
 
 def web_prompt(p: dict, r: dict) -> str:
-    return f"The goal it is for: {p['title']}." + (f" Reached when: {p['target']}." if p["target"] else "") + f"\n\nThe question: {r['q']}" + (f"\nIt decides: {r['why']}" if r["why"] else "")
+    return f"The goal it is for: {p['title']}." + (f" Reached when: {p['target']}." if p["target"] else "") + pm.wanted_words(p) + f"\n\nThe question: {r['q']}" + (f"\nIt decides: {r['why']}" if r["why"] else "")
 
 
 def here_brief(p: dict, qs: list[dict], known: str) -> str:
-    return ("Study for this goal, before anything is done: " + p["title"] + "." + (f" Reached when: {p['target']}." if p["target"] else "")
+    return ("Study for this goal, before anything is done: " + p["title"] + "." + (f" Reached when: {p['target']}." if p["target"] else "") + pm.wanted_words(p)
             + "\n\nAnswer these, each on its own. Hand them to the people who know best, several at once:\n" + "\n".join(f"Q{i}. {q['q']}" for i, q in enumerate(qs, 1))
             + "\n\nLook in the files here, memory, the knowledge graph and connected services, and open web pages when it helps. Change nothing and send nothing. "
               "Give real numbers and say where each comes from (the file, the page). If something can't be found out, write NOT FOUND and why.\n"

@@ -33,7 +33,7 @@ import xml.etree.ElementTree as ET
 from urllib.parse import urljoin, urlparse
 
 import httpx
-from . import netguard
+from . import brand, netguard
 
 try:
     from zoneinfo import ZoneInfo
@@ -404,7 +404,7 @@ async def _get_ics(c: dict) -> str:
     # the address is whatever this account typed, and this server fetches it: a calendar on a
     # home network is listed in Settings → Permissions → Local addresses
     async with netguard.client(timeout=30.0, follow_redirects=True,
-                               headers={"User-Agent": "AgentOS/0.1"}, auth=_auth(c)) as cl:
+                               headers={"User-Agent": brand.user_agent()}, auth=_auth(c)) as cl:
         r = await netguard.get_capped(cl, c["url"], 16 * 1024 * 1024)
         r.raise_for_status()
         return r.text
@@ -471,7 +471,7 @@ def _rfc3339(d: dt.datetime) -> str:
 
 async def _caldav_events(c: dict, ws: dt.datetime, we: dt.datetime) -> dict:
     async with netguard.client(timeout=30.0, follow_redirects=True,
-                               headers={"User-Agent": "AgentOS/0.1"}, auth=_auth(c)) as cl:
+                               headers={"User-Agent": brand.user_agent()}, auth=_auth(c)) as cl:
         cals = await _caldav_calendars(cl, c["url"])
         report = (f'<?xml version="1.0"?><C:calendar-query xmlns:D="DAV:" '
                   f'xmlns:C="urn:ietf:params:xml:ns:caldav"><D:prop><D:getetag/>'

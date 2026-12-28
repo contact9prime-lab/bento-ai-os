@@ -1,8 +1,15 @@
 # Changelog
 
-## 0.139.0 — 2026-12-28
+## 0.139.1 — 2026-12-28
 
-No release notes were written for this one; the commits since 0.138.1 are what changed (`bento update` lists them).
+Found by running a goal about shares for real, with Yahoo Finance prices and Claude Code as the brain.
+
+- Bento's page reader can read Yahoo Finance. It called itself by an old name in a form Yahoo turns away, so every read came back "Too Many Requests" while a browser got the prices. It now says "BentoBox", its version and bentoboxos.com, the way a well-behaved reader does. Nothing about you is in it.
+- A site that turns Bento away is said in words, with what to try next. Before, an agent saw "Too Many Requests" and tried again.
+- A goal keeps what you said, word for word. Before, your agent's summary of the finish was cut at 200 characters in the middle of a sentence, so a rule such as "hold one or two shares" could be lost, and the goal spent its first question looking for the rest of its own wording.
+- A finish that is too long is cut at the end of a sentence.
+- When a goal moves to a finish that counts something else, its count starts again. Before, a goal that went from dollars to trading days read "1,000 of 41 dollars".
+- A site this computer's network blocks is said once, in words. Before, a goal's agents tried each blocked site again and then spent about 450,000 tokens working out how to change the network settings.
 
 ## 0.139.0 — 2026-12-28
 

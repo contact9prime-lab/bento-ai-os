@@ -33,7 +33,7 @@ import re
 import time
 
 import httpx
-from . import netguard
+from . import brand, netguard
 
 from . import users as usersmod
 
@@ -41,7 +41,7 @@ CURATED = ("anthropics/skills",)
 MAX_BYTES = 100_000
 TREE_TTL = 3600
 SEEN_TTL = 3600
-UA = {"User-Agent": "AgentOS/0.1", "Accept": "application/vnd.github+json"}
+UA = {"User-Agent": brand.user_agent(), "Accept": "application/vnd.github+json"}
 
 #: A repository is an agent skill only when it says it is for an agent: "skills" alone
 #: matched a programming course and a whitepaper

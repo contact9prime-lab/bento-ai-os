@@ -678,3 +678,31 @@ def test_people_in_a_mission_that_may_write_have_the_tool_to(w, monkeypatch):
     mine = PDP(w.cfg, w.store).decide(who, "fs.write", f"fs:missions/{p['flow']}/a.md", {"flow": p["flow"], "audit": False})
     other = PDP(w.cfg, w.store).decide(who, "fs.write", "fs:notes/a.md", {"flow": p["flow"], "audit": False, "autonomy": "balanced", "risk": "risky"})
     assert mine.effect == "allow" and other.effect != "allow"
+
+
+def test_the_goal_keeps_what_the_person_said_so_no_rule_is_lost(w, tmp_path):
+    """Found with real Claude Code on a goal about shares: the lead put the person's rules into the finish, the finish was cut at
+    200 characters mid-sentence ("Always hold one…"), and the goal's first study question, and a mission, went on looking for
+    the rest of its own wording."""
+    import asyncio
+
+    from agentos import parts, pursuitstudy
+    from agentos.tools import Toolbox
+    said = ("I have 1,000 dollars on paper and want 1,100 by the end of February, holding one or two of five shares. "
+            "Switch when a share falls under its 50-day average. Paper only: nothing is bought.")
+    cid = w.store.create_conversation("New chat")
+    w.store.add_message(cid, "user", said)
+    w.store.add_message(cid, "user", "Bento's own turn", meta={"by": "bento"})
+    long = ("The paper portfolio is worth 1,100 dollars or more by the last trading day of February. Paper only, with no broker and no real order. "
+            "Always hold one or two of the five shares named, and switch out of any that closes under its 50-day average, " + "and so on " * 30)
+    out = asyncio.run(parts.work_on_goal(Toolbox(w.cfg, w.store), _conv=cid, title="Grow the paper portfolio", target=long, measure=long, unit="dollars", from_n=1000, to_n=1100))
+    assert out.startswith("Started"), out
+    p = pm.listing(w.store)[0]
+    assert p["wanted"] == said, "the person's own message, never Bento's own turn after it"
+    for k in ("target", "measure"):
+        assert len(p[k]) <= pm.FINISH and p[k].endswith(".") and "…" not in p[k], f"{k} is cut at a sentence, never mid-way: {p[k]!r}"
+    for text in (pm.state_text(w.store, p, w.t), pursuitstudy.web_prompt(p, {"q": "What moved?", "why": ""}), pursuitstudy.here_brief(p, [{"q": "What is here?"}], ""),
+                 pm.definition(p, [{"subagent": "researcher"}])["mission"]):
+        assert "one or two of five shares" in text and "under its 50-day average" in text and "in their own words" in text
+    q = pm.create(w.cfg, w.store, {"title": "Started from the page", "target": "Ten who pay", "measure": "rows"}, now=w.t)
+    assert q["wanted"] == "" and "own words" not in pm.state_text(w.store, pm.get(w.store, q["id"]), w.t), "nothing is made up when nobody said it in a chat"
