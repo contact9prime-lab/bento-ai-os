@@ -349,6 +349,8 @@ class MCPServer:
                         raise RuntimeError(
                             "this server needs OAuth, which this MCP SDK is too old "
                             "to do — upgrade the 'mcp' package")
+                    # a sign-in that is kept and can't be opened yet is waited for, never started over
+                    await asyncio.to_thread(mcp_oauth.check_open, self.name, url)
                     self.status = "authorizing" if not mcp_oauth.has_tokens(self.name, url) \
                         else self.status
                 async with _http_streams(url, headers or None, auth) as (read, write):
@@ -383,7 +385,10 @@ class MCPServer:
                     # the watcher ended it over a connection: said as that, and not started again by
                     # somebody else's change (each start asked again and raised the alert again)
                     self.error, self.held = why, True
-            if transport == "http" and url:
+            locked = isinstance(e, mcp_oauth.Locked)
+            if locked:
+                self.error = str(e) + "."
+            if transport == "http" and url and not locked:
                 # said as the step that failed, found by asking the server (mcp_oauth.diagnose),
                 # never "ExceptionGroup"; one that only wants a sign-in is switched to one
                 try:

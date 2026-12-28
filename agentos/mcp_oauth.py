@@ -212,6 +212,14 @@ def _heir(uid: str) -> bool:
     return bool(admins) and uid == admins[0]
 
 
+class Locked(RuntimeError):
+    """The sign-in is in the vault and can't be opened right now. Never the same as not having one."""
+
+
+LOCKED_WORDS = ("Its sign-in is kept for while you're signed in. It connects by itself once you are, or choose "
+                "Always for it under Settings, Your secrets")
+
+
 def _read(name: str, url: str, uid: str | None = None) -> dict:
     who = _me() if uid is None else uid
     p = _token_path(name, url, who)
@@ -236,11 +244,22 @@ def _read(name: str, url: str, uid: str | None = None) -> dict:
                 _write(name, url, raw, who)
         return raw
     from . import vault
+    got = ""
+    with contextlib.suppress(Exception), usersmod.as_user(who):
+        got = vault.get(ref, f"MCP server {name}")
+    if not got and vault.has(ref):
+        # held, and not to be opened right now. Read as "no sign-in" it started a new one, whose first
+        # step (registering again) was written over the tokens that were there all along.
+        raise Locked(LOCKED_WORDS)
     try:
-        with usersmod.as_user(who):
-            return json.loads(vault.get(ref, f"MCP server {name}") or "{}")
-    except Exception:
+        return json.loads(got or "{}")
+    except ValueError:
         return {}
+
+
+def check_open(name: str, url: str) -> None:
+    """Raises Locked when this server's sign-in is kept and can't be opened right now."""
+    _read(name, url)
 
 
 def _vault_name(p: Path) -> str:
@@ -276,7 +295,9 @@ def has_tokens(name: str, url: str) -> bool:
         raw = None
     if isinstance(raw, dict) and raw.get("vault"):
         return bool(raw.get("has_tokens"))
-    return bool(_read(name, url).get("tokens"))
+    with contextlib.suppress(Locked):
+        return bool(_read(name, url).get("tokens"))
+    return True
 
 
 def forget(name: str) -> bool:
@@ -307,6 +328,7 @@ class _Storage(TokenStorage):  # type: ignore[misc]
 
     def __init__(self, name: str, url: str, uid: str, redirect: str = ""):
         self.name, self.url, self.uid, self.redirect = name, url, uid, redirect
+        self.found = None                     # fn() -> the service's own sign-in documents (_Provider)
 
     async def get_tokens(self):
         raw = _read(self.name, self.url, self.uid).get("tokens")
@@ -316,6 +338,8 @@ class _Storage(TokenStorage):  # type: ignore[misc]
         data = _read(self.name, self.url, self.uid)
         data["tokens"] = json.loads(tokens.model_dump_json(exclude_none=True))
         data["updated_at"] = time.time()
+        if self.found and (docs := self.found()):
+            data["found"] = docs              # where this sign-in is renewed, for the next start
         _write(self.name, self.url, data, self.uid)
 
     async def get_client_info(self):
@@ -333,6 +357,105 @@ class _Storage(TokenStorage):  # type: ignore[misc]
 
 
 # ---- the provider ---------------------------------------------------------------
+
+#: A sign-in that never said how long it lasts is renewed once it is this old, before it is used.
+STALE_S = 3000.0
+
+
+def expiry(raw: dict) -> float | None:
+    """When a kept access token runs out, from when it was written down. None when it never said."""
+    t = raw.get("tokens") or {}
+    try:
+        return float(raw.get("updated_at") or 0) + float(t["expires_in"]) if t.get("expires_in") else None
+    except (TypeError, ValueError):
+        return None
+
+
+async def _as_documents(c, issuer: str) -> dict:
+    """An authorisation server's own description of itself (RFC 8414), or {}."""
+    from urllib.parse import urlsplit
+    u = urlsplit(issuer)
+    path = u.path.strip("/")
+    tries = ([f"{u.scheme}://{u.netloc}/.well-known/oauth-authorization-server/{path}",
+              f"{issuer}/.well-known/oauth-authorization-server",
+              f"{u.scheme}://{u.netloc}/.well-known/openid-configuration/{path}"] if path else
+             [f"{issuer}/.well-known/oauth-authorization-server",
+              f"{issuer}/.well-known/openid-configuration"])
+    for t in tries:
+        with contextlib.suppress(Exception):
+            g = await c.get(t)
+            if g.status_code == 200 and isinstance(g.json(), dict):
+                return g.json()
+    return {}
+
+
+async def _find_documents(url: str) -> dict:
+    """Where this server's sign-ins are renewed, asked of the server itself: for a sign-in kept
+    before Bento wrote that down with it."""
+    from . import mcp_client, netguard
+    body = {"jsonrpc": "2.0", "id": 1, "method": "initialize",
+            "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "bento", "version": "1"}}}
+    with contextlib.suppress(Exception):
+        async with netguard.client(timeout=10.0, local_ok=mcp_client._local_ok()) as c:
+            r = await c.post(url, json=body, headers={"Accept": "application/json, text/event-stream"})
+            www = r.headers.get("www-authenticate", "")
+            if r.status_code != 401 or "resource_metadata" not in www:
+                return {}
+            res = (await c.get(www.split('resource_metadata="', 1)[-1].split('"', 1)[0])).json()
+            issuer = str((res.get("authorization_servers") or [""])[0]).rstrip("/")
+            asm = await _as_documents(c, issuer) if issuer else {}
+            if asm:
+                return {"resource": res, "server": asm, "issuer": issuer}
+    return {}
+
+
+class _Provider(OAuthClientProvider if HAVE_OAUTH else object):  # type: ignore[misc]
+    """The SDK's provider, able to carry a sign-in over a restart.
+
+    Reported as "every time I restart the service, why does INDmoney need to be signed in again".
+    The SDK loads the kept tokens and nothing else. It didn't know the access token had run out, so
+    it sent it, was answered 401, and a 401 starts a new sign-in: the refresh token that would have
+    renewed it silently was never tried. And had it tried, it no longer knew WHERE, and would have
+    asked `/token` on the tool server instead of the service's sign-in server. Both are kept with
+    the tokens now, and a token that has run out is renewed before the first request."""
+
+    _guessed = False                          # the age of this token is a guess, so a failed renewal isn't the end of it
+
+    def documents(self) -> dict:
+        x, out = self.context, {}
+        for key, doc in (("resource", x.protected_resource_metadata), ("server", x.oauth_metadata)):
+            if doc is not None:
+                out[key] = json.loads(doc.model_dump_json(exclude_none=True))
+        return {**out, "issuer": str(x.auth_server_url or "")} if out.get("server") else {}
+
+    async def _initialize(self) -> None:
+        await super()._initialize()
+        x, s = self.context, self.context.storage
+        if not x.current_tokens or not x.client_info:
+            return
+        raw = _read(s.name, s.url, s.uid)
+        end = expiry(raw)
+        old = time.time() - float(raw.get("updated_at") or 0) > STALE_S
+        self._guessed = end is None and old
+        x.token_expiry_time = end if end is not None else 1.0 if old and x.can_refresh_token() else None
+        docs = raw.get("found") or {}
+        if not docs and x.can_refresh_token() and not x.is_token_valid():
+            docs = await _find_documents(s.url)
+        from mcp.shared.auth import OAuthMetadata, ProtectedResourceMetadata
+        with contextlib.suppress(Exception):
+            if docs.get("server"):
+                x.oauth_metadata = OAuthMetadata.model_validate(docs["server"])
+                x.auth_server_url = docs.get("issuer") or None
+            if docs.get("resource"):
+                x.protected_resource_metadata = ProtectedResourceMetadata.model_validate(docs["resource"])
+
+    async def _handle_refresh_response(self, response) -> bool:
+        kept = self.context.current_tokens
+        ok = await super()._handle_refresh_response(response)
+        if not ok and self._guessed:
+            self.context.current_tokens, self._guessed = kept, False      # it never said it had run out: the service decides
+        return ok
+
 
 def redirect_base() -> str:
     """Where the authorisation server sends the browser back to.
@@ -376,7 +499,10 @@ def use_origin(name: str, origin: str = "") -> None:
 
 def _registered(name: str, url: str, uid: str) -> str:
     """The return address this server's client was registered with, if any."""
-    raw = _read(name, url, uid)
+    try:
+        raw = _read(name, url, uid)
+    except Locked:
+        return ""
     if not raw.get("tokens"):
         return ""
     uris = (raw.get("client") or {}).get("redirect_uris") or []
@@ -498,21 +624,7 @@ async def diagnose(url: str) -> dict:
                 return out
             out["auth_server"] = issuer
             u = urlsplit(issuer)
-            path = u.path.strip("/")
-            tries = ([f"{u.scheme}://{u.netloc}/.well-known/oauth-authorization-server/{path}",
-                      f"{issuer}/.well-known/oauth-authorization-server",
-                      f"{u.scheme}://{u.netloc}/.well-known/openid-configuration/{path}"] if path else
-                     [f"{issuer}/.well-known/oauth-authorization-server",
-                      f"{issuer}/.well-known/openid-configuration"])
-            asm = {}
-            for t in tries:
-                try:
-                    g = await c.get(t)
-                    if g.status_code == 200 and isinstance(g.json(), dict):
-                        asm = g.json()
-                        break
-                except Exception:                                             # noqa: BLE001
-                    continue
+            asm = await _as_documents(c, issuer)
             if asm.get("registration_endpoint"):
                 out.update(step="needs_signin", signin=True,
                            words=f"{host} asks you to sign in, and lets Bento register itself. Press Sign in.")
@@ -602,11 +714,14 @@ def provider_for(name: str, url: str, scope: str = ""):
         scope=scope or None,
     )
     kw = {} if AuthorizationCodeResult is not None else {"timeout": AUTH_TIMEOUT}   # 2.x dropped it
-    return OAuthClientProvider(
+    kept = _Storage(name, url, uid, back)
+    p = _Provider(
         server_url=url,
         client_metadata=meta,
-        storage=_Storage(name, url, uid, back),
+        storage=kept,
         redirect_handler=_redirect,
         callback_handler=_callback,
         **kw,
     )
+    kept.found = p.documents
+    return p

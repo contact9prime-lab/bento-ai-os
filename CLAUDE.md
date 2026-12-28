@@ -2828,6 +2828,13 @@ Five rules:
   is not a connected server's tool. `capability_note` tells it not to use its own MCP
   settings, skills folder or a package install.
 
+**An MCP sign-in outlives a restart** (`mcp_oauth._Provider`/`expiry`/`Locked`/`check_open`; `tests/test_mcp_signin_restart.py`, a real tool server and
+sign-in server). Reported as "every time I restart the service, why does INDmoney need to be re-initiated". The SDK's `_initialize` loads tokens and
+nothing else: with no expiry it sent the old token, and its answer to a 401 is a whole new sign-in, never the refresh. It also forgets where to renew and
+asks `/token` on the tool server. So the end time and the service's sign-in documents are kept with the tokens (`found`), and a token that ran out is
+renewed before the first request. **A vault that can't open an item is `Locked`, never "no sign-in"**: read as none, a new registration was written over
+the tokens. A service that gives no refresh token still asks.
+
 **An MCP sign-in comes back to where the person is, and a server says what it wants** (`mcp_oauth.redirect_uri`/
 `use_origin`/`comes_back`/`finish_pasted`/`diagnose`/`_leaf`, `MCPServer.wants_signin`, `MCPManager._on_change`,
 `/api/mcp/oauth/{name}/finish`, `mcpSignIn`/`mcpSignInPaste`/`mcpOAuthEvent` in 16-mcp-telegram-logs.js,

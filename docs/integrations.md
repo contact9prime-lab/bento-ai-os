@@ -446,6 +446,9 @@ approve it sends you back to Bento, which keeps the tokens.
 
 ![On a phone, the box that takes the address the sign-in tab ended on](screenshots/mcp-signin-paste-phone.png)
 
+- **It stays signed in when Bento restarts.** Bento renews the sign-in by itself when it has run out.
+  A few services don't allow that (Zerodha's Kite is one), and those ask you again when their own
+  session ends.
 - **A sign-in you didn't start reaches you.** When your agent adds a server that wants a
   sign-in, or another screen started one, a toast says so with a Sign in button.
 - **Bento finds out what a server wants.** A server added by address that turns out to want a
