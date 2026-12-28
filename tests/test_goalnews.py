@@ -377,6 +377,18 @@ def test_a_goal_stopped_by_its_limit_asks_on_the_phone_and_is_answered_there(wor
     assert not pm.ask_more(w.store, q, w.clock["t"], looks=looks), "told to sleep, it sleeps"
 
 
+def test_an_answer_from_a_phone_moves_the_goal_at_once(world, monkeypatch):
+    """Found by the live run: a tap on Telegram was kept, and the goal looked at it 51 seconds later."""
+    w, woke = world, []
+    monkeypatch.setattr(pm, "SOON", [lambda: woke.append(1)])
+    p = mission(w)
+    pm.ask_more(w.store, p, w.clock["t"], looks=True)
+    b = types.SimpleNamespace(cfg=w.cfg, store=w.store, toolbox=types.SimpleNamespace(fabric=None))
+    item = next(i for i in w.store.brief_items(limit=20) if "Carry on now" in i["title"])
+    asyncio.run(phoneturn.brief_answer(b, item["id"], "decide", "Yes, carry on now"))
+    assert woke and pm.get(w.store, p["id"])["next_look"] <= w.clock["t"] + 1
+
+
 def test_yesterdays_question_about_a_limit_is_gone_in_the_morning(world):
     p = mission(world)
     world.clock["t"] = NOON + 11 * 3600

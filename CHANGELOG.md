@@ -15,6 +15,7 @@ No release notes were written for this one; the commits since 0.138.1 are what c
 - **From Telegram and WhatsApp:** `/goals`, then its files, findings, who is on it and what it thinks. A file arrives when you tap it. **Talk about it here** makes that chat the goal's own.
 - **A goal stopped by a limit always asks you**, on your phone too: carry on now, wait until tomorrow, or stop asking. Before, it often went quiet until the next day.
 - **The clip pop-up is gone.** Drama is still in All apps, and never interrupts.
+- An answer you give on your phone moves the goal at once. Before, it could wait up to a minute.
 - A mission that ran out of time says so in words and keeps the parts it finished. Long steps get 45 minutes instead of 25.
 - In Missions, a paused goal is a line with the way to it, and a mission that waits for a yes says what the yes does.
 - Fixed: a goal's picture could turn into a blank box. A belief about a day that is over is no longer the first thing you read. Study answers show without stray `**` marks.

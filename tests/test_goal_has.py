@@ -137,6 +137,13 @@ def test_the_explanation_answers_only_whoever_was_asked(w, monkeypatch):
     assert CODE.splitlines()[1] in heard[0][0][-1]["content"] and heard[0][1].kind == "system"
     asyncio.run(server.api_approval_explain("a1"))
     assert len(heard) == 1, "one script is explained once"
+
+    async def short(*a, **k):
+        return "ok", "fake", ""
+    monkeypatch.setattr(executors, "ask_fenced", short)
+    monkeypatch.setitem(server.state, "pending_approvals", {"a3": {**entry, "card": {"script": {"id": "another-one"}}}})
+    assert asyncio.run(server.api_approval_explain("a3")).status_code == 503, "a word is no explanation: the card says what Bento read instead"
+    monkeypatch.setitem(server.state, "pending_approvals", {"a2": {**entry, "uid": "somebody-else"}})
     assert asyncio.run(server.api_approval_explain("a2")).status_code == 404 and asyncio.run(server.api_approval_explain("nope")).status_code == 404
 
 

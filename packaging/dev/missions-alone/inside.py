@@ -288,7 +288,8 @@ async def main():
             await d.get_by_label("Ask it, or tell it something").fill("Why not 26?")
             await d.locator("[data-talk=ask]").click()
             await until("asked on its page, it answers there", lambda: any("26 brought" in t["a"] for t in one()["talk"]), 40)
-            await until("", lambda: state("asleep", "question"), 60)
+            await until("after answering it goes back to sleep, or to its question", lambda: state("asleep", "question"), 60)
+            print("       it says:", {k: one()["status"].get(k) for k in ("state", "title", "line", "also")}, "looks", one().get("limits"))
             await both("answered", 2500)
             for part in ("thinking", "ran", "data", "knows"):
                 for p, z in ((d, "desk"), (m, "phone")):

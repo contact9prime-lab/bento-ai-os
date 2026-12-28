@@ -14885,7 +14885,7 @@ async def api_approval_explain(aid: str):
     async def ask() -> dict:
         text, who, why = await execmod.ask_fenced(state["cfg"], state["toolbox"], scriptwords.explain_messages(code, story.get("why") or a.get("purpose") or ""),
                                                   principal=Principal("system", "script-explain"), timeout=90)
-        return {"text": teamlink.plain(text, 900, newlines=False), "who": who} if text.strip() else {"error": why or "No answer came back."}
+        return {"text": teamlink.plain(text, 900, newlines=False), "who": who} if len(text.split()) >= 6 else {"error": why or "No explanation came back."}      # "ok" explains nothing
     if key not in _EXPLAINING:
         _EXPLAINING[key] = asyncio.create_task(ask())
     try:
