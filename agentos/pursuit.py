@@ -49,7 +49,7 @@ RISKS = {"money": "spending or trading money", "post": "posting in public", "mes
          "device": "switching things in the room", "outside": "changing something in a connected service"}
 #: What a person can set. (default, lowest, highest)
 LIMITS = {"gap_min": (5, 1, 24 * 60), "looks_day": (24, 1, 288), "tokens_day": (2_000_000, 20_000, 200_000_000),
-          "sends_day": (2, 0, 200)}
+          "sends_day": (2, 0, 200), "setup_day": (1, 0, 1)}        # setup_day: 1 = setting up counts towards the first day's AI, 0 = it has an allowance of its own
 MAX_OPEN = 12                # missions working at once, per account
 MAX_OPTIONS = 5
 MAX_BELIEFS = 12
@@ -252,6 +252,7 @@ LEAST_LOOKS = 12           # a day, when the AI proposes the number; the person 
 def clean_limits(raw, was: dict | None = None) -> dict:
     raw = raw if isinstance(raw, dict) else {}
     was = was or {}
+    raw = {**raw, **({"setup_day": int(raw["setup_day"])} if isinstance(raw.get("setup_day"), bool) else {})}
     return {k: _whole(raw.get(k), lo, hi, int(was.get(k, d))) for k, (d, lo, hi) in LIMITS.items()}
 
 
@@ -848,7 +849,8 @@ def edit(cfg: dict, store, pid: str, patch: dict, now: float | None = None, move
 
 def limit_words(k: str, v: int) -> str:
     return {"gap_min": f"at least {v} minutes between looks", "looks_day": f"at most {v} looks a day",
-            "tokens_day": f"at most {v:,} AI tokens a day", "sends_day": f"at most {v} posts or messages a day"}[k]
+            "tokens_day": f"at most {v:,} AI tokens a day", "sends_day": f"at most {v} posts or messages a day",
+            "setup_day": "setting up counts towards the first day's AI" if v else "setting up has its own AI allowance, the size of a day's"}[k]
 
 
 def set_state(store, pid: str, state: str, why: str = "", now: float | None = None) -> dict:
@@ -986,9 +988,29 @@ def asked_for(p: dict) -> bool:
     return bool(p["woke_why"]) and p["look_why"] == p["woke_why"] and p["woke_why"].startswith(("You ", "Your "))
 
 
-def tokens_today(store, p: dict, now: float) -> int:
-    """What its runs and its own thinking used today, from the runs' and the usage rows."""
-    since, n = _midnight(now), 0
+def setup_until(store, p: dict) -> float:
+    """When setting up was over: the moment its first mission went out. 0 while it is still studying and planning."""
+    with contextlib.suppress(Exception):
+        r = store.db.execute("SELECT MIN(started_at) t FROM pursuit_steps WHERE pid=? AND started_at>0", (p["id"],)).fetchone()
+        return float(r["t"] or 0)
+    return 0.0
+
+
+def setup_apart(store, p: dict, now: float) -> float:
+    """Since when today's AI is counted, when the person said setting up doesn't count: from the first mission out. Only
+    on the day it was set up, and only once something has gone out: until then setting up is held to a day's allowance itself."""
+    since = _midnight(now)
+    if p["limits"].get("setup_day", 1) or (p.get("created_at") or 0) < since:
+        return since
+    return max(since, setup_until(store, p))
+
+
+def tokens_today(store, p: dict, now: float, since: float | None = None, until: float = 0) -> int:
+    """What its runs and its own thinking used today, from the runs' and the usage rows. With setting up apart
+    (the person's choice, `limits.setup_day`), today starts when its first mission went out."""
+    since, n = setup_apart(store, p, now) if since is None else since, 0
+    if until:
+        return max(0, tokens_today(store, p, now, since=since) - tokens_today(store, p, now, since=until))
     with contextlib.suppress(Exception):
         ids = [r["id"] for r in store.db.execute("SELECT id FROM fabric_runs WHERE flow=? AND kind='flow' AND started_at>=?", (p["flow"], since))]
         seen = list(ids)
@@ -1069,6 +1091,23 @@ def drop_old_more(store, p: dict, now: float) -> None:
             store.db.execute("UPDATE pursuit_asks SET state='refused', answered_at=? WHERE id=?", (now, a["id"]))
             _unfile(store, a["id"])
     store.db.commit()
+
+
+def setup_offer(store, p: dict, a: dict) -> bool:
+    """Whether "don't count setting up" is an answer to this limit question: it is about AI, the goal was set up today
+    and setting up still counts. Only the person can take it: it is an answer of theirs, never a tool."""
+    at = a.get("at") or time.time() if a else 0
+    return bool(p and a and store is not None and not (a.get("args") or {}).get("looks") and p["limits"].get("setup_day", 1)
+                and (p.get("created_at") or 0) >= _midnight(at) and setup_spent(store, p, at) > 0)
+
+
+def setup_spent(store, p: dict, now: float) -> int:
+    """What studying, planning and the brief used today, however it is counted: everything before its first mission went
+    out, on the day it was set up. Nothing on any later day."""
+    since = _midnight(now)
+    if (p.get("created_at") or 0) < since:
+        return 0
+    return tokens_today(store, p, now, since=since, until=setup_until(store, p) or now + 1)
 
 
 def ask_more(store, p: dict, now: float, looks: bool = False) -> bool:
@@ -1281,6 +1320,7 @@ def add_ask(store, pid: str, kind: str, title: str, body: str = "", step_id: str
 
 #: The third answer to "carry on now?": the limit itself goes up, so the same question doesn't come back every day.
 MORE_ALWAYS = "Yes, and stop asking me this"
+MORE_SETUP = "Yes, and don't count setting up"
 
 
 def _file(store, pid: str, aid: str) -> None:
@@ -1292,7 +1332,7 @@ def _file(store, pid: str, aid: str) -> None:
         return
     opts = {"action": ["Yes, do it", "No"], "finish": ["Yes, it's reached", "Not yet"], "step": ["Yes, go ahead", "No, not this"],
             "turn": ["Yes, go that way", "No, keep it as it was"], "measure": ["Yes, count that", "No, not like that"], "brief": ["Yes, do it that way", "No, with what it has"],
-            "more": ["Yes, carry on now", "No, wait until tomorrow", MORE_ALWAYS]}.get(a["kind"], [])
+            "more": ["Yes, carry on now", "No, wait until tomorrow", MORE_ALWAYS, *([MORE_SETUP] if setup_offer(store, p, a) else [])]}.get(a["kind"], [])
     if a["kind"] in ("question", "onward"):
         opts = [str(c) for c in a["args"].get("choices") or []][:4]
     if a["state"] == "unsure":
@@ -1414,6 +1454,12 @@ def answer(store, aid: str, yes: bool | None, text: str = "", now: float | None 
         pursuitsteer.apply(store, a["pid"], a["args"], now)
     if a["kind"] == "more":
         p = get(store, a["pid"])
+        if yes and p and t == MORE_SETUP and setup_offer(store, p, a):
+            # their choice, kept on the goal: setting up is counted apart, so today's allowance starts at its first mission
+            _set(store, p["id"], limits=clean_limits({**p["limits"], "setup_day": 0}))
+            note(store, p["id"], "you", "You changed it: " + limit_words("setup_day", 0) + ".", now)
+            wake(store, p["id"], "You gave it more for today", now)
+            return ask_get(store, aid)
         if yes and p:
             t0, m, k = dt.datetime.fromtimestamp(now).date().isoformat(), p.get("more") or {}, "looks" if a["args"].get("looks") else "tokens"
             m = m if m.get("day") == t0 else {}
@@ -2059,7 +2105,7 @@ def view(store, p: dict, cfg: dict | None = None, now: float | None = None, full
     d = {"id": p["id"], "flow": p["flow"], "title": p["title"], "state": p["state"], "company": co, "due": p["due"], "standing": st,
          "say": say_words(store, p, st), "reach": "" if p["reachable"] or p["state"] not in OPEN_STATES else p["reach_why"] or "It doesn't think this can be reached.", "now_n": p["now_n"], "from_n": p["from_n"], "to_n": p["to_n"], "unit": p["unit"],
          "now_src": p["now_src"], "now_ago": ago_words(p["now_at"], now) if p["now_at"] else "",
-         "waiting": [ask_view(p, a, now) for a in asks(store, p["id"]) + asks(store, p["id"], "unsure")],
+         "waiting": [ask_view(p, a, now, store) for a in asks(store, p["id"]) + asks(store, p["id"], "unsure")],
          "did": {**_did(last, now, held_back(store, last["id"])), "file": file_of(cfg, last["file"])} if last else None, "doing": _doing(p, doing, now, live, _held_up(store, p)), "next": _next(p, now, bool(doing or live), _held_up(store, p)), "end_why": p["end_why"],
          "reading": bool(p["turn_said"]), "asked": pursuitasked.last(store, p, now, live), "created_at": p["created_at"], "at": now}
     from . import pursuitmind as mind
@@ -2080,14 +2126,91 @@ def view(store, p: dict, cfg: dict | None = None, now: float | None = None, full
         since = log(store, p["id"], 200, since=p["seen_at"] or 0)
         d.update({"target": p["target"], "measure": p["measure"], "approach": p["approach"], "hours": p["hours"], "hours_words": hours_words(p["hours"]),
                   "limits": p["limits"], "limit_words": {k: limit_words(k, v) for k, v in p["limits"].items()}, "risks": p["risks"],
-                  "used": {"looks": looks_today(store, p["id"], now), "tokens": tokens_today(store, p, now), "sends": sends_today(store, p["id"], now)},
+                  "used": {"looks": looks_today(store, p["id"], now), "tokens": tokens_today(store, p, now), "sends": sends_today(store, p["id"], now),
+                           "setup": setup_used(store, p, now)},
                   "allows": pursuitallow.view(store, p, now), "free": pursuitfree.state(cfg or {}, store, p["flow"]), "ready": bool(p["prepared_at"] and (p["brief_at"] or not p["cleared_at"])), "paper": bool(p["paper"]), "paper_words": pursuitallow.paper_words(store, p["id"]) if p["paper"] else "",
                   "clear": pursuitclear.view(cfg or {}, store, p), "services": p["services"], "connected": services(cfg or {}), "floor": p["floor"], "reads": pursuitwatch.choices(store, p["id"], now),
                   "beliefs": [steer.belief_view(b) for b in beliefs(store, p["id"])], "confirms": p["confirms"], "confirm_words": steer.CONFIRMS,
                   "approaches": steer.plans_view(store, p, now), "live": live_rows(store, doing, now), "step": mind.steps_now(store, p, now), "talk": mind.talk(store, p["id"], 12), "study": study, "loop": loop_view(store, p, ss, study, now, live), "wakes": wakes_words(store, p, now, bool(doing or live)),
                   "points": [{"at": x["at"], "n": x["n"]} for x in pts][-200:], "since": since_words(since), "course": course(p),
                   "log": lines(store, p, now, cfg)})
+        d["stands"] = stands(store, p, d, now)
     return d
+
+
+def setup_used(store, p: dict, now: float) -> int:
+    """What setting up used today, when it is counted apart; 0 when it counts with everything else."""
+    since, cut = _midnight(now), setup_apart(store, p, now)
+    return tokens_today(store, p, now, since=since, until=cut) if cut > since else 0
+
+
+#: How many things that hold a goal up are said at once. The rest are counted.
+HELD_MAX = 3
+LONG_OUT_S = 30 * 60
+
+
+def stands(store, p: dict, d: dict, now: float) -> dict:
+    """How far it is and what holds it up, for the top of its page, the terminal and a phone: {meters, held, more}.
+    Counted and read from the records by plain code, never a model's reading of how things are going."""
+    meters, held = [], []
+    aims = d.get("aims") or []
+    if aims:
+        done = sum(a["state"] == "done" for a in aims)
+        meters.append({"id": "aims", "label": "Smaller goals", "words": f"{done} of {len(aims)} reached", "frac": done / len(aims), "tone": ""})
+    st = d["standing"]
+    if st.get("frac") is not None and p["to_n"] is not None and p["now_n"] is not None:
+        lo = p["now_n"] if p["from_n"] is None else p["from_n"]
+        meters.append({"id": "number", "label": (p["unit"] or "the number")[:1].upper() + (p["unit"] or "the number")[1:], "tone": "",
+                       "words": f"{num_words(p['now_n'])} of {num_words(p['to_n'])}" if p["to_n"] >= lo else f"{num_words(p['now_n'])}, down to {num_words(p['to_n'])}", "frac": st["frac"]})
+    if p["due"] and p["state"] in OPEN_STATES:
+        with contextlib.suppress(ValueError):
+            end = dt.datetime.combine(dt.date.fromisoformat(p["due"]) + dt.timedelta(days=1), dt.time()).timestamp()
+            left, span = max(0, math.ceil((end - now) / 86400) - 1), max(1.0, end - (p["created_at"] or now))
+            meters.append({"id": "time", "label": "Time", "words": "Due today" if not left else f"{left} day{'s' if left != 1 else ''} to go", "tone": "warn" if left <= 2 else "",
+                           "frac": max(0.0, min(1.0, (now - (p["created_at"] or now)) / span))})
+    if p["state"] == "active":
+        used, cap = (d.get("used") or {}).get("tokens", 0), day_tokens(p, now)
+        share = used / cap if cap else 0
+        meters.append({"id": "ai", "label": "Today’s AI", "words": f"{min(999, round(share * 100))}% used", "frac": min(1.0, share), "tone": "err" if share >= 1 else "warn" if share >= 0.8 else ""})
+
+    def put(id_, words, tone="warn", since=0, go=None, sub=""):
+        held.append({"id": id_, "tone": tone, "words": plain(words, 200), "sub": plain(sub, 160), "since": since or 0, "go": go})
+    if p["state"] == "paused":
+        put("paused", "It is paused. Nothing happens until you say carry on.", go={"label": "Carry on", "do": "resume"})
+    elif p["state"] == "active":
+        status = d.get("status") or {}
+        if status.get("card"):
+            put("yes", "It waits for your yes: " + status.get("line", ""), since=status.get("since"), go={"label": "See it", "do": "card", "arg": status["card"]})
+        say = {"question": "It waits for your answer", "measure": "It waits for your answer", "finish": "It waits for your answer", "brief": "It waits for your yes to how it would do this",
+               "turn": "It waits for you to check what it understood", "action": "It waits for your yes", "step": "It waits for your yes", "real": "It waits for your yes", "unsure": "It needs you to say whether this happened"}
+        beside = {x: m["id"] for m in d.get("missions") or [] for x in m.get("asks") or []}    # a mission's own yes is beside that mission
+        for a in d.get("waiting") or []:
+            if a["kind"] == "more":
+                put("limit", "Today’s limit is reached, and there is more to do.", since=a.get("since"), go={"label": "See it", "do": "ask", "arg": a["id"]})
+            elif a["kind"] in say:
+                put("ask", f"{say[a['kind']]}: {a['title']}" if a["kind"] not in ("brief", "turn") else say[a["kind"]] + ".", since=a.get("since"),
+                    go={"label": "See it", "do": "ask", "arg": a["id"], **({"at": beside[a["id"]]} if a["id"] in beside else {})})
+        if not any(h["id"] == "limit" for h in held):
+            ok, why, when = may_look(store, p, now)
+            if not ok:
+                put("limit", (why[:1].upper() + why[1:]).rstrip(".") + ". It carries on " + when_words(when, now) + ".", go={"label": "Change the limits", "do": "limits"})
+        if d.get("reach"):
+            put("reach", "It thinks this is out of reach. " + d["reach"], tone="warn")
+        ms = d.get("missions") or []
+        short = [m for m in ms if m["standing"].get("tone") in ("err", "warn") and m["standing"].get("state") not in ("yes", "working", "next")][:6]
+        if short:
+            put("short", ("One mission came back unfinished" if len(short) == 1 else f"{len(short)} missions came back unfinished") + ": " + "; ".join(m["title"] for m in short[:2]) + ("…" if len(short) > 2 else "") + ".",
+                go={"label": "See " + ("it" if len(short) == 1 else "them"), "do": "mission", "arg": short[0]["id"]})
+        slow = [m for m in ms if m["standing"].get("state") == "working" and m.get("since") and now - m["since"] > LONG_OUT_S]
+        if slow:
+            put("slow", f"“{slow[0]['title']}” has been out for {ago_words(slow[0]['since'], now).replace(' ago', '')}.", tone="", go={"label": "See it", "do": "mission", "arg": slow[0]["id"]})
+        gaps = sum(1 for q in ((d.get("study") or {}).get("questions") or []) if q.get("state") == "none")
+        if gaps:
+            put("gaps", ("One thing it wanted to know couldn’t be found out" if gaps == 1 else f"{gaps} things it wanted to know couldn’t be found out") + ". It works without " + ("it." if gaps == 1 else "them."),
+                tone="", go={"label": "See which", "do": "research"})
+    held.sort(key=lambda h: h["tone"] != "warn")
+    return {"meters": meters, "held": held[:HELD_MAX], "more": max(0, len(held) - HELD_MAX),
+            "clear": "" if held or p["state"] not in OPEN_STATES else "Nothing is holding it up."}
 
 
 def say_words(store, p: dict, st: dict) -> str:
@@ -2272,7 +2395,7 @@ def _next(p: dict, now: float, busy: bool = False, held_up: bool = False) -> dic
     return {"title": plain(title, 100), "sub": f"{when[:1].upper()}{when[1:]}" + (f": {why}" if why else "."), "at": 0 if busy else p["next_look"], "yours": yours, "can": True}
 
 
-def ask_view(p: dict, a: dict, now: float) -> dict:
+def ask_view(p: dict, a: dict, now: float, store=None) -> dict:
     from . import approvalcard
     body = ""
     if a["tool"]:
@@ -2281,7 +2404,7 @@ def ask_view(p: dict, a: dict, now: float) -> dict:
     from . import pursuitallow
     allow = pursuitallow.suggest(a["tool"], a["args"], a["risk"]) if a["kind"] == "action" and a["state"] == "waiting" and a["tool"] and pursuitallow.can(a["tool"], a["risk"]) else None
     return {**({"allow": allow} if allow else {}), **({"choices": a["args"].get("choices") or []} if a["kind"] in ("question", "onward") else {}), **({"first": True} if a["args"].get("clear") else {}), "id": a["id"], "pid": p["id"], "mission": p["title"], "kind": "unsure" if a["state"] == "unsure" else a["kind"], "title": a["title"], "sub": a["body"],
-            "body": para(body, 4000), "risk": a["risk"], "ago": ago_words(a["at"], now),
+            "body": para(body, 4000), "risk": a["risk"], "ago": ago_words(a["at"], now), "since": a["at"], **({"setup": MORE_SETUP} if a["kind"] == "more" and setup_offer(store, p, a) else {}),
             **({"turn": {k: a["args"].get(k) for k in ("by", "understood", "approach", "stops", "starts", "next", "effect", "goal_words", "keeps", "step_title", "step", "unread", "back", "was")} | {"rows": [{k: r.get(k) for k in ("id", "kind", "title", "do", "how", "note", "going")} for r in a["args"].get("rows") or []], "road": [{k: x.get(k) for k in ("title", "state", "done_when", "due")} for x in a["args"].get("road") or []]}}
                if a["kind"] == "turn" else {})}
 
@@ -2315,6 +2438,12 @@ def text(v: dict) -> str:
            v["status"]["title"].upper() + ". " + v["status"]["line"] + (" " + v["status"]["also"] if v["status"]["also"] else ""), v["say"]]
     if v.get("reach"):
         out.append("OUT OF REACH: " + v["reach"])
+    s = v.get("stands") or {}
+    if s.get("meters"):
+        out.append("How far: " + "; ".join(f"{m['label'].lower()} {m['words']}" for m in s["meters"]) + ".")
+    out += ["Held up by: " + h["words"] for h in s.get("held") or []] + ([f"Held up by {s['more']} more."] if s.get("more") else [])
+    if s.get("clear"):
+        out.append(s["clear"])
     if v.get("loop"):
         out += [f"{'>' if x['state'] == 'now' else '✓' if x['state'] == 'done' else ' '} {x['label']:<12} {x['sub']}" for x in v["loop"]]
     if v.get("since"):

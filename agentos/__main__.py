@@ -5740,9 +5740,11 @@ def _mission_cli(args):
         out = {}
         for x in args.limit or []:
             k, _, v = x.partition("=")
-            k = {"minutes": "gap_min", "looks": "looks_day", "tokens": "tokens_day", "sends": "sends_day"}.get(k, k)
+            k = {"minutes": "gap_min", "looks": "looks_day", "tokens": "tokens_day", "sends": "sends_day", "setup": "setup_day"}.get(k, k)
+            if k == "setup_day":                             # whether setting up counts towards the first day's AI: yes or no
+                v = {"yes": "1", "no": "0", "counts": "1", "apart": "0"}.get(v.lower(), v)
             if k not in pm.LIMITS or not v.replace(",", "").replace("_", "").isdigit():
-                fail(f"{x!r}: write it as looks=24, sends=2, minutes=5 or tokens=2000000")
+                fail(f"{x!r}: write it as looks=24, sends=2, minutes=5, tokens=2000000 or setup=no")
             out[k] = int(v.replace(",", "").replace("_", ""))
         return out
 

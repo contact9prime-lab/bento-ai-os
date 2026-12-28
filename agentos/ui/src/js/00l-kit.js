@@ -96,7 +96,7 @@ function kTabs(items,active,on){
   const t=kEl('nav','k-tabs');t.setAttribute('role','tablist');
   items.forEach(it=>{
     const b=kEl('button','k-tab'+(it.id===active?' on':''));b.type='button';b.setAttribute('role','tab');
-    b.setAttribute('aria-selected',it.id===active?'true':'false');
+    b.setAttribute('aria-selected',it.id===active?'true':'false');b.dataset.tab=it.id;
     b.append(document.createTextNode(it.label));
     if(it.n!==undefined&&it.n!==null)b.append(kEl('span','k-n',it.n));
     b.onclick=()=>on(it.id);t.append(b);
@@ -684,6 +684,11 @@ function kGallery(){
       pic:kFigures([{src:avatarSrc('@me',{crop:''}),name:'You'},{src:avatarSrc('@agent',{crop:''}),name:'Bento'}])}),
     kNow({tone:'busy',icon:'refresh',eyebrow:'Fill the pottery class \u00b7 Clay Room',title:'Working',line:'Write to people who came once',facts:[kClock(Date.now()/1000-130,'For '),'12 of 40 students'],actions:[kBtn('Pause',noop)],
       track:[{label:'Study',state:'done'},{label:'Think',state:'done'},{label:'Work',state:'now'},{label:'Look back'},{label:'Sleep'}]}),
+    kNow({small:true,tone:'you',icon:'k_ask',title:'It has a question for you',line:'Which evening suits you?',actions:[kBtn('Pause',noop,{size:'sm',kind:'quiet'})],
+      gauges:[{label:'Smaller goals',words:'1 of 4 reached',frac:.25},{label:'Students',words:'31 of 40',frac:.68},{label:'Time',words:'12 days to go',frac:.8},{label:'Today\u2019s AI',words:'85% used',frac:.85,tone:'warn'}],
+      held:kHolds([{tone:'warn',words:'It waits for your answer: Which evening suits you?',when:kClock(Date.now()/1000-720,'For '),btn:kBtn('Answer',noop,{size:'sm'})},
+        {tone:'',words:'Two things it wanted to know couldn\u2019t be found out. It works without them.',btn:kBtn('See which',noop,{size:'sm',kind:'quiet'})}],{more:1})}),
+    kHolds([],{clear:'Nothing is holding it up.'}),
     kRoad([{title:'Find out what fills a class',state:'done',on:noop},{title:'Fill the Tuesdays',sub:'2 missions out',state:'now',busy:'Being worked on now',on:noop},{title:'Open a second evening',on:noop}]),
     kTrail([{who:'Growth',what:'Read a file',detail:'class-list.csv',came:'41 rows',took:'1 s'},{who:'Growth',what:'Ran a calculation',detail:'Who came once',state:'going',since:Date.now()/1000-9}]),
     kThoughts([{when:'2 min ago',title:'Write to people who came once',open:true,saw:true,parts:[['It saw','Four of eleven visitors joined.'],['Because','They know the room.'],['Expects','1 to 3 new students']],opts:[{title:'Write to people who came once',why:'They know the room',on:true},{title:'Another paid ad',why:'The last one brought nobody'}]}]),
@@ -796,9 +801,38 @@ function kNow(o){
   t.append(kEl(o.small?'h3':'h1','k-title',o.title));if(o.line)t.append(kEl('p','k-now-l',o.line));
   if((o.facts||[]).length)t.append(kKids(kEl('div','k-now-f'),o.facts.map(f=>f instanceof Node?f:kEl('span','',f))));
   if(o.back){const bk=kBtn(o.back.label,o.back.on,{kind:'quiet',icon:'arrowLeft',size:'sm'});bk.classList.add('k-back');n.append(bk)}
-  n.append(m,t);if((o.actions||[]).length)n.append(kKids(kEl('div','k-acts'),o.actions));if(o.box)n.append(kKids(kEl('div','k-now-b'),[o.box]));
+  n.append(m,t);if((o.actions||[]).length)n.append(kKids(kEl('div','k-acts'),o.actions));
+  // how far it is comes before what it waits for: the gauges are read at a glance, and the answer below them is where the hand goes
+  if((o.gauges||[]).length)n.append(kGauges(o.gauges));if(o.box)n.append(kKids(kEl('div','k-now-b'),[o.box]));if(o.held)n.append(o.held);
   if((o.track||[]).length)n.append(kTrack(o.track));
   return n;
+}
+/* bring one thing on the page into view and mark it for a moment, so a button that says "Answer" shows where */
+function kSeek(el){
+  if(!el)return false;
+  el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  el.classList.add('k-seek');setTimeout(()=>el.classList.remove('k-seek'),1800);return true;
+}
+/* how far it is, in a few small gauges side by side: {label, words, frac, tone: ''|warn|err}. Each says its number in
+   words; the bar only shows the share */
+function kGauges(list){
+  const g=kEl('div','k-gauges');
+  list.forEach(m=>{const d=kEl('div','k-gauge '+(m.tone||'')),b=kEl('div','k-gauge-b'),p=Math.round(Math.max(0,Math.min(1,+m.frac||0))*100);
+    b.setAttribute('role','progressbar');b.setAttribute('aria-valuenow',p);b.setAttribute('aria-valuemin',0);b.setAttribute('aria-valuemax',100);b.setAttribute('aria-label',m.label+': '+m.words);
+    b.style.setProperty('--share',p+'%');b.append(kEl('i'));if(m.id)d.dataset.gauge=m.id;d.append(kEl('span','k-gauge-l',m.label),kEl('b','k-gauge-w',m.words),b);g.append(d)});
+  return g;
+}
+/* what holds it up, each with the way on: rows of {tone: warn|'', words, when: a node or words, btn}. With none, one
+   quiet line says so (`clear`), because "nothing is in the way" is worth knowing too. `more` counts what isn't listed */
+function kHolds(rows,o){
+  o=o||{};const h=kEl('div','k-holds'+(rows.length?'':' none'));
+  if(!rows.length){if(!o.clear)return null;h.append(kIc('check',16),kEl('span','',o.clear));return h}
+  h.append(kEl('div','k-eyebrow','Held up by'));
+  rows.forEach(r=>{const li=kEl('div','k-holds-r '+(r.tone==='warn'?'warn':'quiet')),w=kEl('div','k-holds-w');
+    w.append(kEl('span','',r.words));if(r.when){const t=kEl('span','k-holds-t');t.append(r.when);w.append(t)}
+    li.append(kIc(r.tone==='warn'?'k_alert':'k_info',18),w);if(r.btn)li.append(r.btn);if(r.id)li.dataset.held=r.id;h.append(li)});
+  if(o.more)h.append(kEl('div','k-holds-t','And '+kCount(o.more,'more thing','more things')+'.'));
+  return h;
 }
 function kTrack(parts){
   const l=kEl('ol','k-track');l.setAttribute('aria-label','Where it is');

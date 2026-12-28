@@ -991,6 +991,28 @@ Asked for as "convince me … take an example for the stock market using yahoo f
   asked for deeper study, so its depth isn't cut here; say the cost wherever a first day is described.
 Not found by any test: all of the above. A scripted AI never sends a long finish, never meets a site's refusal, and never changes what is counted.
 
+**A goal's page opens on where it stands, and set-up counting is the person's choice** (`pursuit.stands`/`HELD_MAX`/`setup_apart`/`setup_spent`/
+`setup_offer`/`MORE_SETUP`, `limits.setup_day`, `kGauges`/`kHolds`/`kSeek`, `goalPulse`/`goalHeldGo` in 27i, `goalParts`/`goalTab` in 27h,
+`pursuitSetupCheck` in 14h, slash's `_thought`, `bento mission limits NAME --limit setup=no`; `docs/goal-thinking.md#where-it-stands`,
+`tests/test_goal_stands.py`, live `packaging/dev/missions-alone/has.py` (it prints the page's outline) and `run.py`). Asked for as "there is just too much
+happening and the interface can clean up without removing things and showing the progress or where it is stuck", and "that should be users choice". Measured
+on the scripted goal: 2.8 screens and 11 blocks on a desktop before, 1.8 and 6 after. Eight rules:
+- **One card first, and it is the only place a question is answered on the page.** What it is doing, the gauges, the waiting question or yes inside it,
+  then what holds it up, Pause, the round. A second Answer or Carry on button anywhere else broke three live checks.
+- **`stands` is plain code over the view** (meters and at most `HELD_MAX` held rows, the rest counted), read by the page, `pm.text` (the agent and
+  `bento mission show`) and the phones. A new reason a goal is stuck is a row there with a `go` the page can act on (`goalHeldGo`), never a note on the page.
+- **A held row the title already says is dropped** (a question, a pause), or the card says one thing twice.
+- **Nothing was removed**: Now, The way there, Who is on it and How it's going are tabs (`data-tab`), and a harness reaches a part by its tab first.
+- **On a narrow card the order is words, gauges, the question, held up by, buttons, round** (`order` in 52-kit.css under 700px).
+- **Set-up counts unless the person says otherwise** (`setup_day` 1). Apart, the day's AI is counted from the first mission out, only on the day the
+  goal was made; before anything is out, set-up is still held to a day's amount.
+- **The limit question offers it only when set-up used something today**, and last, after "stop asking me this": the phones' first three answers keep
+  their numbers. Only the person's answer or their form sets it; the test reads every tool's parameters for a limit.
+- **`ask_view` takes the store** to say whether the offer stands; a caller without one gets no offer.
+- **`GOALS.where` is which page the scroll belongs to; `GOALS.at` is when the list was read.** They shared `at`, so every reload (each answer, each
+  mission's news) sent the goal's page to its top. Found only because a picture would not stay scrolled. `has.py` scrolls, reloads and reads the place back.
+- **A yes beside its mission keeps one button on the top card** (`data-held=see`, `go.at` is the mission), which opens Now and marks the row (`kSeek`).
+
 ## Home, work you can watch, and what's next
 
 `agentos/home.py` (what waits, `/api/home`), `works.py` (live and finished work, `/api/work`, `work_plan`), `nextup.py` (`/api/next`),

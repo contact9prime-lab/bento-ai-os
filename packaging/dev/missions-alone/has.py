@@ -269,20 +269,45 @@ async def main():
             await d.locator(".k-shelf-b[data-on=remembered]").click()
             await both("shelf-kept", 500)
             await d.locator(".k-shelf-b[data-on=remembered]").click()
+            await m.locator(".k-shelf-b[data-on=remembered]").click()
             await both("page", 600)
+            # one card at the top says where it stands: how far, what it needs from you, what holds it up
+            for p, z in ((d, "desk"), (m, "phone")):
+                top = p.locator("[data-pulse]").first
+                box = await top.bounding_box()
+                tall = await p.evaluate("()=>goalRoot().clientHeight")
+                check(box and box["y"] < tall, f"{z}: where it stands is on the first screen")
+                check(await top.locator(".k-gauge").count() >= 2, f"{z}: how far it is, in the card at the top")
+                check("unfinished" in await top.locator(".k-holds").inner_text(), f"{z}: what holds it up is said there, with a way to it")
+                check(await top.get_by_role("button", name="Answer", exact=True).count() == 1, f"{z}: its question is answered in that card")
+                check(await p.get_by_role("button", name="Pause", exact=True).count() == 1, f"{z}: one Pause on the page")
+            # a page that reads its data again stays where you were reading it
+            for p, z in ((d, "desk"), (m, "phone")):
+                await p.evaluate("()=>{goalRoot().scrollTop=420}")
+                await p.evaluate("()=>goalLoad()")
+                await p.wait_for_timeout(1500)
+                at = await p.evaluate("()=>goalRoot().scrollTop")
+                check(abs(at - 420) < 60, f"{z}: the page keeps its place when it reads its data again (at {at:.0f}, was 420)")
+                await p.evaluate("()=>{goalRoot().scrollTop=0}")
             # how much there is to take in: how many screens long the page is, and each block on it with its height
             for p, z in ((d, "desk"), (m, "phone")):
                 o = await p.evaluate(OUTLINE)
                 print(f"  outline {z}: {o['screens']} screens ({o['long']} px of {o['tall']}), {len(o['blocks'])} blocks, {o['words']} words, {o['open']} of them in view at the top")
-                for b in o["blocks"]:
-                    print(f"      {b['h']:>5} px  {b['what'][:90]}")
+                check(float(o["screens"]) <= (2.2 if z == "desk" else 5), f"{z}: the page is short enough to take in ({o['screens']} screens; it was 2.8 on a desk before the parts went into tabs)")
+                for blk in o["blocks"]:
+                    print(f"      {blk['h']:>5} px  {blk['what'][:90]}")
                 for i in range(min(4, int(float(o["screens"])) + 1)):
                     await p.evaluate(f"()=>{{goalRoot().scrollTop={i}*goalRoot().clientHeight}}")
                     await p.wait_for_timeout(250)
                     await p.screenshot(path=str(OUT / f"whole{i}-{z}.png"))
                 await p.evaluate("()=>{goalRoot().scrollTop=0}")
-            for sel, name in (("[data-atwork]", "doing"), ("[data-team]", "team")):
+            for sel, name, tab in (("[data-atwork]", "doing", "now"), ("[data-team]", "team", "who"), ("[data-way]", "way", "way")):
+                for p in (d, m):                               # one part at a time under the card that says where it stands
+                    await p.evaluate(f"()=>goalTab('{tab}')")
                 await both(name, 200, sel)
+                check(await d.locator(sel).count() == 1, f"the {name} part is one tap away, on its tab")
+            for p in (d, m):
+                await p.evaluate("()=>goalTab('now')")
             text = await d.locator(".win .k").first.inner_text()
             check("20 Dec" not in text, "a day that is over isn't the first thing it thinks")
             check("max_seconds" not in text and "--- 1" not in text, "no error text on the page")

@@ -118,7 +118,7 @@ def asked(store, goal: dict, now: float | None = None) -> list[dict]:
     if not p:
         return []
     now = now or time.time()
-    rows = [pm.ask_view(p, a, now) for a in pm.asks(store, p["id"]) + pm.asks(store, p["id"], "unsure")]
+    rows = [pm.ask_view(p, a, now, store) for a in pm.asks(store, p["id"]) + pm.asks(store, p["id"], "unsure")]
     return sorted(rows, key=lambda a: 0 if a["kind"] == "turn" and a["turn"]["by"] == "you" else 1 if a["kind"] == "question" else 2)
 
 

@@ -670,7 +670,25 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
   background:linear-gradient(180deg,color-mix(in srgb,var(--n) 9%,var(--k-surface)),var(--k-surface) 78%);min-width:0;overflow:clip}
 .k .k-now.busy{--n:var(--acc)}.k .k-now.you{--n:var(--warn)}.k .k-now.done{--n:var(--ok)}.k .k-now.rest{background:color-mix(in srgb,var(--txt) 3%,var(--k-surface));border-color:var(--k-line)}
 .k .k-now:not(:has(>.k-track)){padding-bottom:18px}      /* the round closes it; with none, the card does */
-.k .k-now>:is(.k-back,.k-now-b,.k-track){grid-column:1/-1}.k .k-now>.k-back{justify-self:start;margin:-4px 0 -6px -10px}
+.k .k-now>:is(.k-back,.k-now-b,.k-track,.k-gauges,.k-holds){grid-column:1/-1}
+.k .k-gauges{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:14px 24px;min-width:0;padding-top:14px;border-top:1px solid var(--k-line)}
+.k .k-gauge{display:flex;flex-direction:column;gap:2px;min-width:0}
+.k .k-gauge-l{font-size:var(--fs-sm);color:var(--k-mute)}
+.k .k-gauge-w{font-size:var(--fs-md);font-weight:650;color:var(--k-ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.k .k-gauge-b{height:6px;border-radius:99px;background:var(--k-tone);overflow:hidden;margin-top:4px}
+.k .k-gauge-b i{display:block;height:100%;width:var(--share,0%);border-radius:99px;background:var(--acc);transition:width var(--d-slow,.4s) var(--ease-out,ease)}
+.k .k-gauge.warn .k-gauge-b i{background:var(--warn)}.k .k-gauge.err .k-gauge-b i{background:var(--err)}
+.k .k-seek{outline:3px solid color-mix(in srgb,var(--acc) 60%,transparent);outline-offset:3px;transition:outline-color .3s}
+.k .k-holds{display:flex;flex-direction:column;gap:8px;min-width:0}
+.k .k-holds.none{flex-direction:row;align-items:center;gap:8px;color:var(--k-mute);font-size:var(--fs-md)}.k .k-holds.none>svg{color:var(--ok);flex:none}
+.k .k-holds-r{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;min-width:0;padding:10px 12px;border-radius:var(--k-r-ctl);border:1px solid var(--k-line);background:color-mix(in srgb,var(--txt) 3%,var(--k-surface))}
+.k .k-holds-r.warn{border-color:color-mix(in srgb,var(--warn) 34%,var(--k-line));background:color-mix(in srgb,var(--warn) 9%,var(--k-surface))}
+.k .k-holds-r>svg{flex:none;color:var(--k-mute)}.k .k-holds-r.warn>svg{color:color-mix(in srgb,var(--warn) 78%,var(--txt))}
+.k .k-holds-w{flex:1 1 200px;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:var(--fs-md);color:var(--k-ink);overflow-wrap:anywhere}
+.k .k-holds-t{font-size:var(--fs-sm);color:var(--k-mute)}.k .k-holds-r>.k-btn{flex:none}
+@container k (max-width:700px){.k .k-gauges{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;padding-top:12px;order:1}.k .k-holds-r{padding:9px 10px}.k .k-holds-w{flex-basis:130px}}
+.k .k-now:has(>.k-gauges):not(:has(>.k-track)),.k .k-now:has(>.k-holds):not(:has(>.k-track)){padding-bottom:18px}
+.k .k-now>.k-holds:has(+.k-track),.k .k-now>.k-gauges:has(+.k-track){margin-bottom:2px}.k .k-now>.k-back{justify-self:start;margin:-4px 0 -6px -10px}
 .k .k-now-m{position:relative;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;color:color-mix(in srgb,var(--n) 82%,var(--txt));background:color-mix(in srgb,var(--n) 14%,var(--k-surface))}
 .k .k-now.you .k-now-m{background:color-mix(in srgb,var(--n) 88%,var(--txt));color:var(--bg2)}
 .k .k-now.busy .k-now-m:after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2.5px solid color-mix(in srgb,var(--n) 18%,transparent);border-top-color:var(--n);animation:k-turn 1.5s linear infinite}
@@ -759,3 +777,5 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 .k .k-mark.busy{position:relative}.k .k-mark.busy:after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid transparent;border-top-color:var(--acc);animation:k-turn 1.5s linear infinite}
 @media (prefers-reduced-motion:reduce){.k .k-mark.busy:after{animation:none;border-color:var(--acc)}}
 .k button.k-road-t{border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;margin:-6px -8px;padding:6px 8px;border-radius:var(--k-r,10px);min-height:44px}.k button.k-road-t:hover{background:var(--k-tone)}
+/* on a narrow page the card reads down: what it is doing, how far, what it waits for, what holds it up, then its buttons and its round */
+@container k (max-width:700px){.k .k-now>.k-gauges,.k .k-now>.k-now-b,.k .k-now>.k-holds{order:1}.k .k-now>.k-acts{order:2}.k .k-now>.k-track{order:3}}

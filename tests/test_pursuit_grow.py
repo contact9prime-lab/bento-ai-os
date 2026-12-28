@@ -343,7 +343,7 @@ def test_out_of_todays_ai_it_always_asks_and_never_goes_quiet(w, monkeypatch):
     w.answers["next"] = lambda: nxt(go_on=True)
     p = start(w, limits={"tokens_day": 50_000})
     used = [0]
-    monkeypatch.setattr(pm, "tokens_today", lambda st, q, now: used[0])
+    monkeypatch.setattr(pm, "tokens_today", lambda st, q, now, **kw: used[0])
     tick(w)
     used[0] = 60_000
     w.go(0.1)

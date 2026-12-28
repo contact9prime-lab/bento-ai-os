@@ -329,6 +329,10 @@ def _thought(ctx, g: dict, p: dict, gv: dict, lines: list, ref: str, where: str 
     v = _mview(ctx, p, full=True)
     s, on = v["status"], p["state"] == "active"
     lines += ["", f"**{s['title']}.**" + (f" {_cut(s['line'], 220)}" if s["line"] else "")]
+    st = v.get("stands") or {}                       # how far, and what holds it up: the same reading as the top of its page
+    if st.get("meters"):
+        lines.append(" · ".join(f"{m['label']}: {m['words']}" for m in st["meters"]))
+    lines += [f"⚠ {_cut(h['words'], 200)}" for h in st.get("held") or [] if h["tone"] == "warn"] + ([st["clear"]] if st.get("clear") else [])
     if v["aims"]:
         lines += ["", "**The way there**"] + [f"{'✓' if x['state'] == 'done' else '▸' if x['state'] == 'now' else '○'} {x['title']}" + (f" ({x['words']})" if x["words"] else "") for x in v["aims"]]
     if v["missions"]:

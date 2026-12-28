@@ -196,7 +196,7 @@ Here is one subject asked both ways, with Claude Code as the brain and Yahoo Fin
 
 Good to know from that run:
 
-- **Setting a goal up costs a lot of AI.** Those nine minutes used about 1.5 million tokens, most of it on studying before it acts. The daily limit is 2 million unless you change it, so on its first day a goal may ask whether to carry on.
+- **Setting a goal up costs a lot of AI.** Those nine minutes used about 1.5 million tokens, most of it on studying before it acts. The daily limit is 2 million unless you change it, so on its first day a goal may ask whether to carry on. [Whether setting up counts](goal-thinking.md#what-its-doing-now) towards that day is your choice.
 - **It keeps what you said, word for word.** Your agent's summary of the finish is short, so every rule you gave goes with the goal as you wrote it.
 - **Yahoo Finance has no official free service for programs.** Bento reads its public prices and says who it is when it does. For money you really trade, connect your broker and let the goal read prices there.
 

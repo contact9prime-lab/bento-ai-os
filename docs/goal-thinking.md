@@ -55,14 +55,32 @@ your phone too, and it is dropped after three days, because by then the world it
 
 | | |
 |---|---|
-| **How far it is** | The number and the day, beside a picture that counts. |
+| **Where it stands** | One card, always first. What it's doing this minute, how far it is, what it needs from you, and what holds it up. |
 | **What it has** | One shelf, always here: **Files**, **Built**, **Findings**, **Remembered**. |
-| **What needs you** | One thing at a time: a yes, a question, or your own next step. |
-| **What it's trying to do now** | The smaller goal it's on, when that counts as done, why now, and what follows. Its missions are under it. Tap one to open it. |
-| **Who is on it** | Each agent, what it's doing this minute, or what it did last. |
+| **Now** | The smaller goal it's on, when that counts as done, why now, and what follows. Its missions are under it. Tap one to open it. |
 | **The way there** | The smaller goals in order. Tap one to change it, or press **Add one**. **Rethink it** has it go over everything again. |
+| **Who is on it** | Each agent, what it's doing this minute, or what it did last. |
+| **How it's going** | Your plan, the record and the goal's details. |
 | **What Bento thinks** | The one thing it's surest of, with **That's wrong**. **All of its thinking** is behind it. |
 | **The chat** | Ask it anything about the goal, or tell it something. Every mission that goes out, comes back or fails is in it too. |
+
+**Now**, **The way there**, **Who is on it** and **How it's going** are tabs under the shelf, so the page shows one of them at a time.
+
+### Where it stands
+
+![The card at the top of a goal: it has a question for you, 0 of 3 smaller goals reached, today's AI, and one mission that came back unfinished](screenshots/goal-stands-desk.png)
+
+The card at the top answers three things before you read anything else:
+
+- **How far.** Short bars for the smaller goals reached, your number, the time used and today's AI.
+- **What it needs from you.** A question or a yes is answered right there, one at a time.
+- **Held up by.** At most three lines, each with the button that deals with it: a yes that waits, a limit that
+  stopped it, a mission that came back unfinished, one that has been out a long time, a goal out of reach at this
+  pace. When nothing holds it up, it says so.
+
+**Pause** and **Carry on** are on that card too. `/goals` on Telegram and WhatsApp, `bento mission show` and your agent in chat say the same lines.
+
+![The same card on a phone: what it is doing, how far, the question with its answers, then what holds it up](screenshots/goal-stands-phone.png)
 
 ![A goal's page: the shelf with its files open, a spreadsheet first, and the missions it ran in the chat beside it](screenshots/goal-shelf-desk.png)
 
@@ -204,6 +222,14 @@ The top of its page says it in a few words, and so do your phone and the termina
 **When a limit stops it, it asks.** On its page, on Telegram and on WhatsApp: *carry on now*, *wait until tomorrow*, or *stop asking
 me this*, which raises the limit. If you add more and that runs out too, it asks again. If your AI's own plan is used up, it says so and
 tries again by itself.
+
+**Whether setting up counts is your choice.** Studying, planning and agreeing how can use most of a day's AI before the first
+mission goes out. *Count setting up in the first day's AI* is ticked when you start a goal. Untick it there, or under **Ways and
+limits**, and setting up gets the same amount of its own, so the day's limit starts with the first mission. If the limit stops a goal
+on the day it was set up, the question offers *Yes, and don't count setting up* as well. Only you can choose it: the goal and its
+agents can't.
+
+![Ways and limits: the tick box that says whether setting up counts in the first day's AI](screenshots/goal-limit-setup.png)
 
 ## Ask it anything
 
@@ -400,6 +426,7 @@ bento mission next class "ask March's visitors" --now   # your own pick for what
 bento mission wrong class 2                  # belief 2 isn't true; or right, reword, forget, knows "…"
 bento mission confirms class each            # each, direction or never
 bento mission limits class --limit looks=12 --limit sends=1 --service broker
+bento mission limits class --limit setup=no  # setting up doesn't count in the first day's AI; yes counts it
 bento mission allow 7cc52a3923 --each 25 --per-day 60 --times 3 --unit '$'   # disallow takes it back
 bento mission stop-at shares 1 80            # money stops when that number is 80 or less
 bento mission real shares                    # real money, or paper to practise again

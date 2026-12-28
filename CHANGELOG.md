@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.140.0 — 2026-12-28
+
+Asked for as "the experience of the Goals isn't the best, there is just too much happening … clean up without removing things and showing the progress or where it is stuck", and "that should be the user's choice" about set-up counting towards the day's AI.
+
+- A goal's page opens with one card that says where it stands: what it is doing, how far it is, what it needs from you, and what holds it up. A question or a yes is answered inside that card.
+- **Held up by** lists at most three things, each with the button that deals with it: a yes that waits, a limit that stopped it, a mission that came back unfinished or has been out a long time, a goal out of reach at this pace.
+- What it is doing now, the way there, who is on it and how it is going are tabs under the shelf. Nothing was taken away. The same goal's page went from 2.8 screens to 1.8 on a desktop.
+- A goal's page keeps its place when it reads its data again. Before, it jumped back to the top after every answer and every mission's news.
+- A yes that waits beside its mission further down has a **See it** button on the top card, which takes you to that mission.
+- Telegram, WhatsApp, `bento mission show` and your agent in chat say the same "how far" and "held up by" lines.
+- Whether setting up counts in the first day's AI is your choice: a tick box when you start a goal and under Ways and limits, `bento mission limits NAME --limit setup=no`, and an answer on the limit question when a goal stops on the day it was set up. No agent tool can choose it.
+
 ## 0.139.1 — 2026-12-28
 
 Found by running a goal about shares for real, with Yahoo Finance prices and Claude Code as the brain.
