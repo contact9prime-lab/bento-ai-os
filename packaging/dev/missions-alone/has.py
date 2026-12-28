@@ -147,6 +147,18 @@ store.db.commit()
 '''
 
 
+OUTLINE = """() => {
+  const root=goalRoot(), top=root.getBoundingClientRect().top-root.scrollTop;
+  const vis=e=>e.checkVisibility()&&e.getBoundingClientRect().height>0;
+  const pick=[...root.querySelectorAll('.k-head,.k-card,.k-now,.k-shelf,.k-sec,.k-note,.k-ask,.k-chat,.k-bar')].filter(vis)
+    .filter(e=>!e.parentElement.closest('.k-card,.k-now,.k-sec,.k-ask,.k-chat,.k-head'));
+  const blocks=pick.map(e=>{const r=e.getBoundingClientRect();return {y:Math.round(r.top-top),h:Math.round(r.height),what:(e.className.split(' ').find(c=>c.startsWith('k-'))||'')+'  '+(e.innerText||'').trim().split('\\n').slice(0,2).join(' / ')}});
+  const words=(root.innerText||'').trim().split(/\\s+/).length, seen=(t=>{let n=0;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    while(w.nextNode()){const el=w.currentNode.parentElement;if(!el||!el.checkVisibility())continue;const r=el.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight&&r.height)n+=w.currentNode.textContent.trim().split(/\\s+/).filter(Boolean).length}return n})();
+  return {long:root.scrollHeight,tall:root.clientHeight,screens:(root.scrollHeight/root.clientHeight).toFixed(1),blocks,words,open:seen};
+}"""
+
+
 async def main():
     from playwright.async_api import async_playwright
     home = OUT / "home"
@@ -258,6 +270,17 @@ async def main():
             await both("shelf-kept", 500)
             await d.locator(".k-shelf-b[data-on=remembered]").click()
             await both("page", 600)
+            # how much there is to take in: how many screens long the page is, and each block on it with its height
+            for p, z in ((d, "desk"), (m, "phone")):
+                o = await p.evaluate(OUTLINE)
+                print(f"  outline {z}: {o['screens']} screens ({o['long']} px of {o['tall']}), {len(o['blocks'])} blocks, {o['words']} words, {o['open']} of them in view at the top")
+                for b in o["blocks"]:
+                    print(f"      {b['h']:>5} px  {b['what'][:90]}")
+                for i in range(min(4, int(float(o["screens"])) + 1)):
+                    await p.evaluate(f"()=>{{goalRoot().scrollTop={i}*goalRoot().clientHeight}}")
+                    await p.wait_for_timeout(250)
+                    await p.screenshot(path=str(OUT / f"whole{i}-{z}.png"))
+                await p.evaluate("()=>{goalRoot().scrollTop=0}")
             for sel, name in (("[data-atwork]", "doing"), ("[data-team]", "team")):
                 await both(name, 200, sel)
             text = await d.locator(".win .k").first.inner_text()
