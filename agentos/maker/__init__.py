@@ -232,6 +232,19 @@ def lately(home: Path, conv: str, since: float) -> list[Path]:
     return out
 
 
+def kept_for(home: Path, convs: set) -> list[tuple[str, Path]]:
+    """(what it was made for, the file) for each of these chats and runs, while the file is there."""
+    out = []
+    for f in (Path(home) / "made").glob("*.json"):
+        try:
+            row = json.loads(f.read_text())
+        except (OSError, ValueError):
+            continue
+        if row.get("conv") in convs and Path(row["path"]).is_file():
+            out.append((row["conv"], Path(row["path"])))
+    return out
+
+
 def place(home: Path, folder: Path, name: str, ext: str) -> Path:
     """Where it is saved: over the last version Bento made under this name, and never over anybody's own file."""
     p = folder / f"{name}.{ext}"

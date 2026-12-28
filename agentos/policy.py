@@ -1901,7 +1901,8 @@ class PDP(usersmod.Scoped):
         from . import pursuitfree
         how = pursuitfree.allows(self.store, self._matching, principal, ctx, self.cfg)
         if how:
-            ctx["_sealed" if how == "sealed" else "_free_open"] = True
+            if how != "saved":            # a script saved in its own folder runs nothing: the mission's own grant to write still decides it
+                ctx["_sealed" if how == "sealed" else "_free_open"] = True
             ctx["_free_yes"] = True
         return bool(how)
 

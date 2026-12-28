@@ -350,3 +350,50 @@ def test_every_face_has_it():
     adm, wa, cli = ((SRC / f).read_text() for f in ("telegram_admin.py", "whatsapp.py", "__main__.py"))
     assert "_cmd_mute" in adm and "goalnews.command(" in wa and "goalnews.by_number(" in wa and "channels_news" in cli
     assert "phone_news" not in (SRC / "tools.py").read_text()               # and no tool does
+
+
+@pytest.mark.parametrize("looks", [True, False])
+def test_a_goal_stopped_by_its_limit_asks_on_the_phone_and_is_answered_there(world, looks):
+    """Reported as "if the goals are stopped because of the limit that data is not flowing in the channels to confirm or sleep"."""
+    w = world
+    p = mission(w)
+    w.cfg["brief"] = {"on": True, "times": [dt.datetime.fromtimestamp(w.clock["t"] + 1800).strftime("%H:%M")]}
+    assert pm.ask_more(w.store, p, w.clock["t"], looks=looks)
+    m, wa = w.due(), w.due("whatsapp")
+    assert len(m) == 1 and "Fill the class" in m[0]["text"] and "Carry on now, or wait until tomorrow?" in m[0]["text"], "not kept back for the Brief: it has stopped now"
+    words = [r[0]["text"] for r in m[0]["rows"]]
+    assert words[:3] == ["Yes, carry on now", "No, wait until tomorrow", "Yes, and stop asking me this"]
+    assert all(len(b["callback_data"].encode()) <= 64 for r in m[0]["rows"] for b in r)
+    assert "1. Yes, carry on now" in wa[0]["text"] and "2. No, wait until tomorrow" in wa[0]["text"]
+    had = pm.day_looks(p, w.clock["t"]) if looks else pm.day_tokens(p, w.clock["t"])
+    got = gn.by_number(w.store, "whatsapp", CHAT, "1", w.clock["t"])
+    item = w.store.brief_get(got["item"])
+    assert pm.brief_acted(w.store, item, got["action"], got.get("choice") or "")
+    q = pm.get(w.store, p["id"])
+    assert (pm.day_looks(q, w.clock["t"]) if looks else pm.day_tokens(q, w.clock["t"])) == 2 * had and q["next_look"] <= w.clock["t"] + 1, "a number on the phone and it carries on"
+    assert pm.ask_more(w.store, q, w.clock["t"], looks=looks), "and when that is used up too, it asks again instead of going quiet"
+    a = next(x for x in pm.asks(w.store, p["id"]) if x["kind"] == "more")
+    pm.answer(w.store, a["id"], False, now=w.clock["t"])
+    assert not pm.ask_more(w.store, q, w.clock["t"], looks=looks), "told to sleep, it sleeps"
+
+
+def test_yesterdays_question_about_a_limit_is_gone_in_the_morning(world):
+    p = mission(world)
+    world.clock["t"] = NOON + 11 * 3600
+    assert pm.ask_more(world.store, p, world.clock["t"], looks=True) and world.due() == [], "nobody is woken for it"
+    world.clock["t"] = NOON + 20 * 3600 + 300
+    pm.drop_old_more(world.store, p, world.clock["t"])
+    assert not any("Carry on now" in m["text"] for m in world.due()), "a new day has its own limit"
+
+
+def test_the_ai_itself_at_its_limit_is_said_plainly_and_at_once(world):
+    p = mission(world)
+    pm.note(world.store, p["id"], "result", "Counted March.", world.clock["t"])
+    assert world.due()
+    world.clock["t"] += 300
+    words = pm.no_ai_words("You've hit your usage limit. Resets 3pm", 10)
+    assert "reached its own limit" in words and "pick a backup" in words and "usage limit" not in words
+    assert "Didn't" not in pm.no_ai_words("connection refused", 10) and "connection refused" in pm.no_ai_words("connection refused", 10)
+    pm.note(world.store, p["id"], "limit", words, world.clock["t"])
+    got = world.due()
+    assert len(got) == 1 and "reached its own limit" in got[0]["text"], "not kept for the next round-up: it has stopped"

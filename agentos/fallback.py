@@ -43,6 +43,14 @@ def unavailable(errors: list[str]) -> bool:
     return bool(text.strip()) and not _NOT_A_REASON.search(text) and bool(_UNAVAILABLE.search(text))
 
 
+_AT_LIMIT = re.compile(r"usage limit|limit (?:reached|exceeded)|hit your limit|quota|out of credit|credit balance", re.I)
+
+
+def at_limit(why: str) -> bool:
+    """Whether what a brain said is that its plan's own allowance is used up."""
+    return bool(_AT_LIMIT.search(str(why or "")))
+
+
 def key(executor: str, model: str = "") -> str:
     """What a brain is called in `_tried`: the model for a provider, the CLI otherwise."""
     return model if (executor or "aria") == "aria" else executor

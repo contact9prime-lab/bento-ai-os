@@ -287,22 +287,23 @@ function buildApprovalBox(ev,cur){
   box.innerHTML=`<div class="atitle">${avatarImg(askKey,'av-ap')}Approval needed${who?' · '+esc(who):''}${from}</div>`
     +apStory(card.story)
     +`<div class="agoal${card.said?' said':''}" title="${card.said?'What the agent said it is doing':'What this step does'}">${esc(apGoalLine(card))}</div>`
-    // what it means for you: who wants what, a hidden script decoded, what its text does
-    +((card.means||[]).length?`<div class="ameans${card.hidden?' warn':''}">${(card.means||[]).map(m=>`<p>${esc(m)}</p>`).join('')}</div>`:'')
-    +(card.body?`<div class="acmd${long?' clip':''}"${fold?' hidden':''}>${esc(card.body)}</div>`:'')
-    +`<button class="amore" type="button"${long||fold?'':' hidden'}>${fold?'See the code':'Show all'} · ${card.lines} line${card.lines===1?'':'s'}</button>${cut}`
+    // a script is explained, in the same places every time (apScript); anything else in its two or three sentences
+    +(card.script&&!card.hidden?`<div class="ameans"><p>${esc((card.means||[])[0]||'')}</p></div><div class="ascript"></div>`:(card.means||[]).length?`<div class="ameans${card.hidden?' warn':''}">${(card.means||[]).map(m=>`<p>${esc(m)}</p>`).join('')}</div>`:'')
+    +(card.body?`<div class="acmd${card.script?' whole':long?' clip':''}"${fold?' hidden':''}>${esc(card.body)}</div>`:'')
+    +`<button class="amore" type="button"${long||fold?'':' hidden'}>${card.script?'See the whole script':fold?'See the code':'Show all'} · ${card.lines} line${card.lines===1?'':'s'}</button>${cut}`
     +`<div class="areason">${card.code&&/^Runs Python code/.test(ev.reason||'')?'':esc(ev.reason||'')}</div><div class="btns">${o&&(o.script||o.mission)
       // a kept script (scripts.py): the yes is for the script, so that is the button; once is the smaller one
       ?`<button class="allow always" data-rem="always">${esc(o.label)}</button><button class="deny always" data-rem="once">Only this once</button><button class="deny">Deny</button>`
       :`<button class="allow">${o?'Allow once':'Allow'}</button><button class="deny">Deny</button>${rem}`}</div>`;
   const pre=box.querySelector('.acmd'),more=box.querySelector('.amore');
   more.onclick=e=>{e.stopPropagation();const open=pre.classList.toggle('open');if(fold)pre.hidden=!open;
-    more.textContent=open?(fold?'Hide the code':'Show less'):(fold?'See the code · ':'Show all · ')+card.lines+' line'+(card.lines===1?'':'s')};
+    more.textContent=open?(fold?'Hide the code':'Show less'):(card.script?'See the whole script · ':fold?'See the code · ':'Show all · ')+card.lines+' line'+(card.lines===1?'':'s')};
   // wrapping can make a short body tall (one 300-character line): measure once placed
   requestAnimationFrame(()=>{if(pre&&!pre.classList.contains('open')&&pre.scrollHeight>pre.clientHeight+2){
     pre.classList.add('clip');more.hidden=false}});
   const go=box.querySelector('.astory button');
   if(go)go.onclick=e=>{e.stopPropagation();coOpenNamed(card.story.company)};
+  if(card.script&&!card.hidden)apScript(box.querySelector('.ascript'),ev,card.script);
   if(ev.ethics){apEthics(box,ev);return box}
   apChoices(box,card);
   /* a connection a program opened (netwatch.py): the AI may explain it, never answer it */
@@ -318,6 +319,31 @@ function buildApprovalBox(ev,cur){
     toast(o.note&&standing?o.note:('✓ '+who+' may do this '+words+' (Permissions)'));
   });
   return box;
+}
+/* A script, for somebody who doesn't read code: what it does in plain words (the AI's reading, asked for by the card
+   itself so nobody has to press anything), its own steps, the same rows of facts on every card, and the few lines that
+   matter with nothing to scroll. Reported over a hundred lines of Python in a box: "it should explain the script … basic
+   script should be shown and less clicks". The facts are Bento's reading (scriptwords.py) and stand apart from the AI's.
+   Text nodes only: every word here is somebody's code. */
+var AP_SAID={};
+function apScript(at,ev,s){
+  const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+  const say=el('div','asay'),words=el('p','',''),by=el('small','','');say.append(words,by);at.append(say);
+  const show=r=>{const t=r&&r.text;say.classList.remove('wait');
+    words.textContent=t||(s.about?'It says it is for: '+s.about:'');by.textContent=t?'Explained by the AI. The rows below are read from the script by Bento.':r&&r.error&&!s.about?'No AI could explain this one just now.':'';
+    say.hidden=!words.textContent&&!by.textContent};
+  const k=s.id||ev.id;
+  if(AP_SAID[k])show(AP_SAID[k]);
+  else{say.classList.add('wait');words.textContent='Reading the script for you…';
+    fetch('/api/approvals/'+encodeURIComponent(ev.id)+'/explain',{method:'POST'}).then(r=>r.json()).then(r=>{if(r.text)AP_SAID[k]=r;show(r)}).catch(()=>show(null))}
+  if((s.steps||[]).length>1){const o=el('ol','asteps');s.steps.forEach(x=>o.append(el('li','',x[0].toUpperCase()+x.slice(1))));at.append(el('div','alabel','Step by step'),o)}
+  const f=el('dl','afacts');(s.facts||[]).forEach(x=>{const d=el('div',x.tone||'');d.append(el('dt','',x.k),el('dd','',x.v));f.append(d)});at.append(f);
+  const c=s.change,m=(c&&c.main)||s.main||{};
+  if(m.text){
+    at.append(el('div','alabel',c?'What changes in it: '+c.added+' line'+(c.added===1?'':'s')+' in, '+c.removed+' out':'The main part of it'));
+    const pre=el('div','amain');m.text.split('\n').forEach(x=>pre.append(el('div',c?(x[0]==='+'?'in':x[0]==='-'?'out':''):'',x||' ')));at.append(pre);
+    if(m.more)at.append(el('div','alabel more','and '+m.more+' more line'+(m.more===1?'':'s')));
+  }
 }
 /* What each button does, from the server (approvalcard.choices): on the button as its
    tooltip, and as a list a tap opens, because a phone has no hover. Reported as "I don't
@@ -778,6 +804,7 @@ function handle(ev){
       curBody.parentNode.insertBefore(errBox(ev),curBody); scrollDown(); break;}
     case 'needs':{   // the lead asked which service you have an account with (10g-needs.js)
       if(typeof needsLive==='function')needsLive(ev,_cid,_cur);break;}
+    case 'goal_said':goalRanLive(ev);break;    // a goal's work, in its chat (14j-goalran.js)
     case 'made':{    // what this turn made: Open, and approve where it waits (10j-chatmade.js)
       if(typeof madeLive==='function')madeLive(ev,_cid,_cur);break;}
     case 'turn_end':{
@@ -1104,7 +1131,8 @@ function handle(ev){
     case 'arena': arenaEvent(ev); break;
     case 'checkpoint': ttLayoutSave(ev.id); if(TT.w&&TT.conv===ev.conversation_id)refreshApp('timetravel'); break;
     case 'timetravel': if(TT.w)refreshApp('timetravel'); break;
-    case 'drama': dramaOffer(ev); if(typeof refreshApp==='function')refreshApp('drama'); break;
+    // a new episode is waiting in Drama, for whoever opens it. It never asks: a pop-up offering a clip sat over people's work
+    case 'drama': if(typeof refreshApp==='function')refreshApp('drama'); break;
     case 'browser_attention': browserAttention(ev); break;
     case 'recordings': case 'recording_run': case 'recording_offer': rcdEvent(ev); break;
     case 'browser_own': ownbEvent(ev); break;

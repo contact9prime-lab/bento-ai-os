@@ -853,6 +853,8 @@ class WhatsAppBridge(usersmod.Scoped):
             said = await self.send_look(r["picture"], wa_id)
             if said:
                 await self.send(said, wa_id)
+        elif r.get("file"):
+            await self.send_files(r["file"], wa_id)
         elif r.get("say"):
             await self._take(self.store.wa_get_chat(wa_id), wa_id, r["say"], wall=True)
         else:
@@ -1174,9 +1176,9 @@ class WhatsAppBridge(usersmod.Scoped):
         aid = uuid.uuid4().hex[:8]
         # what it is for and the start of what it does (approvalcard): the Cloud API's
         # button body is 1024 characters, and slicing the whole text cut the reason off
-        from . import approvalcard
+        from . import approvalcard, tools
         from .policy import said
-        card = approvalcard.card(name, args, said(), offer=offer,
+        card = approvalcard.card(name, args, said(), offer=offer, base=tools.run_folder(self.cfg),
                                 who=approvalcard.store_who(offer, getattr(self, "store", None)))
         rows = [{"type": "reply", "reply": {"id": f"ap:{aid}:0", "title": _TITLES["deny"]}},
                 {"type": "reply", "reply": {"id": f"ap:{aid}:1", "title": _TITLES["once"]}}]

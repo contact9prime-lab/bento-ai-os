@@ -1042,6 +1042,23 @@ def due_reviews(store, now: float | None = None) -> list[dict]:
     return out
 
 
+def from_outside(store, gid: str) -> bool:
+    """Whether its thinking has read a page: then what it found out, chose and asks may be that page's words."""
+    from . import goalwork
+    p = goalwork.mission(store, gid) or goalwork.last(store, gid)
+    return bool(p and p["tainted"])
+
+
+def _own_words(store, v: dict) -> dict:
+    """The goal as the lead's own instructions may carry it. What came from a page is left out and pointed at: goal_status
+    has it, and its answer marks the turn, as reading the page would have."""
+    if not from_outside(store, v["id"]):
+        return v
+    return {**v, "aims": [a for a in v.get("aims") or [] if a.get("by_who") == "you"], "joined": [], "outside": True,
+            "mission": {**v["mission"], "say": "its missions have read pages on the web, so what they found and what waits is in goal_status", "doing": None, "next": None, "missions": [], "waiting": []}
+            if v.get("mission") else None}
+
+
 def text(v: dict) -> str:
     """One goal in words, for the lead, a tool's answer and the terminal. `v` is view(full=True)."""
     st = v["standing"]
@@ -1066,6 +1083,9 @@ def text(v: dict) -> str:
             else " (question for them)" if s["kind"] == "question" else ""
         head.append(f"  {mark.get(s['state'], '○')} {s['due'] or '          '}  {s['title']}{who}  #{s['id']}"
                     + (f"\n      they said: {_plain(s['note'], 200)}" if s["note"] else ""))
+    if v.get("has"):
+        from . import goalhas
+        head += ["", goalhas.text(v["has"], v.get("people"))]
     return "\n".join(head)
 
 
@@ -1167,8 +1187,8 @@ def line(cfg: dict, store, message: str, conversation_id: str = "", space_id: st
     near = [here] if here else about(store, message, space_id)
     if near:
         out = ("\n\nTHIS IS ABOUT A GOAL THE PERSON KEEPS" + ("" if len(near) == 1 else " (one of these)") + ":\n"
-               + "\n\n".join(text(view(store, g, cfg, full=True)) for g in near[:2])
-               + "".join("\nWhat their page shows them now, for " + g["title"] + ":\n" + goalguide.words(goalguide.focus(store, g)) for g in near[:1] if g["state"] == "active")
+               + "\n\n".join(text(_own_words(store, view(store, g, cfg, full=True))) for g in near[:2])
+               + "".join("\nWhat their page shows them now, for " + g["title"] + ":\n" + goalguide.words(goalguide.focus(store, g)) for g in near[:1] if g["state"] == "active" and not from_outside(store, g["id"]))
                + "\nHELP, don't assign. Never answer with a task and stop: do your part of it first and bring it ready to use. When something is theirs to "
                  "choose (a name, a language, a price), offer three or four real ones and say which you'd take and why. When they ask what you'd recommend, answer "
                  "with your pick in the first sentence, then record it as the answer if they agree. Do small thinking yourself: don't hand a question like that to somebody else. "

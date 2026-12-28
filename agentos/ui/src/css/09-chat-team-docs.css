@@ -232,6 +232,8 @@ body.act-approving #working,body.act-approving .mf-working{cursor:pointer}
 /* whose work it is and why now, before what it does */
 .approval .astory{margin:0 0 8px;padding:9px 11px;border-radius:10px;background:color-mix(in srgb,var(--acc) 9%,transparent);font-size:var(--fs-sm);line-height:1.45;color:var(--txt);overflow-wrap:anywhere}
 .approval .astory p{margin:5px 0 0}
+/* on the goal's own page the page has said whose this is: the card starts with what it asks */
+.k-now .approval :is(.astory,.atitle){display:none}
 .approval .awho{display:flex;flex-wrap:wrap;gap:3px 14px;font-weight:600}
 .approval .awho i{font-style:normal;font-weight:400;color:var(--dim)}
 .approval .aother{color:var(--dim)}
@@ -242,6 +244,27 @@ body.dev-touch .approval .aother button{min-height:44px}
 .approval .ameans.warn{border-left:3px solid var(--warn,#f0b429);padding-left:8px}
 .approval .ameans p{margin:0 0 4px}
 .approval .ameans p:last-child{margin-bottom:0}
+/* a script, explained: the AI's words, its steps, the same rows of facts every time, then the lines that matter with
+   nothing to scroll (09-websocket.js apScript) */
+.approval .ascript{display:grid;gap:10px;margin:8px 0 4px;min-width:0}
+.approval .asay{font-size:var(--fs-md);line-height:1.5;color:var(--txt);overflow-wrap:anywhere}
+.approval .asay[hidden]{display:none}
+.approval .asay p{margin:0}
+.approval .asay small{display:block;margin-top:3px;color:var(--dim);font-size:var(--fs-sm)}
+.approval .asay.wait p{color:var(--dim)}
+.approval .alabel{font-size:var(--fs-sm);font-weight:600;color:var(--dim);margin-bottom:-6px}
+.approval .alabel.more{font-weight:400;margin:-4px 0 0}
+.approval .asteps{margin:0;padding-left:20px;font-size:var(--fs-sm);line-height:1.55;color:var(--txt)}
+.approval .afacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;margin:0;border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;background:var(--line)}
+.approval .afacts>div{background:var(--bg2);padding:7px 10px;min-width:0}
+.approval .afacts dt{font-size:var(--fs-xs,11px);color:var(--dim);margin:0}
+.approval .afacts dd{margin:1px 0 0;font-size:var(--fs-sm);font-weight:600;color:var(--txt);overflow-wrap:anywhere}
+.approval .afacts .ok dd{color:var(--ok)}
+.approval .afacts .warn{background:color-mix(in srgb,var(--warn) 10%,var(--bg2))}
+.approval .amain{font-family:var(--mono);font-size:var(--fs-sm);line-height:1.5;background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md);padding:9px 11px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--txt)}
+.approval .amain .in{background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.approval .amain .out{background:color-mix(in srgb,var(--err) 12%,transparent);color:var(--dim)}
+.approval .acmd.whole{max-height:none;overflow:visible;word-break:normal;overflow-wrap:anywhere}
 .approval .awhat{color:var(--acc);font-size:var(--fs-sm);padding:4px 0;min-height:var(--tap,24px);background:none;border:0;cursor:pointer}
 .approval .achoices{margin:2px 0 0;padding-left:18px;color:var(--dim);font-size:var(--fs-sm);line-height:1.45}
 .approval .achoices[hidden]{display:none}

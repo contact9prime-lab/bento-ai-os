@@ -8,6 +8,9 @@ terminal prints it.
   /goals                 the list, with a number for each
   /goals 2               one of them: how it stands, what's next, what waits for you
   /goals 2 did           an action on it (each button is one of these)
+  /goals 2 files         what it has: files, built, findings, remembered. A file's button sends the file
+  /goals 2 team          who is on it, and what each is doing; `thinks` is what it believes and how sure it is
+  /goals 2 here          this chat becomes the goal's own, so you can ask about it in your own words
   /goals new run 10 km   handed to your agent as your own message
 
 Rules:
@@ -133,6 +136,12 @@ async def _goals(ctx, arg: str, where: str) -> dict:
         return await _think(ctx, p, low, ref)
     if low == "show":
         return out("", picture={"kind": "mission", "id": p["id"]} if p else {"kind": "goal", "id": g["id"]}, open={"app": "goals", "id": g["id"]})
+    if low == "here":
+        cid = gm.chat(store, g["id"])
+        return out(f"This chat is now about your goal “{v['title']}”. Ask anything about it, or say what changed.\n"
+                   "What you had before is kept: /sessions brings it back.", _look_in(ctx, g, v, ref), cid=cid, project=v["title"], open={"app": "chat", "cid": cid})
+    if low.split(" ")[0] in ("files", "built", "findings", "remembered", "team", "thinks", "file"):
+        return _inside(ctx, g, v, p, low, ref)
     if low in ("pause", "resume"):
         gm.edit(cfg, store, g["id"], {"state": "paused" if low == "pause" else "active"})
         await _changed(ctx, "goals")
@@ -141,7 +150,7 @@ async def _goals(ctx, arg: str, where: str) -> dict:
         return out("", say=f"About my goal “{v['title']}”: {act}")
     lines = [f"**{v['title']}**", " · ".join(x for x in (v["progress_words"], v["standing"]["words"], v["left"], v["company_name"]) if x)]
     if p:
-        return _thought(ctx, g, p, v, lines, ref)
+        return _thought(ctx, g, p, v, lines, ref, where)
     todo = [s for s in v["steps"] if s["state"] in ("todo", "doing")][:4]
     if todo:
         lines += ["", "**What's next**"] + [f"• {_cut(s['title'], 110)}" + (f", {s['when']}" if s["when"] else "") + (" (Bento)" if s["kind"] == "work" else "") for s in todo]
@@ -149,9 +158,9 @@ async def _goals(ctx, arg: str, where: str) -> dict:
     if done:
         lines.append(f"\n{done} of {len(v['steps'])} steps done.")
     waits = _waiting(store, lambda it: str((it.get("source") or {}).get("goal") or (it.get("source") or {}).get("ref") or "") in {g["id"], *(s["id"] for s in v["steps"])})
-    return out("\n".join(x for x in lines if x is not None) + _asks(waits), _answers(waits) or [
+    return out("\n".join(x for x in lines if x is not None) + _asks(waits), [*_answers(waits),
         _b("✓ I did it", ref + " did") if mine else None, _b("Not today", ref + " later") if mine else None,
-        _b("Show me", ref + " show"),
+        *_look_in(ctx, g, v, ref), _b("💬 Talk about it here", ref + " here") if where != "chat" else None, _b("Show me", ref + " show"),
         _b("Carry on", ref + " resume") if v["state"] == "paused" else _b("Pause", ref + " pause")], open={"app": "goals", "id": g["id"]})
 
 
@@ -244,7 +253,77 @@ async def _think(ctx, p: dict, low: str, ref: str) -> dict:
                [_b("Carry on", ref + " resume") if low == "pause" else _b("See it", ref)])
 
 
-def _thought(ctx, g: dict, p: dict, gv: dict, lines: list, ref: str) -> dict:
+# what a button opens: (its word, its name, what is said when there is nothing yet)
+INSIDE = {"files": ("📄 Files", "No files yet. What its missions write lands here."), "built": ("🔧 Built", "Nothing built yet."),
+          "findings": ("🔎 Findings", "Nothing found out yet."), "remembered": ("🧠 Remembered", "Nothing kept in memory yet.")}
+
+
+def _has(ctx, g: dict, v: dict) -> dict:
+    from . import goalhas, outputs, users
+    return goalhas.view(ctx.cfg, ctx.store, g, outputs.roots(ctx.cfg, admin=users.is_admin(users.current() or "")), v.get("belongs"))
+
+
+def _look_in(ctx, g: dict, v: dict, ref: str) -> list[dict]:
+    """The same four groups its page has, each with how many, then who is on it and what it thinks."""
+    from . import goalwork
+    n = _has(ctx, g, v)["counts"]
+    p = goalwork.mission(ctx.store, g["id"]) or goalwork.last(ctx.store, g["id"])
+    return [_b(f"{INSIDE[k][0]} ({n[k]})", f"{ref} {k}") for k in INSIDE if n[k]] + ([_b("👥 Who is on it", ref + " team"), _b("💭 What it thinks", ref + " thinks")] if p else [])
+
+
+def _key(path: str) -> str:
+    """A file by its path, short enough for a button and the same tomorrow, when the list has moved on."""
+    import hashlib
+    return hashlib.sha256(path.encode()).hexdigest()[:8]
+
+
+def _inside(ctx, g: dict, v: dict, p: dict | None, low: str, ref: str) -> dict:
+    """One thing about a goal, in full. A file is looked up again among the goal's own before it is sent."""
+    from . import goalhas, goalwork, pursuit as pm
+    word, _, which = low.partition(" ")
+    back, title = _b("‹ The goal", ref), v["title"]
+    p = p or goalwork.last(ctx.store, g["id"])
+    if word == "team":
+        rows = goalhas.people(ctx.cfg, ctx.store, p, time.time(), str(ctx.cfg.get("agent_name") or "Bento"))
+        lines = [f"**Who is on “{title}”**", "", f"• **{rows[0]['name']}** decides what comes next and sends the missions out." if rows else "Nobody yet."]
+        for r in rows[1:]:
+            d = r["now"] or r["last"]
+            lines.append(f"• **{r['name']}**" + (f", {r['department']}" if r["department"] else "") + ": " + (
+                ("working now. " if r["now"] else "last: ") + d["what"] + (f", {_cut(d['detail'], 60)}" if d["detail"] else "") + f". For “{_cut(d['mission'], 60)}”" if d else "not needed yet"))
+        return out("\n".join(lines), [back])
+    if word == "thinks":
+        if not p:
+            return out("Bento doesn't work on this one by itself, so it has no thinking of its own yet.", [back])
+        bs = [b for b in _mview(ctx, p, full=True)["beliefs"] if not b["old"] and b["mark"] != "wrong"][:6]
+        lines = [f"**What it thinks about “{title}”**", _cut(p["approach"], 400) if p["approach"] else "", ""] + [f"• {_cut(b['text'], 200)}\n   {_cut(b['words'], 160)}" for b in bs]
+        return out("\n".join(x for x in lines if x is not None) + ("\n\nIs one of these wrong? Press Talk about it here and say so." if bs else "\nIt hasn't settled on anything yet."), [_b("💬 Talk about it here", ref + " here"), back])
+    h = _has(ctx, g, v)
+    if word == "file":
+        f = next((x for x in h["files"] + h["scripts"] if _key(x["path"]) == which), None)
+        return out(f"📎 {f['name']}\n`{f['path']}`", [back], file=f["path"]) if f else out("That file isn't there any more.", [_b("Its files", ref + " files"), back])
+    name, none = INSIDE[word]
+    lines, bs = [f"**{name[2:]}: “{title}”**", ""], []
+    if word in ("files", "built"):
+        rows = h["files" if word == "files" else "scripts"]
+        for i, f in enumerate(rows[:SHOWN], 1):
+            lines.append(f"{i}. **{_cut(f['name'], 80)}**\n   " + (f["words"] if word == "files" else _cut(f["about"] or "A script", 160)) + f", {f['ago']}")
+            bs.append(_b(f"{i}. {_cut(f['name'], 40)}", f"{ref} file {_key(f['path'])}"))
+        if word == "built":
+            b = v.get("belongs") or {}
+            lines += [f"• {x.get('title') or x.get('name')}" for k in ("projects", "apps", "missions", "schedules") for x in b.get(k) or []][:SHOWN]
+        if len(rows) > SHOWN:
+            lines.append(f"\nAnd {len(rows) - SHOWN} more on its page.")
+        if rows:
+            lines.append("\nPress one and I'll send it here.")
+    else:
+        rows = h[word]
+        lines += [f"• {_cut(x['text'], 260)}" + (f"\n   From “{_cut(x['from'], 60)}”" if x["from"] else "") for x in rows[:10]]
+        if len(rows) > 10:
+            lines.append(f"\nAnd {len(rows) - 10} more on its page.")
+    return out("\n".join(lines) if len(lines) > 2 else f"**{title}**\n{none}", [*bs, back])
+
+
+def _thought(ctx, g: dict, p: dict, gv: dict, lines: list, ref: str, where: str = "chat") -> dict:
     """A goal Bento works on: what it is at, the way there, its missions, what it found out."""
     store = ctx.store
     v = _mview(ctx, p, full=True)
@@ -260,8 +339,9 @@ def _thought(ctx, g: dict, p: dict, gv: dict, lines: list, ref: str) -> dict:
     if mine:
         lines += ["", f"**Yours:** {_cut(mine['title'], 140)}" + (f", {mine['when']}" if mine["when"] else "")]
     waits = _waiting(store, lambda it: it["key"] in _ask_keys(store, p["id"]) or str((it.get("source") or {}).get("goal") or "") == g["id"])
-    return out("\n".join(x for x in lines if x is not None) + _asks(waits), _answers(waits) or [
-        _b("✓ I did it", ref + " did") if mine else None, _b("Show me", ref + " show"), _b("Its missions", "/missions") if v["missions"] else None,
+    return out("\n".join(x for x in lines if x is not None) + _asks(waits), [*_answers(waits),
+        _b("✓ I did it", ref + " did") if mine else None, *_look_in(ctx, g, gv, ref), _b("💬 Talk about it here", ref + " here") if where != "chat" else None,
+        _b("Show me", ref + " show"), _b("Its missions", "/missions") if v["missions"] else None,
         _b("Wake it now", ref + " wake") if on and s["state"] == "asleep" else None, _b("Rethink it", ref + " rethink") if on and v["aims"] else None,
         _b("Pause", ref + " pause") if on else _b("Carry on", ref + " resume") if p["state"] == "paused" else None], open={"app": "goals", "id": g["id"]})
 

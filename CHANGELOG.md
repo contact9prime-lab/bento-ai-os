@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.139.0 — 2026-12-28
+
+No release notes were written for this one; the commits since 0.138.1 are what changed (`bento update` lists them).
+
+## 0.139.0 — 2026-12-28
+
+**Find everything a goal has, in one place**
+
+- **One shelf on every goal's page, always under its title:** Files, Built, Findings, Remembered. Each says how many and the newest, and opens right there. A spreadsheet a mission made is first in Files.
+- **What it's trying to do now** is said whole: the smaller goal, when that counts as done, why now and what follows. Under it is **who is on it**, and what each agent is doing this minute.
+- **Everything a goal runs is in its chat.** A mission that goes out, comes back or fails shows there, live while it works, with its files to open.
+- **A card for a script explains the script.** What it does in plain words, what it reads and saves, whether it goes online or deletes anything, and its main lines. Nothing in the card scrolls. One yes covers the scripts a mission saves in its own folder.
+- **From Telegram and WhatsApp:** `/goals`, then its files, findings, who is on it and what it thinks. A file arrives when you tap it. **Talk about it here** makes that chat the goal's own.
+- **A goal stopped by a limit always asks you**, on your phone too: carry on now, wait until tomorrow, or stop asking. Before, it often went quiet until the next day.
+- **The clip pop-up is gone.** Drama is still in All apps, and never interrupts.
+- A mission that ran out of time says so in words and keeps the parts it finished. Long steps get 45 minutes instead of 25.
+- In Missions, a paused goal is a line with the way to it, and a mission that waits for a yes says what the yes does.
+- Fixed: a goal's picture could turn into a blank box. A belief about a day that is over is no longer the first thing you read. Study answers show without stray `**` marks.
+- Security: what your agent hears about a goal that has read web pages is marked as coming from outside, or left out of its instructions. Before, two ways in were unmarked.
+
 ## 0.138.1 — 2026-12-28
 
 **A service you signed in to stays signed in when Bento restarts**

@@ -17,7 +17,8 @@ function missionOpen(id){
 /* `m` is its goal's thinking, when what waits for a yes can be answered from here. `where` says which goal it is for */
 function missionRow(x,m,where){
   const s=x.standing,busy=s.state==='working',ask=m&&(m.waiting||[]).find(a=>(x.asks||[]).includes(a.id)&&a.kind!=='question');
-  const line=where?[x.goal.title,x.aim&&x.aim.title].filter(Boolean).join(' \u203a '):x.line;
+  // in a list of several goals' missions: whose it is comes first, and beside a yes what the yes does, never a bare button
+  const line=where?(s.state==='yes'&&x.line?x.line.replace(/\.$/,'')+'. For \u201c'+x.goal.title+'\u201d':[x.goal.title,x.aim&&x.aim.title].filter(Boolean).join(' \u203a ')):x.line;
   const r=kRow({lead:kMark(s.state==='yes'?'bell':s.state==='next'?'clock':['done','back'].includes(s.state)?'check':['failed','cut'].includes(s.state)?'k_alert':'zap',s.state==='yes'?GOAL_TINTS[2]:GOAL_TINTS[1],'sm',busy),
     title:x.title,sub:line,meta:[busy?kClock(x.since):!['yes','next'].includes(s.state)?x.ago:null,kChip(s.words,s.tone)].filter(Boolean),on:()=>missionOpen(x.id),
     acts:s.state==='yes'?(ask?pursuitYes(ask,true):[kBtn('See it',()=>missionOpen(x.id),{size:'sm'})]):null});

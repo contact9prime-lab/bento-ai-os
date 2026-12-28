@@ -37,7 +37,7 @@ async def photos(pw, ids):
     await p.locator("[data-atwork]").wait_for()
     await p.wait_for_timeout(1200)
     text = await p.inner_text(".win .k")
-    for w in ("The smaller goal it", "Fill two try-out evenings", "The way there", "What Bento thinks", "Change the goal"):
+    for w in ("What it is trying to do now", "Fill two try-out evenings", "The way there", "What Bento thinks", "Change the goal"):
         check(w in text, f"{SIZE}: the goal's page says “{w}”")
     await shot(p, "weeks")
     await shot(p, "weeks-way", near="[data-way]")

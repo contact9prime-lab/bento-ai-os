@@ -26,6 +26,8 @@ MUTATING = {"POST", "PUT", "PATCH", "DELETE"}
 # reads their store and config), so an account may use them. A new family has to be added here on
 # purpose, or to machineroutes.MACHINE_ONLY: that decision is what this test exists to force.
 ACCOUNT_ROUTES = (
+    # explaining the script on a card: only whoever that card asked (_approval_mine), and it decides nothing
+    "/api/approvals/{aid}/explain",
     "/api/agent", "/api/agents", "/api/apps", "/api/arena", "/api/accounts", "/api/assets",
     "/api/automations", "/api/avatars", "/api/brain", "/api/brief", "/api/chat", "/api/channels",
     "/api/companies", "/api/company", "/api/ways", "/api/twin", "/api/conversations", "/api/missions", "/api/devices/alarms", "/api/devices/company", "/api/devices/escalation", "/api/devices/share", "/api/voiceprint",

@@ -105,6 +105,15 @@ function kTabs(items,active,on){
   return t;
 }
 
+/* A shelf: a few compartments that are always there, in the same order, each saying how many it holds and the newest.
+   One opens below when pressed, and closes when pressed again. For things somebody comes back to find. */
+function kShelf(items,value,on){
+  const g=kEl('div','k-shelf');g.setAttribute('role','group');
+  items.forEach(it=>{const b=kEl('button','k-shelf-b'+(it.id===value?' on':'')+(it.n?'':' none'));b.type='button';b.setAttribute('aria-expanded',it.id===value?'true':'false');b.dataset.on=it.id;
+    kTint(b,it.tint);const t=kEl('span','k-shelf-t');t.append(kEl('span','k-shelf-l',it.label),kEl('span','k-shelf-n',it.n||0));
+    b.append(kMark(it.icon,it.tint,'sm'),t,kEl('span','k-shelf-s',it.n?it.last||'':'None yet'));b.onclick=()=>on(it.id);g.append(b)});
+  return g;
+}
 function kSec(o,...kids){
   o=o||{};
   const s=kEl('section','k-sec');
@@ -680,6 +689,7 @@ function kGallery(){
     kThoughts([{when:'2 min ago',title:'Write to people who came once',open:true,saw:true,parts:[['It saw','Four of eleven visitors joined.'],['Because','They know the room.'],['Expects','1 to 3 new students']],opts:[{title:'Write to people who came once',why:'They know the room',on:true},{title:'Another paid ad',why:'The last one brought nobody'}]}]),
     kTalk([{q:'Why not another ad?',a:'The last one ran three days and nobody joined.'}]),kHold(kText('A card from another part of Bento.')),
     kTabs([{id:'a',label:'Overview'},{id:'b',label:'People',n:4},{id:'c',label:'Settings'}],'a',noop),
+    kShelf([{id:'a',label:'Files',icon:'k_book',tint:'#0f766e',n:7,last:'Class-plan.xlsx'},{id:'b',label:'Findings',icon:'search',tint:'#b45309',n:0}],'a',noop),
     kStepper(['What','Name and goal','Who','Files','Make it'],2,noop),
     kBar({},kSearch('Search the graph','',noop),kBtn('Edit',noop,{icon:'k_edit'}),kBtn('Delete',noop,{kind:'danger',icon:'k_trash'}),
       kBtn('Open a sheet',()=>{const s=kSheet({title:'A sheet',sub:'One decision that needs more than yes or no.',

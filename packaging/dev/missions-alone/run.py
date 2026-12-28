@@ -156,7 +156,7 @@ MEASURE = """([root,floor]) => {
   const ctl=[...root.querySelectorAll('button,select,summary,input:not([type=checkbox]),textarea')].filter(vis);
   const small=ctl.filter(e=>e.getBoundingClientRect().height<floor&&!e.closest('.k-lines,.k-p')).map(e=>(e.textContent||e.placeholder||e.tagName).trim().slice(0,30)+' '+Math.round(e.getBoundingClientRect().height));
   const box=root.getBoundingClientRect(),wide=[...root.querySelectorAll('.k *')].filter(vis).filter(e=>e.getBoundingClientRect().right>box.right+1&&!e.closest('.k-tabs,.k-pic,.k-seg')).map(e=>e.className+' '+Math.round(e.getBoundingClientRect().right)).slice(0,5);
-  const hit=[];for(let i=0;i<ctl.length;i++)for(let j=i+1;j<ctl.length;j++){if(ctl[i].contains(ctl[j])||ctl[j].contains(ctl[i]))continue;
+  const hit=[];for(let i=0;i<ctl.length;i++)for(let j=i+1;j<ctl.length;j++){if(ctl[i].contains(ctl[j])||ctl[j].contains(ctl[i])||ctl[i].closest('.cp-feed')!==ctl[j].closest('.cp-feed'))continue;   // what is scrolled out of the chat lies under its box, not on it
     const a=ctl[i].getBoundingClientRect(),b=ctl[j].getBoundingClientRect();
     if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>2&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2)hit.push(ctl[i].textContent.slice(0,20)+' x '+ctl[j].textContent.slice(0,20))}
   // words spilling out of a button land on the one beside it, though the two boxes never touch

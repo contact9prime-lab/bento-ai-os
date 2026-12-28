@@ -296,8 +296,9 @@ function goalOne(page){
   const main=kStack();
   const how=g.to_n!=null&&g.progress_words||'';        // what somebody wants to know first is how far they are
   main.append(kHead({strip:true,back:{label:'Goals',on:goalBack},eyebrow:how?g.title:'',title:how?how.charAt(0).toUpperCase()+how.slice(1)+(/[.!?]$/.test(how)?'':'.'):g.title,sub:how?'':g.target,tint:t,pic:roomPic('goal',g.id,'goal:'+g.id),
-    facts:[kChip(st.words,st.tone),g.left,g.due_words,g.company_name].filter(Boolean),
+    facts:[g.mission&&st.words==='Just started'&&(g.mission.missions||[]).length>1?null:kChip(st.words,st.tone),g.left,g.due_words,g.company_name].filter(Boolean),
     actions:[kBtn('Show me',()=>lookOpen({kind:'goal',id:g.id}),{icon:'sparkles',size:'sm'}),kBtn('Change the goal',()=>goalEditSheet(g),{icon:'k_edit',size:'sm'}),phoneNewsBtn(g.tells,g.title,goalPaint),coSwitch(g.company_name||'')].filter(Boolean)}));
+  const shelf=goalShelf(g);if(shelf)main.append(shelf);       // what it has so far: the same place on every goal, whatever else is going on
   if(g.busy&&!g.mission&&(g.now||{}).kind!=='bento')main.append(kNote('Bento is working on this now: '+g.busy,'ok'));
   if(g.state==='paused')main.append(kNote('Paused. Nothing comes to you until it is active again.',''),kBar({},kBtn('Carry on',()=>goalPut(g,{state:'active'}),{kind:'primary'})));
   if(st.state==='date')main.append(kCard({title:'Did you get there?',sub:'The finish date has passed.'},kBar({},kBtn('Yes, reached',()=>goalPut(g,{state:'reached'}),{kind:'primary',icon:'check'}),
@@ -350,13 +351,11 @@ async function goalTie(gid,pid){
 }
 /* What is being built for it: its projects, and the apps, missions and schedules made for it or for them. */
 function goalHas(main,g){
-  const rows=belongsRows(g.belongs||{},{tint:goalTint(g)}),spare=((GOALS.d||{}).projects||[]).filter(p=>p.goal!==g.id);
+  const rows=belongsRows(g.belongs||{},{tint:goalTint(g)});
   if(!g.belongs)return;
   main.append(kSec({title:'What it has',sub:rows.length?'Made for this goal, here or in its projects.':''},
     rows.length?kList(rows):kText('Nothing has been made for it yet. Ask in its chat for a website, an app or a daily check.'),
-    kBar({},kBtn('Start a project for it',()=>projStartFor(g),{size:'sm',icon:'plus'}),
-      spare.length?kSelect([{value:'',label:'Link a project you have'},...spare.map(p=>({value:p.name,label:p.title}))],'',v=>{if(v)goalDo('link',()=>goalApi(
-        '/api/projects/'+encodeURIComponent(v)+'/link','PUT',{goal:g.id})).then(r=>{if(r){toast('✓ '+r.title+' works towards this goal');goalsChanged()}})}):null)));
+    goalLinkBar(g)));
 }
 function goalWhen(ts){try{return new Date(ts*1000).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})}catch(e){return ''}}
 function goalProgress(g){

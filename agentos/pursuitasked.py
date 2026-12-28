@@ -94,6 +94,9 @@ def last(store, p: dict, now: float, live: dict | None = None) -> dict | None:
             return is_("heard", "It heard you", f"{who[:1].upper() + who[1:]} has read it and works with it now." if who else
                        (f"That goes out next, beside \u201c{hand['title']}\u201d." if kind == "next" and len(pm.at_work(store, p["id"])) < pm.OUT_AT_ONCE else
                         f"That goes out as soon as one of the missions at work is back." if kind == "next" else f"Whoever is on \u201c{hand['title']}\u201d reads it at their next step."))
+        n = _studying(store, p)
+        if n and live:                                                # said here, so the page needs no second banner about the same minute
+            return is_("heard", "It heard you", f"It finishes looking things up first, {n[0]} of {n[1]} done, then decides what to do about it.")
         return is_("heard", "It heard you", "It is deciding what to do about it." if live or p["next_look"] <= now + 60 else f"It decides with that {pm.when_words(p['next_look'], now)}.")
     return is_("starting", "Going the way you said", "It is choosing the first step." if live or p["next_look"] <= now + 60 else f"Its first step that way comes {pm.when_words(p['next_look'], now)}.", begun)
 
@@ -101,3 +104,11 @@ def last(store, p: dict, now: float, live: dict | None = None) -> dict | None:
 def text(a: dict | None) -> str:
     """One line, for a phone and the terminal."""
     return ("You changed the goal: " if a["goal"] else "You asked: ") + f"{a['words']}\n  {a['title']}." + (f" {a['say']}" if a["say"] else "") if a else ""
+
+
+def _studying(store, p: dict) -> tuple[int, int] | None:
+    """(looked up, all) while it is still finding things out before it starts."""
+    if p["prepared_at"]:
+        return None
+    n = store.db.execute("SELECT COUNT(*) c, SUM(state IN ('done','none')) d FROM pursuit_study WHERE pid=?", (p["id"],)).fetchone()
+    return (n["d"] or 0, n["c"]) if n["c"] and (n["d"] or 0) < n["c"] else None

@@ -951,6 +951,26 @@ layer on top of it so that people choose Claude because Claude is the best". Onl
 the brain. Three rules: only an unavailable brain is a reason (`unavailable`), as in chat; it is remembered with the time it gave and tried again after it; and it is
 said once (log, phone, toast), never silently.
 
+**What a goal has is on one shelf, in one place, and what it runs is in its chat** (`agentos/goalhas.py`, `goalsession.py`, `scriptwords.py`, `27j-goalhas.js`,
+`14j-goalran.js`, `kShelf`, `slash._inside`, `/api/goals/{gid}/keep`, `/api/approvals/{aid}/explain`; `docs/goal-thinking.md`, `tests/test_goal_has.py`, live
+`packaging/dev/missions-alone/has.py`). Reported from a real goal as "it is not giving any easier way to identify what were the findings what were artifacts", "its
+irritating I cant find things", "it should explain the script … and less clicks", "whatever is getting executed by the goal it should be also shown on the chat". Eleven rules:
+- **The shelf is under the title on every goal, before anything that comes and goes.** Four compartments, one order. A new kind of thing goes in one of them.
+- **It is read from the records** (steps, the ledger's `fs.write` rows, the maker's record, the mission's folder), only files `outputs.reachable` gives. What a run with
+  no chat makes is kept under `run:<id>` (`_conv` in agent.py), or a goal can't say which spreadsheet it made: the live run found that.
+- **What a page said never rides into the chat unmarked.** Once `tainted`, a message holds only what happened; titles, file names and words are in `meta.goal_work`, which
+  the page draws and nothing hands to a brain (the test greps). The same hole was open in `goal_status` (a TAINT_CARRIER now), `mission_status` part now, and
+  `goals.line` (`_own_words`): anything new that puts a goal's words in front of the lead asks `from_outside` first.
+- **A script's facts are read, never guessed safe** (`scriptwords.read`): "Can't tell" or "Not in this file" where the text can't say. The AI's explanation is
+  `ask_fenced` as `system:script-explain`, asked by the card itself, for whoever was asked only; it decides nothing.
+- **One yes covers saving a script in the mission's own folder** (`pursuitfree.own_script`); running it is judged on what the file says then.
+- **A limit that stops it is always a question** (`ask_more`), on the phone too and not kept back for the Brief (`soon`); again when what was added runs out; never twice after a no.
+- **Never a pop-up that offers something to share.** The Drama toast is gone; the app is there for whoever opens it.
+- **A slower picture never lands on a finished one** (`dataset.shown` in `gbPicPaint`): the goal's picture was a zoomed blank corner for weeks.
+- **A function name is shared by the whole bundle**: `goalSaid` existed, and mine drew nothing with no error.
+- **A Telegram button is a command** and a file's is a hash of its path, looked up again among the goal's own before it is sent.
+- **An endpoint nobody calls in a test is untested**: `/explain` had a NameError that the card's fallback hid through a whole green live run.
+
 ## Home, work you can watch, and what's next
 
 `agentos/home.py` (what waits, `/api/home`), `works.py` (live and finished work, `/api/work`, `work_plan`), `nextup.py` (`/api/next`),

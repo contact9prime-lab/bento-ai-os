@@ -6787,9 +6787,14 @@ class Toolbox(usersmod.Scoped):
         if goal and not g:
             return "[error] no goal by that name. They keep: " + (", ".join(x["title"] for x in goals.listing(self.store)) or "none yet") + "."
         if g:
+            from . import goalhas, goalwork, outputs
             v = goals.view(self.store, g, self.cfg, full=True)
             recent = "\n".join("- " + r["text"] for r in v["log"][:10])
-            return goals.text(v) + ("\n\nLately:\n" + recent if recent else "")
+            p = goalwork.mission(self.store, g["id"]) or goalwork.last(self.store, g["id"])
+            v["has"] = goalhas.view(self.cfg, self.store, g, outputs.roots(self.cfg, admin=usersmod.is_admin(usersmod.current() or "")), v.get("belongs"))
+            v["people"] = goalhas.people(self.cfg, self.store, p, time.time(), str(self.cfg.get("agent_name") or "Bento"))
+            # what it found out and what waits are its missions' words, and those may be a page's
+            return (TAINTED_REPLY if p and p["tainted"] else "") + goals.text(v) + ("\n\nLately:\n" + recent if recent else "")
         rows = goals.listing(self.store)
         if not rows:
             return "They keep no goals yet. When they say what they want to reach, keep it with goal_save."

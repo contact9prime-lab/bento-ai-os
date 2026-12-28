@@ -103,10 +103,16 @@ choose what goes to which phone.
 
 ### Goals, missions and projects from the phone
 
+![Four Telegram messages: a goal with its buttons, its files, who is on it, and what it thinks](screenshots/goal-telegram.png)
+
 ![Five phone screens: a mission opened on Telegram with its plan and buttons, its news with a picture of its room, its question written on a letter, a project's page as a picture, and the same mission on WhatsApp with numbers to answer by](screenshots/slash-phones.png)
 
 - `/goals`, `/missions` and `/projects` list yours. Tap one on Telegram, or send its number on WhatsApp.
 - One opens with where it stands and what you can do: *I did it*, *Later*, *Pause*, *Wake it now*, answer its question.
+- **Understand a goal from there.** Under it are buttons for its **Files**, what was **Built**, its **Findings**, what it
+  **Remembered**, **Who is on it** and **What it thinks**. Tap a file and it arrives in the chat.
+- **Talk about it here** makes this phone chat the goal's own chat. Ask why it chose something, or say what changed.
+  `/sessions` brings back what you had before.
 - **Say it in the same line.** `/missions 1 stop writing to people on Sundays` tells the mission. `/goals new learn to
   bake bread` starts a goal with your agent.
 - **Show me** sends the picture: a mission's [room](goal-thinking.md#its-room), or a project's page as it stands now.
@@ -186,7 +192,8 @@ There are no streaks and no points. A missed step is a reason to change the plan
 
 ## What it has
 
-A goal's page lists what is being built for it: its projects, and the apps, missions and schedules
+A goal's page has one shelf under its title, always in the same place: [Files, Built, Findings and
+Remembered](goal-thinking.md#what-it-has). **Built** lists its projects, and the apps, missions and schedules
 made in its chat or in theirs. Tap one to open it. **Start a project for it** opens the project steps
 with this goal chosen, and **Link a project you have** ties an existing one to it.
 
@@ -224,7 +231,7 @@ bento goals done marathon                today's step, done
 bento goals move marathon --day tomorrow
 bento goals answer marathon "No injuries"
 bento goals progress customers 4
-bento goals show marathon                the whole plan, and what is being built for it
+bento goals show marathon                the whole plan, who is on it, its files, findings and what it built
 bento goals start class                  let Bento work on it by itself, from its plan
 bento goals tie class                    tie the mission already working on it
 bento channels news                      what Bento tells you on your phone, kind by kind

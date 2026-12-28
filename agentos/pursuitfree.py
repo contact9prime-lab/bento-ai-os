@@ -28,6 +28,10 @@ RULE = "mission-free"
 WORDS = "You let this mission work without asking, inside its limits"
 
 
+#: What may be saved in the mission's own folder under this yes: scripts, which only run through the steps judged above.
+SAVES = "write_file"
+
+
 def _ref(flow: str) -> str:
     return f"mission:{flow}"
 
@@ -76,8 +80,8 @@ def brief(cfg: dict, store, flow: str) -> str:
 def covers(sealed: bool, open_: bool = True) -> str:
     """What the yes means on this computer, in one or two short sentences."""
     if sealed:
-        return "Its calculations run without asking, with no internet and only in its own folder."
-    return ("Its calculations run without asking, with your own access, because the sandbox can\u2019t start here. "
+        return "It saves scripts in its own folder and runs them without asking, with no internet and only in that folder."
+    return ("It saves scripts in its own folder and runs them without asking, with your own access, because the sandbox can\u2019t start here. "
             "Code that reads as deleting, installing, going online or touching keys still asks.")
 
 
@@ -85,11 +89,15 @@ def allows(store, matching, principal, ctx: dict, cfg: dict) -> str:
     """'' (this step still asks), 'sealed' or 'open'. `matching` is the gate's own reader of grants."""
     from .policy import SEALABLE_TOOLS, code_reads_as
     flow, tool = str(ctx.get("flow") or ""), ctx.get("tool") or ""
-    if not flow or tool not in SEALABLE_TOOLS or principal.kind not in ("flow", "subagent"):
+    if not flow or tool not in (*SEALABLE_TOOLS, SAVES) or principal.kind not in ("flow", "subagent"):
+        return ""
+    if tool == SAVES and not own_script(cfg, store, flow, ctx.get("args") or {}):
         return ""
     gs = matching(principal, ACTION, f"flow:{flow}") + matching(principal, ACTION, f"flow:{flow}#open")
     if not gs or any(g.get("effect") == "deny" for g in gs):
         return ""
+    if tool == SAVES:
+        return "saved"                    # nothing runs: the step that runs it is judged on what the file says then
     from . import tools
     args, base = ctx.get("args") or {}, tools.run_folder(cfg)
     if not gap(cfg):
@@ -99,16 +107,28 @@ def allows(store, matching, principal, ctx: dict, cfg: dict) -> str:
     return "" if code_reads_as(tool, args, base, STOPS) else "open"
 
 
+def own_script(cfg: dict, store, flow: str, args: dict) -> bool:
+    """Whether this saves a script in the one folder this mission has for itself."""
+    from . import pursuit, scriptwords
+    from .policy import _fs_real
+    path = str((args or {}).get("path") or "")
+    if not scriptwords.is_script(path):
+        return False
+    return pursuit.own_folder(cfg, store, flow, _fs_real(f"fs:{path}", (cfg or {}).get("workspace", ""))[3:], scriptwords.SUFFIXES)
+
+
 def offer(principal, ctx: dict, cfg: dict, store) -> dict | None:
     """The approval card's button, on a step this yes would have covered."""
     from .policy import SEALABLE_TOOLS, code_reads_as
     flow, tool = str(ctx.get("flow") or ""), ctx.get("tool") or ""
-    if not flow or tool not in SEALABLE_TOOLS or principal.kind not in ("flow", "subagent"):
+    if not flow or tool not in (*SEALABLE_TOOLS, SAVES) or principal.kind not in ("flow", "subagent"):
+        return None
+    if tool == SAVES and not own_script(cfg, store, flow, ctx.get("args") or {}):
         return None
     from . import pursuit, tools
     p = pursuit.by_flow(store, flow)
     why = gap(cfg)
-    if not p or p["state"] != "active" or code_reads_as(tool, ctx.get("args") or {}, tools.run_folder(cfg), STOPS if why else None):
+    if not p or p["state"] != "active" or tool != SAVES and code_reads_as(tool, ctx.get("args") or {}, tools.run_folder(cfg), STOPS if why else None):
         return None
     return {"principal_kind": "*", "principal_id": "*", "action": ACTION, "resource": f"flow:{flow}" + ("#open" if why else ""),
             "asker_kind": principal.kind, "asker_id": principal.id, "mission": p["title"], "flow": flow, "open": bool(why),

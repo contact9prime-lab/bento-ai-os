@@ -64,6 +64,6 @@ def test_a_departments_question_is_asked_in_the_chat_it_came_from():
 
 def test_the_office_shows_a_turn_already_running():
     src = (JS / "04a-copilot.js").read_text()
-    rp = src[src.index("async function replay(cid){"):][:2600]
+    rp = src[src.index("async function replay(cid){"):][:3200]
     assert "STREAMS[cid]" in rp and "mf-so-far" in rp and "approvalWatch()" in rp
     assert "input.placeholder='Ask '+agentName()+'…'" in src

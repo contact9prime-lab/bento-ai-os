@@ -30,6 +30,8 @@ from __future__ import annotations
 import contextlib
 import datetime as dt
 import json
+import re
+import time
 
 from . import pursuit as pm
 from .pursuit import PursuitError, para, plain
@@ -521,6 +523,23 @@ def results_say(store, p: dict, b: dict, got: dict, now: float, sid: str) -> Non
                       source={"type": "mission", "ref": "", "mission": p["id"], "place": "mission:" + p["id"]}, space_id=p["space_id"])
 
 
+_MON = "jan feb mar apr may jun jul aug sep oct nov dec".split()
+
+
+def day_gone(text: str, at: float, now: float) -> bool:
+    """Whether what it says was about a day that is over: "25 Dec is a holiday, so nothing trades today" stood at the top
+    of a goal's page on the 28th. It is still kept; it is only no longer the first thing said."""
+    t, today = str(text or "").lower(), dt.datetime.fromtimestamp(now).date()
+    if at and now - at > 20 * 3600 and re.search(r"\b(today|tonight|tomorrow|this (?:morning|afternoon|evening))\b", t):
+        return True
+    days = [(int(y), int(m), int(d)) for y, m, d in re.findall(r"\b(20\d\d)-(\d\d)-(\d\d)\b", t)]
+    days += [(int(y or today.year), _MON.index(m[:3]) + 1, int(d)) for d, m, y in re.findall(rf"\b(\d{{1,2}}) ({'|'.join(_MON)})[a-z]*\.?(?: (20\d\d))?\b", t)]
+    try:
+        return bool(days) and all(dt.date(*x) < today for x in days)
+    except ValueError:
+        return False
+
+
 def belief_view(b: dict) -> dict:
     you, k = b["source"] == "you", b["mark"]
     doubt = you and b["seen_n"] >= DISAGREE_N and ((b["seen"] or 50) >= 100 - DISAGREE if k == "wrong" else (b["seen"] or 50) <= DISAGREE)
@@ -529,4 +548,4 @@ def belief_view(b: dict) -> dict:
            else f"{b['sure']}% sure. " + (b["evidence"] or "Nothing behind it yet."))
     if doubt:
         say += " Results so far say otherwise" + (f": {b['evidence']}" if b["evidence"] else ".")
-    return {**{x: b[x] for x in ("id", "text", "sure", "evidence", "wrong_if", "source", "cases", "mark")}, "label": label, "words": say, "doubt": bool(doubt)}
+    return {"old": day_gone(b["text"], b.get("at") or 0, time.time()), **{x: b[x] for x in ("id", "text", "sure", "evidence", "wrong_if", "source", "cases", "mark")}, "label": label, "words": say, "doubt": bool(doubt)}

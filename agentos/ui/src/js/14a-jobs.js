@@ -278,10 +278,12 @@ function pursuitRows(){return coScope('jobs',(PURSUIT.d||{}).pursuits||[],p=>p.c
 function goalMissionRows(){const ok=new Set(pursuitRows().rows.map(p=>p.id));return ((PURSUIT.d||{}).missions||[]).filter(m=>ok.has(m.pid))}
 function jobListView(body){
   const ps=pursuitRows(),mine=goalMissionRows(),open=ps.rows.filter(p=>['active','paused'].includes(p.state));
-  const quiet=open.filter(p=>!mine.some(m=>m.pid===p.id));
+  const quiet=open.filter(p=>!mine.some(m=>m.pid===p.id)&&p.state!=='paused'),idle=open.filter(p=>p.state==='paused'&&!mine.some(m=>m.pid===p.id));
   const rows=[...mine.map(m=>missionRow(m,open.find(p=>p.id===m.pid),true)),...quiet.map(p=>kRow({lead:kMark('k_target',GOAL_TINTS[1],'sm'),title:p.title,
     sub:p.next&&p.next.title?p.next.title+(p.next.sub?'. '+p.next.sub:''):(p.status||{}).line||'',meta:[kChip(p.state==='paused'?'Paused':(p.status||{}).title||'Nothing out',(p.waiting||[]).length?'warn':'')],on:()=>pursuitOpen(p.id)}))];
-  const sec=rows.length?kSec({title:'For your goals',sub:'Sent out by a goal, and changed by it.'},kList(rows)):null;if(sec)sec.dataset.missions='goals';
+  // a paused goal is a goal, not a mission: said in a line with the way to it
+  const sec=rows.length||idle.length?kSec({title:'For your goals',sub:'Sent out by a goal, and changed by it.'},rows.length?kList(rows):kText('No mission is out for a goal right now.'),
+    idle.length?kLinks(idle.length===1?'Paused goal:':'Paused goals:',idle.map(p=>kInLink(p.title,()=>pursuitOpen(p.id),'Open this goal'))):null):null;if(sec)sec.dataset.missions='goals';
   jobPaint(body,jobListHead(),
     jobReady(),
     ps.bar||jobRows().bar,
@@ -299,7 +301,7 @@ function jobListHead(){
   const wait=all.filter(j=>j.waiting).length+asking,run=all.filter(j=>j.running),on=all.filter(j=>j.enabled);
   const next=on.filter(j=>j.next_run).sort((a,b)=>a.next_run-b.next_run)[0],n=k=>kNumWord(k),many=k=>k===1?' mission':' missions',low=x=>x.charAt(0).toLowerCase()+x.slice(1);
   const own=run.length||on.length,ownSay=run.length?low(n(run.length))+' running on '+(run.length===1?'its':'their')+' own':on.length?low(n(on.length))+' on '+(on.length===1?'its':'their')+' own':'';
-  const say=wait?n(wait)+(asking===wait?(wait===1?' goal waits':' goals wait'):many(wait)+(wait===1?' waits':' wait'))+' for you.'
+  const say=wait?n(wait)+(wait===1?' thing waits':' things wait')+' for your answer.'
     :busy.length?n(busy.length)+' at work for your goals'+(ownSay?', '+ownSay:'')+'.'
     :run.length===1?(run[0].title||run[0].name)+' is running now.':run.length?n(run.length)+many(run.length)+' are running now.'
     :on.length?n(on.length)+many(on.length)+(on.length===1?' is':' are')+' on.':goals.length?'Nothing is out for your goals right now.':all.length?'Every mission is switched off.':'Give Bento a job of its own.';
@@ -311,7 +313,7 @@ function jobListHead(){
       actions:[kBtn('New mission',()=>jobGo('new'),{kind:'primary',icon:'plus'})],
       facts:s.runs_7d?[kBtn(kCount(s.runs_7d,'run','runs')+' this week',()=>jobSetTab('history'),{size:'sm',kind:'quiet'}),
         s.failed_7d?kBtn(s.failed_7d+' failed',()=>{JOBS.histShow='failed';jobSetTab('history')},{size:'sm',kind:'quiet',icon:'k_alert'}):null].filter(Boolean):null}),
-    kTabs(JOB_TABS.map(id=>({id,label:JOB_TAB_NAMES[id],n:id==='run'&&all.length?all.length:null})),JOBS.tab,jobSetTab)];
+    kTabs(JOB_TABS.map(id=>({id,label:JOB_TAB_NAMES[id],n:id==='run'&&all.length+sent.length?all.length+sent.length:null})),JOBS.tab,jobSetTab)];
 }
 /* Yours, on their own time. Each can feed a goal. Grouped by the company each belongs to (company.of_flow), the open one first. */
 function jobGroups(rows){

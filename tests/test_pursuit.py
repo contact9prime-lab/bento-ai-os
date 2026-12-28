@@ -265,7 +265,8 @@ def test_it_never_looks_more_often_than_allowed(w):
     for t in looks:
         by_day[dt.date.fromtimestamp(t)] = by_day.get(dt.date.fromtimestamp(t), 0) + 1
     assert set(by_day.values()) == {3} and min(b - a for a, b in zip(looks, looks[1:], strict=False)) >= 30 * MIN
-    assert sum(k == "limit" for k in kinds(w, p)) == 3           # said once a day, never once a minute
+    asks = [x for x in pm.log(w.store, p["id"], 500, "ask") if "Carry on now" in x["text"]]
+    assert len(asks) == 3 and "limit" not in kinds(w, p)          # asked once a day, never once a minute, and not said twice
 
 
 def test_the_ai_limit_stops_it_until_tomorrow(w):

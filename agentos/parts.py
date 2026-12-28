@@ -436,7 +436,7 @@ async def mission_status(tb, mission: str = "", part: str = "") -> str:
             if part in pursuitmind.PARTS and part != "now":
                 # its record holds what web pages said, so the turn that reads it is marked as if it had read them
                 return (tools_tainted() if p["tainted"] else "") + pursuitmind.part(cfg, store, p, part)
-            return pursuit.text(pursuit.view(store, p, cfg, full=True))
+            return (tools_tainted() if p["tainted"] else "") + pursuit.text(pursuit.view(store, p, cfg, full=True))
         d = missionview.detail(store, cfg, mission) or next(
             (missionview.detail(store, cfg, f["name"]) for f in store.list_flows()
              if mission.lower() in ((f.get("description") or "").lower(), f["name"].replace("-", " ").lower())), None)

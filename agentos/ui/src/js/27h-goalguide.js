@@ -124,11 +124,11 @@ function goalFitCard(f,go,did){
 
 /* ---- everything else about a goal, one part at a time ---- */
 function goalParts(g,acts){
-  const m=g.mission||g.past,found=m&&(((m.grow||{}).learned||[]).length||(m.made||[]).length),steps=acts.length>0||!m;
-  const tab=GOALS.tab||(found?'found':steps?'plan':'has'),box=kStack(),left=acts.filter(s=>['todo','doing'].includes(s.state)).length,work=acts.filter(s=>s.kind==='work'&&['todo','doing'].includes(s.state)).length;
-  box.append(kTabs([found?{id:'found',label:'What it found'}:null,{id:'plan',label:m?'The steps':'The plan',n:left||null},m?null:{id:'bento',label:'What Bento does',n:work||null},{id:'has',label:'What it has'},{id:'how',label:'How it’s going'}].filter(Boolean),tab,t=>{GOALS.tab=t;goalPaint()}));
-  if(tab==='found')box.append(m&&pursuitFound(m)||kText('Nothing yet.'));
-  else if(tab==='bento')goalDoing(box,g,acts);
+  // what it has is on the shelf under the title (27j): here is the plan and how it is going
+  const m=g.mission||g.past,steps=acts.length>0||!m,shelf=!!goalShelf(g),box=kStack(),left=acts.filter(s=>['todo','doing'].includes(s.state)).length,work=acts.filter(s=>s.kind==='work'&&['todo','doing'].includes(s.state)).length;
+  const tabs=[steps?{id:'plan',label:m?'The steps':'The plan',n:left||null}:null,m?null:{id:'bento',label:'What Bento does',n:work||null},shelf?null:{id:'has',label:'What it has'},{id:'how',label:'How it’s going'}].filter(Boolean),tab=tabs.some(x=>x.id===GOALS.tab)?GOALS.tab:tabs[0].id;
+  if(tabs.length>1)box.append(kTabs(tabs,tab,t=>{GOALS.tab=t;goalPaint()}));
+  if(tab==='bento')goalDoing(box,g,acts);
   else if(tab==='has')goalHas(box,g);
   else if(tab==='how'){
     if(m&&(m.points||[]).length>1)box.append(pursuitCourse(m));
