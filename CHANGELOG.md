@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.138.1 — 2026-12-28
+
+**A service you signed in to stays signed in when Bento restarts**
+
+- **INDmoney, Notion and the others no longer ask you to sign in again after a restart.** Bento kept the sign-in but forgot when it ran out, so it sent an old one, was refused and started over. It renews it by itself now.
+- A sign-in your vault can't open yet (you chose *only while I'm signed in*) is waited for. Before, a new sign-in could be started over the top of it.
+- Some services don't let an app renew a sign-in. Zerodha's Kite is one, so it still asks you when its own session ends.
+
 ## 0.138.0 — 2026-12-27
 
 **Goals think, missions do**
