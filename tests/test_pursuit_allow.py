@@ -422,7 +422,9 @@ def test_a_step_past_its_share_is_told_once_to_finish(w):
 
 def test_after_reading_the_web_a_mission_still_saves_its_notes_and_nothing_else(w, tmp_path):
     """Three agents waited minutes for a yes to save notes in the folder the person had given them."""
+    from agentos import pursuitfree
     p = start(w)
+    pursuitfree.off(w.store, p["flow"])                                # where the sandbox works a goal starts with that yes: here is what holds without it
     pdp = PDP(w.cfg, w.store)
     tb = Toolbox(w.cfg, w.store)
     taint = [{"tool": "fetch_url", "source": "https://example.org"}]
@@ -438,8 +440,15 @@ def test_after_reading_the_web_a_mission_still_saves_its_notes_and_nothing_else(
     os.makedirs(tmp_path / "missions" / p["flow"], exist_ok=True)
     os.symlink(tmp_path, tmp_path / "missions" / p["flow"] / "out")
     assert ask(f"missions/{p['flow']}/out/notes.md").rule == "taint", "a link out of the folder is out of the folder"
+    # with the yes to run its own code, saving a script in its own folder is part of it, and still nothing outside that folder
+    script = f"missions/{p['flow']}/run.sh"
+    pursuitfree.on(w.store, p["flow"])
+    assert ask(script).effect == "allow"
+    for bad in ("run.sh", f"missions/{p['flow']}/../other/run.sh", f"missions/{p['flow']}/.hidden/run.sh", f"missions/{p['flow']}/out/run.sh", f"missions/{p['flow']}/page.html", "missions/another/run.sh"):
+        assert ask(bad).rule == "taint", bad
+    assert ask(script, flow="").rule == "taint" and ask(script, flow="another").rule == "taint"
     w.cfg["security"] = {"taint": "strict"}
-    assert ask(good).effect == "deny"
+    assert ask(good).effect == "deny" and ask(script).effect == "deny", "strict still refuses, whatever was said yes to"
     w.cfg["security"] = {}
     pm.set_state(w.store, p["id"], "paused")
     assert ask(good).rule == "taint"

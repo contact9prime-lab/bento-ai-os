@@ -350,7 +350,7 @@ def _items(store, now: float) -> list[dict]:
             if choices and not opts:
                 base["text"] = (base["text"] + "\nFor example: " + "; ".join(choices)).strip()
             out.append({**base, "ident": key + ":" + a["state"], "kind": "ask", "refs": _refs(p), "of": p["title"], "mark": "🏳️", "opts": opts,
-                        "urgent": a["kind"] == "action", "own": not (p["tainted"] or a["taint"])})
+                        "urgent": a["kind"] == "action", "soon": a["kind"] == "more", "own": not (p["tainted"] or a["taint"])})
         elif i["mission"] == "standby" and i["kind"] in brief.ASKS:
             out.append({**base, "ident": f"standby:{key}", "kind": "ask", "refs": ["bento:standby"], "of": "Cloud standby", "mark": "☁️", "opts": []})
         elif i["mission"] in flows and i["kind"] in brief.ASKS and not key.startswith("missionend:"):
@@ -402,7 +402,8 @@ def _log(store, now: float) -> list[dict]:
             t = "Its plan is ready. " + t[10:] if t.startswith("The plan: ") else t
         bad = r["kind"] in ("limit", "gap") or t.startswith(("Didn't work", "Not finished", "It didn't work"))
         out.append({"ident": f"log:{r['pid']}:{r['id']}", "kind": "trouble" if bad else "done", "refs": _refs(dict(r)), "of": r["title"], "mark": "🏁" if r["kind"] == "end" else "🏳️",
-                    "title": "", "text": _plain(t, 400), "at": r["at"], "item": "", "opts": [], "urgent": False, "run": "", "own": not r["tainted"], "final": r["kind"] == "end"})
+                    "title": "", "text": _plain(t, 400), "at": r["at"], "item": "", "opts": [], "urgent": False, "run": "", "own": not r["tainted"], "final": r["kind"] == "end",
+                    **({"roll": 0} if r["kind"] == "limit" else {})})           # it has stopped: that isn't kept for the next round-up
     return out
 
 
@@ -492,7 +493,7 @@ def due(cfg: dict, store, channel: str, chat: str = "", now: float | None = None
             for a in n.get("asks", ()):
                 _put(store, a, channel, "muted", now)
             continue
-        if not n["urgent"] and (not awake or (waits and n["kind"] in ("ask", "step") and not n.get("asks"))):
+        if not n["urgent"] and (not awake or (waits and n["kind"] in ("ask", "step") and not n.get("asks") and not n.get("soon"))):
             continue
         ready.append(n)
     out, left = [], HOUR_MAX - store.db.execute("SELECT COUNT(DISTINCT batch) n FROM phone_news WHERE channel=? AND how='sent' AND at>?", (channel, now - 3600)).fetchone()["n"]

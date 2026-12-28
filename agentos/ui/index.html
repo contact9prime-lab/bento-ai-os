@@ -790,6 +790,8 @@ body.act-approving #working,body.act-approving .mf-working{cursor:pointer}
 /* whose work it is and why now, before what it does */
 .approval .astory{margin:0 0 8px;padding:9px 11px;border-radius:10px;background:color-mix(in srgb,var(--acc) 9%,transparent);font-size:var(--fs-sm);line-height:1.45;color:var(--txt);overflow-wrap:anywhere}
 .approval .astory p{margin:5px 0 0}
+/* on the goal's own page the page has said whose this is: the card starts with what it asks */
+.k-now .approval :is(.astory,.atitle){display:none}
 .approval .awho{display:flex;flex-wrap:wrap;gap:3px 14px;font-weight:600}
 .approval .awho i{font-style:normal;font-weight:400;color:var(--dim)}
 .approval .aother{color:var(--dim)}
@@ -800,6 +802,27 @@ body.dev-touch .approval .aother button{min-height:44px}
 .approval .ameans.warn{border-left:3px solid var(--warn,#f0b429);padding-left:8px}
 .approval .ameans p{margin:0 0 4px}
 .approval .ameans p:last-child{margin-bottom:0}
+/* a script, explained: the AI's words, its steps, the same rows of facts every time, then the lines that matter with
+   nothing to scroll (09-websocket.js apScript) */
+.approval .ascript{display:grid;gap:10px;margin:8px 0 4px;min-width:0}
+.approval .asay{font-size:var(--fs-md);line-height:1.5;color:var(--txt);overflow-wrap:anywhere}
+.approval .asay[hidden]{display:none}
+.approval .asay p{margin:0}
+.approval .asay small{display:block;margin-top:3px;color:var(--dim);font-size:var(--fs-sm)}
+.approval .asay.wait p{color:var(--dim)}
+.approval .alabel{font-size:var(--fs-sm);font-weight:600;color:var(--dim);margin-bottom:-6px}
+.approval .alabel.more{font-weight:400;margin:-4px 0 0}
+.approval .asteps{margin:0;padding-left:20px;font-size:var(--fs-sm);line-height:1.55;color:var(--txt)}
+.approval .afacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;margin:0;border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;background:var(--line)}
+.approval .afacts>div{background:var(--bg2);padding:7px 10px;min-width:0}
+.approval .afacts dt{font-size:var(--fs-xs,11px);color:var(--dim);margin:0}
+.approval .afacts dd{margin:1px 0 0;font-size:var(--fs-sm);font-weight:600;color:var(--txt);overflow-wrap:anywhere}
+.approval .afacts .ok dd{color:var(--ok)}
+.approval .afacts .warn{background:color-mix(in srgb,var(--warn) 10%,var(--bg2))}
+.approval .amain{font-family:var(--mono);font-size:var(--fs-sm);line-height:1.5;background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md);padding:9px 11px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--txt)}
+.approval .amain .in{background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.approval .amain .out{background:color-mix(in srgb,var(--err) 12%,transparent);color:var(--dim)}
+.approval .acmd.whole{max-height:none;overflow:visible;word-break:normal;overflow-wrap:anywhere}
 .approval .awhat{color:var(--acc);font-size:var(--fs-sm);padding:4px 0;min-height:var(--tap,24px);background:none;border:0;cursor:pointer}
 .approval .achoices{margin:2px 0 0;padding-left:18px;color:var(--dim);font-size:var(--fs-sm);line-height:1.45}
 .approval .achoices[hidden]{display:none}
@@ -9762,6 +9785,9 @@ body.dev-touch .convgrp.proj button{min-height:44px;min-width:44px}
   .made-row .made-card .made-acts button,.made-row .made-card .made-rev button{min-height:44px}
 }
 body.phone .made-row .made-card .made-acts button,body.phone .made-row .made-card .made-rev button{min-height:44px}
+
+/* what a goal ran, in its chat (14j-goalran.js) */
+[data-goal-work]{margin:6px 0;max-width:640px}
 /* The pages of a file Bento made (10k-madeview.js): the peek under an answer, and the view. */
 .mpv-frame{border:0;background:#fff;transform-origin:0 0;display:block;position:absolute;top:0;left:0;pointer-events:none;color-scheme:light}
 .made-row .made-card .mpv-peek{grid-column:1 / -1;position:relative;overflow:hidden;width:100%;height:196px;padding:0;margin:2px 0 0;border:1px solid var(--line);
@@ -9945,6 +9971,21 @@ body.dev-touch .k :is(.k-btn,.k-tab,.k-check,.k-link,.k-stp,.k-in-link),body.dev
 .k .k-bar.end{justify-content:flex-end}
 .k .k-bar.stay{position:sticky;bottom:0;z-index:3;margin:0 -4px;padding:12px 4px;border-top:1px solid transparent}
 .k .k-bar.stay.over{background:linear-gradient(var(--k-surface,var(--bg2)) 0 0),var(--bg2);border-top-color:var(--k-line)}
+
+/* ---- a shelf: compartments that are always there, always in this order ---- */
+.k .k-shelf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;border:1px solid var(--k-line);border-radius:var(--k-r-card);overflow:hidden;background:var(--k-line)}
+.k .k-shelf-b{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:center;min-height:62px;padding:10px 12px;border:0;background:var(--k-surface);color:var(--k-ink);font:inherit;text-align:left;cursor:pointer}
+.k .k-shelf-b>.k-mark{grid-row:span 2}
+.k .k-shelf-t{display:flex;align-items:baseline;gap:7px;min-width:0}
+.k .k-shelf-l{font-weight:650;font-size:var(--fs-md)}
+.k .k-shelf-n{font-size:var(--fs-sm);font-weight:650;color:var(--k-mute);font-variant-numeric:tabular-nums}
+.k .k-shelf-s{font-size:var(--fs-sm);color:var(--k-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.k .k-shelf-b.on{box-shadow:inset 0 -3px 0 var(--tint,var(--acc));background:color-mix(in srgb,var(--tint,var(--acc)) 7%,var(--k-surface))}
+.k .k-shelf-b.none :is(.k-shelf-l,.k-shelf-n){color:var(--k-mute);font-weight:500}.k .k-shelf-b.none>.k-mark{opacity:.45}
+@media (hover:hover){.k .k-shelf-b:not(.on):hover{background:var(--k-tone)}}
+.k .k-shelf-b:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+@container k (max-width:620px){.k .k-shelf-b{grid-template-columns:minmax(0,1fr);justify-items:center;padding:9px 4px;gap:4px;text-align:center}.k .k-shelf-b>.k-mark{grid-row:auto}.k .k-shelf-s{display:none}
+  .k .k-shelf-t{flex-direction:column;align-items:center;gap:0}.k .k-shelf-l{font-size:var(--fs-xs);letter-spacing:-.01em}}
 
 /* ---- list: rows inside a card, divided by hairlines ---- */
 .k .k-list{display:flex;flex-direction:column}
@@ -12913,13 +12954,6 @@ async function dramaSceneRecord(pb){
   }
   dramaPaint(pb);
 }
-
-/* An episode just finished (the server says so once): offer the clip, never record it. */
-function dramaOffer(ev){
-  if(!ev||!ev.episode||ev.episode===DRAMA.seen)return;
-  DRAMA.seen=ev.episode;
-  toast('Something went wrong and your agents put it right. Keep it as a 15 second clip?',{label:'Make a clip',go:()=>openApp('drama'),ms:9000,kind:'info'});
-}
 /* ---------------- the Arena: one task, two or four brains, side by side ----------------
    agentos/arena.py + /api/arena. The window opens maximised and splits into two or four
    panes, one per brain, each streaming its work with a live HUD: time, tokens a second
@@ -13478,6 +13512,15 @@ function kTabs(items,active,on){
   return t;
 }
 
+/* A shelf: a few compartments that are always there, in the same order, each saying how many it holds and the newest.
+   One opens below when pressed, and closes when pressed again. For things somebody comes back to find. */
+function kShelf(items,value,on){
+  const g=kEl('div','k-shelf');g.setAttribute('role','group');
+  items.forEach(it=>{const b=kEl('button','k-shelf-b'+(it.id===value?' on':'')+(it.n?'':' none'));b.type='button';b.setAttribute('aria-expanded',it.id===value?'true':'false');b.dataset.on=it.id;
+    kTint(b,it.tint);const t=kEl('span','k-shelf-t');t.append(kEl('span','k-shelf-l',it.label),kEl('span','k-shelf-n',it.n||0));
+    b.append(kMark(it.icon,it.tint,'sm'),t,kEl('span','k-shelf-s',it.n?it.last||'':'None yet'));b.onclick=()=>on(it.id);g.append(b)});
+  return g;
+}
 function kSec(o,...kids){
   o=o||{};
   const s=kEl('section','k-sec');
@@ -14053,6 +14096,7 @@ function kGallery(){
     kThoughts([{when:'2 min ago',title:'Write to people who came once',open:true,saw:true,parts:[['It saw','Four of eleven visitors joined.'],['Because','They know the room.'],['Expects','1 to 3 new students']],opts:[{title:'Write to people who came once',why:'They know the room',on:true},{title:'Another paid ad',why:'The last one brought nobody'}]}]),
     kTalk([{q:'Why not another ad?',a:'The last one ran three days and nobody joined.'}]),kHold(kText('A card from another part of Bento.')),
     kTabs([{id:'a',label:'Overview'},{id:'b',label:'People',n:4},{id:'c',label:'Settings'}],'a',noop),
+    kShelf([{id:'a',label:'Files',icon:'k_book',tint:'#0f766e',n:7,last:'Class-plan.xlsx'},{id:'b',label:'Findings',icon:'search',tint:'#b45309',n:0}],'a',noop),
     kStepper(['What','Name and goal','Who','Files','Make it'],2,noop),
     kBar({},kSearch('Search the graph','',noop),kBtn('Edit',noop,{icon:'k_edit'}),kBtn('Delete',noop,{kind:'danger',icon:'k_trash'}),
       kBtn('Open a sheet',()=>{const s=kSheet({title:'A sheet',sub:'One decision that needs more than yes or no.',
@@ -19564,15 +19608,17 @@ async function gbPicLoad(){
 }
 function gbPicPaint(e){
   const d=GB.pd,c=d&&d.cells.find(x=>x.ref===e.dataset.ref);e.hidden=!c;if(!c)return;
+  if(!c.of&&!(d.picture||{}).ready){e.hidden=true;return}            // nothing to count yet: an empty box of one colour says less than no box
   const p=d.picture||{},src='/api/box/still/'+d.sig+'/wide/'+(d.night?'night':'day'),q=(p.spots||{})[c.ref],inside=(p.shots||[]).includes(c.ref);
   const want=p.ready?(inside?src+'?shot='+encodeURIComponent(c.ref):q?src+'#'+c.ref:''):'';
-  if(want&&e.dataset.src===want)return;
+  if(e.dataset.shown||want&&e.dataset.src===want)return;
   // the plain count stands there until a picture has arrived, and the last picture until the next one has
   if(!e.dataset.src)gbPicPlain(e,c);
   if(want){
     const i=gbEl('img');i.alt='';i.src=want;
     if(!inside){const w=Math.max(.08,q.w),h=Math.max(.08,q.h);Object.assign(i.style,{width:100/w+'%',height:100/h+'%',left:-q.x/w*100+'%',top:-q.y/h*100+'%'});i.className='near'}
-    i.onload=()=>{e.dataset.src=want;e.replaceChildren(i)}}
+    i.onload=()=>{if(e.dataset.shown)return;                   // its room's picture came first (24zn): this one, cut for another shape, would leave a blank corner of it
+      e.dataset.src=want;e.replaceChildren(i)}}
 }
 function gbPicPlain(e,c){
   // sized from the place it was given, which it has only once it is on the page
@@ -21652,7 +21698,7 @@ async function initCopilot(w,panel){
       <button class="cp-attach cp-snap" data-ic="camera" title="Snap this app — attach a screenshot of the screen so it can see the problem">▣</button>
       <button class="cp-attach cp-pick" data-ic="image" title="Add an image — or paste one (Ctrl+V), or drop it here">＋</button>
       <button class="cp-send" data-ic="send">↑</button></div>`;
-  const feedEl=panel.querySelector('.cp-feed');
+  const feedEl=panel.querySelector('.cp-feed');feedEl._panel=panel;
   const input=panel.querySelector('.cp-in');
   const sendBtn2=panel.querySelector('.cp-send');
   // Images, the same three doors as Chat and the prompt bar: paste, drop, pick.
@@ -21721,9 +21767,12 @@ async function initCopilot(w,panel){
       const msgs=all.slice(-12);
       feedEl.innerHTML=msgs.map(m=>m.role==='user'
         ?`<div class="${(m.meta||{}).by==='bento'?'mf-own':'mf-user'}">${esc(m.content)}</div>`
+        :(m.meta||{}).goal_work?`<div data-goal-msg="${esc(m.id||'')}"></div>`
         :m.role==='assistant'?(/^\[huddle ·/.test(m.content||'')&&typeof huddleCard==='function'
           ?huddleCard(huddleParse(m.content),null,false,'huddle')
           :mfWho(((m.meta||{}).speaker)||'')+`<div class="mf-body body">${md(m.content||'')}</div>`):'').join('');
+      // what a goal ran is drawn, never read out as an answer (14j-goalran.js)
+      feedEl.querySelectorAll('[data-goal-msg]').forEach(x=>{const m=msgs.find(y=>y.id===x.dataset.goalMsg),el=m&&goalRan(m);if(el)x.replaceWith(el);else x.remove()});
       if(typeof fileChips==='function')fileChips(feedEl);
       stickDown(feedEl,true);
     }catch(e){}
@@ -27318,22 +27367,23 @@ function buildApprovalBox(ev,cur){
   box.innerHTML=`<div class="atitle">${avatarImg(askKey,'av-ap')}Approval needed${who?' · '+esc(who):''}${from}</div>`
     +apStory(card.story)
     +`<div class="agoal${card.said?' said':''}" title="${card.said?'What the agent said it is doing':'What this step does'}">${esc(apGoalLine(card))}</div>`
-    // what it means for you: who wants what, a hidden script decoded, what its text does
-    +((card.means||[]).length?`<div class="ameans${card.hidden?' warn':''}">${(card.means||[]).map(m=>`<p>${esc(m)}</p>`).join('')}</div>`:'')
-    +(card.body?`<div class="acmd${long?' clip':''}"${fold?' hidden':''}>${esc(card.body)}</div>`:'')
-    +`<button class="amore" type="button"${long||fold?'':' hidden'}>${fold?'See the code':'Show all'} · ${card.lines} line${card.lines===1?'':'s'}</button>${cut}`
+    // a script is explained, in the same places every time (apScript); anything else in its two or three sentences
+    +(card.script&&!card.hidden?`<div class="ameans"><p>${esc((card.means||[])[0]||'')}</p></div><div class="ascript"></div>`:(card.means||[]).length?`<div class="ameans${card.hidden?' warn':''}">${(card.means||[]).map(m=>`<p>${esc(m)}</p>`).join('')}</div>`:'')
+    +(card.body?`<div class="acmd${card.script?' whole':long?' clip':''}"${fold?' hidden':''}>${esc(card.body)}</div>`:'')
+    +`<button class="amore" type="button"${long||fold?'':' hidden'}>${card.script?'See the whole script':fold?'See the code':'Show all'} · ${card.lines} line${card.lines===1?'':'s'}</button>${cut}`
     +`<div class="areason">${card.code&&/^Runs Python code/.test(ev.reason||'')?'':esc(ev.reason||'')}</div><div class="btns">${o&&(o.script||o.mission)
       // a kept script (scripts.py): the yes is for the script, so that is the button; once is the smaller one
       ?`<button class="allow always" data-rem="always">${esc(o.label)}</button><button class="deny always" data-rem="once">Only this once</button><button class="deny">Deny</button>`
       :`<button class="allow">${o?'Allow once':'Allow'}</button><button class="deny">Deny</button>${rem}`}</div>`;
   const pre=box.querySelector('.acmd'),more=box.querySelector('.amore');
   more.onclick=e=>{e.stopPropagation();const open=pre.classList.toggle('open');if(fold)pre.hidden=!open;
-    more.textContent=open?(fold?'Hide the code':'Show less'):(fold?'See the code · ':'Show all · ')+card.lines+' line'+(card.lines===1?'':'s')};
+    more.textContent=open?(fold?'Hide the code':'Show less'):(card.script?'See the whole script · ':fold?'See the code · ':'Show all · ')+card.lines+' line'+(card.lines===1?'':'s')};
   // wrapping can make a short body tall (one 300-character line): measure once placed
   requestAnimationFrame(()=>{if(pre&&!pre.classList.contains('open')&&pre.scrollHeight>pre.clientHeight+2){
     pre.classList.add('clip');more.hidden=false}});
   const go=box.querySelector('.astory button');
   if(go)go.onclick=e=>{e.stopPropagation();coOpenNamed(card.story.company)};
+  if(card.script&&!card.hidden)apScript(box.querySelector('.ascript'),ev,card.script);
   if(ev.ethics){apEthics(box,ev);return box}
   apChoices(box,card);
   /* a connection a program opened (netwatch.py): the AI may explain it, never answer it */
@@ -27349,6 +27399,31 @@ function buildApprovalBox(ev,cur){
     toast(o.note&&standing?o.note:('✓ '+who+' may do this '+words+' (Permissions)'));
   });
   return box;
+}
+/* A script, for somebody who doesn't read code: what it does in plain words (the AI's reading, asked for by the card
+   itself so nobody has to press anything), its own steps, the same rows of facts on every card, and the few lines that
+   matter with nothing to scroll. Reported over a hundred lines of Python in a box: "it should explain the script … basic
+   script should be shown and less clicks". The facts are Bento's reading (scriptwords.py) and stand apart from the AI's.
+   Text nodes only: every word here is somebody's code. */
+var AP_SAID={};
+function apScript(at,ev,s){
+  const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+  const say=el('div','asay'),words=el('p','',''),by=el('small','','');say.append(words,by);at.append(say);
+  const show=r=>{const t=r&&r.text;say.classList.remove('wait');
+    words.textContent=t||(s.about?'It says it is for: '+s.about:'');by.textContent=t?'Explained by the AI. The rows below are read from the script by Bento.':r&&r.error&&!s.about?'No AI could explain this one just now.':'';
+    say.hidden=!words.textContent&&!by.textContent};
+  const k=s.id||ev.id;
+  if(AP_SAID[k])show(AP_SAID[k]);
+  else{say.classList.add('wait');words.textContent='Reading the script for you…';
+    fetch('/api/approvals/'+encodeURIComponent(ev.id)+'/explain',{method:'POST'}).then(r=>r.json()).then(r=>{if(r.text)AP_SAID[k]=r;show(r)}).catch(()=>show(null))}
+  if((s.steps||[]).length>1){const o=el('ol','asteps');s.steps.forEach(x=>o.append(el('li','',x[0].toUpperCase()+x.slice(1))));at.append(el('div','alabel','Step by step'),o)}
+  const f=el('dl','afacts');(s.facts||[]).forEach(x=>{const d=el('div',x.tone||'');d.append(el('dt','',x.k),el('dd','',x.v));f.append(d)});at.append(f);
+  const c=s.change,m=(c&&c.main)||s.main||{};
+  if(m.text){
+    at.append(el('div','alabel',c?'What changes in it: '+c.added+' line'+(c.added===1?'':'s')+' in, '+c.removed+' out':'The main part of it'));
+    const pre=el('div','amain');m.text.split('\n').forEach(x=>pre.append(el('div',c?(x[0]==='+'?'in':x[0]==='-'?'out':''):'',x||' ')));at.append(pre);
+    if(m.more)at.append(el('div','alabel more','and '+m.more+' more line'+(m.more===1?'':'s')));
+  }
 }
 /* What each button does, from the server (approvalcard.choices): on the button as its
    tooltip, and as a list a tap opens, because a phone has no hover. Reported as "I don't
@@ -27809,6 +27884,7 @@ function handle(ev){
       curBody.parentNode.insertBefore(errBox(ev),curBody); scrollDown(); break;}
     case 'needs':{   // the lead asked which service you have an account with (10g-needs.js)
       if(typeof needsLive==='function')needsLive(ev,_cid,_cur);break;}
+    case 'goal_said':goalRanLive(ev);break;    // a goal's work, in its chat (14j-goalran.js)
     case 'made':{    // what this turn made: Open, and approve where it waits (10j-chatmade.js)
       if(typeof madeLive==='function')madeLive(ev,_cid,_cur);break;}
     case 'turn_end':{
@@ -28135,7 +28211,8 @@ function handle(ev){
     case 'arena': arenaEvent(ev); break;
     case 'checkpoint': ttLayoutSave(ev.id); if(TT.w&&TT.conv===ev.conversation_id)refreshApp('timetravel'); break;
     case 'timetravel': if(TT.w)refreshApp('timetravel'); break;
-    case 'drama': dramaOffer(ev); if(typeof refreshApp==='function')refreshApp('drama'); break;
+    // a new episode is waiting in Drama, for whoever opens it. It never asks: a pop-up offering a clip sat over people's work
+    case 'drama': if(typeof refreshApp==='function')refreshApp('drama'); break;
     case 'browser_attention': browserAttention(ev); break;
     case 'recordings': case 'recording_run': case 'recording_offer': rcdEvent(ev); break;
     case 'browser_own': ownbEvent(ev); break;
@@ -28865,6 +28942,7 @@ async function openConv(cid){
   d.messages.forEach((msg,pos)=>{
     // a free talk is one card that grows message by message (24f-freetalk.js)
     if(msg.meta&&msg.meta.freetalk&&typeof freeTalkRender==='function'&&freeTalkRender(msg))return;
+    if((msg.meta||{}).goal_work){const x=goalRan(msg);if(x)feed.appendChild(x);return}   // what its goal ran (14j-goalran.js)
     const m=document.createElement('div');m.className='msg '+msg.role;
     // every message knows itself, for Copy, Edit, Try again and the versions (10i-chatmore.js)
     m.dataset.mid=msg.id||'';m.dataset.pos=pos;m._msg=msg;
@@ -39257,10 +39335,12 @@ function pursuitRows(){return coScope('jobs',(PURSUIT.d||{}).pursuits||[],p=>p.c
 function goalMissionRows(){const ok=new Set(pursuitRows().rows.map(p=>p.id));return ((PURSUIT.d||{}).missions||[]).filter(m=>ok.has(m.pid))}
 function jobListView(body){
   const ps=pursuitRows(),mine=goalMissionRows(),open=ps.rows.filter(p=>['active','paused'].includes(p.state));
-  const quiet=open.filter(p=>!mine.some(m=>m.pid===p.id));
+  const quiet=open.filter(p=>!mine.some(m=>m.pid===p.id)&&p.state!=='paused'),idle=open.filter(p=>p.state==='paused'&&!mine.some(m=>m.pid===p.id));
   const rows=[...mine.map(m=>missionRow(m,open.find(p=>p.id===m.pid),true)),...quiet.map(p=>kRow({lead:kMark('k_target',GOAL_TINTS[1],'sm'),title:p.title,
     sub:p.next&&p.next.title?p.next.title+(p.next.sub?'. '+p.next.sub:''):(p.status||{}).line||'',meta:[kChip(p.state==='paused'?'Paused':(p.status||{}).title||'Nothing out',(p.waiting||[]).length?'warn':'')],on:()=>pursuitOpen(p.id)}))];
-  const sec=rows.length?kSec({title:'For your goals',sub:'Sent out by a goal, and changed by it.'},kList(rows)):null;if(sec)sec.dataset.missions='goals';
+  // a paused goal is a goal, not a mission: said in a line with the way to it
+  const sec=rows.length||idle.length?kSec({title:'For your goals',sub:'Sent out by a goal, and changed by it.'},rows.length?kList(rows):kText('No mission is out for a goal right now.'),
+    idle.length?kLinks(idle.length===1?'Paused goal:':'Paused goals:',idle.map(p=>kInLink(p.title,()=>pursuitOpen(p.id),'Open this goal'))):null):null;if(sec)sec.dataset.missions='goals';
   jobPaint(body,jobListHead(),
     jobReady(),
     ps.bar||jobRows().bar,
@@ -39278,7 +39358,7 @@ function jobListHead(){
   const wait=all.filter(j=>j.waiting).length+asking,run=all.filter(j=>j.running),on=all.filter(j=>j.enabled);
   const next=on.filter(j=>j.next_run).sort((a,b)=>a.next_run-b.next_run)[0],n=k=>kNumWord(k),many=k=>k===1?' mission':' missions',low=x=>x.charAt(0).toLowerCase()+x.slice(1);
   const own=run.length||on.length,ownSay=run.length?low(n(run.length))+' running on '+(run.length===1?'its':'their')+' own':on.length?low(n(on.length))+' on '+(on.length===1?'its':'their')+' own':'';
-  const say=wait?n(wait)+(asking===wait?(wait===1?' goal waits':' goals wait'):many(wait)+(wait===1?' waits':' wait'))+' for you.'
+  const say=wait?n(wait)+(wait===1?' thing waits':' things wait')+' for your answer.'
     :busy.length?n(busy.length)+' at work for your goals'+(ownSay?', '+ownSay:'')+'.'
     :run.length===1?(run[0].title||run[0].name)+' is running now.':run.length?n(run.length)+many(run.length)+' are running now.'
     :on.length?n(on.length)+many(on.length)+(on.length===1?' is':' are')+' on.':goals.length?'Nothing is out for your goals right now.':all.length?'Every mission is switched off.':'Give Bento a job of its own.';
@@ -39290,7 +39370,7 @@ function jobListHead(){
       actions:[kBtn('New mission',()=>jobGo('new'),{kind:'primary',icon:'plus'})],
       facts:s.runs_7d?[kBtn(kCount(s.runs_7d,'run','runs')+' this week',()=>jobSetTab('history'),{size:'sm',kind:'quiet'}),
         s.failed_7d?kBtn(s.failed_7d+' failed',()=>{JOBS.histShow='failed';jobSetTab('history')},{size:'sm',kind:'quiet',icon:'k_alert'}):null].filter(Boolean):null}),
-    kTabs(JOB_TABS.map(id=>({id,label:JOB_TAB_NAMES[id],n:id==='run'&&all.length?all.length:null})),JOBS.tab,jobSetTab)];
+    kTabs(JOB_TABS.map(id=>({id,label:JOB_TAB_NAMES[id],n:id==='run'&&all.length+sent.length?all.length+sent.length:null})),JOBS.tab,jobSetTab)];
 }
 /* Yours, on their own time. Each can feed a goal. Grouped by the company each belongs to (company.of_flow), the open one first. */
 function jobGroups(rows){
@@ -41560,14 +41640,6 @@ var PURSUIT_NOW={yes:['you','bell',2],question:['you','k_chat',2],working:['busy
   reading:['busy','sparkles',1],asleep:['rest','moon',4],paused:['rest','k_pause',-1],reached:['done','check',-1],ended:['rest','k_flag',-1]};
 /* somebody is at it this minute: the stage it's on turns, here and on its goal's page */
 function pursuitBusy(d){return d.state==='active'&&(PURSUIT_NOW[(d.status||{}).state]||[])[0]==='busy'}
-/* the few things worth knowing, and what there is to open: what somebody comes to this page for */
-function pursuitFound(d){
-  const g=d.grow||{},ls=g.learned||[],made=d.made||[],n=(d.study||{}).done||0;
-  if(!ls.length&&!made.length)return null;
-  return kGrid(ls.length&&made.length?300:560,ls.length?kCard({title:'What it found out',sub:n?'From '+kCount(n,'question','questions')+' it looked into, and what came of its steps.':''},kList(ls.slice(0,4).map(x=>({title:x.text,sub:x.from}))),
-      kBar({},d.study&&d.study.file?kBtn('Read all of it',()=>pursuitRead({title:'What it found out',file:d.study.file}),{size:'sm'}):null,kBtn('Every question',()=>pursuitTab('research'),{size:'sm',kind:'quiet'}))):null,
-    made.length?kCard({title:'What it made'},kList(made.map(m=>({title:m.title,sub:m.ago,on:()=>pursuitRead(m)})))):null);
-}
 /* it is over: how it went, and the next stretch one tap away, in the same mission with all it knows */
 function pursuitOnward(d){
   const g=d.grow||{},a=(d.waiting||[]).find(x=>x.kind==='onward'),aims=(g.onward||{}).aims||[];
@@ -41762,7 +41834,7 @@ function pursuitBrief(d,a){
   c.dataset.brief=d.id;return c;
 }
 /* the two answers in words, wherever it is asked */
-function pursuitYesNo(kind){return {action:['Yes, do it','No'],step:['Yes, go ahead','Not this'],measure:['Yes, count that','No'],real:['Use real money','Stay on paper'],more:['Carry on today','Go on tomorrow'],finish:['Yes, it\u2019s reached','Not yet'],unsure:['Yes, it happened','No, it didn\u2019t']}[kind]||['Yes','No']}
+function pursuitYesNo(kind){return {action:['Yes, do it','No'],step:['Yes, go ahead','Not this'],measure:['Yes, count that','No'],real:['Use real money','Stay on paper'],more:['Carry on now','Wait until tomorrow'],finish:['Yes, it\u2019s reached','Not yet'],unsure:['Yes, it happened','No, it didn\u2019t']}[kind]||['Yes','No']}
 function pursuitSay(a){
   return async(yes,text)=>{
     if(PURSUIT.busy)return;PURSUIT.busy=true;
@@ -41775,7 +41847,9 @@ function pursuitYes(a,small){
   const say=pursuitSay(a),w=pursuitYesNo(a.kind),size=small?{size:'sm'}:{},yes=kBtn(w[0],()=>say(true),{kind:'primary',...size});yes.dataset.ask='yes';
   const read=a.body?kBtn('Read it',()=>{const sh=kSheet({title:a.title,sub:/^You allowed/.test(a.sub||'')?a.sub:'Exactly what goes out if you say yes.',actions:[a.allow?kBtn('Allow this kind\u2026',()=>{sh.close();pursuitAllow(a)},{kind:'quiet'}):null,kBtn(w[1],()=>{sh.close();say(false)}),kBtn(w[0],()=>{sh.close();say(true)},{kind:'primary'})].filter(Boolean)},kWords(a.body,true))},size):null;
   if(small)return [read||kBtn(w[1],()=>say(false),size),yes];              // the rest is in Read it, and on the mission's own page
-  return [read,a.allow?kBtn('Allow this kind\u2026',()=>pursuitAllow(a),{kind:'quiet'}):null,kBtn(w[1],()=>say(false)),yes];
+  // the limit itself can go up, so the same question isn't back tomorrow
+  const always=a.kind==='more'?kBtn('Stop asking me this',()=>say(true,(a.choices||[])[2]||'Yes, and stop asking me this'),{kind:'quiet'}):null;if(always)always.dataset.ask='always';
+  return [read,a.allow?kBtn('Allow this kind\u2026',()=>pursuitAllow(a),{kind:'quiet'}):null,always,kBtn(w[1],()=>say(false)),yes];
 }
 function pursuitWaiting(a){
   const say=pursuitSay(a);let c;
@@ -42042,7 +42116,8 @@ function missionOpen(id){
 /* `m` is its goal's thinking, when what waits for a yes can be answered from here. `where` says which goal it is for */
 function missionRow(x,m,where){
   const s=x.standing,busy=s.state==='working',ask=m&&(m.waiting||[]).find(a=>(x.asks||[]).includes(a.id)&&a.kind!=='question');
-  const line=where?[x.goal.title,x.aim&&x.aim.title].filter(Boolean).join(' \u203a '):x.line;
+  // in a list of several goals' missions: whose it is comes first, and beside a yes what the yes does, never a bare button
+  const line=where?(s.state==='yes'&&x.line?x.line.replace(/\.$/,'')+'. For \u201c'+x.goal.title+'\u201d':[x.goal.title,x.aim&&x.aim.title].filter(Boolean).join(' \u203a ')):x.line;
   const r=kRow({lead:kMark(s.state==='yes'?'bell':s.state==='next'?'clock':['done','back'].includes(s.state)?'check':['failed','cut'].includes(s.state)?'k_alert':'zap',s.state==='yes'?GOAL_TINTS[2]:GOAL_TINTS[1],'sm',busy),
     title:x.title,sub:line,meta:[busy?kClock(x.since):!['yes','next'].includes(s.state)?x.ago:null,kChip(s.words,s.tone)].filter(Boolean),on:()=>missionOpen(x.id),
     acts:s.state==='yes'?(ask?pursuitYes(ask,true):[kBtn('See it',()=>missionOpen(x.id),{size:'sm'})]):null});
@@ -42104,6 +42179,50 @@ function missionJoin(flow,title){
   const sh=kSheet({title:'Join a goal',sub:'The goal hears what each run brings back, and can say what it needs from it. It keeps running on its own time, and the goal never changes or stops it.',
     actions:[on?kBtn('Leave the goal',()=>go(true),{kind:'quiet'}):null,kBtn('Join it',()=>go(false),{kind:'primary'})].filter(Boolean)},
     kField('Which goal does \u201c'+title+'\u201d help?',kSelect(gs.map(g=>({value:g.id,label:g.title})),pick,v=>{pick=v})));
+}
+/* ================= What a goal runs, in its own chat ==========================================================
+   goalsession.py writes a message in the goal's conversation when a mission goes out, comes back, fails or asks, so the work is
+   part of the session. Asked for as "whatever is getting executed by the goal it should be also shown on the chat". This draws
+   those messages the same way in the panel beside the goal (04a), in Chat (10) and in anything else that shows the thread.
+   A mission that is out stays live: who is on it and what they are doing, read every few seconds while it is on screen.
+
+   Built from the kit, text nodes only: a mission's words may be a web page's. GUI, phone and SUI: this. TUI: `bento goals show`. */
+var GSAID={IC:{out:['zap','#6d5bd0'],back:['check','#15803d'],failed:['k_alert','#b45309'],showed:['sparkles','#1d4ed8'],ask:['bell','#b45309'],said:['k_chat','#64748b']},t:0,busy:false};
+function goalRan(msg){
+  const w=(msg.meta||{}).goal_work;if(!w)return null;
+  const [ic,tint]=GSAID.IC[w.kind]||GSAID.IC.said,open=w.mission?()=>missionOpen(w.mission):()=>goalOpen(w.goal);
+  let el;
+  if(w.kind==='out')el=kCard({eyebrow:'Sent out',title:w.title,sub:w.why||'',on:open,label:'Open this mission',mark:{icon:ic,tint}},kText('Starting…'));
+  else if(w.kind==='back')el=kCard({eyebrow:w.whole<0?'Back, not finished':'Back',title:w.title,sub:w.said||'',mark:{icon:ic,tint}},
+    kBar({},...(w.files||[]).slice(0,4).map(f=>kBtn(f.kind==='report'?'Read it':f.name,()=>goalFileOpen({...f,ext:(f.path.split('.').pop()||'').toLowerCase()}),{size:'sm',icon:(GOAL_FILE_IC[f.kind]||GOAL_FILE_IC.data)[0]})),kBtn('See the mission',open,{size:'sm',kind:'quiet'})));
+  else if(w.kind==='failed')el=kCard({eyebrow:'Not finished',title:w.title,sub:w.why?w.why.replace(/\.$/,'')+'.':'',mark:{icon:ic,tint}},kBar({},kBtn('See what it did',open,{size:'sm',kind:'quiet'})));
+  else if(w.kind==='ask')el=kCard({eyebrow:'Waits for you',title:w.title,sub:w.body||'',mark:{icon:ic,tint}},kBar({},kBtn('Answer it on the goal',()=>goalOpen(w.goal),{size:'sm'})));
+  else el=kText(w.words||msg.content);
+  const r=kInline(el);r.dataset.goalWork=w.kind;r.dataset.said=msg.id||'';
+  if(w.kind==='out'){r.dataset.live=w.mission;goalRanSoon(300)}
+  return r;
+}
+/* a new line while the chat is open: once, wherever that thread is on screen */
+function goalRanLive(ev){
+  const add=box=>{if(!box||box.querySelector('[data-said="'+CSS.escape(ev.message.id)+'"]'))return;const el=goalRan(ev.message);if(!el)return;
+    const first=box.querySelector('.cp-empty,.empty');if(first)first.remove();box.append(el);stickDown(box)};
+  document.querySelectorAll('.cp-feed').forEach(f=>{const p=f._panel;if(p&&(p._pinned||p.dataset.thread)===ev.conversation_id)add(f)});
+  if(typeof feed!=='undefined'&&feed&&currentConv===ev.conversation_id)add(feed);
+}
+function goalRanSoon(ms){clearTimeout(GSAID.t);GSAID.t=setTimeout(goalRanTick,ms)}
+/* what each mission that is out is doing this minute, for the ones somebody can see */
+async function goalRanTick(){
+  const live=[...document.querySelectorAll('[data-live]')].filter(e=>e.dataset.goalWork==='out');if(!live.length)return;
+  if(document.hidden)return goalRanSoon(4000);
+  const seen=live.filter(e=>e.offsetParent);
+  for(const id of new Set(seen.map(e=>e.dataset.live))){
+    let d;try{d=await goalApi('/api/goals/missions/'+encodeURIComponent(id))}catch(e){d=null}
+    seen.filter(e=>e.dataset.live===id).forEach(e=>{
+      const c=e.querySelector('.k-card');if(!c)return;c.querySelectorAll('[data-now]').forEach(x=>x.remove());[...c.querySelectorAll('.k-p')].filter(x=>x.textContent==='Starting…').forEach(x=>x.remove());
+      if(!d){delete e.dataset.live;return}
+      const last=d.rows[d.rows.length-1],now=kStack(d.open?(last?kTrail(d.rows.slice(-3).map(r=>({who:r.who==='Bento'?'':r.who,what:r.what,detail:r.detail,took:r.took,since:r.going?r.at:0,state:r.going?(r.asks?'wait':'going'):r.ok?'ok':'bad'})),{keep:3}):kText('It has just gone out.')):kText(d.standing.words+'.'));
+      now.dataset.now='1';c.append(now);if(!d.open)delete e.dataset.live})}
+  goalRanSoon(4000);
 }
 /* ================= scheduler app ================= */
 /* A schedule set up for an app (tasks.app_id) opens that app in App Studio, where
@@ -70281,8 +70400,9 @@ function goalOne(page){
   const main=kStack();
   const how=g.to_n!=null&&g.progress_words||'';        // what somebody wants to know first is how far they are
   main.append(kHead({strip:true,back:{label:'Goals',on:goalBack},eyebrow:how?g.title:'',title:how?how.charAt(0).toUpperCase()+how.slice(1)+(/[.!?]$/.test(how)?'':'.'):g.title,sub:how?'':g.target,tint:t,pic:roomPic('goal',g.id,'goal:'+g.id),
-    facts:[kChip(st.words,st.tone),g.left,g.due_words,g.company_name].filter(Boolean),
+    facts:[g.mission&&st.words==='Just started'&&(g.mission.missions||[]).length>1?null:kChip(st.words,st.tone),g.left,g.due_words,g.company_name].filter(Boolean),
     actions:[kBtn('Show me',()=>lookOpen({kind:'goal',id:g.id}),{icon:'sparkles',size:'sm'}),kBtn('Change the goal',()=>goalEditSheet(g),{icon:'k_edit',size:'sm'}),phoneNewsBtn(g.tells,g.title,goalPaint),coSwitch(g.company_name||'')].filter(Boolean)}));
+  const shelf=goalShelf(g);if(shelf)main.append(shelf);       // what it has so far: the same place on every goal, whatever else is going on
   if(g.busy&&!g.mission&&(g.now||{}).kind!=='bento')main.append(kNote('Bento is working on this now: '+g.busy,'ok'));
   if(g.state==='paused')main.append(kNote('Paused. Nothing comes to you until it is active again.',''),kBar({},kBtn('Carry on',()=>goalPut(g,{state:'active'}),{kind:'primary'})));
   if(st.state==='date')main.append(kCard({title:'Did you get there?',sub:'The finish date has passed.'},kBar({},kBtn('Yes, reached',()=>goalPut(g,{state:'reached'}),{kind:'primary',icon:'check'}),
@@ -70335,13 +70455,11 @@ async function goalTie(gid,pid){
 }
 /* What is being built for it: its projects, and the apps, missions and schedules made for it or for them. */
 function goalHas(main,g){
-  const rows=belongsRows(g.belongs||{},{tint:goalTint(g)}),spare=((GOALS.d||{}).projects||[]).filter(p=>p.goal!==g.id);
+  const rows=belongsRows(g.belongs||{},{tint:goalTint(g)});
   if(!g.belongs)return;
   main.append(kSec({title:'What it has',sub:rows.length?'Made for this goal, here or in its projects.':''},
     rows.length?kList(rows):kText('Nothing has been made for it yet. Ask in its chat for a website, an app or a daily check.'),
-    kBar({},kBtn('Start a project for it',()=>projStartFor(g),{size:'sm',icon:'plus'}),
-      spare.length?kSelect([{value:'',label:'Link a project you have'},...spare.map(p=>({value:p.name,label:p.title}))],'',v=>{if(v)goalDo('link',()=>goalApi(
-        '/api/projects/'+encodeURIComponent(v)+'/link','PUT',{goal:g.id})).then(r=>{if(r){toast('✓ '+r.title+' works towards this goal');goalsChanged()}})}):null)));
+    goalLinkBar(g)));
 }
 function goalWhen(ts){try{return new Date(ts*1000).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})}catch(e){return ''}}
 function goalProgress(g){
@@ -70626,11 +70744,11 @@ function goalFitCard(f,go,did){
 
 /* ---- everything else about a goal, one part at a time ---- */
 function goalParts(g,acts){
-  const m=g.mission||g.past,found=m&&(((m.grow||{}).learned||[]).length||(m.made||[]).length),steps=acts.length>0||!m;
-  const tab=GOALS.tab||(found?'found':steps?'plan':'has'),box=kStack(),left=acts.filter(s=>['todo','doing'].includes(s.state)).length,work=acts.filter(s=>s.kind==='work'&&['todo','doing'].includes(s.state)).length;
-  box.append(kTabs([found?{id:'found',label:'What it found'}:null,{id:'plan',label:m?'The steps':'The plan',n:left||null},m?null:{id:'bento',label:'What Bento does',n:work||null},{id:'has',label:'What it has'},{id:'how',label:'How it’s going'}].filter(Boolean),tab,t=>{GOALS.tab=t;goalPaint()}));
-  if(tab==='found')box.append(m&&pursuitFound(m)||kText('Nothing yet.'));
-  else if(tab==='bento')goalDoing(box,g,acts);
+  // what it has is on the shelf under the title (27j): here is the plan and how it is going
+  const m=g.mission||g.past,steps=acts.length>0||!m,shelf=!!goalShelf(g),box=kStack(),left=acts.filter(s=>['todo','doing'].includes(s.state)).length,work=acts.filter(s=>s.kind==='work'&&['todo','doing'].includes(s.state)).length;
+  const tabs=[steps?{id:'plan',label:m?'The steps':'The plan',n:left||null}:null,m?null:{id:'bento',label:'What Bento does',n:work||null},shelf?null:{id:'has',label:'What it has'},{id:'how',label:'How it’s going'}].filter(Boolean),tab=tabs.some(x=>x.id===GOALS.tab)?GOALS.tab:tabs[0].id;
+  if(tabs.length>1)box.append(kTabs(tabs,tab,t=>{GOALS.tab=t;goalPaint()}));
+  if(tab==='bento')goalDoing(box,g,acts);
   else if(tab==='has')goalHas(box,g);
   else if(tab==='how'){
     if(m&&(m.points||[]).length>1)box.append(pursuitCourse(m));
@@ -70711,10 +70829,10 @@ function goalThought(main,g){
   if(m.twin&&!goalApart(m.id,m.twin.id))main.append(kAsk({title:'Is this the same as your goal \u201c'+m.twin.title+'\u201d?',sub:'They become one. It works from that plan and ticks its steps there.'},[kBtn('They\u2019re different',()=>{goalApart(m.id,m.twin.id,true);goalPaint()}),kBtn('Yes, make them one',()=>goalTie(m.twin.id,m.id),{kind:'primary'})]));
   // a mission that waits for a yes comes before the banner that says so: the button is what they came for
   // one card says what is going on: while it does what they just asked, that one
-  const theirs=said&&m.asked&&said.dataset.asked===m.asked.state&&(s.state==='reading'||['working','starting'].includes(m.asked.state)&&['working','thinking'].includes(s.state));
+  const theirs=said&&m.asked&&said.dataset.asked===m.asked.state&&(['reading','studying'].includes(s.state)||['working','starting'].includes(m.asked.state)&&['working','thinking'].includes(s.state));
   const shown=s.state==='yes'&&!s.card&&(m.missions||[]).some(x=>x.standing.state==='yes'),told=asks.length&&s.ask&&(m.waiting||[]).some(a=>a.id===s.ask),pulse=theirs||held?null:shown||told?goalQuiet(m,one):goalPulse(g,m,one),   // `told`: the question itself is on the page
     work=goalAtWork(g,m);
-  main.append(...(shown?[work,pulse]:s.state==='studying'?[pulse,goalStudying(m),work]:[pulse,work]).filter(Boolean),goalWay(g,m));
+  main.append(...(shown?[work,pulse]:s.state==='studying'?[pulse,goalStudying(m),work]:[pulse,work]).filter(Boolean),...[goalTeam(g)].filter(Boolean),goalWay(g,m));
 }
 function goalPause(){return kBtn('Pause',()=>pursuitDo('pause','','Paused. It does nothing until you say carry on.'),{size:'sm',kind:'quiet',icon:'k_pause'})}
 /* the mission above has the question and its buttons, so all that is left to say is what happens meanwhile */
@@ -70740,17 +70858,21 @@ function pursuitTrack(d){
 function goalStudying(m){
   const qs=(m.study||{}).questions||[];
   return qs.length?kCard({eyebrow:'Before it starts',title:'What it\u2019s finding out'},kTrail(qs.map(q=>({what:q.q,who:q.where,detail:'',
-    came:q.state==='none'?'Nothing found.':q.answer?q.answer.replace(/\s+/g,' ').slice(0,180):'',state:q.state==='doing'?'going':q.state==='none'?'bad':q.state==='done'?'ok':'todo'})),{keep:8})):null;
+    came:q.state==='none'?'Not found, so it works without it.':q.short||'',state:q.state==='doing'?'going':q.state==='none'?'todo':q.state==='done'?'ok':'todo'})),{keep:8})):null;
 }
 /* the smaller goal it is on, and the missions out for it */
 function goalAtWork(g,m){
-  const at=(g.aims||[]).find(a=>a.state==='now'),all=m.missions||[],open=all.filter(x=>['yes','working','next'].includes(x.standing.state)),back=all.filter(x=>!open.includes(x)).slice(0,3),nx=m.next;
+  const at=(g.aims||[]).find(a=>a.state==='now'),all=m.missions||[],open=all.filter(x=>['yes','working','next'].includes(x.standing.state)),nx=m.next;
   if(!at&&!all.length&&m.status.state==='studying')return null;
-  const rows=[...open.map(x=>missionRow(x,m)),...back.map(x=>missionRow(x,m))];
+  const back=all.filter(x=>!open.includes(x)),rows=[...open,...back.slice(0,2)].map(x=>missionRow(x,m)),off=back.slice(2),short=off.filter(x=>x.standing.tone==='err'||x.standing.tone==='warn').length;
   if(!open.length&&nx&&nx.can&&nx.title)rows.unshift(kRow({lead:kMark('clock',GOAL_TINTS[1],'sm'),title:nx.title,sub:nx.sub,meta:[kChip(nx.yours?'Next, your pick':'Next')],acts:[kBtn('Change it',()=>pursuitNextSheet(m),{size:'sm'})]}));
-  const c=kCard({eyebrow:at?'The smaller goal it\u2019s on now':'What is out for this goal',title:at?at.title:'',sub:at?at.words||(at.done_when?'Done when: '+pursuitSoft(at.done_when)+'.':''):''},
+  // what it is trying to do, said whole: what, when that is done, why now, and what follows
+  const why=((open.find(x=>x.why)||{}).why||'').trim(),then=(g.aims||[]).find(a=>a.state==='todo');
+  const c=kCard({eyebrow:at?'What it is trying to do now':'What is out for this goal',title:at?at.title:'',sub:at&&at.words||''},
+    kLines([at&&at.done_when?'Done when '+pursuitSoft(at.done_when)+'.':'',why?'Why now: '+pursuitSoft(why)+'.':'',then?'After that: '+pursuitSoft(then.title)+'.':'']),
     at&&at.to_n!=null&&at.n!=null?kMeter(at.to_n?Math.min(1,at.n/at.to_n):0,at.words.split(', by')[0]):null,
-    rows.length?kList(rows):kText(m.state==='active'?'Nothing is out for it this minute.':'Nothing goes out while it is paused.'));
+    rows.length?kList(rows):kText(m.state==='active'?'No mission is out this minute.':'Nothing goes out while it is paused.'),
+    off.length?kFold((off.length===1?'One more that came back':off.length+' more that came back')+(short?' ('+short+' not finished)':''),{},kList(off.map(x=>missionRow(x,m)))):null);
   c.dataset.atwork=at?at.id:'';return c;
 }
 function pursuitSoft(t){t=String(t||'').replace(/\.$/,'');return t.charAt(0).toLowerCase()+t.slice(1)}
@@ -70783,7 +70905,7 @@ function goalAimSheet(g,a){
 /* what Bento thinks, in the one thing it is surest of, with the door to all of it */
 function goalBelief(g){
   const m=goalThinkOpen(g);if(!m)return null;
-  const b=(m.beliefs||[]).filter(x=>x.mark!=='wrong').sort((x,y)=>(x.source==='you')-(y.source==='you')||y.sure-x.sure)[0];
+  const b=(m.beliefs||[]).filter(x=>x.mark!=='wrong'&&!x.old).sort((x,y)=>(x.source==='you')-(y.source==='you')||y.sure-x.sure)[0];
   const right=b&&b.source!=='you'&&g.state==='active',all=kBtn('All of its thinking',()=>goalMind(),{size:'sm',kind:right?'quiet':''});all.dataset.mind='open';
   if(!b)return kCard({eyebrow:'What Bento thinks',title:m.approach||(m.state==='active'?'It is still finding out.':m.state==='reached'?'How it got there, step by step.':'It never got that far.')},kBar({},all));
   const you=b.source==='you',c=kCard({eyebrow:'What Bento thinks',title:b.text,sub:[you?'You told it this.':b.label+(b.evidence?': '+pursuitSoft(b.evidence):'')+'.',b.wrong_if&&!you?'It changes its mind if '+pursuitSoft(b.wrong_if)+'.':''].filter(Boolean).join(' ')},
@@ -70822,6 +70944,91 @@ function phoneNewsBtn(t,title,after){
   b.setAttribute('aria-label',(t.muted?'Unmute \u201c':'Mute \u201c')+title+'\u201d on your phone');
   b.dataset.news=t.muted?'muted':'on';
   return b;
+}
+/* ================= What a goal has so far, and who is on it ===================================================
+   goalhas.py. Reported from a goal with a workbook, four scripts and twenty answers behind it: "it is not giving any easier way
+   to identify what were the findings what were artifacts what are built and what are the memories built … it can show with a
+   certain place on the goal. I mean its irritating I cant find things".
+
+   So there is one place, always the same one: a shelf under the goal's title with four compartments in the same order, Files,
+   Built, Findings, Remembered. Each says how many and which is the newest, and opens right there. Nothing on it is anywhere
+   else on the page, and it is on the page even while something waits for a yes.
+
+   Built from the kit, text nodes only. GUI and phone: this. SUI: identical. TUI: `bento goals show` lists the same four. */
+var GOAL_SHELF=[['files','Files','k_book','#0f766e'],['built','Built','k_puzzle','#1d4ed8'],['findings','Findings','search','#b45309'],['remembered','Remembered','layers','#7c3aed']];
+var GOAL_FILE_IC={sheet:['k_layout','#15803d'],doc:['k_book','#1d4ed8'],deck:['image','#c2410c'],picture:['image','#0f766e'],video:['camera','#be185d'],sound:['voice','#7c3aed'],page:['globe','#0369a1'],
+  report:['check','#6d5bd0'],study:['search','#b45309'],note:['k_book','#64748b'],data:['k_list','#64748b'],script:['terminal','#1d4ed8']};
+var GOAL_READS=['md','txt','csv','tsv','json','jsonl','yaml','yml','log','py','sh','js','html','sql'];
+
+function goalHasAny(g){const n=(g.has||{}).counts||{};return Object.values(n).some(Boolean)}
+/* the shelf, and what is open on it */
+function goalShelf(g){
+  const h=g.has;if(!h||!goalHasAny(g))return null;
+  const open=GOALS.shelf===g.id+'/'+(GOALS.shelfAt||'')?GOALS.shelfAt:'',things=belongsRows(g.belongs||{},{tint:goalTint(g)});
+  const last={files:(h.files[0]||{}).name,built:(h.scripts[0]||{}).file||((g.belongs||{}).apps||[{}])[0]&&(((g.belongs||{}).apps||[])[0]||{}).name||'',findings:(h.findings[0]||{}).text,remembered:(h.remembered[0]||{}).text};
+  const s=kShelf(GOAL_SHELF.map(([id,label,icon,tint])=>({id,label,icon,tint,n:h.counts[id],last:last[id]||''})),open,id=>{GOALS.shelfAt=open===id?'':id;GOALS.shelf=g.id+'/'+GOALS.shelfAt;GOALS.shelfAll=false;goalPaint()});
+  s.dataset.shelf=open||'shut';
+  if(!open)return s;
+  const box={files:goalShelfFiles,built:goalShelfBuilt,findings:goalShelfFindings,remembered:goalShelfRemembered}[open](g,h,things);
+  box.dataset.shelfOpen=open;return kStack(s,box);
+}
+function goalShelfSome(rows,n){
+  if(rows.length<=n||GOALS.shelfAll)return kList(rows);
+  return kStack(kList(rows.slice(0,n)),kBar({},kBtn('Show all '+rows.length,()=>{GOALS.shelfAll=true;goalPaint()},{size:'sm'})));
+}
+/* opened where you are: words here, a sheet or a document as its pages, anything else in its own app */
+function goalFileOpen(f){return GOAL_READS.includes(f.ext)?pursuitRead({title:f.name||f.file,file:f.path}):fileOpen(f.path,f.ext)}
+function goalFileRow(f){
+  const [ic,tint]=GOAL_FILE_IC[f.kind]||GOAL_FILE_IC.data;
+  const r=kRow({lead:kMark(ic,tint,'sm'),title:f.kind==='script'?f.file:f.name,sub:f.kind==='script'?f.about||'A script':f.words+(f.from&&f.from!==f.name?', from “'+f.from+'”':''),meta:[f.ago],on:()=>goalFileOpen(f)});
+  r.dataset.file=f.path;return r;
+}
+function goalShelfFiles(g,h){
+  const at=i=>h.files.filter(f=>f.group===i),[a,b,c]=[at(0),at(1),at(2)];
+  if(!h.files.length)return kText('No files yet. What its missions write and what you ask for in its chat lands here.');
+  return kStack(a.length?goalShelfSome(a.map(goalFileRow),6):null,
+    b.length?kSec({title:'What its missions handed back'},goalShelfSome(b.map(goalFileRow),a.length?4:6)):null,
+    c.length?(a.length||b.length?kFold('Data and notes behind it ('+c.length+')',{},kList(c.map(goalFileRow))):goalShelfSome(c.map(goalFileRow),6)):null);
+}
+function goalShelfBuilt(g,h,things){
+  return kStack(things.length?kList(things):null,h.scripts.length?kSec({title:things.length?'Scripts its agents wrote':'',sub:'Press one to read it. Running one is a step of its own.'},goalShelfSome(h.scripts.map(goalFileRow),6)):null,
+    !things.length&&!h.scripts.length?kText('Nothing built yet. Ask in its chat for an app, a website or a daily check.'):null,goalLinkBar(g));
+}
+function goalShelfFindings(g,h){
+  const rows=h.findings.map(x=>{const hit=PURSUIT_HIT[x.hit],keep=x.kept?kChip('In memory','ok'):kBtn('Remember it',async()=>{
+      const r=await goalDo('keep',()=>goalApi(goalUrl(g.id,'/keep'),'POST',{text:x.text}));if(r){toast('✓ Kept in memory. Your agents hear it from now on.');GOALS.one=r;goalPaint()}},{size:'sm',kind:'quiet'});
+    return kRow({lead:kMark('search',GOAL_SHELF[2][3],'sm'),title:x.text,sub:x.from?'From “'+x.from+'”':'',meta:[hit?kChip(hit[0],hit[1]):null].filter(Boolean),acts:[keep]})});
+  return kStack(rows.length?goalShelfSome(rows,6):kText('Nothing found out yet. What it learns shows here, with where it came from.'),
+    h.looked&&goalThinkOpen(g)?kBar({},kBtn('All '+h.looked+' questions it looked into',()=>goalMind('research'),{size:'sm'})):null);
+}
+function goalShelfRemembered(g,h){
+  return kStack(h.remembered.length?goalShelfSome(h.remembered.map(x=>({lead:kMark('layers',GOAL_SHELF[3][3],'sm'),title:x.text,sub:x.from==='Its chat'?'Kept in its chat':x.from?'Kept during “'+x.from+'”':'You kept this',meta:[x.ago]})),6)
+      :kText('Nothing kept in memory yet. Press “Remember it” beside a finding, and your agents hear it from then on.'),
+    goalThinkOpen(g)?kBar({},kBtn('What it believes, and how sure it is',()=>goalMind('knows'),{size:'sm',kind:'quiet'})):null);
+}
+/* a project can be started for it, or one you have linked */
+function goalLinkBar(g){
+  const spare=((GOALS.d||{}).projects||[]).filter(p=>p.goal!==g.id);
+  return kBar({},kBtn('Start a project for it',()=>projStartFor(g),{size:'sm',icon:'plus'}),
+    spare.length?kSelect([{value:'',label:'Link a project you have'},...spare.map(p=>({value:p.name,label:p.title}))],'',v=>{if(v)goalDo('link',()=>goalApi(
+      '/api/projects/'+encodeURIComponent(v)+'/link','PUT',{goal:g.id})).then(r=>{if(r){toast('✓ '+r.title+' works towards this goal');goalsChanged()}})}):null);
+}
+
+/* ---- who is on it: each agent, what it does this minute, or did last ---- */
+function goalTeam(g){
+  const all=g.people||[];if(all.length<2)return null;
+  const lead=all[0],team=all.slice(1),busy=team.filter(p=>p.now),rest=team.filter(p=>!p.now);
+  const name=n=>n.charAt(0).toUpperCase()+n.slice(1).replace(/-/g,' ');
+  const row=p=>{const d=p.now||p.last;
+    const r=kRow({lead:kFace(avatarSrc(p.name)),title:name(p.name)+(p.title||p.department?' · '+[p.title,p.department].filter(Boolean).join(', '):''),
+      sub:d?(p.now?(d.asks?'Waiting for your yes: ':''):'Last: ')+d.what+(d.detail?': '+d.detail:'')+(d.mission?'. For “'+d.mission+'”':''):p.does||'On the team, not needed yet.',
+      meta:[p.now?kClock(d.since):d?d.when:null,p.now?kChip(d.asks?'Needs your yes':'Working',d.asks?'warn':'ok'):null].filter(Boolean),on:d?()=>missionOpen(d.id):null});
+    r.dataset.agent=p.name;return r};
+  const first=kRow({lead:kFace(avatarSrc('@agent')),title:lead.name,sub:'Decides what comes next and sends the missions out.',meta:[lead.missions?kCount(lead.missions,'mission','missions')+' so far':null].filter(Boolean)});
+  const c=kSec({title:'Who is on it',sub:busy.length?(busy.length===1?'One agent is':kSpell(busy.length).replace(/^./,x=>x.toUpperCase())+' agents are')+' working on it now.':'Nobody is working on it this minute.'},
+    kList([first,...busy.map(row),...(busy.length?[]:rest.slice(0,3).map(row))]),
+    (busy.length?rest:rest.slice(3)).length?kFold(kCount((busy.length?rest:rest.slice(3)).length,'more on the team','more on the team'),{},kList((busy.length?rest:rest.slice(3)).map(row))):null);
+  c.dataset.team=busy.length;return c;
 }
 /* ================= terminal app ================= */
 let xtermLoading=null;

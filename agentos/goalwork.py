@@ -45,6 +45,11 @@ def mission(store, gid: str) -> dict | None:
     return next((p for p in pm.listing(store) if p["goal_id"] == gid and _open(p)), None) if gid else None
 
 
+def last(store, gid: str) -> dict | None:
+    """The one that worked on it before, when it is over: what it found and made stays on the goal's page."""
+    return next((x for x in sorted(pm.listing(store), key=lambda x: -(x["ended_at"] or 0)) if x["goal_id"] == gid and not _open(x)), None) if gid else None
+
+
 def looked_after(store) -> set:
     """The goals a mission looks after, so Goals doesn't start work on them too."""
     pm.ensure(store)
@@ -166,6 +171,9 @@ def mend(store, cfg: dict | None = None) -> None:
                 give_goal(cfg or {}, store, pm.get(store, p["id"]), time.time())
             elif p["goal_id"] and p["road"] and not goalaims.listing(store, p["goal_id"], all_=True):      # its stages become smaller goals, once
                 goalaims.put(store, p["goal_id"], p["road"])
+    with contextlib.suppress(Exception):                             # the longer time a mission has now, for those made before
+        store.db.execute("UPDATE flows SET max_seconds=? WHERE max_seconds=1500 AND name IN (SELECT flow FROM pursuits)", (pm.STEP_SECONDS,))
+        store.db.commit()
     for p in pm.listing(store, "active"):
         g = goal_of(store, p)
         if g and g["state"] == "paused":
@@ -418,7 +426,7 @@ def view(cfg: dict, store, g: dict, rows: list[dict], now: float | None = None) 
     p = mission(store, g["id"])
     if p:
         return {"mission": {**pm.view(store, p, cfg, now, full=True), "log": [], "goal": None}, "offer": None, "untied": None}
-    over = next((x for x in sorted(pm.listing(store), key=lambda x: -(x["ended_at"] or 0)) if x["goal_id"] == g["id"] and not _open(x)), None)
+    over = last(store, g["id"])
     past = {**pm.view(store, over, cfg, now, full=True), "log": [], "goal": None} if over else None      # what it thought and learned stays readable
     if g["state"] != "active":
         return {"mission": None, "offer": None, "untied": None, "past": past}

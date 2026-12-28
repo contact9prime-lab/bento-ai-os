@@ -224,6 +224,9 @@ def _object(reply: str) -> dict | None:
     return d if isinstance(d, dict) else None
 
 
+LEAST_LOOKS = 12           # a day, when the AI proposes the number; the person may set any
+
+
 def clean_limits(raw, was: dict | None = None) -> dict:
     raw = raw if isinstance(raw, dict) else {}
     was = was or {}
@@ -528,7 +531,7 @@ def definition(p: dict, roster: list[dict], on: bool = True) -> dict:
             "mission": f"Work towards this goal, one step at a time as Bento decides them: {p['title']}."
                        + (f" It is reached when: {p['target']}." if p.get("target") else ""),
             "roster": roster, "space_id": p.get("space_id") or "", "sinks": [], "triggers": [],
-            "autonomy_cap": "balanced", "max_delegations": 8, "max_steps": 20, "max_seconds": 1500,
+            "autonomy_cap": "balanced", "max_delegations": 8, "max_steps": 20, "max_seconds": STEP_SECONDS,
             "permissions": {"tools": ["fetch_url", "recall", "kg_query", "save_report", "read_file", "list_dir", "search_files"],
                             "memory": "read-space", "talk": True, "fs_read": [f"{work}/*"], "fs_write": [f"{work}/*"]}}
 
@@ -541,7 +544,8 @@ def read_draft(reply: str) -> dict | None:
     return {"title": plain(d["title"], 90), "target": plain(d.get("target"), 200), "measure": plain(d.get("measure"), 200),
             "unit": plain(d.get("unit"), 24), "from_n": lo, "to_n": hi, "due": _day(d.get("due")), "hours": clean_hours(d.get("hours")),
             "risks": clean_risks(d.get("risks")), "first": plain(d.get("first"), 160), "question": plain(d.get("question"), 200),
-            "limits": clean_limits(d.get("limits")), "services": [x for x in d.get("services") or [] if isinstance(x, str)][:10] if isinstance(d.get("services"), list) else []}
+            # how often it is worth looking is the AI's guess, and a low one stopped a goal at noon with work come back unread
+            "limits": (lambda x: {**x, "looks_day": max(x["looks_day"], LEAST_LOOKS)})(clean_limits(d.get("limits"))), "services": [x for x in d.get("services") or [] if isinstance(x, str)][:10] if isinstance(d.get("services"), list) else []}
 
 
 def _day(v) -> str:
@@ -1035,25 +1039,44 @@ def day_looks(p: dict, now: float) -> int:
     return p["limits"]["looks_day"] + (int(m.get("looks") or 0) if m.get("day") == dt.datetime.fromtimestamp(now).date().isoformat() else 0)
 
 
-def ask_more(store, p: dict, now: float, looks: bool = False) -> bool:
-    """Out of today's AI, or of today's looks, with work left: ask once a day for each, rather than fall silent until
-    tomorrow (a real run did, a quarter of an hour after it began). Yesterday's question is taken away."""
+def drop_old_more(store, p: dict, now: float) -> None:
+    """"Carry on today?" from yesterday means nothing this morning: a new day has its own limit, so it is taken away."""
     since = _midnight(now)
     for a in asks(store, p["id"]):
         if a["kind"] == "more" and a["at"] < since:
             store.db.execute("UPDATE pursuit_asks SET state='refused', answered_at=? WHERE id=?", (now, a["id"]))
             _unfile(store, a["id"])
     store.db.commit()
-    if any(bool(_j(r["args"], {}).get("looks")) == looks for r in store.db.execute("SELECT args FROM pursuit_asks WHERE pid=? AND kind='more' AND at>=?", (p["id"], since))):
+
+
+def ask_more(store, p: dict, now: float, looks: bool = False) -> bool:
+    """A limit of the day has stopped it: that is always a question, here and on the person's phone, never a silence
+    until tomorrow. Not again while it waits or once they said to wait; again when what they added is used up too."""
+    drop_old_more(store, p, now)
+    if any(bool(_j(r["args"], {}).get("looks")) == looks for r in store.db.execute(
+            "SELECT args FROM pursuit_asks WHERE pid=? AND kind='more' AND at>=? AND state<>'answered'", (p["id"], _midnight(now)))):
         return False
     if looks:
-        add_ask(store, p["id"], "more", f"“{plain(p['title'], 80)}” has looked {day_looks(p, now)} times today. Carry on today?",
-                f"Something came back that it hasn't weighed yet. A yes gives it {p['limits']['looks_day']} more looks, today only. Otherwise it goes on tomorrow.",
+        back = sum(1 for s in steps(store, p["id"], 12) if s["state"] == "judging")
+        n = day_looks(p, now)
+        add_ask(store, p["id"], "more", "Carry on now, or wait until tomorrow?",
+                (f"{'A mission has' if back == 1 else f'{back} missions have'} come back, and Bento hasn't read {'it' if back == 1 else 'them'} yet. " if back else "There is more to do. ")
+                + f"Reading what came back and choosing the next step uses your AI, and Bento has done that {n} time{'s' if n != 1 else ''} for this goal today, which is its limit. "
+                "Nothing is lost by waiting.",
                 args=json.dumps({"looks": True}), now=now)
         return True
-    add_ask(store, p["id"], "more", f"“{plain(p['title'], 80)}” has used today's AI. Carry on today?",
-            f"{tokens_today(store, p, now):,} AI tokens so far, and it has more to do. A yes gives it {p['limits']['tokens_day']:,} more, today only. Otherwise it goes on tomorrow.", now=now)
+    add_ask(store, p["id"], "more", "Carry on now, or wait until tomorrow?",
+            f"This goal has used the AI you gave it for today ({tokens_today(store, p, now):,} tokens) and there is more to do. Carrying on may use {p['limits']['tokens_day']:,} more. Nothing is lost by waiting.", now=now)
     return True
+
+
+def no_ai_words(why: str, wait: int) -> str:
+    """The AI itself couldn't answer. When that is the limit of the person's own plan it says so, because then the wait has
+    a reason and there is something to do about it."""
+    from . import fallback
+    if fallback.at_limit(why):
+        return "The AI it thinks with has reached its own limit. Nothing is lost: it tries again by itself. To carry on now, pick a backup in Settings, AI providers."
+    return f"The AI didn't answer: {plain(why, 160).rstrip('.')}. It tries again in {wait} minutes."
 
 
 def may_look(store, p: dict, now: float) -> tuple[bool, str, float]:
@@ -1229,7 +1252,13 @@ def add_ask(store, pid: str, kind: str, title: str, body: str = "", step_id: str
     store.db.commit()
     _file(store, pid, aid)
     note(store, pid, "ask", ("Asked you: " if kind != "action" else "Waiting for your yes: ") + plain(title, 200), now, step_id, {"ask": aid})
+    from . import goalsession
+    goalsession.ask(store, get(store, pid) or {}, {"id": aid, "kind": kind, "title": plain(title, 200), "body": para(body, 600)})
     return aid
+
+
+#: The third answer to "carry on now?": the limit itself goes up, so the same question doesn't come back every day.
+MORE_ALWAYS = "Yes, and stop asking me this"
 
 
 def _file(store, pid: str, aid: str) -> None:
@@ -1241,7 +1270,7 @@ def _file(store, pid: str, aid: str) -> None:
         return
     opts = {"action": ["Yes, do it", "No"], "finish": ["Yes, it's reached", "Not yet"], "step": ["Yes, go ahead", "No, not this"],
             "turn": ["Yes, go that way", "No, keep it as it was"], "measure": ["Yes, count that", "No, not like that"], "brief": ["Yes, do it that way", "No, with what it has"],
-            "more": ["Yes, carry on today", "No, go on tomorrow"]}.get(a["kind"], [])
+            "more": ["Yes, carry on now", "No, wait until tomorrow", MORE_ALWAYS]}.get(a["kind"], [])
     if a["kind"] in ("question", "onward"):
         opts = [str(c) for c in a["args"].get("choices") or []][:4]
     if a["state"] == "unsure":
@@ -1257,7 +1286,7 @@ def _unfile(store, aid: str) -> None:
         store.brief_set(x["id"], state="done")
 
 
-def own_folder(cfg: dict, store, flow: str, real: str) -> bool:
+def own_folder(cfg: dict, store, flow: str, real: str, kinds=None) -> bool:
     """Whether this file is in the one folder the person let this mission write in when they started it. The gate
     asks, so a mission that has read a web page can still save its own notes there (policy 2c). Nothing hidden."""
     p = by_flow(store, flow)
@@ -1266,7 +1295,7 @@ def own_folder(cfg: dict, store, flow: str, real: str) -> bool:
     root = Path(str(cfg.get("workspace") or "") or ".").expanduser() / "missions" / p["flow"]
     with contextlib.suppress(OSError, ValueError):
         rel = Path(real).resolve().relative_to(root.resolve())
-        return bool(rel.parts) and not any(x.startswith(".") for x in rel.parts) and Path(real).suffix.lower() in NOTES
+        return bool(rel.parts) and not any(x.startswith(".") for x in rel.parts) and Path(real).suffix.lower() in (kinds or NOTES)
     return False
 
 
@@ -1289,7 +1318,7 @@ def brief_acted(store, item: dict, action: str, choice: str = "") -> bool:
             if a["kind"] in ("question", "onward"):
                 answer(store, aid, None, choice)
             else:
-                answer(store, aid, choice.strip().lower().startswith("yes"))
+                answer(store, aid, choice.strip().lower().startswith("yes"), choice if choice.strip() == MORE_ALWAYS else "")
     elif a and action == "done" and a["state"] == "waiting":
         with contextlib.suppress(PursuitError):          # Done with no answer: they'd rather not
             answer(store, aid, False, "They'd rather not say." if a["kind"] == "question" else "")
@@ -1347,6 +1376,8 @@ def answer(store, aid: str, yes: bool | None, text: str = "", now: float | None 
         store.db.commit()
     _unfile(store, aid)
     note(store, a["pid"], "you", line_, now, a["step_id"], {"ask": aid})
+    from . import goalsession
+    goalsession.said(store, get(store, a["pid"]) or {}, line_)
     if a["kind"] == "action" and st != "approved":
         _answered(store, a["step_id"], st == "done", "You said no, so it didn't go out." if a["state"] == "waiting" else "It didn't go out.", now)
     if a["kind"] == "step" and not yes:
@@ -1364,7 +1395,8 @@ def answer(store, aid: str, yes: bool | None, text: str = "", now: float | None 
         if yes and p:
             t0, m, k = dt.datetime.fromtimestamp(now).date().isoformat(), p.get("more") or {}, "looks" if a["args"].get("looks") else "tokens"
             m = m if m.get("day") == t0 else {}
-            _set(store, p["id"], more={**m, "day": t0, k: p["limits"][k + "_day"] + int(m.get(k) or 0)})
+            _set(store, p["id"], more={**m, "day": t0, k: p["limits"][k + "_day"] + int(m.get(k) or 0)},
+                 **({"limits": clean_limits({**p["limits"], k + "_day": max(p["limits"][k + "_day"] * 2, LIMITS[k + "_day"][0])})} if t == MORE_ALWAYS else {}))
             wake(store, p["id"], "You gave it more for today", now)
         return ask_get(store, aid)
     if a["kind"] == "real" and yes:
@@ -1872,6 +1904,8 @@ def judge(store, p: dict, s: dict, j: dict, now: float) -> dict:
     whole = s["whole"] or {True: 1, False: -1}.get(j.get("finished"), 0)      # what the work itself said comes first
     step_set(store, s["id"], state="judged", verdict=v, actual=j["actual"], whole=whole)
     note(store, p["id"], "result", j["words"], now, s["id"])
+    from . import goalsession
+    goalsession.showed(store, p, s, j["words"])
     held = beliefs(store, p["id"])
     if "ids" in j:                                       # numbered as they were when it was asked: the person may have changed them since
         by = {b["id"]: b for b in held}
@@ -2101,7 +2135,7 @@ def tool_words(name: str) -> str:
         srv, _, t = name[4:].partition("_")
         return f"{srv[:1].upper()}{srv[1:]}: {t.replace('_', ' ')}" if t else srv
     return {"recall": "Look in memory", "kg_query": "Look in the knowledge graph", "read_file": "Read a file", "list_dir": "Look in a folder",
-            "search_files": "Search files", "save_report": "Save a report", "mission_db_query": "Read its records", "mission_db_run": "Write in its records", "finish": "Hand the work back", "note": "Make a note",
+            "search_files": "Search files", "save_report": "Save a report", "make_sheet": "Make a spreadsheet", "make_document": "Make a document", "make_deck": "Make a deck", "make_page": "Make a page", "mission_db_query": "Read its records", "mission_db_run": "Write in its records", "finish": "Hand the work back", "note": "Make a note",
             "WebSearch": "Search the web", "web_search": "Search the web"}.get(name) or (name[:1].upper() + name[1:]).replace("_", " ")
 
 
@@ -2150,15 +2184,43 @@ def _folded(rows: list[dict]) -> list[dict]:
     return out
 
 
+#: One mission's working time. 25 minutes cut real ones off with their work half done and nobody to put it together.
+STEP_SECONDS = 2700
+_STOPPED = re.compile(r"This task stopped before it was finished \((\w+): (.*?)\)\. .*?(\d+) steps? had finished", re.S)
+
+
+def fail_words(result: str) -> tuple[str, bool]:
+    """(why it didn't finish, whether work was kept), for somebody who reads no error text. Reported with a goal's page
+    that said "timeout: exceeded max_seconds=1500 of working time … 2 steps had finished: --- 1.…"."""
+    t = str(result or "")
+    m = _STOPPED.search(t)
+    raw = f"{m[1]}: {m[2]}" if m else t
+    x = re.search(r"exceeded max_seconds=(\d+)", raw)
+    if x:
+        why = f"It ran out of time after {round(int(x[1]) / 60)} minutes"
+    elif re.search(r"exited with (?:143|137)|SIGTERM|SIGKILL", raw):
+        why = "It was stopped part of the way through"
+    elif re.search(r"rate.?limit|quota|429|overloaded|529", raw, re.I):
+        why = "The AI had no room for it just then"
+    elif re.search(r"exceeded max_(?:steps|delegations)", raw):
+        why = "It used up the steps one mission may take"
+    elif re.search(r"executor exited|Traceback|\w+Error\b|\bHTTP \d{3}|ConnectError", raw):
+        why = "Something broke while it worked"
+    else:
+        return (plain(t, 220) if not m else "It stopped before it was finished"), bool(m and m[3] != "0")
+    n = int(m[3]) if m else 0
+    return why + (f". {n} part{'s' if n != 1 else ''} of it {'were' if n != 1 else 'was'} finished and kept" if n else ""), bool(n)
+
+
 def _did(s: dict, now: float, held: bool = False) -> dict:
     v = s["verdict"]
     if held:
         return {"id": s["id"], "title": s["title"], "sub": "Ready, and waiting for your yes.", "ago": ago_words(s["ended_at"] or s["started_at"], now)}
     if s["state"] == "skipped":
         return {"id": s["id"], "title": s["title"], "sub": "Stopped. " + (v.get("words") or ""), "ago": ago_words(s["ended_at"], now)}
-    why = plain(s["result"], 220) if s["state"] == "failed" else ""
+    why = fail_words(s["result"])[0] if s["state"] == "failed" else ""
     sub = v.get("words") or {"judging": ("Not finished. " if s["whole"] < 0 else "Done. ") + (f"What came of it shows {when_words(s['judge_at'], now)}." if s["judge_at"] > now else "The goal is weighing what came back."),
-                             "cut": "Cut off when Bento stopped. It wasn't done again.", "failed": f"It didn't work: {why}" if why else "It didn't work, and nothing came back that says why."}.get(s["state"], "")
+                             "cut": "Cut off when Bento stopped. It wasn't done again.", "failed": why.rstrip(". ") + "." if why else "It didn't work, and nothing came back that says why."}.get(s["state"], "")
     return {"id": s["id"], "title": s["title"], "sub": sub, "ago": ago_words(s["ended_at"] or s["started_at"], now)}
 
 

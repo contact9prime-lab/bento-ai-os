@@ -33,10 +33,10 @@ function goalThought(main,g){
   if(m.twin&&!goalApart(m.id,m.twin.id))main.append(kAsk({title:'Is this the same as your goal \u201c'+m.twin.title+'\u201d?',sub:'They become one. It works from that plan and ticks its steps there.'},[kBtn('They\u2019re different',()=>{goalApart(m.id,m.twin.id,true);goalPaint()}),kBtn('Yes, make them one',()=>goalTie(m.twin.id,m.id),{kind:'primary'})]));
   // a mission that waits for a yes comes before the banner that says so: the button is what they came for
   // one card says what is going on: while it does what they just asked, that one
-  const theirs=said&&m.asked&&said.dataset.asked===m.asked.state&&(s.state==='reading'||['working','starting'].includes(m.asked.state)&&['working','thinking'].includes(s.state));
+  const theirs=said&&m.asked&&said.dataset.asked===m.asked.state&&(['reading','studying'].includes(s.state)||['working','starting'].includes(m.asked.state)&&['working','thinking'].includes(s.state));
   const shown=s.state==='yes'&&!s.card&&(m.missions||[]).some(x=>x.standing.state==='yes'),told=asks.length&&s.ask&&(m.waiting||[]).some(a=>a.id===s.ask),pulse=theirs||held?null:shown||told?goalQuiet(m,one):goalPulse(g,m,one),   // `told`: the question itself is on the page
     work=goalAtWork(g,m);
-  main.append(...(shown?[work,pulse]:s.state==='studying'?[pulse,goalStudying(m),work]:[pulse,work]).filter(Boolean),goalWay(g,m));
+  main.append(...(shown?[work,pulse]:s.state==='studying'?[pulse,goalStudying(m),work]:[pulse,work]).filter(Boolean),...[goalTeam(g)].filter(Boolean),goalWay(g,m));
 }
 function goalPause(){return kBtn('Pause',()=>pursuitDo('pause','','Paused. It does nothing until you say carry on.'),{size:'sm',kind:'quiet',icon:'k_pause'})}
 /* the mission above has the question and its buttons, so all that is left to say is what happens meanwhile */
@@ -62,17 +62,21 @@ function pursuitTrack(d){
 function goalStudying(m){
   const qs=(m.study||{}).questions||[];
   return qs.length?kCard({eyebrow:'Before it starts',title:'What it\u2019s finding out'},kTrail(qs.map(q=>({what:q.q,who:q.where,detail:'',
-    came:q.state==='none'?'Nothing found.':q.answer?q.answer.replace(/\s+/g,' ').slice(0,180):'',state:q.state==='doing'?'going':q.state==='none'?'bad':q.state==='done'?'ok':'todo'})),{keep:8})):null;
+    came:q.state==='none'?'Not found, so it works without it.':q.short||'',state:q.state==='doing'?'going':q.state==='none'?'todo':q.state==='done'?'ok':'todo'})),{keep:8})):null;
 }
 /* the smaller goal it is on, and the missions out for it */
 function goalAtWork(g,m){
-  const at=(g.aims||[]).find(a=>a.state==='now'),all=m.missions||[],open=all.filter(x=>['yes','working','next'].includes(x.standing.state)),back=all.filter(x=>!open.includes(x)).slice(0,3),nx=m.next;
+  const at=(g.aims||[]).find(a=>a.state==='now'),all=m.missions||[],open=all.filter(x=>['yes','working','next'].includes(x.standing.state)),nx=m.next;
   if(!at&&!all.length&&m.status.state==='studying')return null;
-  const rows=[...open.map(x=>missionRow(x,m)),...back.map(x=>missionRow(x,m))];
+  const back=all.filter(x=>!open.includes(x)),rows=[...open,...back.slice(0,2)].map(x=>missionRow(x,m)),off=back.slice(2),short=off.filter(x=>x.standing.tone==='err'||x.standing.tone==='warn').length;
   if(!open.length&&nx&&nx.can&&nx.title)rows.unshift(kRow({lead:kMark('clock',GOAL_TINTS[1],'sm'),title:nx.title,sub:nx.sub,meta:[kChip(nx.yours?'Next, your pick':'Next')],acts:[kBtn('Change it',()=>pursuitNextSheet(m),{size:'sm'})]}));
-  const c=kCard({eyebrow:at?'The smaller goal it\u2019s on now':'What is out for this goal',title:at?at.title:'',sub:at?at.words||(at.done_when?'Done when: '+pursuitSoft(at.done_when)+'.':''):''},
+  // what it is trying to do, said whole: what, when that is done, why now, and what follows
+  const why=((open.find(x=>x.why)||{}).why||'').trim(),then=(g.aims||[]).find(a=>a.state==='todo');
+  const c=kCard({eyebrow:at?'What it is trying to do now':'What is out for this goal',title:at?at.title:'',sub:at&&at.words||''},
+    kLines([at&&at.done_when?'Done when '+pursuitSoft(at.done_when)+'.':'',why?'Why now: '+pursuitSoft(why)+'.':'',then?'After that: '+pursuitSoft(then.title)+'.':'']),
     at&&at.to_n!=null&&at.n!=null?kMeter(at.to_n?Math.min(1,at.n/at.to_n):0,at.words.split(', by')[0]):null,
-    rows.length?kList(rows):kText(m.state==='active'?'Nothing is out for it this minute.':'Nothing goes out while it is paused.'));
+    rows.length?kList(rows):kText(m.state==='active'?'No mission is out this minute.':'Nothing goes out while it is paused.'),
+    off.length?kFold((off.length===1?'One more that came back':off.length+' more that came back')+(short?' ('+short+' not finished)':''),{},kList(off.map(x=>missionRow(x,m)))):null);
   c.dataset.atwork=at?at.id:'';return c;
 }
 function pursuitSoft(t){t=String(t||'').replace(/\.$/,'');return t.charAt(0).toLowerCase()+t.slice(1)}
@@ -105,7 +109,7 @@ function goalAimSheet(g,a){
 /* what Bento thinks, in the one thing it is surest of, with the door to all of it */
 function goalBelief(g){
   const m=goalThinkOpen(g);if(!m)return null;
-  const b=(m.beliefs||[]).filter(x=>x.mark!=='wrong').sort((x,y)=>(x.source==='you')-(y.source==='you')||y.sure-x.sure)[0];
+  const b=(m.beliefs||[]).filter(x=>x.mark!=='wrong'&&!x.old).sort((x,y)=>(x.source==='you')-(y.source==='you')||y.sure-x.sure)[0];
   const right=b&&b.source!=='you'&&g.state==='active',all=kBtn('All of its thinking',()=>goalMind(),{size:'sm',kind:right?'quiet':''});all.dataset.mind='open';
   if(!b)return kCard({eyebrow:'What Bento thinks',title:m.approach||(m.state==='active'?'It is still finding out.':m.state==='reached'?'How it got there, step by step.':'It never got that far.')},kBar({},all));
   const you=b.source==='you',c=kCard({eyebrow:'What Bento thinks',title:b.text,sub:[you?'You told it this.':b.label+(b.evidence?': '+pursuitSoft(b.evidence):'')+'.',b.wrong_if&&!you?'It changes its mind if '+pursuitSoft(b.wrong_if)+'.':''].filter(Boolean).join(' ')},

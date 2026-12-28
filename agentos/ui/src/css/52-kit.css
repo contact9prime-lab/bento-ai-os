@@ -163,6 +163,21 @@ body.dev-touch .k :is(.k-btn,.k-tab,.k-check,.k-link,.k-stp,.k-in-link),body.dev
 .k .k-bar.stay{position:sticky;bottom:0;z-index:3;margin:0 -4px;padding:12px 4px;border-top:1px solid transparent}
 .k .k-bar.stay.over{background:linear-gradient(var(--k-surface,var(--bg2)) 0 0),var(--bg2);border-top-color:var(--k-line)}
 
+/* ---- a shelf: compartments that are always there, always in this order ---- */
+.k .k-shelf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;border:1px solid var(--k-line);border-radius:var(--k-r-card);overflow:hidden;background:var(--k-line)}
+.k .k-shelf-b{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:center;min-height:62px;padding:10px 12px;border:0;background:var(--k-surface);color:var(--k-ink);font:inherit;text-align:left;cursor:pointer}
+.k .k-shelf-b>.k-mark{grid-row:span 2}
+.k .k-shelf-t{display:flex;align-items:baseline;gap:7px;min-width:0}
+.k .k-shelf-l{font-weight:650;font-size:var(--fs-md)}
+.k .k-shelf-n{font-size:var(--fs-sm);font-weight:650;color:var(--k-mute);font-variant-numeric:tabular-nums}
+.k .k-shelf-s{font-size:var(--fs-sm);color:var(--k-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.k .k-shelf-b.on{box-shadow:inset 0 -3px 0 var(--tint,var(--acc));background:color-mix(in srgb,var(--tint,var(--acc)) 7%,var(--k-surface))}
+.k .k-shelf-b.none :is(.k-shelf-l,.k-shelf-n){color:var(--k-mute);font-weight:500}.k .k-shelf-b.none>.k-mark{opacity:.45}
+@media (hover:hover){.k .k-shelf-b:not(.on):hover{background:var(--k-tone)}}
+.k .k-shelf-b:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+@container k (max-width:620px){.k .k-shelf-b{grid-template-columns:minmax(0,1fr);justify-items:center;padding:9px 4px;gap:4px;text-align:center}.k .k-shelf-b>.k-mark{grid-row:auto}.k .k-shelf-s{display:none}
+  .k .k-shelf-t{flex-direction:column;align-items:center;gap:0}.k .k-shelf-l{font-size:var(--fs-xs);letter-spacing:-.01em}}
+
 /* ---- list: rows inside a card, divided by hairlines ---- */
 .k .k-list{display:flex;flex-direction:column}
 .k .k-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;min-height:56px;padding:10px var(--k-pad);border:0;background:none;color:inherit;font:inherit;text-align:left;width:100%}

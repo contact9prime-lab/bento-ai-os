@@ -62,6 +62,8 @@ def standing(store, s: dict, cards: dict | None = None) -> dict:
     if st == "judging":
         later = s["judge_at"] > (s["ended_at"] or 0) + 120
         return {"state": "back", "words": "Handed back" if s["whole"] >= 0 else "Not finished", "tone": "" if s["whole"] >= 0 else "warn", "at": 3, "later": later}
+    if st == "failed" and pm.fail_words(s["result"])[1]:               # cut short with work in hand isn't the same as nothing
+        return {"state": "failed", "words": "Not finished", "tone": "warn", "at": 3}
     return {"judged": {"state": "done", "words": "Not finished" if s["whole"] < 0 else "Done", "tone": "warn" if s["whole"] < 0 else "ok", "at": 3},
             "failed": {"state": "failed", "words": "Didn't work", "tone": "err", "at": 3}, "cut": {"state": "cut", "words": "Cut off", "tone": "warn", "at": 1},
             "skipped": {"state": "stopped", "words": "Stopped", "tone": "", "at": 1}}[st]
@@ -91,7 +93,7 @@ def line(store, p: dict, s: dict, now: float, st: dict) -> str:
 def brief(store, p: dict, s: dict, now: float, cards: dict | None = None) -> dict:
     st, a = standing(store, s, cards), goalaims.get(store, s["aim_id"]) if s["aim_id"] else None
     return {"id": s["id"], "pid": p["id"], "title": s["title"], "goal": {"id": p["goal_id"], "title": p["title"]}, "aim": {"id": a["id"], "title": a["title"]} if a else None, "standing": {k: st[k] for k in ("state", "words", "tone")},
-            "line": line(store, p, s, now, st), "at": s["ended_at"] or s["started_at"], "since": s["started_at"], "ago": pm.ago_words(s["ended_at"] or s["started_at"], now), "changed": s["changed"],
+            "line": line(store, p, s, now, st), "at": s["ended_at"] or s["started_at"], "since": s["started_at"], "ago": pm.ago_words(s["ended_at"] or s["started_at"], now), "changed": s["changed"], "why": pm.plain(s["why"], 220),
             "asks": [a["id"] for a in pm.asks(store, p["id"]) if a["step_id"] == s["id"]]}
 
 

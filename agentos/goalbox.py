@@ -289,6 +289,10 @@ def _goal_cell(v: dict, had: dict) -> dict:
     else:
         done, total = st["done"], st["total"]
         words = of_words(done, total, "steps") if total else ""
+        aims = [a for a in v.get("aims") or [] if a["state"] != "dropped"]
+        if not total and aims:                                    # one Bento works on has no steps of its own: its smaller goals are what is counted
+            done, total = sum(a["state"] == "done" for a in aims), len(aims)
+            words = of_words(done, total, "smaller goals")
     if v["state"] == "reached":
         done, total = total or 1, total or 1
     due = bool(n and n.get("due_now") and n["kind"] != "work" and v["state"] == "active")

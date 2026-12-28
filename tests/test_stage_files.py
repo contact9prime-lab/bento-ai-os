@@ -218,7 +218,7 @@ def test_the_tool_is_the_agents_safe_in_the_door_and_asked_for_when_paranoid():
     schema = next(t for t in tools.TOOL_SCHEMAS if t["name"] == "stage_file")
     assert set(schema["parameters"]["properties"]) == {"format"}, "the chat is never the model's"
     src = (ROOT / "agentos/agent.py").read_text()
-    assert '"_conv": self.conversation_id' in src[src.index('if name in ("stage_file", "make_document"'):][:300]
+    assert '"_conv": self.conversation_id' in src[src.index('if name in ("stage_file", "make_document"'):][:600]
     note = stage.note({"stage": {"big": True}}, tool="mcp__bento__show_scene")
     assert "mcp__bento__stage_file" in note and "name the path it gives" in note and "straight away" in note
     assert "stage_file" in stage.note({"stage": {"big": False}}) and "stage_file" not in stage.BIG_LINE   # the skills never hear it

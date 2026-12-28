@@ -99,14 +99,6 @@ var PURSUIT_NOW={yes:['you','bell',2],question:['you','k_chat',2],working:['busy
   reading:['busy','sparkles',1],asleep:['rest','moon',4],paused:['rest','k_pause',-1],reached:['done','check',-1],ended:['rest','k_flag',-1]};
 /* somebody is at it this minute: the stage it's on turns, here and on its goal's page */
 function pursuitBusy(d){return d.state==='active'&&(PURSUIT_NOW[(d.status||{}).state]||[])[0]==='busy'}
-/* the few things worth knowing, and what there is to open: what somebody comes to this page for */
-function pursuitFound(d){
-  const g=d.grow||{},ls=g.learned||[],made=d.made||[],n=(d.study||{}).done||0;
-  if(!ls.length&&!made.length)return null;
-  return kGrid(ls.length&&made.length?300:560,ls.length?kCard({title:'What it found out',sub:n?'From '+kCount(n,'question','questions')+' it looked into, and what came of its steps.':''},kList(ls.slice(0,4).map(x=>({title:x.text,sub:x.from}))),
-      kBar({},d.study&&d.study.file?kBtn('Read all of it',()=>pursuitRead({title:'What it found out',file:d.study.file}),{size:'sm'}):null,kBtn('Every question',()=>pursuitTab('research'),{size:'sm',kind:'quiet'}))):null,
-    made.length?kCard({title:'What it made'},kList(made.map(m=>({title:m.title,sub:m.ago,on:()=>pursuitRead(m)})))):null);
-}
 /* it is over: how it went, and the next stretch one tap away, in the same mission with all it knows */
 function pursuitOnward(d){
   const g=d.grow||{},a=(d.waiting||[]).find(x=>x.kind==='onward'),aims=(g.onward||{}).aims||[];
@@ -301,7 +293,7 @@ function pursuitBrief(d,a){
   c.dataset.brief=d.id;return c;
 }
 /* the two answers in words, wherever it is asked */
-function pursuitYesNo(kind){return {action:['Yes, do it','No'],step:['Yes, go ahead','Not this'],measure:['Yes, count that','No'],real:['Use real money','Stay on paper'],more:['Carry on today','Go on tomorrow'],finish:['Yes, it\u2019s reached','Not yet'],unsure:['Yes, it happened','No, it didn\u2019t']}[kind]||['Yes','No']}
+function pursuitYesNo(kind){return {action:['Yes, do it','No'],step:['Yes, go ahead','Not this'],measure:['Yes, count that','No'],real:['Use real money','Stay on paper'],more:['Carry on now','Wait until tomorrow'],finish:['Yes, it\u2019s reached','Not yet'],unsure:['Yes, it happened','No, it didn\u2019t']}[kind]||['Yes','No']}
 function pursuitSay(a){
   return async(yes,text)=>{
     if(PURSUIT.busy)return;PURSUIT.busy=true;
@@ -314,7 +306,9 @@ function pursuitYes(a,small){
   const say=pursuitSay(a),w=pursuitYesNo(a.kind),size=small?{size:'sm'}:{},yes=kBtn(w[0],()=>say(true),{kind:'primary',...size});yes.dataset.ask='yes';
   const read=a.body?kBtn('Read it',()=>{const sh=kSheet({title:a.title,sub:/^You allowed/.test(a.sub||'')?a.sub:'Exactly what goes out if you say yes.',actions:[a.allow?kBtn('Allow this kind\u2026',()=>{sh.close();pursuitAllow(a)},{kind:'quiet'}):null,kBtn(w[1],()=>{sh.close();say(false)}),kBtn(w[0],()=>{sh.close();say(true)},{kind:'primary'})].filter(Boolean)},kWords(a.body,true))},size):null;
   if(small)return [read||kBtn(w[1],()=>say(false),size),yes];              // the rest is in Read it, and on the mission's own page
-  return [read,a.allow?kBtn('Allow this kind\u2026',()=>pursuitAllow(a),{kind:'quiet'}):null,kBtn(w[1],()=>say(false)),yes];
+  // the limit itself can go up, so the same question isn't back tomorrow
+  const always=a.kind==='more'?kBtn('Stop asking me this',()=>say(true,(a.choices||[])[2]||'Yes, and stop asking me this'),{kind:'quiet'}):null;if(always)always.dataset.ask='always';
+  return [read,a.allow?kBtn('Allow this kind\u2026',()=>pursuitAllow(a),{kind:'quiet'}):null,always,kBtn(w[1],()=>say(false)),yes];
 }
 function pursuitWaiting(a){
   const say=pursuitSay(a);let c;

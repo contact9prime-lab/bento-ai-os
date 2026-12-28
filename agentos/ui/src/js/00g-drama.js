@@ -403,10 +403,3 @@ async function dramaSceneRecord(pb){
   }
   dramaPaint(pb);
 }
-
-/* An episode just finished (the server says so once): offer the clip, never record it. */
-function dramaOffer(ev){
-  if(!ev||!ev.episode||ev.episode===DRAMA.seen)return;
-  DRAMA.seen=ev.episode;
-  toast('Something went wrong and your agents put it right. Keep it as a 15 second clip?',{label:'Make a clip',go:()=>openApp('drama'),ms:9000,kind:'info'});
-}

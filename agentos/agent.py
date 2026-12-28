@@ -88,6 +88,7 @@ TAINT_CARRIERS = {"ask_agent", "delegate", "run_flow", "department_task", "huddl
                   "registry_search",
                   "past_chats",                    # when a reply in one of those chats may repeat a page's words
                   "mission_status",                # a mission's record holds what the pages it read said
+                  "goal_status",                   # and so does its goal's, once one of them has read a page
                   "project_status"}                # when it was asked for other people's pull request words
 # Browser steps that change something on a page, and so carry the site they act on
 BROWSER_ACTS = ("browser_click", "browser_type", "browser_key", "browser_upload")
@@ -1513,8 +1514,9 @@ class Agent:
             # the chat whose buttons and next answer read what was found: the agent's
             args = {**{k: v for k, v in args.items() if k != "_conv"}, "_conv": self.conversation_id or ""}
         if name in ("stage_file", "make_document", "make_deck", "make_sheet", "make_page"):
-            # the chat whose story is saved as a file: the agent's, never the model's
-            args = {**{k: v for k, v in args.items() if k != "_conv"}, "_conv": self.conversation_id or ""}
+            # the chat whose story is saved as a file: the agent's, never the model's. A mission's work has no chat, so what it
+            # makes is kept under its run, or a goal could never say which spreadsheet it made (goalhas.py)
+            args = {**{k: v for k, v in args.items() if k != "_conv"}, "_conv": self.conversation_id or (f"run:{self.run_id}" if self.run_id and name != "stage_file" else "")}
         if name == "work_plan":
             args = {**{k: v for k, v in args.items() if k != "_conv"}, "_conv": self.conversation_id or ""}
         if name in ("show_scene", "show_big"):

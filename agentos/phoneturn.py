@@ -154,6 +154,8 @@ async def brief_answer(bridge, bid: str, action: str, choice: str = "", who=None
     item = briefmod.act(store, bid, action, choice)
     title, more = item.get("title", ""), ""
     goal_hit = goalsmod.brief_acted(bridge.cfg, store, item, action, choice)
+    from . import pursuit
+    pursuit.soon()                                   # an answer from a phone moves its goal now, not at the next minute's look
     if goal_hit is not None and goal_hit.get("goal"):
         # the goal's plan is looked at in the background when the answer calls for it
         # (server._goals_tick); here the person hears what is next

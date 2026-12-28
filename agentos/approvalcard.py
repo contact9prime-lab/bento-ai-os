@@ -23,6 +23,7 @@ from __future__ import annotations
 import base64
 import binascii
 import json
+import hashlib
 import re
 import time
 
@@ -219,6 +220,63 @@ def _goal_body(args: dict) -> str:
     return "\n".join(head)
 
 
+WRITES = ("write_file", "Write")
+
+
+def code_of(name: str, args: dict, script: dict | None = None) -> tuple[str, str, str]:
+    """(the code, its file name, its language) when this call saves or runs a script, else empty."""
+    from . import scriptwords
+    args = args if isinstance(args, dict) else {}
+    if name == "run_python":
+        return str(args.get("code") or ""), "", "Python"
+    if name == "run_script":
+        return str(args.get("_text") or ""), str(args.get("name") or ""), "Python"
+    if script:
+        return script["text"], script["path"], script["lang"]
+    path = str(args.get("path") or args.get("file_path") or "")
+    if name in WRITES and scriptwords.is_script(path) and isinstance(args.get("content"), str):
+        return args["content"], path.replace("\\", "/").rsplit("/", 1)[-1], scriptwords.lang_of(path)
+    return "", "", ""
+
+
+def place(path: str, base: str = "") -> str:
+    """Where a file goes, for somebody who doesn't read paths: "this mission's folder", or the folder in their workspace."""
+    import os
+    p = os.path.expanduser(str(path or ""))
+    b = os.path.realpath(os.path.expanduser(base)) if base else ""
+    real = os.path.realpath(os.path.join(b or os.getcwd(), p))
+    rel = os.path.relpath(real, b) if b and real.startswith(b.rstrip(os.sep) + os.sep) else ""
+    if rel.startswith("missions" + os.sep):
+        return "this goal's own folder"
+    if rel:
+        d = os.path.dirname(rel)
+        return f"{d} in your workspace" if d else "your workspace"
+    return os.path.dirname(real)
+
+
+def before(path: str, base: str) -> str | None:
+    """The file as it is now, when a script is about to replace one. Read as script_of reads: only inside the
+    workspace, never through a link out of it, never a security file."""
+    import os
+    try:
+        root = os.path.realpath(os.path.expanduser(base))
+        real = os.path.realpath(os.path.join(root, os.path.expanduser(str(path or ""))))
+        from . import protected
+        if not base or not real.startswith(root.rstrip(os.sep) + os.sep) or not os.path.isfile(real) or protected.secret(real) or os.path.getsize(real) > SCRIPT_MAX:
+            return None
+        with open(real, encoding="utf-8", errors="replace") as f:
+            return f.read()
+    except (OSError, ValueError):
+        return None
+
+
+def changed(old: str, new: str) -> dict:
+    """{added, removed, text}: what replacing it does, a few lines round each change."""
+    import difflib
+    rows = [x for x in difflib.unified_diff(old.splitlines(), new.splitlines(), lineterm="", n=1)][2:]
+    return {"added": sum(x.startswith("+") for x in rows), "removed": sum(x.startswith("-") for x in rows), "text": "\n".join(x for x in rows if not x.startswith("@@"))}
+
+
 def body(name: str, args: dict) -> str:
     """Exactly what will run or be written. A command is itself; anything else is its
     arguments one per line, a long value in full (the surface collapses it)."""
@@ -229,6 +287,8 @@ def body(name: str, args: dict) -> str:
         return args["text"]
     if name == "run_python" and isinstance(args.get("code"), str):
         return args["code"] + (f"\n\nIt runs in {args['folder']}." if args.get("folder") else "")
+    if code_of(name, args)[0] and name in WRITES:
+        return args["content"]
     if name == "net_connect":
         # where it went, then which program: the connection id and the raw fields are the page's
         to = str(args.get("address") or args.get("ip") or "")
@@ -589,8 +649,11 @@ def _covers(offer: dict | None) -> str:
     return "this kind of step"
 
 
-def choices(offer: dict | None, who: str) -> dict:
-    """What each button does, one sentence each, keyed as the page's buttons are."""
+def choices(offer: dict | None, who: str, saves: bool = False) -> dict:
+    """What each button does, one sentence each, keyed as the page's buttons are. `saves`: a script is only written down."""
+    if saves:
+        no = f"Nothing is saved, and {_lc(who)} is told you said no."
+        return {"allow": "It is saved now. Running it is a step of its own.", "deny": no, **({"always": str(offer.get("note") or "")} if offer and offer.get("mission") else {})}
     if not offer:
         return {"allow": "It runs now. This kind of step asks you every time.",
                 "deny": f"Nothing runs, and {_lc(who)} is told you said no."}
@@ -628,7 +691,7 @@ def _lc(who: str) -> str:
 
 
 def meaning(name: str, args: dict, who: str, hidden: list[dict], script: dict | None = None,
-            passed: list[str] | None = None) -> list[str]:
+            passed: list[str] | None = None, base: str = "", old: str | None = None) -> list[str]:
     """Two or three plain sentences: who wants what, and what it would do to you."""
     args = args if isinstance(args, dict) else {}
     lines = []
@@ -651,7 +714,16 @@ def meaning(name: str, args: dict, who: str, hidden: list[dict], script: dict | 
             lines.append("Read from its text, it " + _join(found) + ". That is a reading, not a check.")
     elif name in ("write_file", "Write", "Edit", "edit_file"):
         path = args.get("path") or args.get("file_path") or "a file"
-        lines.append(f"{who} wants to change {path} on this computer.")
+        code, file, lang = code_of(name, args)
+        if code:
+            from . import scriptwords
+            r = scriptwords.read(code, file, lang)
+            lines.append(f"{who} wants to {'change' if old is not None else 'save'} a {r['lines']}-line {lang} script, {file}, in {place(path, base)}. Saving it runs nothing yet.")
+            if r["about"]:
+                lines.append(f'It says it is for: "{r["about"].rstrip(". ")}".')
+            lines.append(scriptwords.sentence(r))
+        else:
+            lines.append(f"{who} wants to {'change' if old is not None else 'write'} {str(path).rsplit('/', 1)[-1]} in {place(str(path), base)}.")
     elif name == "net_connect":
         to = args.get("address") or args.get("ip") or "an address"
         what = str(args.get("what") or "")
@@ -717,6 +789,12 @@ def card(name: str, args: dict, said: str = "", offer: dict | None = None,
         tgt = _target(name, args)
         if tgt:
             goal = f"{goal}: {tgt}"
+    path = str(args.get("path") or args.get("file_path") or "")
+    old = before(path, base) if name in (*WRITES, "Edit", "edit_file") else None
+    if not from_agent and path and name in (*WRITES, "Edit", "edit_file"):
+        # the file by its name: a whole path pushed the name itself off the end of the line
+        from . import scriptwords
+        goal = f"{'Change' if old is not None else 'Write'} {'a script' if scriptwords.is_script(path) else 'a file'}: {path.rsplit('/', 1)[-1]}"
     full = body(name, args)
     shell = name in ("run_command", "Bash")
     hidden = unhide(args.get("command")) if shell else []
@@ -737,17 +815,32 @@ def card(name: str, args: dict, said: str = "", offer: dict | None = None,
         full = f"{shown}\n\nThe command as sent:\n{full}"
     cut = max(0, len(full) - BODY_CAP)
     text = full[:BODY_CAP]
+    code, file, lang = code_of(name, args, script) if not hidden else ("", "", "")
+    told_ = None
+    if code:
+        # said in words, what it touches in the same rows every time, and the few lines that matter (scriptwords.py)
+        from . import scriptwords
+        r = scriptwords.read(code, file, lang)
+        now = changed(old, code) if old is not None else {}
+        told_ = {**r, "file": file, "saves": name in WRITES, "where": place(path, base) if name in WRITES else "", "id": hashlib.sha256(code.encode()).hexdigest()[:16],
+                 **({"change": {"added": now["added"], "removed": now["removed"], "main": scriptwords._cut(now["text"].splitlines(), 1, len(now["text"].splitlines()))}} if now else {})}
     from . import askedfor
     story = askedfor.NOW.get()
-    return {**({"story": story} if story else {}), **({"code": True} if name in CODE_TOOLS or script else {}), "goal": goal, "said": from_agent, "body": text,
-            "lines": text.count("\n") + 1 if text else 0, "chars": len(full), "cut": cut,
-            "who": who, "means": meaning(name, args, who, hidden, script, passed), "hidden": bool(hidden),
-            "choices": choices(offer, who)}
+    return {**({"story": story} if story else {}), **({"code": True} if name in CODE_TOOLS or script or code else {}), **({"script": told_} if told_ else {}), "goal": goal, "said": from_agent, "body": text,
+            "lines": len(text.splitlines()), "chars": len(full), "cut": cut,
+            "who": who, "means": meaning(name, args, who, hidden, script, passed, base, old), "hidden": bool(hidden),
+            "choices": choices(offer, who, bool((told_ or {}).get("saves")))}
 
 
 def preview(c: dict, lines: int = PREVIEW_LINES, chars: int = PREVIEW_CHARS) -> str:
     """The start of the body for a surface that cannot collapse it (a terminal, a chat
     message), and ALWAYS a line saying how much is not shown."""
+    sc = c.get("script") or {}
+    m = (sc.get("change") or {}).get("main") or sc.get("main") or {}
+    if m.get("text"):
+        # a script's main lines, never the notes and imports it opens with
+        head = "\n".join(m["text"].splitlines()[:lines])[:chars].rstrip()
+        return ("What changes in it" if sc.get("change") else "The main part of it") + f":\n{head}\n… ({sc['lines']} lines in all, on your screen)"
     b = str(c.get("body") or "")
     rows = b.splitlines()
     head = "\n".join(rows[:lines])

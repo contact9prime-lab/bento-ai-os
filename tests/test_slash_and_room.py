@@ -94,7 +94,7 @@ def test_a_question_waiting_is_answered_from_the_answer(box):
     pm.add_ask(box.store, p["id"], "question", "Which evening is quiet?", args='{"choices": ["Tuesday", "Thursday"]}')
     r = go(box, "/goals 1")
     assert "It asks you" in r["text"] and [b["label"] for b in r["buttons"]][:2] == ["Tuesday", "Thursday"]
-    assert all(b["brief"][1] == "decide" for b in r["buttons"])
+    assert all(b["brief"][1] == "decide" for b in r["buttons"] if "brief" in b) and "brief" in r["buttons"][0]      # the answers first, then what can be looked into
     assert "1. Tuesday" in slash.as_text(r) and slash.as_text(r).endswith("Reply with a number.")
 
 

@@ -378,7 +378,7 @@ async function initCopilot(w,panel){
       <button class="cp-attach cp-snap" data-ic="camera" title="Snap this app — attach a screenshot of the screen so it can see the problem">▣</button>
       <button class="cp-attach cp-pick" data-ic="image" title="Add an image — or paste one (Ctrl+V), or drop it here">＋</button>
       <button class="cp-send" data-ic="send">↑</button></div>`;
-  const feedEl=panel.querySelector('.cp-feed');
+  const feedEl=panel.querySelector('.cp-feed');feedEl._panel=panel;
   const input=panel.querySelector('.cp-in');
   const sendBtn2=panel.querySelector('.cp-send');
   // Images, the same three doors as Chat and the prompt bar: paste, drop, pick.
@@ -447,9 +447,12 @@ async function initCopilot(w,panel){
       const msgs=all.slice(-12);
       feedEl.innerHTML=msgs.map(m=>m.role==='user'
         ?`<div class="${(m.meta||{}).by==='bento'?'mf-own':'mf-user'}">${esc(m.content)}</div>`
+        :(m.meta||{}).goal_work?`<div data-goal-msg="${esc(m.id||'')}"></div>`
         :m.role==='assistant'?(/^\[huddle ·/.test(m.content||'')&&typeof huddleCard==='function'
           ?huddleCard(huddleParse(m.content),null,false,'huddle')
           :mfWho(((m.meta||{}).speaker)||'')+`<div class="mf-body body">${md(m.content||'')}</div>`):'').join('');
+      // what a goal ran is drawn, never read out as an answer (14j-goalran.js)
+      feedEl.querySelectorAll('[data-goal-msg]').forEach(x=>{const m=msgs.find(y=>y.id===x.dataset.goalMsg),el=m&&goalRan(m);if(el)x.replaceWith(el);else x.remove()});
       if(typeof fileChips==='function')fileChips(feedEl);
       stickDown(feedEl,true);
     }catch(e){}

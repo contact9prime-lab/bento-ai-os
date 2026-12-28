@@ -5518,7 +5518,13 @@ def _goals_cli(args):
         return g or fail(f"no goal called {ref!r} (bento goals lists them)" if ref else "which goal? bento goals lists them")
 
     def show(g):
-        print(gm.text(gm.view(store, gm.get(store, g["id"]), cfg, full=True)))
+        import time
+
+        from . import goalhas, goalwork, outputs
+        v = gm.view(store, gm.get(store, g["id"]), cfg, full=True)
+        v["has"] = goalhas.view(cfg, store, g, outputs.roots(cfg), v.get("belongs"))
+        v["people"] = goalhas.people(cfg, store, goalwork.mission(store, g["id"]), time.time(), str(cfg.get("agent_name") or "Bento"))
+        print(gm.text(v))
 
     def line(v):
         n = v["next"]

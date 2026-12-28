@@ -202,11 +202,10 @@ class Engine:
             return False
         now = self.now()
         ok, why, at = pm.may_look(self.store, p, now)
-        if not ok:
-            if p["look_why"] != why:
-                pm.note(self.store, pid, "limit", why + ".", now)
-            if why == pm.OUT_OF_AI or p["look_why"] == p["woke_why"] or p["look_why"].startswith("To go straight on"):      # out of looks only matters with something to go on with
-                pm.ask_more(self.store, p, now, looks=why != pm.OUT_OF_AI)
+        if ok:
+            pm.drop_old_more(self.store, p, now)
+        else:
+            pm.ask_more(self.store, p, now, looks=why != pm.OUT_OF_AI)          # carry on now, or sleep until tomorrow: theirs to say, wherever they are
             pm._set(self.store, pid, next_look=max(at, now + 60), look_why=why)
             await self.tell(p)
             return False
@@ -220,7 +219,7 @@ class Engine:
             n = self.fails[pid] = self.fails.get(pid, 0) + 1
             wait = BACKOFF_MIN[min(n, len(BACKOFF_MIN)) - 1]
             if n in (1, 4):
-                pm.note(self.store, pid, "limit", f"The AI didn't answer: {str(e).rstrip('.')}. It tries again in {wait} minutes.", self.now())
+                pm.note(self.store, pid, "limit", pm.no_ai_words(str(e), wait), self.now())
             p = pm.get(self.store, pid)
             pm.sleep_until(self.store, p, wait, "The AI didn't answer last time", self.now())
         finally:
@@ -681,6 +680,8 @@ class Engine:
             return False
         p, s = pm.get(self.store, p["id"]), pm.step(self.store, s["id"])
         self._at(p, "act", s["title"])
+        from . import goalhas, goalsession
+        goalsession.out(self.store, p, s)
         await self.tell(p)
         e = pm.expect_words(s["expect"])
         brief = (f"This step of the goal “{p['title']}”: {s['title']}.\n\n{s['brief']}\n\n"
@@ -691,7 +692,8 @@ class Engine:
                  + goalmission.SAY_OFF + ((allow.text(self.store, p, self.now()) + "\n") if p["paper"] or allow.listing(self.store, p["id"]) else "") + f"{pm.SAY_WHOLE} {free.brief(self.cfg, self.store, p['flow'])}Anything more goes in missions/{p['flow']}/ in the workspace, the one folder this "
                    "mission may write in; earlier steps are there. Nobody is at the screen. When the step is to order, send, post or switch something, CALL that tool yourself with the exact "
                    "values: Bento keeps that exact call and asks the person, or does it when they allowed it. Asking for it in words does nothing. A question for the person goes in your answer as "
-                   "a line starting QUESTION:. Finish everything else and say what is waiting.")
+                   "a line starting QUESTION:. Finish everything else and say what is waiting. "
+                   f"You have {pm.STEP_SECONDS // 60} minutes for all of it: hand back what is done before then rather than nothing.")
         r = await self._run(p, brief, s["id"])
         now, st = self.now(), r.get("status")
         if pm.step(self.store, s["id"])["state"] == "skipped":         # they stopped it meanwhile: what it had is kept, and it isn't judged
@@ -709,9 +711,11 @@ class Engine:
             kept = pm.keep_work(self.cfg, p, s, said)
             if kept:
                 pm.step_set(self.store, s["id"], file=kept)
-            pm.came_back(self.store, p, s["id"], True, said, now)
+            s = pm.came_back(self.store, p, s["id"], True, said, now)
+            goalsession.back(self.cfg, self.store, p, s, True, goalhas.made_by(self.cfg, self.store, p, s))
             return True
-        pm.came_back(self.store, p, s["id"], False, said or r.get("fault") or st or "nothing came back", now)
+        s = pm.came_back(self.store, p, s["id"], False, said or r.get("fault") or st or "nothing came back", now)
+        goalsession.back(self.cfg, self.store, p, s, False)
         return False
 
     async def _judge(self, p, s) -> None:

@@ -31,3 +31,6 @@
   .made-row .made-card .made-acts button,.made-row .made-card .made-rev button{min-height:44px}
 }
 body.phone .made-row .made-card .made-acts button,body.phone .made-row .made-card .made-rev button{min-height:44px}
+
+/* what a goal ran, in its chat (14j-goalran.js) */
+[data-goal-work]{margin:6px 0;max-width:640px}

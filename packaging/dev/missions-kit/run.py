@@ -248,8 +248,10 @@ async def use(pw, ids):
     await p.wait_for_timeout(300)
     await w.get_by_role("button", name="Save shortcut").click()
     await until("a shortcut keeps its new step", lambda: len((call("GET", "/api/automations") or {})["automations"][0]["steps"]) == 4)
-    await p.wait_for_timeout(400)
-    check(await w.get_by_text("Hot corners").count() == 1, "use: saving goes back to the shortcuts")
+    t0 = time.time()                                                  # up to five seconds, and how long it took is said: a slow machine isn't a page that stays
+    while not await w.get_by_text("Hot corners").count() and time.time() - t0 < 5:
+        await p.wait_for_timeout(100)
+    check(await w.get_by_text("Hot corners").count() == 1, f"use: saving goes back to the shortcuts ({time.time() - t0:.1f} s)")
 
     # set one up from the catalogue, then delete it
     await p.evaluate(GO, {"jobs": {"tab": "run", "view": "new", "pick": "page-watch"}})
@@ -268,8 +270,10 @@ async def use(pw, ids):
     await w.get_by_role("button", name="Delete this mission").click()
     await p.locator(".dlg-scrim button", has_text="Delete").last.click()
     await until("and deleted", lambda: not has())
-    await p.wait_for_timeout(800)
-    check(await w.get_by_text("On their own").count() >= 1, "use: deleting goes back to the list")
+    t0 = time.time()
+    while not await w.get_by_text("On their own").count() and time.time() - t0 < 5:
+        await p.wait_for_timeout(100)
+    check(await w.get_by_text("On their own").count() >= 1, f"use: deleting goes back to the list ({time.time() - t0:.1f} s)")
     # describing one with no brain says so in words, and what you typed stays
     await p.evaluate(GO, {"jobs": {"tab": "run", "view": "new"}})
     await w.locator("textarea").first.fill("Tell me when it rains")

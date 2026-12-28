@@ -66,7 +66,7 @@ SKIP = ("/api/mcp/run/", "/api/tool", "/api/chat", "/api/stage/fill", "/api/stag
 #: a last path segment that only reads, checks, previews or drafts
 READS = frozenset("""preview draft drafts check seen search similar report get test look dry validate versions
 updates scan compose suggest trace render stats say hear line wants lend live board readings events
-diff compare source run-check probe db""".split())
+diff compare source run-check probe db explain""".split())
 # `db` is an app's own database (appdb.py): its queries are POSTs, and its writes tell that app's
 # open frames themselves (`app_data`), never every window showing the list of apps
 

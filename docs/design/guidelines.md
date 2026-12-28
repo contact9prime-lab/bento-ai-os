@@ -58,6 +58,7 @@ or dark, plain or immersive.
 | Header with a picture | `kHeadPic` (through `kHead` with `pic`) | A page about one thing that has a picture: the picture runs to the edge, the words stand beside it at 44px, above it on a phone. The title says what somebody wants to know first ("5 of 21.1 km."), the name goes in the eyebrow. |
 | Tabs | `kTabs` | The parts of one thing. Words with a line under the one you're on, scrolling on a phone. |
 | Stepper | `kStepper` | Where a wizard is: numbered steps, the one you're on lit, done ones can be gone back to. On a phone only the current step keeps its name. |
+| Shelf | `kShelf` | A few compartments that are always in the same place and the same order, with how many each holds and the newest. For things somebody comes back to find. |
 | Section | `kSec` | A titled group with one line under the title and its own actions on the right. |
 | Card | `kCard` | A thing or a group of fields. With `on` it's pressable and lifts on hover; `selected` rings it; `tint` washes it. |
 | Grid, split, stack, bar | `kGrid`, `kSplit`, `kStack`, `kBar` | Layout. `kBar({stay:true})` keeps the page's one button in reach on a long page. A grid fills columns at a minimum width; a split is two columns that become one under 860px. |

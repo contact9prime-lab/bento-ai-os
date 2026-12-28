@@ -458,6 +458,7 @@ async function openConv(cid){
   d.messages.forEach((msg,pos)=>{
     // a free talk is one card that grows message by message (24f-freetalk.js)
     if(msg.meta&&msg.meta.freetalk&&typeof freeTalkRender==='function'&&freeTalkRender(msg))return;
+    if((msg.meta||{}).goal_work){const x=goalRan(msg);if(x)feed.appendChild(x);return}   // what its goal ran (14j-goalran.js)
     const m=document.createElement('div');m.className='msg '+msg.role;
     // every message knows itself, for Copy, Edit, Try again and the versions (10i-chatmore.js)
     m.dataset.mid=msg.id||'';m.dataset.pos=pos;m._msg=msg;

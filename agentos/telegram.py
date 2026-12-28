@@ -583,6 +583,9 @@ class TelegramBridge(usersmod.Scoped):
         if r.get("say"):
             await self._handle({"chat": {"id": chat_id, "type": "private"}, "from": {"id": chat_id}, "text": r["say"]})
             return ""
+        if r.get("file"):                                              # one of the goal's own files, asked for by its button
+            await self.send_files(r["file"], chat_id)
+            return ""
         rows = []
         for b in r["buttons"]:
             if b.get("brief"):
@@ -594,8 +597,12 @@ class TelegramBridge(usersmod.Scoped):
                     self._long[key] = b["cmd"]
                     data = "sl:~" + key
             rows.append({"text": b["label"], "callback_data": data.encode()[:64].decode("utf-8", "ignore")})
-        wide = any(len(b["text"]) > 18 for b in rows)
-        kb = [[b] for b in rows] if wide else [rows[i:i + 2] for i in range(0, len(rows), 2)]
+        kb = []
+        for b in rows:                                                 # short ones two by two, a long one on a row of its own
+            if kb and len(kb[-1]) == 1 and len(b["text"]) <= 20 and len(kb[-1][0]["text"]) <= 20:
+                kb[-1].append(b)
+            else:
+                kb.append([b])
         try:
             await self._api("sendMessage", chat_id=chat_id, text=tgformat.to_html(r["text"])[:4000], parse_mode="HTML",
                             disable_web_page_preview=True, **({"reply_markup": {"inline_keyboard": kb}} if kb else {}))
@@ -1082,9 +1089,9 @@ class TelegramBridge(usersmod.Scoped):
         import uuid
         aid = uuid.uuid4().hex[:8]
         # what it is for and the start of what it does; a message is capped at 4096
-        from . import approvalcard
+        from . import approvalcard, tools
         from .policy import said
-        c = approvalcard.card(name, args, said(), offer=offer,
+        c = approvalcard.card(name, args, said(), offer=offer, base=tools.run_folder(self.cfg),
                               who=approvalcard.store_who(offer, getattr(self, "store", None)))
         text = approvalcard.message(c, reason, limit=4000)
         row = [{"text": "✅ Allow once", "callback_data": f"ap:{aid}:1"},

@@ -243,10 +243,19 @@ def paper(cfg: dict, store, p: dict, known: list[dict]) -> str:
         return ""
 
 
+def first_words(answer: str, n: int = 220) -> str:
+    """The start of an answer as a person reads it: whole sentences, with none of the marks it was written in."""
+    t = re.sub(r"```.*?```", " ", str(answer or ""), flags=re.S)
+    t = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", t)
+    t = re.sub(r"(?m)^\s*(?:#{1,6}|[-*+]|\d+[.)]|>)\s+", "", t)
+    t = re.sub(r"\*\*|__|`", "", t)
+    return pm.whole(t, n)
+
+
 def view(cfg: dict | None, store, p: dict) -> dict:
     rs = rows(store, p["id"])
     n = sum(r["state"] in ("done", "none") for r in rs)
-    return {"questions": [{"id": r["id"], "q": r["q"], "why": r["why"], "where": PLACES[r["place"]], "state": r["state"], "answer": r["answer"], "later": bool(r["step_id"])} for r in rs],
+    return {"questions": [{"id": r["id"], "q": r["q"], "why": r["why"], "where": PLACES[r["place"]], "state": r["state"], "answer": r["answer"], "short": first_words(r["answer"]), "later": bool(r["step_id"])} for r in rs],
             "done": n, "all": len(rs), "file": pm.file_of(cfg, f"missions/{p['flow']}/00-what-is-known.md") if cfg else "",
             "known": _j_known(p), "goals": [{"id": g["id"], "title": g["title"]} for g in goals_beside(store, p)]}
 

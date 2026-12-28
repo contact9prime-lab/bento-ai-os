@@ -129,7 +129,8 @@ def telegram(port):
         try:
             b = await req.json()
         except Exception:                                             # noqa: BLE001
-            b = {**req.query_params, **{k: v for k, v in (await req.form()).items() if isinstance(v, str)}}      # one that comes with a picture is a form
+            form = await req.form()                                                       # one that comes with a picture or a file is a form
+            b = {**req.query_params, **{k: v for k, v in form.items() if isinstance(v, str)}, "file": getattr(form.get("document"), "filename", "")}
             b["reply_markup"] = json.loads(b["reply_markup"]) if b.get("reply_markup") else {}
         if method == "getMe":
             return {"ok": True, "result": {"id": 1, "is_bot": True, "username": "bento_bot", "first_name": "Bento"}}
@@ -142,6 +143,10 @@ def telegram(port):
         if method in ("sendMessage", "sendPhoto"):
             NEXT[0] += 1
             SENT.append({"at": time.time(), "id": NEXT[0], "text": str(b.get("text") or b.get("caption") or ""), "rows": (b.get("reply_markup") or {}).get("inline_keyboard") or []})
+            return {"ok": True, "result": {"message_id": NEXT[0], "chat": {"id": CHAT}, "date": int(time.time())}}
+        if method == "sendDocument":
+            NEXT[0] += 1
+            SENT.append({"at": time.time(), "id": NEXT[0], "text": str(b.get("caption") or ""), "rows": [], "file": b.get("file") or "?"})
             return {"ok": True, "result": {"message_id": NEXT[0], "chat": {"id": CHAT}, "date": int(time.time())}}
         return {"ok": True, "result": {"message_id": int(b.get("message_id") or 0)} if method == "editMessageText" else True}
     uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
@@ -283,7 +288,8 @@ async def main():
             await d.get_by_label("Ask it, or tell it something").fill("Why not 26?")
             await d.locator("[data-talk=ask]").click()
             await until("asked on its page, it answers there", lambda: any("26 brought" in t["a"] for t in one()["talk"]), 40)
-            await until("", lambda: state("asleep", "question"), 60)
+            await until("after answering it goes back to sleep, or to its question", lambda: state("asleep", "question"), 60)
+            print("       it says:", {k: one()["status"].get(k) for k in ("state", "title", "line", "also")}, "looks", one().get("limits"))
             await both("answered", 2500)
             for part in ("thinking", "ran", "data", "knows"):
                 for p, z in ((d, "desk"), (m, "phone")):

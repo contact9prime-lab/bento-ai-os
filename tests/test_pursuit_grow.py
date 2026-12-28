@@ -310,7 +310,7 @@ def test_rethink_and_the_next_stretch_are_words_in_chat(w, monkeypatch):
     assert now_of(w, p)["state"] == "active" and now_of(w, p)["round"] == 2 and "Passed on" in out
 
 
-def test_out_of_todays_ai_it_asks_once_instead_of_going_quiet(w, monkeypatch):
+def test_out_of_todays_ai_it_always_asks_and_never_goes_quiet(w, monkeypatch):
     w.answers["next"] = lambda: nxt(go_on=True)
     p = start(w, limits={"tokens_day": 50_000})
     used = [0]
@@ -319,15 +319,19 @@ def test_out_of_todays_ai_it_asks_once_instead_of_going_quiet(w, monkeypatch):
     used[0] = 60_000
     w.go(0.1)
     a = [x for x in pm.asks(w.store, p["id"]) if x["kind"] == "more"]
-    assert len(a) == 1 and "Carry on today?" in a[0]["title"] and "50,000 more, today only" in a[0]["body"]
+    assert len(a) == 1 and a[0]["title"] == "Carry on now, or wait until tomorrow?" and "50,000 more" in a[0]["body"]
     n = len(asked(w, "next"))
-    assert pm.brief_acted(w.store, {"source": {"type": "mission", "ref": a[0]["id"]}}, "decide", "Yes, carry on today"), "from a phone as well"
+    assert pm.brief_acted(w.store, {"source": {"type": "mission", "ref": a[0]["id"]}}, "decide", "Yes, carry on now"), "from a phone as well"
     assert pm.day_tokens(now_of(w, p), w.t) == 100_000 and pm.day_tokens(now_of(w, p), w.t + DAY) == 50_000, "today only"
     w.go(0.05)
     assert len(asked(w, "next")) > n
     used[0] = 120_000
     w.go(0.1)
-    assert len([x for x in pm.log(w.store, p["id"], 200, "ask") if "Carry on today" in x["text"]]) == 1, "once a day"
+    more = lambda: [x for x in pm.log(w.store, p["id"], 200, "ask") if "Carry on now" in x["text"]]                     # noqa: E731
+    assert len(more()) == 2, "what they added is used up too: it stopped again, so it asks again"
+    pm.answer(w.store, next(x for x in pm.asks(w.store, p["id"]) if x["kind"] == "more")["id"], False, now=w.t)
+    w.go(0.1)
+    assert len(more()) == 2, "they said to wait: it sleeps until tomorrow and doesn't ask again"
 
 
 def test_a_second_class_isnt_full_because_the_first_one_is(w):
@@ -350,7 +354,7 @@ def test_out_of_looks_it_still_does_what_you_ask_and_asks_to_carry_on(w):
     w.go(0.2, until=lambda: "your limit" in now_of(w, p)["look_why"])
     assert "your limit" in now_of(w, p)["look_why"] and pm.looks_today(w.store, p["id"], w.t) == 2
     a = [x for x in pm.asks(w.store, p["id"]) if x["kind"] == "more"]
-    assert len(a) == 1 and "looked 2 times today. Carry on today?" in a[0]["title"] and "2 more looks, today only" in a[0]["body"]
+    assert len(a) == 1 and "has done that 2 times for this goal today, which is its limit" in a[0]["body"]
     ps.set_next(w.store, p["id"], "Count who came in March", w.t, at_once=True)
     w.go(0.02)
     assert any("Count who came in March" in s["title"] for s in pm.steps(w.store, p["id"], 10)), "what the person asked for is done"

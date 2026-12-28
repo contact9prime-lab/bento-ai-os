@@ -6,7 +6,7 @@ keeps them and tells the latest one as a short story in four acts: **the argumen
 tantrum, the fix, shipped**. You can save it as a 15 second clip or a 4-panel comic strip
 and share it.
 
-Open **Drama** from All apps or the prompt bar ("drama", "reel", "clip" and "comic" all find it).
+Bento never interrupts you with it. Open **Drama** from All apps or the prompt bar ("drama", "reel", "clip" and "comic" all find it).
 
 ![The latest episode, told as four acts](screenshots/drama-story.png)
 

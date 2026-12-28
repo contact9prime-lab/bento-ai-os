@@ -14856,6 +14856,52 @@ async def api_add_grant(body: dict):
 _CARD_NOTE = re.compile(r"^allowed (for this chat|for an hour|until revoked) from ")
 
 
+#: What the AI said about a script, by the script's own bytes: the same one asked about twice is read once.
+_EXPLAINED: dict[tuple[str, str], dict] = {}
+_EXPLAINING: dict[tuple[str, str], asyncio.Task] = {}
+
+
+@app.post("/api/approvals/{aid}/explain")
+async def api_approval_explain(aid: str):
+    """What the script on this card does, in plain words: the machine's brain, no tools, the script fenced as
+    data (scriptwords.explain_messages). It explains and decides nothing. Asked by the card itself when it is
+    drawn, so nobody has to press anything to understand what they are asked."""
+    from . import scriptwords, teamlink
+    from .policy import Principal
+    me = usersmod.current() or ""
+    e = (state.get("pending_approvals") or {}).get(aid)
+    if not e or not _approval_mine(e, me):
+        return JSONResponse({"error": "That question is already answered."}, status_code=404)
+    a, base = e.get("args") or {}, _approval_base()
+    script = approvalcard.script_of(a.get("command"), str(a.get("cwd") or base)) if e["name"] in ("run_command", "Bash") else None
+    code = approvalcard.code_of(e["name"], a, script)[0]
+    if not code.strip():
+        return JSONResponse({"error": "There is no script on this card."}, status_code=400)
+    key = (me, ((e.get("card") or {}).get("script") or {}).get("id") or str(hash(code)))
+    if key in _EXPLAINED:
+        return _EXPLAINED[key]
+    story = (e.get("card") or {}).get("story") or {}
+
+    async def ask() -> dict:
+        text, who, why = await execmod.ask_fenced(state["cfg"], state["toolbox"], scriptwords.explain_messages(code, story.get("why") or a.get("purpose") or ""),
+                                                  principal=Principal("system", "script-explain"), timeout=90)
+        return {"text": teamlink.plain(text, 900, newlines=False), "who": who} if len(text.split()) >= 6 else {"error": why or "No explanation came back."}      # "ok" explains nothing
+    if key not in _EXPLAINING:
+        _EXPLAINING[key] = asyncio.create_task(ask())
+    try:
+        got = await asyncio.shield(_EXPLAINING[key])
+    except Exception as ex:                                              # noqa: BLE001
+        got = {"error": f"{type(ex).__name__}"}
+    finally:
+        _EXPLAINING.pop(key, None)
+    if got.get("text"):
+        if len(_EXPLAINED) > 200:
+            _EXPLAINED.clear()
+        _EXPLAINED[key] = got
+        return got
+    return JSONResponse(got, status_code=503)
+
+
 @app.get("/api/approvals")
 async def api_approvals(limit: int = 80):
     """Every yes remembered from an approval card, and the questions asked lately with how each
@@ -27239,6 +27285,10 @@ def _goal_full(g: dict) -> dict:
         p = _pursuit().get(store, v["mission"]["id"])
         v["mission"] = {**_pursuit_view(p, full=True), "log": [], "goal": None}
     v["tells"] = _tells("goal:" + g["id"])
+    from . import goalhas, goalwork
+    with contextlib.suppress(Exception):             # what it has and who is on it: never the reason a goal's page can't open
+        v["has"] = goalhas.view(state["cfg"], store, g, _output_roots(), v.get("belongs"))
+        v["people"] = goalhas.people(state["cfg"], store, goalwork.mission(store, g["id"]), time.time(), str(state["cfg"].get("agent_name") or "Bento"))
     return v
 
 
@@ -27732,6 +27782,22 @@ async def api_goal_aims(gid: str, body: dict):
     return _goal_full(g)
 
 
+@app.post("/api/goals/{gid}/keep")
+async def api_goal_keep(gid: str, body: dict):
+    """One of its findings, kept in memory because the person said so. The words are the goal's own finding, never the caller's."""
+    from . import goalhas
+    gm, store = _goals_mod(), state["store"]
+    g = gm.get(store, gid)
+    if not g:
+        return JSONResponse({"error": "that goal is no longer here"}, status_code=404)
+    try:
+        goalhas.keep(store, g, str((body or {}).get("text") or ""))
+    except Exception as e:                                           # noqa: BLE001
+        return _goal_err(e)
+    _ledger("memory.write", "memory:goal/" + gid, "you kept a finding")
+    return _goal_full(g)
+
+
 @app.post("/api/goals/{gid}/join")
 async def api_goal_join(gid: str, body: dict):
     """A mission of the person's own feeds this goal, or no longer: {flow} or {flow, leave: true}."""
@@ -27997,6 +28063,12 @@ def _pursuit():
     return m
 
 
+def _goal_said(cid: str, msg: dict) -> None:
+    """A line of a goal's work, on the screens that have its chat open (goalsession.py)."""
+    with contextlib.suppress(RuntimeError):
+        asyncio.get_running_loop().create_task(state["broadcast_user"]({"type": "goal_said", "conversation_id": cid, "message": msg}, usersmod.current() or ""))
+
+
 def _pursuit_engine(uid: str):
     from . import pursuitrun, standby as _sb
     e = _PURSUITS.get(uid)
@@ -28031,6 +28103,8 @@ def _pursuit_engine(uid: str):
         async def tell(p):
             await state["broadcast_user"]({"type": "changed", "topics": ["missions", "brief"]}, uid)
         e = _PURSUITS[uid] = pursuitrun.Engine(None, None, ask, run, tell=tell, may_act=_sb.may_act)
+        from . import goalsession
+        goalsession.WROTE = _goal_said
         e.web, e.speak = look_up, speak
         e.spawn, e.back = _pursuit_task, lambda _pid: _pursuits_soon(uid)        # its missions work beside the thinking
     e.store, e.cfg = state["store"], state["cfg"]

@@ -131,7 +131,7 @@ def scan(store, days: int = DAYS, now: float | None = None) -> dict:
             meta = json.loads(r["meta"] or "{}")
         except Exception:                                            # noqa: BLE001
             meta = {}
-        if meta.get("zero") or meta.get("team") or meta.get("freetalk") or meta.get("huddle"):
+        if meta.get("zero") or meta.get("team") or meta.get("freetalk") or meta.get("huddle") or meta.get("goal_work"):
             continue
         text = r["head"] or ""
         if r["role"] == "user":

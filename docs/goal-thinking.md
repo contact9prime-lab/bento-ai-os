@@ -56,11 +56,26 @@ your phone too, and it is dropped after three days, because by then the world it
 | | |
 |---|---|
 | **How far it is** | The number and the day, beside a picture that counts. |
+| **What it has** | One shelf, always here: **Files**, **Built**, **Findings**, **Remembered**. |
 | **What needs you** | One thing at a time: a yes, a question, or your own next step. |
-| **The smaller goal it's on now** | Its missions: working, waiting for your yes, and what came back. Tap one to open it. |
+| **What it's trying to do now** | The smaller goal it's on, when that counts as done, why now, and what follows. Its missions are under it. Tap one to open it. |
+| **Who is on it** | Each agent, what it's doing this minute, or what it did last. |
 | **The way there** | The smaller goals in order. Tap one to change it, or press **Add one**. **Rethink it** has it go over everything again. |
 | **What Bento thinks** | The one thing it's surest of, with **That's wrong**. **All of its thinking** is behind it. |
-| **The chat** | Ask it anything about the goal, or tell it something. |
+| **The chat** | Ask it anything about the goal, or tell it something. Every mission that goes out, comes back or fails is in it too. |
+
+![A goal's page: the shelf with its files open, a spreadsheet first, and the missions it ran in the chat beside it](screenshots/goal-shelf-desk.png)
+
+### What it has
+
+Press one and it opens right there. Press it again to close it.
+
+- **Files.** What was made for you comes first, then what each mission handed back, then the data behind it.
+- **Built.** Its projects, apps, missions and schedules, and the scripts its agents wrote, with what each one is for.
+- **Findings.** What it found out and where from. **Remember it** keeps one in Bento's memory, so your agents hear it from then on.
+- **Remembered.** What has been kept in memory for it.
+
+![The same shelf on a phone, a script explained before a yes, and the goal's work in its chat](screenshots/goal-shelf-phone.png)
 
 **A smaller goal you add or reword stays yours.** Bento doesn't take it out without asking.
 
@@ -186,6 +201,10 @@ The top of its page says it in a few words, and so do your phone and the termina
 
 ![The same on a phone: waiting for a yes, working, a question, and every step it ran](screenshots/mission-now-phone.png)
 
+**When a limit stops it, it asks.** On its page, on Telegram and on WhatsApp: *carry on now*, *wait until tomorrow*, or *stop asking
+me this*, which raises the limit. If you add more and that runs out too, it asks again. If your AI's own plan is used up, it says so and
+tries again by itself.
+
 ## Ask it anything
 
 Beside all of that is a box. *"Why not 26?"*, *"What did you find out?"*, *"What are you least sure of?"* It answers from what it did,
@@ -277,6 +296,12 @@ Codex, Antigravity or Bento's own agent gets on with it. Its calculations run wi
   calculations then run with your own access. Code that reads as deleting, installing, going online or touching keys still asks.
 - A card that does come has **Don't ask again in this mission** on it, on your phone as well.
 - **Ways and limits** → *Working without asking* turns it off again. It ends when the goal does.
+
+**A card for a script explains it.** What it does in plain words, step by step, what it reads and saves, whether it goes online or
+deletes anything, and the lines that matter. One press shows all of it. Your yes covers the scripts the mission saves in its own
+folder and running them. A script that changes to delete, install or go online asks again.
+
+![A script it wants to save: what it does in words, step by step, and its main lines](screenshots/goal-script-desk.png)
 
 What leaves this computer isn't part of it. A message, a post or an order still asks, or keeps to what you allow next.
 

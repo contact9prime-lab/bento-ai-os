@@ -384,15 +384,17 @@ async function gbPicLoad(){
 }
 function gbPicPaint(e){
   const d=GB.pd,c=d&&d.cells.find(x=>x.ref===e.dataset.ref);e.hidden=!c;if(!c)return;
+  if(!c.of&&!(d.picture||{}).ready){e.hidden=true;return}            // nothing to count yet: an empty box of one colour says less than no box
   const p=d.picture||{},src='/api/box/still/'+d.sig+'/wide/'+(d.night?'night':'day'),q=(p.spots||{})[c.ref],inside=(p.shots||[]).includes(c.ref);
   const want=p.ready?(inside?src+'?shot='+encodeURIComponent(c.ref):q?src+'#'+c.ref:''):'';
-  if(want&&e.dataset.src===want)return;
+  if(e.dataset.shown||want&&e.dataset.src===want)return;
   // the plain count stands there until a picture has arrived, and the last picture until the next one has
   if(!e.dataset.src)gbPicPlain(e,c);
   if(want){
     const i=gbEl('img');i.alt='';i.src=want;
     if(!inside){const w=Math.max(.08,q.w),h=Math.max(.08,q.h);Object.assign(i.style,{width:100/w+'%',height:100/h+'%',left:-q.x/w*100+'%',top:-q.y/h*100+'%'});i.className='near'}
-    i.onload=()=>{e.dataset.src=want;e.replaceChildren(i)}}
+    i.onload=()=>{if(e.dataset.shown)return;                   // its room's picture came first (24zn): this one, cut for another shape, would leave a blank corner of it
+      e.dataset.src=want;e.replaceChildren(i)}}
 }
 function gbPicPlain(e,c){
   // sized from the place it was given, which it has only once it is on the page
