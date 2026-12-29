@@ -11,6 +11,7 @@ Asked for as "the stage has to be built like a reel factory".
 - **Real videos**: 1080 across, 30 frames a second, H.264 and AAC, with music, sounds and your agent's voice. Tick several looks to make them all. A caption and hashtags are ready to copy.
 - **It comes to your phone**: say "make it a reel" on Telegram or WhatsApp and the video arrives there. `bento stage reel` does it from a terminal.
 - A line with a number nobody gave is left out, and said. Everything is drawn on your computer: no video service and nothing uploaded.
+- **Your own picture** can stand in any line. Free photographs can be looked up once Wikimedia has the contact address it asks for, set from the same place.
 - 105 photographed objects and three typefaces come with Bento for it (CC0 and the Open Font License).
 
 ## 0.145.0 — 2026-12-29

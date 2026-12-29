@@ -16,6 +16,8 @@ from . import reel as rm, reelfilm
 
 BUSY: dict[tuple[str, str], dict] = {}
 _TASKS: dict[tuple[str, str], asyncio.Task] = {}
+ERRS: dict = {}                                                       # how the last job on a reel ended, '' when well
+_FOLLOW: set = set()
 WRITE_S = 240
 
 
@@ -56,9 +58,40 @@ def begin(uid: str, rid: str, what: str, work, tell=None) -> bool:
         except Exception as e:                                        # noqa: BLE001 - said on the page, never a card that waits for good
             err = f"that didn't work: {type(e).__name__}: {e}"
         BUSY.pop(key, None)
+        ERRS[key] = err
         await _say(uid, rid, tell, done=not err, **({"error": err} if err else {}))
     _TASKS[key] = asyncio.create_task(go())
     return True
+
+
+def follow(store, uid: str, cid: str, since: float, bridge, channel: str, to: str):
+    """The videos asked for in the turn a phone has just had, sent to that phone when they are made. Called by the bridge the question
+    came through, never by a tool: an agent can't send anything to a phone, and a chat carried on at the desk sends nothing."""
+    from . import phoneforward
+    asked = [r for r in rm.listing(store) if r.get("conversation_id") == cid and (r.get("asked") or 0) >= since]
+
+    async def one(r):
+        key = (uid, r["id"])
+        await wait(*key)
+        fresh = rm.load(store, r["id"])
+        got = [f for f in rm.view(store, fresh)["films"] if not f["old"]] if fresh else []
+        if got:
+            why = await phoneforward.film_to(bridge, channel, to, rm.film_path(store, r["id"], got[-1]["name"]), fresh)
+        else:
+            why = ERRS.get(key) or "it couldn't be made"
+        if why:
+            await bridge.send(f"The reel is written, but its video didn't get here: {why[:300]}", int(to) if channel == "telegram" else str(to))
+
+    async def all_():
+        with contextlib.suppress(Exception):
+            for r in asked:
+                await one(r)
+    if not asked:
+        return None
+    t = asyncio.create_task(all_())
+    _FOLLOW.add(t)
+    t.add_done_callback(_FOLLOW.discard)
+    return t
 
 
 def stop(uid: str, rid: str) -> bool:

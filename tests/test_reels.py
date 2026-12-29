@@ -246,13 +246,12 @@ def test_the_agent_and_the_phone_get_it():
     assert asyncio.iscoroutinefunction(phoneforward.send_reel) and asyncio.iscoroutinefunction(phoneforward.film_to)
 
 
-@pytest.mark.parametrize("breaks", [False, True])
-def test_asked_from_a_phone_the_video_goes_back_to_that_chat(tmp_path, monkeypatch, breaks):
+@pytest.mark.parametrize("breaks,late", [(False, False), (True, False), (False, True)])
+def test_asked_from_a_phone_the_video_goes_back_to_that_chat(tmp_path, monkeypatch, breaks, late):
     from agentos import config as cfgmod, executors, tools
     from agentos.memory import Store as Real
     st = Real(str(tmp_path / "agentos.db"))
     cid = st.create_conversation("hi", origin="telegram")
-    monkeypatch.setattr(st, "get_conversation", lambda c: {"id": c, "channel_ref": "telegram:42"})
     sent = []
 
     class Phone:
@@ -270,24 +269,40 @@ def test_asked_from_a_phone_the_video_goes_back_to_that_chat(tmp_path, monkeypat
             raise RuntimeError("no browser here")
         at = rm.folder(store, rid) / rm.FILMS
         at.mkdir()
-        (at / "loud-tall-0123456789ab.mp4").write_bytes(b"film")
-        return [{"name": "loud-tall-0123456789ab.mp4", "look": looks[0], "shape": "tall"}]
+        name = f"loud-tall-{rm.sig(rm.load(store, rid)['reel'], 'loud', 'tall', False)}.mp4"
+        (at / name).write_bytes(b"film")
+        return [{"name": name, "look": looks[0], "shape": "tall"}]
     monkeypatch.setattr(executors, "ask_fenced", ask)
     monkeypatch.setattr(reelroom, "film", film)
     monkeypatch.setattr(reelfilm, "cant", lambda cfg: "")
     tb = tools.Toolbox({**cfgmod.DEFAULTS, "workspace": str(tmp_path / "ws")}, st)
-    tb.bridge = lambda ch: Phone() if ch == "telegram" else None
+    tb.bridge = lambda ch: 1 / 0                                     # a tool reaches no phone
+    rows = {}
 
     async def go():
-        said = await tb.stage_file("reel", about="It has 3 hearts.", look="loud", _conv=cid)
+        t0 = 0.0 if not late else 9e12
+        rows["said"] = await tb.stage_file("reel", about="It has 3 hearts.", look="loud", _conv=cid)
         await reelroom.wait("", rm.listing(st)[0]["id"])
-        return said
-    said = asyncio.run(go())
-    assert "sent to this chat" in said and "-loud.mp4" in said
-    if breaks:
+        assert sent == [], "asked at the desk, nothing goes anywhere"
+        t = reelroom.follow(st, "", cid, t0, Phone(), "telegram", "42")
+        assert (t is None) == late
+        if t:
+            await t
+    asyncio.run(go())
+    assert "-loud.mp4" in rows["said"]
+    if late:
+        assert sent == []
+    elif breaks:
         assert sent == [("words", "The reel is written, but its video didn't get here: no browser here", 42)]
     else:
         assert sent == [("video", b"film", 42), ("words", "Read this.\n\n#sea", 42)]
+
+
+def test_only_the_bridge_that_was_asked_sends_it():
+    for f, ch in (("telegram.py", "telegram"), ("whatsapp.py", "whatsapp")):
+        src = (ROOT / "agentos" / f).read_text(encoding="utf-8")
+        assert f'cid, t_ask, self, "{ch}"' in src and "t_ask = time.time()" in src
+    assert "phoneforward" not in (ROOT / "agentos/tools.py").read_text(encoding="utf-8")
 
 
 NODE = r"""

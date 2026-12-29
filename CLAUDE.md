@@ -1983,7 +1983,7 @@ room, cut its top off, made it soft, and its labels (laid out narrow) were one w
 **An answer is also a reel, and a reel is data a page of ours draws** (`agentos/reel.py` the script, `reelroom.py` jobs, `reelfilm.py` the video,
 `ui/assets/reel/{reel,looks,sound,film}.js`, `24zp-reels.js`, `60-reels.css`, `/api/reels*`, `stage_file` format `reel`, `send_reel`, `bento stage reel`; `docs/stage.md`,
 `tests/test_reels.py`, live `packaging/dev/reels/run.py [--phone] [--real]`, objects `packaging/dev/reels/props.py`). Asked for as "the stage has to be built like a reel
-factory". Twelve rules:
+factory". Fifteen rules:
 - **One function draws any moment** (`make(script).draw(ctx, t)`), for the Now tab, the nine previews, the shelf and the film. Never a second painter, never state
   between frames, never `Math.random` or the clock (`rnd` is seeded), or the film stops being what was shown.
 - **A look is a set of rules in looks.js** (ground, one colour, two typefaces, how a thing is printed, how words land, the cut), and its name in `reel.LOOKS`,
@@ -1999,6 +1999,11 @@ factory". Twelve rules:
 - **Films are never backed up** (`reel.FILMS` in `backup.SKIP_NAMES`); the script is.
 - **In the Now tab it is drawn at the window's own shape** (`fit`): stretched to it, every letter was wide.
 - Measured on four cores with no graphics card: an answer is playing 0.6 s after the Stage opens, a 17 s reel at 1080x1920 takes about 30 s alone.
+- **An object that has nothing to do with the line is worse than none.** Real Claude Code put a gate for "through" and a table for "the one" while it counted on photographs nobody could
+  look up (Wikimedia's contact was not set), so the prompt says when there is no library (`photos=False`) and a stand-in needs an exact match (`near=0`).
+- **The tool sends nothing.** The first cut sent the video to the chat's phone from `stage_file`, so a phone chat carried on at the desk let an agent reach that phone; the "no agent can
+  forward a chat" test caught it. The bridge the question came through does it (`reelroom.follow`, by the time the turn began).
+- **Their own picture is redrawn by the page before it is sent**, which also drops where it was taken; the server keeps only JPEG, PNG and WebP bytes (`keep_pic`).
 
 **A BIG answer is a place made for one question, drawn by the AI in a locked box** (`agentos/big.py` the offer, direction, drawing and
 records, `bigsource.py` maps, photographs and scans, `bigscene.py` the box and the checks, `bigshoot.py` the photographer,

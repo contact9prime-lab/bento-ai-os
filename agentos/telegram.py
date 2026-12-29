@@ -891,6 +891,7 @@ class TelegramBridge(usersmod.Scoped):
 
             async def tell(line):
                 await self.send("↪ " + line, chat_id)
+            t_ask = time.time()
             out = await phoneturn.answer(
                 self.store, self.cfg, self.toolbox, cid=cid, text=text, surface="telegram",
                 emit=emit, approver=approver, note=note, images=tuple(images),
@@ -907,6 +908,8 @@ class TelegramBridge(usersmod.Scoped):
             await self.send_stage(cid, reply, chat_id)
             await self.send(reply, chat_id)
             await self.send_files(reply, chat_id)
+            from . import reelroom, users as _um
+            reelroom.follow(self.store, _um.current() or "", cid, t_ask, self, "telegram", str(chat_id))
             await self.send_talk(_pg.close(cid, tap), chat_id)
             await end_turn()
             await self.broadcast({"type": "telegram_out", "conversation_id": cid, "text": reply[:160]})

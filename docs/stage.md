@@ -36,7 +36,7 @@ A video is 1080 across, 30 frames a second, H.264 with sound, ready for Instagra
 computer, a sound on each cut, and your agent's voice when you have one that speaks (Settings → Voice). The **Post** tab has a caption and hashtags to copy. The file
 is kept in the `stage` folder of your workspace, and **Send to my phone** sends it to a chat of your own.
 
-![Nine looks of one reel](screenshots/reels-looks.png)
+![The same shot of one reel in all nine looks, side by side](screenshots/reels-looks.png)
 
 ![Reels on a phone: the start, one reel, its looks and its lines](screenshots/reels-phone.png)
 

@@ -1143,6 +1143,7 @@ class WhatsAppBridge(usersmod.Scoped):
 
         async def tell(line):
             await self.send("↪ " + line, wa_id)
+        t_ask = time.time()
         out = await phoneturn.answer(
             self.store, self.cfg, self.toolbox, cid=cid, text=text, surface="whatsapp",
             emit=emit, approver=approver, note=note, tell=tell,
@@ -1157,6 +1158,8 @@ class WhatsAppBridge(usersmod.Scoped):
         await self.send(reply, wa_id)
         await self.send_files(reply, wa_id)
         await self.send_stage(cid, reply, wa_id)
+        from . import reelroom, users as _um
+        reelroom.follow(self.store, _um.current() or "", cid, t_ask, self, "whatsapp", wa_id)
         await self.broadcast({"type": "whatsapp_out", "conversation_id": cid,
                               "text": reply[:160]})
         from . import knowledge

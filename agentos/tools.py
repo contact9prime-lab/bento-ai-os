@@ -2476,7 +2476,7 @@ class Toolbox(usersmod.Scoped):
 
     async def _stage_reel(self, about: str, look: str, conv: str) -> str:
         """`stage_file` as a reel: written here, filmed in the background, sent to the phone when the chat is one."""
-        from . import phoneforward, reel, reelfilm, reelroom, stagedoc
+        from . import reel, reelfilm, reelroom, stagedoc
         from . import users as _um
         uid, cfg, store = _um.current() or "", self.cfg, self.store
         look = look if look in reel.LOOKS else ""
@@ -2506,26 +2506,12 @@ class Toolbox(usersmod.Scoped):
         if reelfilm.cant(cfg):
             return reel.words(r) + "\n\nIt plays in the Stage's Reels tab. " + reelfilm.cant(cfg)
         ws = os.path.expanduser(cfg["workspace"])
-        row = store.get_conversation(conv) if conv else None
-        ch, _, to = str((row or {}).get("channel_ref") or "").partition(":")
-
-        async def shoot():
-            bridge = self.bridge(ch) if ch in ("telegram", "whatsapp") and to and getattr(self, "bridge", None) else None      # this account's own
-            why = ""
-            try:
-                f = (await reelroom.film(cfg, store, uid, r["id"], [r["reel"]["look"]], "tall", True, tell, ws))[0]
-                if bridge is not None:
-                    why = await phoneforward.film_to(bridge, ch, to, reel.film_path(store, r["id"], f["name"]), r)
-            except Exception as e:                                    # noqa: BLE001 - whoever is waiting on a phone hears it either way
-                why = str(e) or "the video couldn't be made"
-                raise
-            finally:
-                if why and bridge is not None:
-                    await bridge.send(f"The reel is written, but its video didn't get here: {why[:300]}", int(to) if ch == "telegram" else to)
-        reelroom.begin(uid, r["id"], "film", shoot, tell)
+        # nothing is sent from here: the phone the question came from picks it up (reelroom.follow), and only that one
+        r = reel.save(store, {**r, "asked": time.time()})
+        reelroom.begin(uid, r["id"], "film", lambda: reelroom.film(cfg, store, uid, r["id"], [r["reel"]["look"]], "tall", True, tell, ws), tell)
         path = os.path.join(ws, "stage", reelroom.file_name(r, r["reel"]["look"], "tall"))
-        return (reel.words(r) + f"\n\n[the reel plays in the Stage's Reels tab now, in nine looks. The video is being made and will be at {path} in about a minute"
-                + (", and is sent to this chat" if ch else "") + ". Say that in a sentence with the path, and don't repeat the lines.]")
+        return (reel.words(r) + f"\n\n[the reel plays in the Stage's Reels tab now, in nine looks. The video is being made and will be at {path} in about a minute. "
+                "If they asked on their phone, it arrives in that chat by itself. Say that in a sentence with the path, and don't repeat the lines.]")
 
     async def stage_file(self, format: str = "pptx", about: str = "", look: str = "", _conv: str = "") -> str:
         """The newest story of this chat as a file in the workspace's stage folder (stagedoc.py): a
