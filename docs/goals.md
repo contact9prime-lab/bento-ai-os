@@ -202,6 +202,42 @@ itself](goal-thinking.md) is the whole of it. Nothing is asked again, and your p
 
 ![The same goal on a phone: the smaller goal it's on, its missions, and the way there](screenshots/goal-plan-phone.png)
 
+### A goal and its missions are one thread
+
+A goal doesn't do the work. It sets smaller goals on the way and sends **missions** out for them, and each
+mission is done by your company's people. You can follow that both ways:
+
+- **On the goal**, the part called **Way and missions** shows the smaller goals as a road. Pick one and it
+  says what it is for and lists the missions sent for it: out now, waiting for your yes, and what came back.
+  The card at the top that says missions are out has a link to each.
+- **A mission opens in the goal's own window**, beside the goal's chat, and Back is the goal. Its page starts
+  with where it sits: the goal and how far it is, the smaller goal, this mission. Each of those opens.
+- **When a mission is back**, its page says what the goal made of it and what the goal sent next. While
+  others are out for the same goal, it lists them too.
+- **In Missions**, each goal is a heading with its missions under it, so two goals that sent out a mission
+  with the same name are told apart.
+
+![A goal's page on the part called Way and missions: four smaller goals as a road, the second one picked, and under it the missions sent for it, one waiting for a yes](screenshots/goal-way-and-missions.png)
+
+![One mission opened from its goal: the chain of goal, smaller goal and this mission across the top, the yes it waits for, and the goal's chat beside it](screenshots/goal-mission-thread.png)
+
+On Telegram and WhatsApp `/missions` lists them under their goals in the same way, and a mission's own
+message starts with the goal, the smaller goal and the mission. In a terminal, `bento mission show` prints
+the same three lines.
+
+### A goal can offer an app
+
+When something a goal does has worked and you'd use it again and again, the goal may offer to make a small
+app for it: a tracker of the number it moves, a calculator it has had to run more than once. It asks first,
+by name and with what the app would do. Nothing is built before your yes.
+
+- **Yes, build it** builds it in the goal's own chat, where you can watch. The app is then under **Built**
+  on the goal's page, and opens like any other app.
+- The app asks you for anything it needs to reach on its own screen, as every app does. Saying yes to
+  building it isn't a yes to that.
+- A goal offers one at a time, never the same one twice, and at most three in all.
+- You can ask for one yourself at any time: say so in the goal's chat.
+
 ### Its limits are yours to choose
 
 A goal Bento works on uses your AI, so it has limits for a day: how much AI, and how often Bento looks at it.

@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.144.0 — 2026-12-29
+
+Asked for as "not very convinced about the goal and mission connection, can you make it best ux", "goals chats are not shown in the chat window, are
+not connected", "the goal may decide to make an app too as well if it works out well", and, with a picture of a chart cut off on the Stage, "look at the
+stage it so horrible when the looks were made the best".
+
+- **A goal and its missions are one thread.** On the goal, **Way and missions** shows the smaller goals as a road; pick one and it lists the missions
+  sent for it: out now, waiting for your yes, and what came back. The card at the top that says missions are out links to each of them.
+- **A mission opens in the goal's own window**, beside the goal's chat, and Back is the goal. Its page starts with where it sits: the goal and how far
+  it is, the smaller goal, this mission. When it is back, the page says what the goal made of it and what the goal sent next.
+- **Missions lists each goal as a heading** with its missions under it. Two goals that sent out a mission of the same name are told apart.
+- `/missions` on Telegram and WhatsApp, and `bento mission show`, say the same: the goal, the smaller goal, the mission.
+- **A goal's chat is in Chat**, under a tab called Goals, with how far the goal is and a way back to it. It is the same thread as beside the goal.
+- **A goal can offer an app** when something it does has worked and would be used again. It asks first and builds nothing before your yes. The app is
+  built in the goal's chat and then stands under Built on the goal's page.
+- **On the Stage a picture is always shown whole.** A picture drawn for a narrow Stage stayed on when the window was made wide: blown up, its top
+  cut off, soft, its labels one word a line. It is now fitted again at once, drawn for the new shape, and kept clear of the words under it.
+- A card in a goal's chat no longer shows the pipes of a table a mission handed back. It says what came back in words.
+- On a phone, Chat's New chat button is a fingertip tall.
+
 ## 0.143.0 — 2026-12-29
 
 Asked for as "the limits should be an option in the goals, I am getting the limits hit again and again".

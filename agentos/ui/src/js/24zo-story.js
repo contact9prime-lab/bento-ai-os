@@ -6,7 +6,7 @@
    The picture's layer is kept through a repaint of the Stage and from scene to scene, so nothing starts again.
    Text nodes only; the frame can only say it is ready and how fast it draws.
    Faces: GUI, phone and SUI. TUI: `bento stage` prints the words. */
-var STORY={th:null,pics:null,id:'',shot:'all',by:{},frame:null,key:'',asked:'',slow:false,walk:0};
+var STORY={th:null,pics:null,id:'',shot:'all',by:{},frame:null,key:'',asked:'',slow:false,walk:0,ro:null,shape:'',fitT:0};
 var STORY_KINDS=['map','numbers','chart','steps','timeline','table','image'];
 var STORY_READ=['steps','timeline','table'];                    // on a phone these stay words to read, in front of their place
 function storyRoom(sc){return !!sc&&STORY_KINDS.includes(sc.kind)}
@@ -19,11 +19,37 @@ function storyLive(){return !STORY.slow&&typeof gbLive==='function'&&gbLive()&&!
 function storyKeep(body){return STAGE.tab==='now'&&STORY.th&&STORY.th.isConnected&&body.contains(STORY.th)&&storyOf(STAGE.scenes[STAGE.at])?STORY.th:null}
 /* the world it stands in decides the colours of everything round the picture. A studio by day is a light room. */
 function storyDress(d){const c=STORY.th&&STORY.th.classList;if(!c)return;[...c].filter(x=>/^sy-[wt]/.test(x)||x==='lt').forEach(x=>c.remove(x));if(!d||!d.look)return;c.add('sy-w-'+d.look,'sy-t'+d.tint);c.toggle('lt',d.look==='studio'&&!storyNight())}
-function storyDrop(){clearTimeout(STORY.walk);if(STORY.frame)STORY.frame.remove();Object.assign(STORY,{th:null,pics:null,id:'',shot:'all',frame:null,key:''})}
+function storyDrop(){clearTimeout(STORY.walk);clearTimeout(STORY.fitT);if(STORY.ro)STORY.ro.disconnect();if(STORY.frame)STORY.frame.remove();Object.assign(STORY,{th:null,pics:null,id:'',shot:'all',frame:null,key:'',ro:null,shape:''})}
+/* The room changed size: the chat was opened beside it, the window was made wider. A finished picture is fitted again at
+   once, and when the room is another SHAPE now the picture for that shape is asked for. Reported with a chart drawn for a
+   narrow Stage left on a wide one: blown up to fill it, its top cut off and soft, its labels one word a line. */
+function storyRoomChanged(){
+  if(!STORY.th||!STORY.th.isConnected)return;
+  storyFit();const sh=storyShape();
+  if(STORY.shape&&sh!==STORY.shape){STORY.shape=sh;STORY.key='';if(STORY.id)storyLoad(STORY.id);return}
+  STORY.shape=sh;const f=STORY.frame;if(f&&f._ok)f.contentWindow.postMessage({pad:storyPad()},'*');      // a live one makes room for the words itself
+}
+/* A finished picture, placed by its numbers and never by `cover`: it was drawn for one shape of room with its top and bottom
+   left clear for the words (storyroom.frame_of). Where filling the room would put what it shows under the words or cut its
+   sides, it is shown whole in the space the words leave, over a soft copy of itself. */
+function storyFit(){
+  const t=STORY.th,host=STORY.pics;if(!t||!host)return;const i=[...host.querySelectorAll('img.sy-pic')].pop();if(!i||!i.naturalWidth)return;
+  const f=i._frame||{},W=i.naturalWidth,H=i.naturalHeight,rw=t.clientWidth,rh=t.clientHeight;if(!rw||!rh)return;
+  const [pt,,pb]=storyPad(),kt=(f.top||0)/(f.h||1),kb=(f.bottom||0)/(f.h||1),safe=H*(1-kt-kb),free=Math.max(60,rh-pt-pb),cover=Math.max(rw/W,rh/H);
+  // filling the room is right only when nothing it shows is lost: its sides stay in, and its middle stays clear of the words
+  const whole=W*cover>rw*1.1||safe*cover>free*1.05||rh-H*kb*cover>rh-pb+12&&H*cover-rh<1;
+  const s=whole?Math.min(free/safe,rw*.96/W):cover,w=W*s,h=H*s,x=(rw-w)/2,y=whole?pt+(free-safe*s)/2-H*kt*s:Math.min(0,Math.max(rh-h,Math.min(pt-H*kt*s,rh-pb-H*(1-kb)*s)));
+  Object.assign(i.style,{inset:'auto',left:x+'px',top:y+'px',width:w+'px',height:h+'px'});i.classList.toggle('whole',whole);
+  let soft=host.querySelector('img.sy-soft');
+  if(whole){if(!soft){soft=sEl('img','sy-soft');soft.alt='';host.prepend(soft)}if(soft.getAttribute('src')!==i.getAttribute('src'))soft.src=i.getAttribute('src')}else if(soft)soft.remove();
+  t.classList.toggle('whole',whole);
+}
 /* one scene, called by stageNow. False when it isn't drawn this way. */
 function storyScene(th,cur,box){
   if(!storyOf(cur))return false;
-  if(STORY.th!==th){storyDrop();STORY.th=th;STORY.pics=sEl('div','sy-pics');th.prepend(STORY.pics)}
+  if(STORY.th!==th){storyDrop();STORY.th=th;STORY.pics=sEl('div','sy-pics');th.prepend(STORY.pics);
+    if(typeof ResizeObserver==='function'){STORY.ro=new ResizeObserver(()=>{clearTimeout(STORY.fitT);STORY.fitT=setTimeout(storyRoomChanged,160)});STORY.ro.observe(th)}}
+  STORY.shape=STORY.shape||storyShape();
   if(STORY.id!==cur.id){STORY.id=cur.id;STORY.shot='all';th.classList.toggle('on',false)}
   th.classList.add('room');th.classList.toggle('back',storyShape()==='back');
   const words=sEl('div','sy-words');box.append(words);storyWords(words,cur);
@@ -83,7 +109,10 @@ function storyPicture(){
     f.src='/api/stage/room/'+encodeURIComponent(STORY.id)+'/page?night='+night+'&level='+bigLevel()+'&pad='+storyPad().join(',');host.append(f);f._old=old;f._t=setTimeout(()=>{if(!f._ok)storySlow()},30000);return}
   if((d.taken||[]).includes(STORY.shot)){
     const src='/api/stage/room/still/'+d.sig+'/'+storyShape()+'/'+(night?'night':'day')+'/'+STORY.shot;if(STORY.key===src)return;STORY.key=src;
-    const i=sEl('img','sy-pic');i.alt='';i.src=src;const th=STORY.th;i.onload=()=>{i.classList.add('in');if(STORY.th===th&&STORY.key===src)th.classList.add('on');[...host.children].forEach(x=>{if(x!==i)setTimeout(()=>x.remove(),900)})};host.append(i);return}
+    const i=sEl('img','sy-pic');i.alt='';i._frame=d.frame||null;i.src=src;const th=STORY.th;
+    i.onload=()=>{if(STORY.th!==th)return;storyFit();i.classList.add('in');if(STORY.key===src)th.classList.add('on');if(STORY.frame){STORY.frame=null}
+      [...host.children].forEach(x=>{if(x!==i&&!x.classList.contains('sy-soft'))setTimeout(()=>{x.remove();storyFit()},900)})};host.append(i);return}
+  storyFit();                                                    // the one for this shape isn't taken yet: what is there is at least shown whole
   const ask=d.sig+storyShape()+night;
   if(!d.cant&&STORY.asked!==ask){STORY.asked=ask;apiJSON('/api/stage/room/'+encodeURIComponent(STORY.id)+'/draw',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({shape:storyShape(),night})}).catch(()=>{})}
 }

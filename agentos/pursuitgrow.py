@@ -120,10 +120,17 @@ mission: what do the results really say, what has been missed, what would you do
  "better": null, or {"approach": "how it works from now on, in one or two plain sentences", "why": "what it learned that makes this better", "same_direction": true when it is a better way of doing
    what it already does, false when it is another direction},
  "questions": [{"q": "something worth finding out now that it couldn't have known to ask at the start", "why": "what the answer decides", "where": "%s"}],
- "words": "what changed because of this, in one plain sentence to the person, or \\"\\" when nothing did"}
+ "words": "what changed because of this, in one plain sentence to the person, or \\"\\" when nothing did",
+ %s}
+%s
 %s
 "better" is the point of stepping back: when the results or the study show a better way, say it; when they don't, null is right. At most %d questions, only where the answer would
-change something, and none that was answered above. Never invent a number.""" % (ASK_ROAD, 'web" or "here' if web else "here", ROAD_WORDS, MAX_ASK))
+change something, and none that was answered above. Never invent a number.""" % (ASK_ROAD, 'web" or "here' if web else "here", _app().ASK, ROAD_WORDS, _app().WORDS, MAX_ASK))
+
+
+def _app():
+    from . import goalapp
+    return goalapp
 
 
 def read(reply: str) -> dict | None:
@@ -133,7 +140,7 @@ def read(reply: str) -> dict | None:
     b = d.get("better") if isinstance(d.get("better"), dict) else {}
     qs = [{"q": plain(q.get("q"), 400), "why": plain(q.get("why"), 200), "place": "web" if str(q.get("where")).strip().lower() == "web" else "here"}
           for q in (d.get("questions") if isinstance(d.get("questions"), list) else [])[:MAX_ASK] if isinstance(q, dict) and plain(q.get("q"), 400)]
-    return {"road": read_road(d.get("road")), "learned": read_learned(d.get("learned")), "questions": qs, "words": plain(d.get("words"), 300),
+    return {"road": read_road(d.get("road")), "learned": read_learned(d.get("learned")), "questions": qs, "words": plain(d.get("words"), 300), "app": _app().read(d.get("app")),
             "better": {"approach": plain(b["approach"], 400), "why": plain(b.get("why"), 300), "same": b.get("same_direction") is True} if plain(b.get("approach"), 400) else None}
 
 
@@ -143,6 +150,8 @@ def take(store, p: dict, d: dict, now: float) -> str:
     pid, b = p["id"], d["better"]
     keep(store, pid, d)
     pm._set(store, pid, rest_until=0, rethink=0, rethink_at=now, rethink_n=_results(store, pid))
+    with contextlib.suppress(Exception):                 # something that worked may be worth an app: offered, never built unasked (goalapp.py)
+        _app().offer(store, pm.get(store, pid) or p, d.get("app"), now)
     if b and plain(b["approach"], 400).lower() != p["approach"].lower() and not steer.pending(store, pid) and not p["turn_said"]:
         if b["same"]:                                    # the same direction, done better: its own to take, and said
             steer.new_plan(store, p, b["approach"], "it", b["why"], now)

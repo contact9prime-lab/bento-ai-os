@@ -485,6 +485,12 @@ and the bars at the top show where you are.
   the agent shows the whole story again. The version before stays, one tap away at the top right.
 - **⛶** makes it full screen.
 
+A picture is always shown whole. When you make the window wider or open the chat beside it, the picture is
+fitted again at once and drawn for the new shape a moment later. Where the words under it would cover what
+it shows, the picture stands above them on a soft copy of itself. It is never stretched to fill the room.
+
+![The Stage with the chat open beside it: a bar chart shown whole, its title on one line and nothing cut off](screenshots/stage-picture-whole.png)
+
 ## Answer BIG: a place made for one question
 
 Ask something and you get the answer in words, with an ordinary scene beside it when there's something to see.

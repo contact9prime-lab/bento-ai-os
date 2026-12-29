@@ -8,7 +8,7 @@
 var GSAID={IC:{out:['zap','#6d5bd0'],back:['check','#15803d'],failed:['k_alert','#b45309'],showed:['sparkles','#1d4ed8'],ask:['bell','#b45309'],said:['k_chat','#64748b']},t:0,busy:false};
 function goalRan(msg){
   const w=(msg.meta||{}).goal_work;if(!w)return null;
-  const [ic,tint]=GSAID.IC[w.kind]||GSAID.IC.said,open=w.mission?()=>missionOpen(w.mission):()=>goalOpen(w.goal);
+  const [ic,tint]=GSAID.IC[w.kind]||GSAID.IC.said,open=w.mission?e=>missionOpen(w.mission,!!(e&&e.currentTarget&&goalRoot()&&goalRoot().contains(e.currentTarget))):()=>goalOpen(w.goal);
   let el;
   if(w.kind==='out')el=kCard({eyebrow:'Sent out',title:w.title,sub:w.why||'',on:open,label:'Open this mission',mark:{icon:ic,tint}},kText('Starting…'));
   else if(w.kind==='back')el=kCard({eyebrow:w.whole<0?'Back, not finished':'Back',title:w.title,sub:w.said||'',mark:{icon:ic,tint}},

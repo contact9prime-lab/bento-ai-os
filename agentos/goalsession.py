@@ -55,13 +55,27 @@ def out(store, p: dict, s: dict) -> None:
     _say(store, p, "out", _text(p, "A mission went out for this goal.", f"Sent out: **{s['title']}**." + (f" {why}" if why else "")), s, why=why)
 
 
+def gist(text: str, n: int = 420) -> str:
+    """What came back, in a sentence or two for a card: its prose, never the pipes of a table it made. A card in a chat
+    read "| Evening | Came | Joined | |---|---|" where the mission had handed back a table."""
+    from . import pursuit as pm
+    said = pm.said_whole(text or "")[2]
+    lines = [x.strip() for x in said.splitlines() if x.strip()]
+    rows = [x for x in lines if x.startswith("|")]
+    out = " ".join(x.lstrip("#>*- ").strip() for x in lines if not x.startswith("|"))
+    if not out.strip() and rows:
+        k = max(1, len(rows) - 2)
+        out = f"A table of {k} row{'' if k == 1 else 's'}."
+    return pm.plain(out, n)
+
+
 def back(cfg: dict | None, store, p: dict, s: dict, ok: bool, made: list[dict] | None = None) -> None:
     from . import pursuit as pm
     if not ok:
         why, kept = pm.fail_words(s["result"])
         _say(store, p, "failed", _text(p, "A mission didn't finish.", f"**{s['title']}** didn't finish. {why.rstrip('. ')}."), s, why=why, kept=kept)
         return
-    said, done = pm.plain(s["result"], 420), "" if s["whole"] >= 0 else ", not finished"
+    said, done = gist(s["result"]), "" if s["whole"] >= 0 else ", not finished"
     files = [{"path": f["path"], "name": f["name"], "kind": f["kind"]} for f in (made or [])][:6]
     n = len(files)
     _say(store, p, "back", _text(p, f"A mission is back{done}." + (f" It made {n} file{'' if n == 1 else 's'}." if n else ""),

@@ -19,7 +19,7 @@
    GUI: this. TUI: `bento goals` (the same store, with the server down). SUI: this page; nothing here
    touches the compositor. */
 
-var GOALS={view:'list',ask:null,ways:null,tab:'plan',d:null,one:null,id:'',busy:'',err:'',form:null,draft:null,seq:0,at:0,where:'',chatEl:null,chatCid:'',more:false,offer:'',mind:null};
+var GOALS={view:'list',ask:null,ways:null,tab:'plan',d:null,one:null,id:'',busy:'',err:'',form:null,draft:null,seq:0,at:0,where:'',chatEl:null,chatCid:'',more:false,offer:'',mind:null,mid:'',md:null,stop:''};
 var GOAL_TINTS=['#0f766e','#6d5bd0','#c2570c','#0369a1','#a21caf','#4d7c0f'];
 var GOAL_IDEAS=['Run a half marathon in March','Get ten paying customers by the end of March','Pass my driving test','Finish a first draft of my book by summer'];
 
@@ -41,7 +41,11 @@ async function renderGoals(body,w){
   await goalLoad();
   let n=0;                                               // a mission at work on it says more every few seconds, and what its chat is doing changes by itself
   winTick(w,()=>{const g=GOALS.one,c=GOALS.view==='one'&&goalTalking(g)&&w.el.querySelector('[data-asked=chat] .k-now-l'),t=c&&actText(g.conversation_id);if(t){const s=t.charAt(0).toUpperCase()+t.slice(1)+'.';if(c.textContent!==s)c.textContent=s}},1000,{key:'goaltalk',now:false});
-  winTick(w,()=>{if(GOALS.view==='one'||GOALS.view==='mind')kTick(body)},1000,{key:'goalclock',now:false});
+  winTick(w,()=>{if(['one','mind','mission'].includes(GOALS.view))kTick(body)},1000,{key:'goalclock',now:false});
+  // one of its missions, open in this window: what it does shows as it happens, like the same page in Missions
+  winTick(w,async()=>{const o=GOALS.md,id=GOALS.mid;if(GOALS.view!=='mission'||!o||!o.open||!id)return;
+    const d=await goalApi('/api/goals/missions/'+encodeURIComponent(id)).catch(()=>null),same=x=>JSON.stringify(x,(k,v)=>k==='at_now'?undefined:v);
+    if(d&&GOALS.view==='mission'&&GOALS.mid===id&&same(d)!==same(GOALS.md)){GOALS.md=d;goalPaint()}},3000,{key:'goalmission',now:false});
   winTick(w,async()=>{const g=GOALS.one,m=g&&g.mission,h=g&&g.now&&g.now.help;if(!['one','mind'].includes(GOALS.view)||!m&&!(h&&h.state==='making'))return;
     const on=m&&(['reading','working','thinking','studying','yes'].includes(m.status.state)||m.asked&&m.asked.state!=='done'||(m.missions||[]).some(x=>x.standing.state==='working')||m.state==='active'&&!(m.approaches||[]).length);
     if(m&&!(h&&h.state==='making')&&!on&&++n%10)return;
@@ -61,9 +65,11 @@ async function goalLoad(){
   try{
     const d=await goalApi('/api/goals');if(seq!==GOALS.seq)return;
     GOALS.d=d;GOALS.at=Date.now();
-    if(['one','mind'].includes(GOALS.view)&&GOALS.id){
+    if(['one','mind','mission'].includes(GOALS.view)&&GOALS.id){
       const one=await goalApi(goalUrl(GOALS.id)).catch(e=>({error:e.message}));
       if(seq!==GOALS.seq)return;GOALS.one=one;
+      if(GOALS.view==='mission'){const d=await goalApi('/api/goals/missions/'+encodeURIComponent(GOALS.mid)).catch(()=>null);if(seq!==GOALS.seq)return;
+        if(d)GOALS.md=d;else GOALS.view='one'}                       // one that is gone: back on its goal, never an empty page
       const m=goalThinkOpen(one);if(GOALS.view==='mind'&&!m)GOALS.view='one';
       if(GOALS.view==='mind'){const d=await pursuitApi('/'+encodeURIComponent(m.id)).catch(()=>null);if(seq!==GOALS.seq)return;
         if(d){pursuitTake(d);const same=x=>JSON.stringify(x,(k,v)=>k==='at'?undefined:v),old=GOALS.mind;GOALS.mind=d;if(old&&same(old)===same(d)&&goalRoot()&&goalRoot().querySelector('.k-tabs')&&!GOALS.err)return}}
@@ -82,13 +88,16 @@ async function goalsChanged(){
   if(goalRoot())await goalLoad();
   goalsElsewhere();
 }
-function goalOpen(id){openApp('goals');GOALS.view='one';GOALS.id=id;GOALS.one=GOALS.mind=null;GOALS.more=false;GOALS.tab='';goalLoad()}
+function goalOpen(id){openApp('goals');GOALS.view='one';GOALS.id=id;GOALS.one=GOALS.mind=GOALS.md=null;GOALS.mid=GOALS.stop='';GOALS.more=false;GOALS.tab='';goalLoad()}
+/* the goal, on the way there, at one smaller goal: where a mission's page sends you back to */
+function goalOpenAt(id,aim){goalOpen(id);GOALS.tab='way';GOALS.stop=aim||''}
+function goalMissionBack(aim){GOALS.view='one';GOALS.mid='';GOALS.md=null;if(aim!==undefined){GOALS.tab='way';GOALS.stop=aim||''}goalPaint();goalLoad()}
 function goalStartNew(said){openApp('goals');GOALS.view='new';GOALS.form={text:said||'',start:'',due:''};GOALS.draft=GOALS.ask=GOALS.ways=null;return goalLoad()}
 /* The same, planned at once: what setup hands over (14b), so a goal is planned in one place. */
 function goalPlanNow(said){return goalStartNew(said).then(()=>goalMakeDraft())}
 /* a turn in the open goal's own chat began or ended (09-websocket.js): the page says so in the same moment */
 function goalHear(cid,on){
-  if(typeof GOALS==='undefined'||!GOALS||GOALS.view!=='one'||!GOALS.one||GOALS.one.conversation_id!==cid||!goalRoot())return;
+  if(typeof GOALS==='undefined'||!GOALS||!['one','mission'].includes(GOALS.view)||!GOALS.one||GOALS.one.conversation_id!==cid||!goalRoot())return;
   if(on)goalPaint();else goalLoad();
 }
 function goalBack(){GOALS.view='list';GOALS.id='';GOALS.one=null;goalPaint()}
@@ -96,16 +105,17 @@ function goalBack(){GOALS.view='list';GOALS.id='';GOALS.one=null;goalPaint()}
 function goalPaint(){
   const root=goalRoot();if(!root||kHeld('goals',goalPaint))return;
   if(GOALS.view==='mind'&&!GOALS.mind&&GOALS.one&&!GOALS.err)goalLoad();
-  if(GOALS.view==='one'&&kChatBusy(GOALS.chatEl,goalPaint))return;   // not under somebody typing in its chat
+  if(['one','mission'].includes(GOALS.view)&&kChatBusy(GOALS.chatEl,goalPaint))return;   // not under somebody typing in its chat
   const cursor=kChatCursor(GOALS.chatEl);
   // where the page is scrolled belongs to the page (`where`), never to when the list was read (`at`): sharing one name
   // sent the page back to its top after every reload, which is after every answer and every mission's news
-  const at=GOALS.view+GOALS.id,sc=GOALS.where===at?root.scrollTop:0,back=kKeep(root),page=kPage(['one','mind'].includes(GOALS.view)?{wide:true}:{});
+  const at=GOALS.view+GOALS.id+(GOALS.view==='mission'?GOALS.mid:''),sc=GOALS.where===at?root.scrollTop:0,back=kKeep(root),page=kPage(['one','mind','mission'].includes(GOALS.view)?{wide:true}:{});
   if(GOALS.err)page.append(kNote(GOALS.err,'err'));
   else if(!GOALS.d)page.append(kText('loading…'));
   else if(GOALS.view==='new')goalNew(page);
   else if(GOALS.view==='one')goalOne(page);
   else if(GOALS.view==='mind')goalMindPage(page,GOALS.one);
+  else if(GOALS.view==='mission')goalMissionPage(page,GOALS.one);
   else if(GOALS.view==='set')goalSet(page);
   else goalList(page);
   root.replaceChildren(page);back();cursor();root.scrollTop=sc;if(GOALS.view!=='one'||GOALS.one)GOALS.where=at;   // another goal opens at its top

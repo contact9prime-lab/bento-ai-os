@@ -352,7 +352,7 @@ async def draw(cfg: dict, store, sc: dict, shape: str, night: bool = False, only
         d = await read(cfg, store, sc)
         await asyncio.to_thread(lambda: folder(store).mkdir(mode=0o700, parents=True, exist_ok=True))
         dpr = {"wide": 1.25, "mid": 1.6}.get(shape, 2)
-        html = await asyncio.to_thread(page, d, night, {"wide": [70, 0, 220, 0], "mid": [78, 0, 270, 0], "tall": [70 if in_city(sc) else 100, 0, 372 if in_city(sc) else 320, 0]}.get(shape, [14, 0, 14, 0]), "still", "full", dpr, shape == "back")
+        html = await asyncio.to_thread(page, d, night, pad_of(sc, shape), "still", "full", dpr, shape == "back")
 
         class Yield(Exception):
             """Somebody is waiting for the first picture of another scene."""
@@ -387,12 +387,26 @@ async def draw(cfg: dict, store, sc: dict, shape: str, night: bool = False, only
         _FIRST.discard(key)
 
 
+def pad_of(sc: dict, shape: str) -> list[int]:
+    """What a finished picture of this shape leaves clear, in its own pixels: [top, right, bottom, left]. The words lie over the
+    bottom of it and the question over the top, so what the picture is about stands between them."""
+    return {"wide": [70, 0, 220, 0], "mid": [78, 0, 270, 0], "tall": [70 if in_city(sc) else 100, 0, 372 if in_city(sc) else 320, 0]}.get(shape, [14, 0, 14, 0])
+
+
+def frame_of(sc: dict, shape: str) -> dict:
+    """The same for the page that shows it: how big the picture is and how much of its top and bottom is left clear. The room
+    it is shown in may be another shape by now (a window made wider, the chat opened beside it), and the page fits it whole."""
+    w, h = SIZES.get(shape, SIZES["wide"])
+    p = pad_of(sc, shape)
+    return {"shape": shape, "w": w, "h": h, "top": p[0], "bottom": p[2]}
+
+
 def view(store, cfg: dict, sc: dict, shape: str, night: bool) -> dict:
     """What the page asks: whether it's drawn this way, the places to stand, and which pictures are taken."""
     if not drawable(sc):
         return {"sig": "", "shots": [], "taken": [], "cant": "It is drawn its own way.", "credit": ""}
     from . import bigsource
-    return {"sig": sig(sc), "shots": shots(sc), "taken": taken(store, sc, shape, night), "cant": cant(cfg), "credit": bigsource.OSM if in_city(sc) else "",
+    return {"sig": sig(sc), "shots": shots(sc), "taken": taken(store, sc, shape, night), "cant": cant(cfg), "credit": bigsource.OSM if in_city(sc) else "", "frame": frame_of(sc, shape),
             "look": "city" if in_city(sc) else look_of(sc), "tint": tint(sc), **({"ways": ways(store, sc)} if in_city(sc) else {})}
 
 

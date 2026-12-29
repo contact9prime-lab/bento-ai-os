@@ -1363,6 +1363,18 @@ def made(store, goal: dict) -> list[dict]:
     return out[:12]
 
 
+def chat_index(store) -> dict:
+    """Which goal each conversation is the chat of, for Chat's Goals tab (chattabs) and the line over that chat:
+    {conversation id: {id, title, state, far, words}}. Read from the goals themselves, never from a chat's title or space,
+    so a chat is a goal's only because that goal opened it."""
+    out: dict = {}
+    for g in listing(store):
+        if g.get("conversation_id"):
+            out[g["conversation_id"]] = {"id": g["id"], "title": g["title"], "state": g["state"], "far": progress_words(g),
+                                         "words": {"active": "", "paused": "Paused", "reached": "Reached", "dropped": "Let go"}.get(g["state"], "")}
+    return out
+
+
 def chat(store, gid: str) -> str:
     """The goal's own conversation, made the first time and opened again after."""
     g = get(store, gid)
@@ -1397,13 +1409,6 @@ def hello(store, gid: str) -> None:
         said.append(f"I'm getting “{ready[0]['title']}” ready for you now, so there is less left for you to do.")
     said.append("Tell me here when you've done something, or when something changes, and I'll change the plan.")
     store.add_message(cid, "assistant", "\n\n".join(said))
-
-
-def chat_index(store) -> dict:
-    """{conversation id: {id, title}} for Chat's list."""
-    ensure(store)
-    return {r["conversation_id"]: {"id": r["id"], "title": r["title"]} for r in store.db.execute(
-        "SELECT id, title, conversation_id FROM goals WHERE conversation_id!=''").fetchall()}
 
 
 def starters(store, cfg: dict | None = None, now: float | None = None) -> list[str]:
