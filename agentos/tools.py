@@ -2474,10 +2474,70 @@ class Toolbox(usersmod.Scoped):
         return (f"[{'added' if res['created'] else 'updated'} in the Brief · {res['kind']} · "
                 f"{res['title']}]")
 
-    async def stage_file(self, format: str = "pptx", _conv: str = "") -> str:
+    async def _stage_reel(self, about: str, look: str, conv: str) -> str:
+        """`stage_file` as a reel: written here, filmed in the background, sent to the phone when the chat is one."""
+        from . import phoneforward, reel, reelfilm, reelroom, stagedoc
+        from . import users as _um
+        uid, cfg, store = _um.current() or "", self.cfg, self.store
+        look = look if look in reel.LOOKS else ""
+
+        async def tell(ev):
+            if getattr(self, "broadcast_user", None):
+                await self.broadcast_user(ev, uid)
+        if about.strip():
+            r = reel.new(store, {"title": reel._s(about, 80), "tag": "", "look": look or "cutout", "accent": "", "source": "", "caption": "", "hashtags": [], "shots": []},
+                         material=about[:12000], basis="words", conversation_id=conv, **{"from": reel._s(about, 80)})
+            material = about
+        else:
+            ans = stagedoc.newest(store, conv)
+            r = await reelroom.from_story(store, cfg, conv, ans, look)
+            material = (await asyncio.to_thread(reelroom.material_of_story, store, conv, ans))[2]
+        got: dict = {}
+
+        async def work():
+            got["r"] = await reelroom.write(cfg, self, store, r, material, "", look)
+        reelroom.begin(uid, r["id"], "write", work, tell)
+        await tell({"type": "reel", "id": r["id"], "open": True, "conversation_id": conv, "busy": reelroom.busy(uid, r["id"])})
+        await reelroom.wait(uid, r["id"])
+        if "r" not in got and not r["reel"]["shots"]:
+            reel.drop(store, r["id"])
+            return "[error] the reel couldn't be written. Give the facts it should use in `about`, then try once more."
+        r = got.get("r") or r
+        if reelfilm.cant(cfg):
+            return reel.words(r) + "\n\nIt plays in the Stage's Reels tab. " + reelfilm.cant(cfg)
+        ws = os.path.expanduser(cfg["workspace"])
+        row = store.get_conversation(conv) if conv else None
+        ch, _, to = str((row or {}).get("channel_ref") or "").partition(":")
+
+        async def shoot():
+            bridge = self.bridge(ch) if ch in ("telegram", "whatsapp") and to and getattr(self, "bridge", None) else None      # this account's own
+            why = ""
+            try:
+                f = (await reelroom.film(cfg, store, uid, r["id"], [r["reel"]["look"]], "tall", True, tell, ws))[0]
+                if bridge is not None:
+                    why = await phoneforward.film_to(bridge, ch, to, reel.film_path(store, r["id"], f["name"]), r)
+            except Exception as e:                                    # noqa: BLE001 - whoever is waiting on a phone hears it either way
+                why = str(e) or "the video couldn't be made"
+                raise
+            finally:
+                if why and bridge is not None:
+                    await bridge.send(f"The reel is written, but its video didn't get here: {why[:300]}", int(to) if ch == "telegram" else to)
+        reelroom.begin(uid, r["id"], "film", shoot, tell)
+        path = os.path.join(ws, "stage", reelroom.file_name(r, r["reel"]["look"], "tall"))
+        return (reel.words(r) + f"\n\n[the reel plays in the Stage's Reels tab now, in nine looks. The video is being made and will be at {path} in about a minute"
+                + (", and is sent to this chat" if ch else "") + ". Say that in a sentence with the path, and don't repeat the lines.]")
+
+    async def stage_file(self, format: str = "pptx", about: str = "", look: str = "", _conv: str = "") -> str:
         """The newest story of this chat as a file in the workspace's stage folder (stagedoc.py): a
-        PowerPoint, a Word document or a PDF. The chat is the agent's (`_conv`), never the model's."""
+        PowerPoint, a Word document or a PDF, or a reel (reel.py). The chat is the agent's (`_conv`), never the model's."""
         from . import stagedoc
+        if str(format or "").lower().strip() in ("reel", "video", "short", "mp4"):
+            try:
+                return await self._stage_reel(str(about or ""), str(look or "").lower().strip(), _conv)
+            except KeyError:
+                return "[error] nothing has been shown in this chat yet. Pass what the reel is about, with its facts, in `about`."
+            except (ValueError, RuntimeError) as e:
+                return f"[error] {e}"
         if not _conv:
             return "[error] there is no chat here to take a story from"
         try:
@@ -10179,16 +10239,15 @@ STAGE_TOOL_SCHEMAS = [
     {
         "name": "stage_file",
         "description": "Save the story you showed on the Stage in this chat as a file the person can keep, "
-                       "send or present: format pptx (a PowerPoint deck, a slide per scene), docx (a Word "
-                       "document) or pdf. Use it when they ask for a deck, slides, a presentation, a "
-                       "document, a Word file or a PDF of what was shown. It saves the newest story already "
-                       "on the Stage in this chat, with its pictures as drawn, so when there is one call this "
-                       "straight away: no research, no redrawing, no hand-over first. Only when nothing has "
-                       "been shown yet, show the scenes with show_scene and then call it. It answers with the "
-                       "file's path: name that path in your reply so they get the file.",
+                       "send or post: pptx (a PowerPoint deck), docx (Word), pdf, or reel (a short vertical video "
+                       "with sound, for Instagram, TikTok or a phone). It uses the newest story on the Stage "
+                       "here, so when there is one call this straight away: no research, no redrawing, no "
+                       "hand-over. With no story: show the scenes with show_scene first, or for a reel pass "
+                       "`about`, the facts it may use in full sentences. Name the path it answers with.",
         "parameters": {"type": "object", "properties": {
-            "format": {"type": "string", "enum": ["pptx", "docx", "pdf"],
-                       "description": "pptx for PowerPoint, docx for Word, pdf for PDF"}},
+            "format": {"type": "string", "enum": ["pptx", "docx", "pdf", "reel"]},
+            "about": {"type": "string"},
+            "look": {"type": "string", "description": "reel: poster, cutout, studio, popup, gallery, podium, scrap, screen or loud"}},
             "required": ["format"]},
     },
     {

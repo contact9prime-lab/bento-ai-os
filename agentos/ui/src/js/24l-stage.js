@@ -192,7 +192,7 @@ var STAGE_KIND={chart:'Chart',map:'Map',numbers:'Key numbers',timeline:'Timeline
 var STAGE_HUE={chart:255,map:200,numbers:280,timeline:170,steps:320,table:225,image:30,video:350,film:265,blueprint:205,model:32};
 async function renderStage(body,w){
   body.classList.add('stage-body');
-  if(w&&w.app&&!w.app.onClose)w.app.onClose=()=>{stageMusic(false,true);STAGE.playing=false;if(typeof bigStop==='function')bigStop()};
+  if(w&&w.app&&!w.app.onClose)w.app.onClose=()=>{stageMusic(false,true);STAGE.playing=false;if(typeof bigStop==='function')bigStop();if(typeof reelStop==='function')reelStop()};
   if(!STAGE.lib)stageLoadLib();
   stagePaint(body);
 }
@@ -210,13 +210,15 @@ function stagePaint(body){
   body=body||stageBody();if(!body)return;
   // a BIG picture goes on through a repaint that changes nothing about it: a frame that is moved starts again
   if(typeof bigHolds==='function'){if(bigHolds(body))return;bigStop()}
+  // a reel plays on through one too (24zp-reels.js), and the room it is made in keeps what is being typed
+  if(typeof reelHolds==='function'){if(reelHolds(body))return;reelStop()}
   // and so does the room an ordinary answer stands in (24zo-story.js): what lies over it is drawn again, never it
   const keep=typeof storyKeep==='function'?storyKeep(body):null;
   if(!keep){if(typeof storyDrop==='function')storyDrop();body.textContent=''}
   const top=sEl('div','st-top');
   const seg=sEl('div','seg st-tabs');
-  [['now','Now'],['library','Library'],['boards','Boards']].forEach(([id,label])=>{
-    const b=sEl('button',STAGE.tab===id?'on':'',label);b.onclick=()=>{STAGE.tab=id;if(id!=='now')stageLoadLib();stagePaint()};seg.append(b)});
+  [['now','Now'],['reels','Reels'],['library','Library'],['boards','Boards']].forEach(([id,label])=>{
+    const b=sEl('button',STAGE.tab===id?'on':'',label);b.onclick=()=>{STAGE.tab=id;if(id==='library'||id==='boards')stageLoadLib();stagePaint()};seg.append(b)});
   top.append(seg);
   const sw=sEl('label','st-big');const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!STAGE.settings.big;
   cb.onchange=()=>stageSettings({big:cb.checked});
@@ -252,7 +254,8 @@ function stagePaint(body){
     return stageNow(at,keep);
   }
   const main=sEl('div','st-main'+(STAGE.tab==='now'?' now':''));body.append(main);
-  if(STAGE.tab==='library')stageLibrary(main);
+  if(STAGE.tab==='reels')reelRoom(main);
+  else if(STAGE.tab==='library')stageLibrary(main);
   else if(STAGE.tab==='boards')stageBoards(main);
   else{
     stageNow(main);
@@ -279,6 +282,8 @@ function stageNow(main,keep){
     if(n>1){const a=sEl('button','','\u2039'),b=sEl('button','','\u203a');a.setAttribute('aria-label','Previous scene');b.setAttribute('aria-label','Next scene');a.disabled=STAGE.at===0;b.disabled=STAGE.at>=n-1;a.onclick=()=>stageGo(STAGE.at-1);b.onclick=()=>stageGo(STAGE.at+1);over.append(a,b)}
     if(over.childElementCount)th.append(over);return;
   }
+  // the story as a reel: it fills the Stage, one line at a time (24zp-reels.js). A tap shows the pictures it was cut from
+  if(!keep&&typeof reelNow==='function'&&reelNow(th))return;
   // one segment per scene, the current one filling while the story plays
   const prog=sEl('div','stg-prog');
   STAGE.scenes.forEach((s,i)=>{const b=sEl('button',i<STAGE.at?'done':i===STAGE.at?'on'+(STAGE.playing?' run':''):'');
@@ -346,6 +351,7 @@ function stageNow(main,keep){
   kids.forEach((a,i)=>{const k=sEl('button','stg-b stg-kid',kids.length>1?`Deeper story ${i+1} ›`:'The deeper story ›');
     k.onclick=()=>stageOpen(STAGE.cur.cid,a,0);bar.append(k)});
   const sp=sEl('span','stg-sp');bar.append(sp);
+  const rb=typeof reelBtn==='function'?reelBtn():null;if(rb)bar.append(rb);
   const mk=typeof storyBigBtn==='function'?storyBigBtn():null;if(mk)bar.append(mk);
   if(STAGE.cur.cid||!STAGE.cur.xray){const more=sEl('button','stg-b stg-more-b','⋯');more.append(sEl('span','stg-long',' Keep or send'));more.type='button';more.title='Keep it, save it as a file, send it to your phone';
     more.setAttribute('aria-label',more.title);more.setAttribute('aria-haspopup','true');more.onclick=()=>stageMoreMenu(more);bar.append(more)}

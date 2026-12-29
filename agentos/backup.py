@@ -86,6 +86,8 @@ SKIP_TOP = {"snapshots", "speech-cache", "mcp_index.json", "logs", "boot.html",
             # empty files the agent CLI jail lays over the settings it hides (executors._blank)
             "jail-blank"}
 SKIP_NAMES = {"__pycache__", "node_modules", ".DS_Store",
+              # the films made from a reel (reel.FILMS): tens of megabytes each, and made again from the reel, which is kept
+              "reel-films",
               # a trained model's weights (slm.MODELS): hundreds of megabytes each, and made
               # again from the dataset, which is carried
               "trained-models",

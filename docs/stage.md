@@ -4,6 +4,57 @@ Ask something worth seeing and your agent shows it as it answers. "Where are the
 earth?" puts them on a world map. "How does the market behave when volatility is low?" gets a chart and
 the chain of cause and effect. The written answer still comes too. The Stage plays the story next to it.
 
+## An answer plays as a reel
+
+![The Stage playing an answer as a reel: large words, one photographed object, and the nine looks in a row under it](screenshots/reels-now.png)
+
+An answer made of ordinary scenes opens as a short film: one line a shot, the words that matter set large and landing as they are said, one real
+object, a cut on the beat. It is cut from the answer's own scenes the moment you open it, with no AI call, and it keeps up while the answer is still arriving.
+
+- **Pick a look** under it and the same reel is redrawn at once: Poster, Cut-out, Studio, Pop-up, Gallery, Podium, Scrapbook, Screen or Loud.
+- **Pictures** shows the answer scene by scene, with everything you can tap. The Stage remembers which you like.
+- **Make it a video** opens it in **Reels**.
+
+A map, a blueprint, a 3D model and a film open as they are, because there's more in them to look into. Reels are there for them too.
+
+### Reels: make one of anything
+
+![The Reels room: what it says, nine looks of the same reel, and the button that makes the video](screenshots/reels-one.png)
+
+Say what it's about, paste an article or your notes, or pick an answer or a goal you already have. Bento writes the script, you see it playing in a few
+seconds, and everything can be changed:
+
+| You want to | Do this |
+|---|---|
+| Change a line | Type in it, or say it: "make the first line stronger" |
+| Make other words large | Tap them under the line |
+| Show something else | Tap its picture: 105 objects that come with Bento, or a photograph found by its words |
+| Another shape | 9:16, 1:1 or 16:9 |
+| Several at once | Tick the looks you want and press Make |
+
+A video is 1080 across, 30 frames a second, H.264 with sound, ready for Instagram, TikTok, YouTube and WhatsApp. It has music made for it on this
+computer, a sound on each cut, and your agent's voice when you have one that speaks (Settings → Voice). The **Post** tab has a caption and hashtags to copy. The file
+is kept in the `stage` folder of your workspace, and **Send to my phone** sends it to a chat of your own.
+
+![Nine looks of one reel](screenshots/reels-looks.png)
+
+![Reels on a phone: the start, one reel, its looks and its lines](screenshots/reels-phone.png)
+
+- **Nothing is made up.** A line with a number that wasn't in what the reel was made from is left out, and you're told. The source is printed on the shots with numbers.
+- **It's drawn on your computer.** No video service, no upload and no cost past the one question to your own AI. A photograph is searched for on Wikimedia Commons (and NASA for space), only free ones, with its credit kept.
+- **In chat**, say "make it a reel". From Telegram or WhatsApp the video comes back in the same chat.
+- **It needs** Bento's own browser to draw and ffmpeg to join the sound. Without ffmpeg it is recorded as it plays.
+
+```
+bento stage reel                          # the ones you have
+bento stage reel new                      # cut one from your newest answer
+bento stage reel new --say "Why octopuses have three hearts: …"
+bento stage reel ID --look loud,studio --shape tall --make
+```
+
+How it works: `agentos/reel.py` reads a script field by field (lines, the large words, an object by name, numbers), `ui/assets/reel` draws any moment
+of it, and `agentos/reelfilm.py` asks for every frame in turn in a browser of its own with no network. A script is only ever data: nothing in it runs.
+
 ## Each answer stands in a world of its own
 
 Ask "show me the best cafés in Bangalore" and you're over Bangalore: its real roads, lakes and parks, with a cup

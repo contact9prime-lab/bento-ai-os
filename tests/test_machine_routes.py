@@ -36,7 +36,7 @@ ACCOUNT_ROUTES = (
     "/api/github", "/api/goals", "/api/pursuits", "/api/limits", "/api/logs", "/api/mcp", "/api/memories", "/api/office", "/api/onboarding", "/api/oversight", "/api/page", "/api/phone", "/api/push", "/api/plane/llm", "/api/projects",
     "/api/policy/trace", "/api/provision/zero", "/api/quarantine", "/api/remote/login",
     "/api/remote/logout", "/api/self", "/api/session", "/api/setup/say", "/api/shared", "/api/shell/result",
-    "/api/shell/sui", "/api/skills", "/api/spaces", "/api/speech", "/api/stage", "/api/standby/peer",
+    "/api/shell/sui", "/api/skills", "/api/reels", "/api/spaces", "/api/speech", "/api/stage", "/api/standby/peer",
     "/api/store", "/api/subagents", "/api/suggestions", "/api/tasks", "/api/team", "/api/telegram",
     "/api/terminal", "/api/themes", "/api/train", "/api/timetravel", "/api/tool", "/api/users/login", "/api/users/forgot",
     "/api/users/logout", "/api/wallpaper", "/api/wallpapers", "/api/whatsapp", "/api/widgets",

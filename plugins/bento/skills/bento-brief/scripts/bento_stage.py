@@ -1419,7 +1419,9 @@ FILE_LINE = ("Asked for a story as a deck, slides, a presentation, a Word docume
              "the format and name the path it gives in your reply. When this chat already has a story on the "
              "Stage, call it straight away: it saves that story as it was shown, so do not research, redraw or "
              "hand the work to anybody first unless they asked for changes. That is only for a story already "
-             "shown here: a deck or a document they ask for on its own is make_deck or make_document.")
+             "shown here: a deck or a document they ask for on its own is make_deck or make_document. Asked for a reel, a short "
+             "video, a clip to post or something for Instagram or TikTok: stage_file with format reel, from the story shown here, "
+             "or from the facts you have (look them up first when they aren't known) in about. Never write a video with code.")
 
 
 def note(cfg: dict, tool: str = "show_scene", surface: str = "", offer: bool = True) -> str:

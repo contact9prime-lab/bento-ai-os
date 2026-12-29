@@ -7368,6 +7368,155 @@ async def api_stage_room_still(sig: str, shape: str, when: str, shot: str):
     return FileResponse(f, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"}) if f else JSONResponse({"error": "no picture yet"}, status_code=404)
 
 
+# --------------------------------------------------------------------------- reels
+# Any answer, goal or few words as a short video, in a look the person picks (reel.py, reelroom.py, reelfilm.py).
+
+def _reel(rid: str) -> dict | None:
+    from . import reel
+    try:
+        return reel.load(state["store"], rid)
+    except ValueError:
+        return None
+
+
+_NO_REEL = {"error": "that reel isn't here any more"}
+
+
+def _reel_shown(r: dict) -> dict:
+    from . import reelroom
+    return reelroom.show(state["store"], usersmod.current(), r)
+
+
+def _reel_workspace() -> str:
+    return execmod.default_workspace(state["cfg"])
+
+
+@app.get("/api/reels")
+async def api_reels():
+    from . import reel, reelfilm, speech
+    rows = await asyncio.to_thread(reel.listing, state["store"])
+    return {"reels": [_reel_shown(r) for r in rows[:60]], "looks": [{"id": k, "name": reel.LOOK_WORDS[k], "fits": reel.FITS[k]} for k in reel.LOOKS],
+            "things": {k: {"w": t["w"], "h": t["h"]} for k, t in reel.things().items()}, "cant": reelfilm.cant(state["cfg"]), "smooth": reelfilm.smooth(),
+            "voice": speech.conf(state["cfg"]).get("engine") not in ("", "browser", None), "photos": bool((state["cfg"].get("stage") or {}).get("contact"))}
+
+
+@app.post("/api/reels")
+async def api_reel_new(body: dict):
+    """A reel of an answer that is on the Stage (there at once, no AI), of a goal, or of the person's own words (written by the AI)."""
+    from . import reel, reelroom
+    b, store, cfg, uid = body or {}, state["store"], state["cfg"], usersmod.current()
+    look = str(b.get("look") or "") if str(b.get("look") or "") in reel.LOOKS else ""
+    try:
+        if b.get("conversation"):
+            r = await reelroom.from_story(store, cfg, str(b["conversation"]), str(b.get("answer_to") or ""), look)
+            return {"reel": _reel_shown(r)}
+        words, gid = str(b.get("words") or "").strip()[:12000], str(b.get("goal") or "")
+        title, material = await asyncio.to_thread(reelroom.material_of_goal, store, cfg, gid) if gid else (words[:80], words)
+        if not words and not gid:
+            return JSONResponse({"error": "say what it should be about"}, status_code=400)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    r = reel.new(store, {"title": reel._s(title, 80), "tag": "", "look": look or "cutout", "accent": "", "source": "", "caption": "", "hashtags": [], "shots": []},
+                 material=material, basis="goal" if gid else "words", goal=gid, **{"from": reel._s(title, 80)})
+    reelroom.begin(uid, r["id"], "write", lambda: reelroom.write(cfg, state["toolbox"], store, r, material, words if gid else "", look), _big_tell(uid))
+    return {"reel": _reel_shown(r)}
+
+
+@app.get("/api/reels/{rid}")
+async def api_reel(rid: str):
+    r = _reel(rid)
+    return {"reel": _reel_shown(r)} if r else JSONResponse(_NO_REEL, status_code=404)
+
+
+@app.put("/api/reels/{rid}")
+async def api_reel_edit(rid: str, body: dict):
+    """The person's own edit of the script: the lines, the big words, what is shown, the look, the caption."""
+    from . import reel, reelroom
+    r = _reel(rid)
+    if not r:
+        return JSONResponse(_NO_REEL, status_code=404)
+    if reelroom.busy(usersmod.current(), rid):
+        return JSONResponse({"error": "it is being worked on. Stop that first, or wait for it."}, status_code=409)
+    try:
+        have = {s["pic"] for s in r["reel"]["shots"] if s.get("pic")} | {p.name for p in reel.folder(state["store"], rid).glob("pic-*")}
+        x, said = reel.clean({**r["reel"], **{k: v for k, v in (body or {}).items() if k in ("title", "tag", "look", "accent", "source", "caption", "hashtags", "shots")}}, have)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    r = reel.save(state["store"], {**r, "reel": x, "said": said, "edited": True})
+    return {"reel": _reel_shown(r)}
+
+
+@app.delete("/api/reels/{rid}")
+async def api_reel_drop(rid: str):
+    from . import reel, reelroom
+    if not _reel(rid):
+        return JSONResponse(_NO_REEL, status_code=404)
+    reelroom.stop(usersmod.current(), rid)
+    await asyncio.to_thread(reel.drop, state["store"], rid)
+    return {"ok": True}
+
+
+@app.post("/api/reels/{rid}/{act}")
+async def api_reel_act(rid: str, act: str, body: dict = None):
+    """`write` (or change it in words), `film` it in one look or several, `stop`, or `send` a film to a phone."""
+    from . import reel, reelfilm, reelroom
+    b, store, cfg, uid = body or {}, state["store"], state["cfg"], usersmod.current()
+    r = _reel(rid)
+    if not r:
+        return JSONResponse(_NO_REEL, status_code=404)
+    if act == "stop":
+        reelroom.stop(uid, rid)
+        return {"ok": True}
+    if act == "send":
+        from . import phoneforward
+        res = await phoneforward.send_reel(store, state.get("telegram"), state.get("whatsapp"), str(b.get("channel") or ""), str(b.get("to") or ""), r, str(b.get("film") or ""))
+        _ledger("phone.send", f"{b.get('channel')}:{b.get('to')}", f"reel {rid}: {res.get('message', '')}")
+        return res
+    if act == "write":
+        try:
+            material = r.get("material") or (await asyncio.to_thread(reelroom.material_of_story, store, r["conversation_id"], r["answer_to"]))[2]
+        except (ValueError, KeyError) as e:
+            return JSONResponse({"error": str(e)}, status_code=400)
+        ask = str(b.get("ask") or "").strip()[:600]
+        ok = reelroom.begin(uid, rid, "write", lambda: reelroom.write(cfg, state["toolbox"], store, r, material, ask, str(b.get("look") or "") if b.get("look") in reel.LOOKS else r["reel"]["look"] if ask else "", bool(ask and r["reel"]["shots"])), _big_tell(uid))
+    elif act == "film":
+        why = reelfilm.cant(cfg)
+        looks = [x for x in dict.fromkeys(b.get("looks") or [r["reel"]["look"]]) if x in reel.LOOKS]
+        if why or not looks or not r["reel"]["shots"]:
+            return JSONResponse({"error": why or ("pick a look" if not looks else "it isn't written yet"), "component": "browser" if why else ""}, status_code=409)
+        shape = str(b.get("shape") or "tall") if b.get("shape") in reel.SHAPES else "tall"
+        ok = reelroom.begin(uid, rid, "film", lambda: reelroom.film(cfg, store, uid, rid, looks, shape, b.get("voice") is not False, _big_tell(uid), _reel_workspace()), _big_tell(uid))
+    else:
+        return JSONResponse({"error": "that can't be done with a reel"}, status_code=404)
+    if not ok:
+        return JSONResponse({"error": "it is being worked on already"}, status_code=409)
+    return {"reel": _reel_shown(reel.load(store, rid) or r)}
+
+
+@app.get("/api/reels/{rid}/pic/{name}")
+async def api_reel_pic(rid: str, name: str):
+    from . import reel
+    try:
+        p = reel.pic_path(state["store"], rid, name)
+    except ValueError:
+        p = None
+    return FileResponse(p, media_type={"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp"}[p.suffix[1:]]) if p else JSONResponse(_NO_REEL, status_code=404)
+
+
+@app.get("/api/reels/{rid}/film/{name}")
+async def api_reel_film(rid: str, name: str, save: bool = False):
+    from . import reel, reelroom
+    try:
+        p, r = reel.film_path(state["store"], rid, name), _reel(rid)
+    except ValueError:
+        p = r = None
+    if not p or not r:
+        return JSONResponse(_NO_REEL, status_code=404)
+    kind = {"mp4": "video/mp4", "webm": "video/webm", "jpg": "image/jpeg"}[p.suffix[1:]]
+    look, shape = name.split("-")[:2]
+    return FileResponse(p, media_type=kind, **({"filename": reelroom.file_name(r, look, shape, p.suffix[1:])} if save else {}))
+
+
 @app.get("/api/stage/library")
 async def api_stage_library():
     """Every story this person has been shown, and the boards they kept."""

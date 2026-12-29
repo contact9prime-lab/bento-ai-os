@@ -1,0 +1,737 @@
+{
+"apple": {
+"w": 576,
+"h": 528,
+"words": "apple fruit healthy diet eat food nutrition",
+"from": "food_apple_01",
+"by": "Oliver Harries"
+},
+"armchair": {
+"w": 620,
+"h": 760,
+"words": "chair rest sit comfort relax home retire interior furniture",
+"from": "ArmChair_01",
+"by": "Kirill Sannikov"
+},
+"avocado": {
+"w": 465,
+"h": 691,
+"words": "avocado toast vegan salad",
+"from": "food_avocado_01",
+"by": "Oliver Harries"
+},
+"bananas": {
+"w": 586,
+"h": 356,
+"words": "banana bananas monkey",
+"from": "bananas",
+"by": "Alexander Shulha"
+},
+"barrel": {
+"w": 524,
+"h": 678,
+"words": "barrel oil stock store crude beer whisky",
+"from": "wine_barrel_01",
+"by": "James Ray Cock"
+},
+"barrier": {
+"w": 760,
+"h": 511,
+"words": "stop block barrier limit problem obstacle stuck ban",
+"from": "concrete_road_barrier",
+"by": "Amal Kumar"
+},
+"baseball": {
+"w": 557,
+"h": 564,
+"words": "ball baseball pitch cricket",
+"from": "baseball_01",
+"by": "Rico Cilliers"
+},
+"basket": {
+"w": 760,
+"h": 436,
+"words": "basket collect gather picnic grocery groceries",
+"from": "wicker_basket_01",
+"by": "Kuutti Siitonen"
+},
+"bed": {
+"w": 733,
+"h": 726,
+"words": "bed sleep dream tired night hotel stay room",
+"from": "GothicBed_01",
+"by": "Kirill Sannikov"
+},
+"binoculars": {
+"w": 760,
+"h": 488,
+"words": "future watch forecast ahead lookout see spot bird vision",
+"from": "vintage_binocular",
+"by": "Luke"
+},
+"books": {
+"w": 760,
+"h": 439,
+"words": "book books read learn knowledge library story write writer school study author novel course education",
+"from": "book_encyclopedia_set_01",
+"by": "John Malcolm"
+},
+"boots": {
+"w": 305,
+"h": 760,
+"words": "boots walk shoes hike farm farmer mud steps",
+"from": "rubber_boots",
+"by": "L"
+},
+"bowl": {
+"w": 658,
+"h": 406,
+"words": "bowl rice noodles eat hungry",
+"from": "wooden_bowl_01",
+"by": "Oliver Harries"
+},
+"box": {
+"w": 732,
+"h": 682,
+"words": "box parcel package delivery deliver order ship shipping product post move mail letter",
+"from": "cardboard_box_01",
+"by": "Rahul Chaudhary"
+},
+"bucket": {
+"w": 445,
+"h": 757,
+"words": "bucket fill empty leak well",
+"from": "wooden_bucket_01",
+"by": "James Ray Cock"
+},
+"bulb": {
+"w": 443,
+"h": 733,
+"words": "idea bulb light bright think invent thought insight electricity",
+"from": "lightbulb_01",
+"by": "Josh Dean"
+},
+"bust": {
+"w": 364,
+"h": 760,
+"words": "person human philosopher rome greek leader wisdom mind brain statue",
+"from": "marble_bust_01",
+"by": "Rico Cilliers"
+},
+"cake": {
+"w": 654,
+"h": 406,
+"words": "cake birthday dessert sweet sugar anniversary",
+"from": "strawberry_chocolate_cake",
+"by": "Kuutti Siitonen"
+},
+"camera": {
+"w": 701,
+"h": 326,
+"words": "camera photo photograph photographer picture shoot lens instagram snap",
+"from": "Camera_01",
+"by": "Rajil Jose Macatangay"
+},
+"candle": {
+"w": 193,
+"h": 760,
+"words": "candle dinner ritual prayer memory",
+"from": "brass_candleholders",
+"by": "Tina"
+},
+"cannon": {
+"w": 615,
+"h": 326,
+"words": "cannon war attack army conflict",
+"from": "cannon_01",
+"by": "Yann Kervran, James Ray Cock"
+},
+"cassette": {
+"w": 676,
+"h": 616,
+"words": "tape walkman album playlist",
+"from": "portable_cassette_player",
+"by": "Mateusz Sadek"
+},
+"chalkboard": {
+"w": 532,
+"h": 760,
+"words": "teach teacher lesson class explain board menu",
+"from": "standing_chalkboard_01",
+"by": "ParzivalCG"
+},
+"chess": {
+"w": 760,
+"h": 417,
+"words": "chess strategy plan move opponent compete competition rival tactic decide decision",
+"from": "chess_set",
+"by": "Riley Queen"
+},
+"chest": {
+"w": 760,
+"h": 609,
+"words": "treasure save savings wealth rich gold fund reserve profit value invest investment asset",
+"from": "treasure_chest",
+"by": "Rico Cilliers"
+},
+"circuit": {
+"w": 760,
+"h": 521,
+"words": "chip circuit technology hardware ai artificial intelligence robot data machine model processor electronics",
+"from": "circuit_board",
+"by": "Benny Weimer"
+},
+"clipboard": {
+"w": 760,
+"h": 563,
+"words": "clipboard report form survey checklist document paper contract rule policy note notes write remember reminder draft",
+"from": "clipboard",
+"by": "ProgrammerOnCoffee"
+},
+"clock": {
+"w": 598,
+"h": 752,
+"words": "clock time hour minute morning wake early late alarm deadline schedule daily",
+"from": "alarm_clock_01",
+"by": "Yann Kervran, James Ray Cock"
+},
+"coffeecart": {
+"w": 509,
+"h": 634,
+"words": "coffee stall cart street vendor market",
+"from": "CoffeeCart_01",
+"by": "Joe Seabuhr"
+},
+"compass": {
+"w": 485,
+"h": 731,
+"words": "compass direction guide navigate explore north way find lost",
+"from": "seadogs_compass",
+"by": "Benny Weimer"
+},
+"crate": {
+"w": 760,
+"h": 516,
+"words": "crate goods cargo export import",
+"from": "wooden_crate_01",
+"by": "James Ray Cock"
+},
+"croissant": {
+"w": 755,
+"h": 357,
+"words": "croissant breakfast bakery bake bread pastry",
+"from": "croissant",
+"by": "Greg Zaal, Dario Barresi"
+},
+"cutters": {
+"w": 160,
+"h": 760,
+"words": "cut cancel reduce less remove quit",
+"from": "bolt_cutters_01",
+"by": "Yann Kervran, Antanas Kep"
+},
+"desk": {
+"w": 631,
+"h": 760,
+"words": "desk student pupil exam homework office",
+"from": "SchoolDesk_01",
+"by": "Ethan Place"
+},
+"duck": {
+"w": 476,
+"h": 635,
+"words": "duck bath toy child children kids funny play fun baby",
+"from": "rubber_duck_toy",
+"by": "Plat251"
+},
+"elephant": {
+"w": 632,
+"h": 633,
+"words": "elephant india big memory huge",
+"from": "carved_wooden_elephant",
+"by": "Greg Zaal"
+},
+"extinguisher": {
+"w": 413,
+"h": 760,
+"words": "extinguisher crisis urgent emergency",
+"from": "korean_fire_extinguisher_01",
+"by": "UM JOORIN"
+},
+"film": {
+"w": 573,
+"h": 698,
+"words": "film movie video reel cinema record director footage youtube episode",
+"from": "vintage_video_camera",
+"by": "James Ray Cock, Jenelle van Heerden"
+},
+"football": {
+"w": 557,
+"h": 562,
+"words": "football soccer match goal team sport world cup",
+"from": "football",
+"by": "Amal Kumar"
+},
+"frame": {
+"w": 756,
+"h": 603,
+"words": "art painting artist museum gallery frame portrait design",
+"from": "fancy_picture_frame_01",
+"by": "Rob Tuytel, Rico Cilliers"
+},
+"gamepad": {
+"w": 578,
+"h": 473,
+"words": "game gaming player console",
+"from": "gamepad",
+"by": "Josh Dean"
+},
+"gate": {
+"w": 668,
+"h": 692,
+"words": "gate door open enter opportunity close closed access",
+"from": "large_iron_gate",
+"by": "Josh Dean"
+},
+"generator": {
+"w": 760,
+"h": 567,
+"words": "energy power generator engine motor grid network",
+"from": "portable_generator",
+"by": "James Ray Cock"
+},
+"glass": {
+"w": 432,
+"h": 732,
+"words": "search find look research detail inspect investigate study question analyse audit check",
+"from": "magnifying_glass_01",
+"by": "Nazar Borodavka"
+},
+"gnome": {
+"w": 361,
+"h": 760,
+"words": "gnome silly neighbour",
+"from": "garden_gnome",
+"by": "Bhargav Kubal"
+},
+"guard": {
+"w": 594,
+"h": 430,
+"words": "security privacy watch surveillance protect spy password secure",
+"from": "security_camera_01",
+"by": "Alexander Otterbeck, Yann Kervran"
+},
+"hammer": {
+"w": 329,
+"h": 760,
+"words": "hammer make craft law judge court",
+"from": "wooden_hammer_01",
+"by": "James Ray Cock"
+},
+"hat": {
+"w": 644,
+"h": 349,
+"words": "hat summer sun beach wear clothes fashion",
+"from": "fishermans_hat",
+"by": "PierreB3D"
+},
+"horse": {
+"w": 421,
+"h": 751,
+"words": "horse run race speed wild fast",
+"from": "horse_statue_01",
+"by": "Rico Cilliers"
+},
+"jerrycan": {
+"w": 594,
+"h": 760,
+"words": "fuel petrol gas energy tank",
+"from": "metal_jerrycan",
+"by": "Sean Buckley"
+},
+"katana": {
+"w": 80,
+"h": 760,
+"words": "sword sharp samurai fight battle",
+"from": "antique_katana_01",
+"by": "Tal Swicegood"
+},
+"ladder": {
+"w": 560,
+"h": 760,
+"words": "ladder climb grow growth rise step career promotion higher up",
+"from": "wooden_ladder",
+"by": "Miroslav Turura"
+},
+"lantern": {
+"w": 286,
+"h": 760,
+"words": "lantern night dark light camp hope lamp",
+"from": "Lantern_01",
+"by": "Rajil Jose Macatangay"
+},
+"laptop": {
+"w": 760,
+"h": 712,
+"words": "laptop computer software code program app website online internet work remote digital type",
+"from": "classic_laptop",
+"by": "Arrangemonk"
+},
+"lemon": {
+"w": 488,
+"h": 677,
+"words": "lemon sour fresh juice",
+"from": "lemon",
+"by": "Kuutti Siitonen"
+},
+"lifebuoy": {
+"w": 621,
+"h": 694,
+"words": "help rescue support save safety swim insurance",
+"from": "lifebuoy",
+"by": "Hank Kaamura"
+},
+"lion": {
+"w": 509,
+"h": 760,
+"words": "lion brave king courage bold",
+"from": "lion_head",
+"by": "Tina"
+},
+"lounge": {
+"w": 587,
+"h": 678,
+"words": "modern lounge design studio",
+"from": "mid_century_lounge_chair",
+"by": "Kuutti Siitonen"
+},
+"mantel": {
+"w": 760,
+"h": 405,
+"words": "century history past tradition antique",
+"from": "mantel_clock_01",
+"by": "Yann Kervran, Rico Cilliers"
+},
+"medical": {
+"w": 760,
+"h": 342,
+"words": "health medical doctor hospital nurse ill sick patient emergency safe first aid",
+"from": "medical_box",
+"by": "Ulan Cabanilla"
+},
+"megaphone": {
+"w": 684,
+"h": 577,
+"words": "announce loud news marketing campaign tell voice shout launch audience promote advertising speak email message send invite newsletter",
+"from": "Megaphone_01",
+"by": "Ethan Simon-Law"
+},
+"microscope": {
+"w": 253,
+"h": 760,
+"words": "science microscope laboratory lab cell biology test experiment virus chemistry formula chemical reaction medicine drug",
+"from": "vintage_microscope",
+"by": "Luis José Fernández Rodríguez"
+},
+"mirror": {
+"w": 484,
+"h": 760,
+"words": "mirror self reflect reflection beauty identity look face",
+"from": "ornate_mirror_01",
+"by": "James Ray Cock"
+},
+"moonrock": {
+"w": 760,
+"h": 334,
+"words": "moon space rock asteroid planet nasa astronaut mars star",
+"from": "moon_rock_01",
+"by": "Greg Zaal, Rico Cilliers, Jenelle van Heerden"
+},
+"oillamp": {
+"w": 202,
+"h": 760,
+"words": "flame oil fuel burn lamp",
+"from": "vintage_oil_lamp",
+"by": "Monsta3D"
+},
+"pan": {
+"w": 543,
+"h": 425,
+"words": "cook cooking kitchen chef recipe pan meal lunch",
+"from": "brass_pan_01",
+"by": "Rico Cilliers"
+},
+"phone": {
+"w": 423,
+"h": 760,
+"words": "phone call telephone ring contact",
+"from": "korean_public_payphone_01",
+"by": "UM JOORIN"
+},
+"plant": {
+"w": 328,
+"h": 760,
+"words": "plant grow green leaf nature garden growth health calm seedling young start begin beginning new small first sapling flower spring seed tree forest wood climate",
+"from": "potted_plant_01",
+"by": "Rico Cilliers"
+},
+"pot": {
+"w": 570,
+"h": 597,
+"words": "pot stew boil curry soup simmer",
+"from": "brass_pot_01",
+"by": "Rico Cilliers"
+},
+"projector": {
+"w": 614,
+"h": 499,
+"words": "projector screening show slideshow presentation",
+"from": "filmstrip_projector_8mm",
+"by": "PeterM"
+},
+"radio": {
+"w": 760,
+"h": 547,
+"words": "music song radio sound listen play beat dance podcast audio",
+"from": "boombox",
+"by": "Thomas Paul Mouilleron"
+},
+"saw": {
+"w": 413,
+"h": 490,
+"words": "saw cut trim shorten carpenter",
+"from": "handsaw_wood",
+"by": "Konrad Szałankiewicz"
+},
+"searchlight": {
+"w": 698,
+"h": 577,
+"words": "spotlight attention famous stage theatre performance",
+"from": "portable_searchlight",
+"by": "Elijah Cragg"
+},
+"shield": {
+"w": 281,
+"h": 760,
+"words": "shield defend protect defence guard armour",
+"from": "kite_shield",
+"by": "Ulan Cabanilla"
+},
+"ship": {
+"w": 569,
+"h": 667,
+"words": "ship sea ocean sail voyage trade port boat navy discover",
+"from": "dutch_ship_large_01",
+"by": "James Ray Cock, Rico Cilliers, Nicolò Zubbini"
+},
+"sledge": {
+"w": 179,
+"h": 760,
+"words": "break smash strong force power demolish",
+"from": "sledgehammer_01",
+"by": "Dylan Guzman"
+},
+"sofa": {
+"w": 760,
+"h": 482,
+"words": "sofa couch living friends family evening",
+"from": "Sofa_01",
+"by": "Kirill Sannikov"
+},
+"spacecraft": {
+"w": 760,
+"h": 543,
+"words": "spacecraft instrument control cockpit pilot",
+"from": "vintage_spacecraft_instrument",
+"by": "Michał Wiśniewski"
+},
+"spectacles": {
+"w": 760,
+"h": 387,
+"words": "glasses see clear eyes sight clever expert",
+"from": "round_spectacles",
+"by": "Sean Buckley"
+},
+"spinning": {
+"w": 389,
+"h": 665,
+"words": "spin wheel thread cloth fabric textile weave",
+"from": "spinning_wheel_01",
+"by": "Sofia Pahaoja"
+},
+"sprayer": {
+"w": 479,
+"h": 760,
+"words": "paint colour color creative graffiti",
+"from": "spray_paint_bottles",
+"by": "James Ray Cock"
+},
+"stapler": {
+"w": 760,
+"h": 469,
+"words": "stapler bureaucracy admin paperwork",
+"from": "vintage_stapler",
+"by": "Mateusz Sadek"
+},
+"stool": {
+"w": 760,
+"h": 633,
+"words": "seat director wait audition",
+"from": "folding_wooden_stool",
+"by": "Ulan Cabanilla"
+},
+"streetlamp": {
+"w": 139,
+"h": 760,
+"words": "street city town road night paris london neighbourhood walk",
+"from": "street_lamp_01",
+"by": "Josh Dean"
+},
+"suitcase": {
+"w": 730,
+"h": 642,
+"words": "travel trip holiday suitcase luggage journey tourist visit abroad pack leave postcard",
+"from": "vintage_suitcase",
+"by": "Maximilian Schuster"
+},
+"tape": {
+"w": 511,
+"h": 479,
+"words": "measure size length metric distance track progress",
+"from": "measuring_tape_01",
+"by": "Kuutti Siitonen"
+},
+"target": {
+"w": 666,
+"h": 686,
+"words": "target aim focus accurate hit bullseye objective",
+"from": "dartboard",
+"by": "Satyaki Mandal"
+},
+"tea": {
+"w": 520,
+"h": 329,
+"words": "tea cup chai drink break café cafe coffee",
+"from": "tea_set_01",
+"by": "James Ray Cock, Rico Cilliers, Jurita Burger"
+},
+"television": {
+"w": 760,
+"h": 558,
+"words": "television tv watch screen broadcast series",
+"from": "Television_01",
+"by": "Gabriel Radić"
+},
+"till": {
+"w": 647,
+"h": 698,
+"words": "money sale sales shop store price cash pay paid buy sell revenue income customer spend cost checkout till",
+"from": "CashRegister_01",
+"by": "Joe Seabuhr"
+},
+"toolbox": {
+"w": 746,
+"h": 648,
+"words": "tools toolbox fix repair maintain kit build",
+"from": "metal_toolbox",
+"by": "Mateusz Sadek"
+},
+"transmitter": {
+"w": 540,
+"h": 575,
+"words": "signal transmit connect connection network communication",
+"from": "vintage_radio_transceiver",
+"by": "Mateusz Sadek"
+},
+"trash": {
+"w": 575,
+"h": 724,
+"words": "waste trash rubbish delete throw discard bad garbage",
+"from": "metal_trash_can",
+"by": "GurJas Studios"
+},
+"trophy": {
+"w": 391,
+"h": 760,
+"words": "cup trophy win winner award champion prize best success victory",
+"from": "brass_goblets",
+"by": "Tina"
+},
+"truck": {
+"w": 359,
+"h": 760,
+"words": "carry load logistics warehouse supply stock",
+"from": "hand_truck",
+"by": "Mutanzom3D"
+},
+"ukulele": {
+"w": 255,
+"h": 760,
+"words": "guitar instrument musician band concert",
+"from": "Ukulele_01",
+"by": "Joseph Burgan"
+},
+"warning": {
+"w": 466,
+"h": 760,
+"words": "warning careful danger risk mistake slip caution avoid wrong",
+"from": "WetFloorSign_01",
+"by": "Fran Calvente"
+},
+"watch": {
+"w": 569,
+"h": 701,
+"words": "watch second moment patience old age",
+"from": "vintage_pocket_watch",
+"by": "Tal Swicegood"
+},
+"watering": {
+"w": 476,
+"h": 364,
+"words": "water rain nurture care watering garden drought",
+"from": "watering_can_metal_01",
+"by": "Charles Nderitu"
+},
+"whale": {
+"w": 523,
+"h": 595,
+"words": "whale giant marine deep",
+"from": "bronze_whale_statue",
+"by": "Tina"
+},
+"wheel": {
+"w": 627,
+"h": 669,
+"words": "wheel tyre car drive road vehicle truck traffic",
+"from": "old_tyre",
+"by": "MP"
+},
+"wheelchair": {
+"w": 627,
+"h": 711,
+"words": "disability access accessible injury",
+"from": "wheelchair_01",
+"by": "Garreth Dean"
+},
+"wine": {
+"w": 187,
+"h": 760,
+"words": "wine bottle drink party bar toast",
+"from": "wine_bottles_01",
+"by": "Rico Cilliers, Jurita Burger"
+},
+"wrench": {
+"w": 249,
+"h": 760,
+"words": "wrench adjust engineer mechanic tighten",
+"from": "adjustable_wrench",
+"by": "Mateusz Sadek"
+},
+"wristwatch": {
+"w": 529,
+"h": 408,
+"words": "wristwatch smartwatch tracker",
+"from": "digital_wrist_watch",
+"by": "Adrian C"
+}
+}
