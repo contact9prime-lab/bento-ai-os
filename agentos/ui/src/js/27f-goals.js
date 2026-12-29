@@ -135,6 +135,7 @@ async function goalStep(gid,sid,body,said){
   const n=r.next;
   if(body.action==='done')toast('✓ Done. '+(n?'Next: '+n.title+(n.when?', '+n.when:''):'That was the last step in the plan.'));
   else if(body.action==='move')toast('Moved to '+(said||'tomorrow')+'.',said?{}:{label:'Another day',go:()=>goalDaySheet(gid,sid),ms:7000});
+  else if(body.action==='now')toast(said);
   else if(body.action==='answer')toast('✓ Thanks. '+((r.standing||{}).state==='reached'?'':'Bento plans around it.'));
   await goalsChanged();
 }
@@ -275,15 +276,15 @@ function goalDraft(page){
 function goalDrop(on,what){const b=kBtn('',on,{kind:'quiet',size:'sm',icon:'x',title:'Leave this out'});b.setAttribute('aria-label','Leave out '+what);return b}
 function goalPart(s,drop,on){
   const mine=s.kind==='work';
-  return {title:s.title,sub:[s.state==='done'?'✓ Done':s.when,s.kind==='checkpoint'?'checkpoint':'',s.late>=2&&['todo','doing'].includes(s.state)?s.late+' days late':''].filter(Boolean).join(' · '),
-    lines:[s.detail],tint:mine?GOAL_TINTS[1]:s.kind==='checkpoint'?GOAL_TINTS[2]:GOAL_TINTS[0],on,label:on?'Change '+s.title:undefined,
+  return {title:s.title,sub:[s.state==='done'?'✓ Done':mine&&s.state==='doing'?'Being done now':mine&&s.wait?s.wait+(s.when&&!/^Starts (on |tomorrow)/.test(s.wait)?' · by '+s.when:''):s.when,s.kind==='checkpoint'?'checkpoint':'',s.late>=2&&['todo','doing'].includes(s.state)?s.late+' days late':''].filter(Boolean).join(' · '),
+    lines:[s.mission?'Mission: \u201c'+s.mission.title+'\u201d · '+s.mission.words:'',s.detail].filter(Boolean),tint:mine?GOAL_TINTS[1]:s.kind==='checkpoint'?GOAL_TINTS[2]:GOAL_TINTS[0],on,label:on?'Change '+s.title:undefined,
     state:s.state==='done'?'done':s.state==='doing'?'now':'',
     side:drop?kBar({},mine?kChip(goalWho(s),'acc'):null,goalDrop(drop,s.title)):mine?kChip(goalWho(s),'acc'):s.state==='missed'?kChip('Not reached','warn'):null};
 }
 function goalWho(s){return s.owner_words&&s.owner_words!=='Bento'?s.owner_words.charAt(0).toUpperCase()+s.owner_words.slice(1):'Bento'}
 async function goalKeep(work){
   const d=GOALS.draft;
-  const r=await goalDo('keep',()=>goalApi('/api/goals','POST',{title:d.title,target:d.target,due:d.due,start:d.start,why:d.why,plan:d.plan,company:d.company,unit:d.unit,from_n:d.from_n,to_n:d.to_n,work:!!work,fit:d.fit||undefined,fit_do:d.fit_do||undefined}));
+  const r=await goalDo('keep',()=>goalApi('/api/goals','POST',{title:d.title,target:d.target,due:d.due,start:d.start,why:d.why,plan:d.plan,company:d.company,unit:d.unit,from_n:d.from_n,to_n:d.to_n,work:!!work,offered:!!(d.offer&&d.offer.worth),fit:d.fit||undefined,fit_do:d.fit_do||undefined}));
   if(!r)return;
   GOALS.draft=GOALS.ask=GOALS.ways=GOALS.form=null;
   const no=(r.dropped||[]).find(x=>x.startsWith('Bento couldn'));
@@ -320,7 +321,11 @@ function goalOne(page){
   else if(g.state==='active'){
     // with no step left and somebody to do the work, letting Bento work out the way is the next thing, so it takes that card's place
     const bare=(g.now||{}).kind==='empty'&&(g.offer||g.untied),now=bare?(goalTalking(g)||goalUses(g)?kStack(goalTalking(g)?goalTalkCard(g):null,goalUses(g)):null):goalNow(g);
-    if(now)main.append(now);goalStart(main,g,bare);
+    // what Bento asks stands above what it is doing; something due today from the person stays first
+    const first=g.ask&&!((g.now||{}).step||{}).due_now;
+    if(first)goalStart(main,g,bare);
+    if(now)main.append(now);
+    if(!first)goalStart(main,g,bare);
   }
   if(!g.mission&&g.past){pursuitTake(g.past);const on=pursuitOnward(g.past);if(on)main.append(on)}
   if(!g.mission&&(g.aims||[]).length)main.append(goalWay(g));
@@ -348,10 +353,20 @@ function goalStart(main,g,bare){
   if(same)main.append(kAsk({title:'“'+g.untied.title+'” is already being worked on',sub:'If it\u2019s the same thing, make them one: it works from this plan and ticks its steps here.'},
     [kBtn('They\u2019re different',()=>{goalApart(g.untied.id,g.id,true);goalPaint()}),kBtn('Make them one',()=>goalTie(g.id,g.untied.id),{kind:'primary'})]));
   if(!o||same)return;
-  const see=()=>{GOALS.offer=g.id;goalPaint()};
-  if(!bare&&GOALS.offer!==g.id)return main.append(!o.worth?kBar({},kBtn('Let Bento work on this by itself',see,{size:'sm',icon:'sparkles'}))
-    :kAsk({title:'Bento can get on with '+(o.bento===1?'one of these steps':o.bento+' of these steps')+' by itself',sub:'It asks before anything leaves this computer.'},[kBtn('See what that means',see,{size:'sm'})]));
-  const go=kBtn('Start',async()=>{const r=await goalDo('start',()=>goalApi(goalUrl(g.id,'/mission'),'POST',{}));if(r){toast('✓ Bento is on it. It studies first.');GOALS.one=r;pursuitLoad();goalsChanged()}},{kind:'primary',icon:'sparkles'});
+  const see=()=>{GOALS.offer=g.id;goalPaint()},startIt=async()=>{const r=await goalDo('start',()=>goalApi(goalUrl(g.id,'/mission'),'POST',{}));if(r){toast('✓ Bento is on it. It studies first.');GOALS.one=r;pursuitLoad();goalsChanged()}};
+  if(!bare&&g.ask&&GOALS.offer!==g.id){                         // asked, on top, once: the same question as in the Brief and on a phone
+    const yes=kBtn('Yes, start it',startIt,{kind:'primary',icon:'sparkles'});yes.dataset.goal='start';
+    const c=kCard({selected:true,big:true,eyebrow:'Bento asks',title:'Shall I run a mission on this goal?',sub:g.ask},
+      kBar({},yes,kBtn('What it may do',see),kBtn('Not now',async()=>{const r=await goalDo('nomission',()=>goalApi(goalUrl(g.id,'/mission'),'POST',{no:true}));if(r){GOALS.one=r;goalsChanged()}},{kind:'quiet'})));
+    c.dataset.nomission='ask';return main.append(c);
+  }
+  if(!bare&&GOALS.offer!==g.id){
+    const c=!o.worth?kBar({},kBtn('Let Bento work on this by itself',see,{size:'sm',icon:'sparkles'}))
+      // said as it is: with no mission it does the steps of the plan and nobody watches how they go
+      :kAsk({title:'No mission is running on this goal',sub:'Bento does '+(o.bento===1?'the one step of the plan that is its own':'the '+o.bento+' steps of the plan that are its own')+', and no more. A mission works on it every day: it checks how things go, decides what is next, and asks before anything leaves this computer.'},[kBtn('Start one',see,{size:'sm',kind:'primary',icon:'sparkles'})]);
+    c.dataset.nomission='1';return main.append(c);
+  }
+  const go=kBtn('Start',startIt,{kind:'primary',icon:'sparkles'});
   go.dataset.goal='start';
   main.append(kCard({selected:true,mark:{icon:'sparkles',tint:GOAL_TINTS[1]},title:bare?'Bento can work out the way there, and do it':'Let Bento get on with it',sub:goalShare(o)},...goalAgree(o),
     kBar({},go,kBtn('Change something first',()=>pursuitNew(g.title,{goal_id:g.id})),bare?kBtn('Only plan the next steps',()=>goalLook(g),{kind:'quiet'}):null)));
@@ -399,15 +414,19 @@ function goalRoad(main,g,acts){
 /* What Bento does about it: its own steps, when it looks, and what it has made. */
 function goalDoing(main,g,acts){
   const rows=[{lead:kMark('clock',GOAL_TINTS[1],'sm'),title:g.look_words,sub:g.look==='off'?'':'It checks what was done and what slipped, and changes the plan only when it has to.',
-    meta:g.state==='active'?[kBtn(g.busy?'Looking…':'Look now',()=>goalLook(g),{size:'sm',disabled:!!g.busy})]:[]}];
+    meta:g.state==='active'?[kBtn(g.looking?'Looking…':'Look now',()=>goalLook(g),{size:'sm',disabled:!!g.looking})]:[]}];
   acts.filter(s=>s.kind==='work').forEach(s=>rows.push({lead:kMark(s.state==='done'?'check':'sparkles',GOAL_TINTS[1],'sm'),title:s.title,
-    sub:[goalWho(s),s.when].filter(Boolean).join(' · '),meta:[kChip(s.state==='done'?'Done':s.state==='doing'?'Working on it':'Planned',s.state==='done'?'ok':s.state==='doing'?'acc':'')],
+    sub:[goalWho(s),s.state==='todo'?s.wait||s.when:''].filter(Boolean).join(' · '),acts:s.waits?[goalSooner(g,s)]:[],meta:[kChip(s.state==='done'?'Done':s.state==='doing'?'Working on it':'Planned',s.state==='done'?'ok':s.state==='doing'?'acc':'')],
     on:()=>goalStepSheet(g,s)}));
   // an app or a mission made for it is under "What it has", with its project's: only files are said here
   const has=g.belongs||{},listed=m=>m.kind!=='file'&&((m.kind==='app'?has.apps:has.missions)||[]).some(x=>x.id===(m.id||m.name));
   (g.made||[]).filter(m=>!listed(m)).forEach(m=>rows.push({lead:kMark(m.kind==='app'?'grid':m.kind==='mission'?'clock':'k_book',GOAL_TINTS[3],'sm'),title:m.title||m.name||m.path,
     sub:m.kind==='app'?'An app made for this goal':m.kind==='mission'?(m.enabled?'A mission, switched on':'A mission, switched off'):'A file made for this goal',on:()=>goalOpenMade(m)}));
   main.append(kSec({title:'What Bento is doing about it'},kList(rows)));
+}
+/* a step that waits for its day or for another one, started now because they said so */
+function goalSooner(g,s,then){
+  const b=kBtn('Start now',()=>{if(then)then();goalStep(g.id,s.id,{action:'now'},'✓ Bento starts on it now.')},{size:'sm',icon:'zap'});b.dataset.sooner=s.id;return b;
 }
 function goalOpenMade(m){
   if(m.kind==='app')return madeOpenApp(m);
@@ -428,9 +447,9 @@ function goalStepSheet(g,s){
   const v={title:s.title,detail:s.detail||'',due:s.due||''},open=['todo','doing'].includes(s.state),work=s.kind==='work';
   const act=(a,extra)=>{sh.close();goalStep(g.id,s.id,{action:a,...(extra||{})})};
   const save=kBtn('Save',async()=>{sh.close();const r=await goalDo('edit',()=>goalApi(goalUrl(g.id,'/steps/'+encodeURIComponent(s.id)),'POST',{edit:v}));if(r){toast('✓ Saved');goalsChanged()}},{kind:'primary'});
-  const sh=kSheet({title:work?'Bento\'s step':s.kind==='checkpoint'?'A checkpoint':'A step',sub:work?goalWho(s)+' does this one.':'',
+  const sh=kSheet({title:work?'Bento\'s step':s.kind==='checkpoint'?'A checkpoint':'A step',sub:work?goalWho(s)+' does this one.'+(s.wait?' '+s.wait+'.':''):'',
     actions:[open?kBtn('Drop it',()=>act('skip'),{kind:'quiet'}):kBtn('Open it again',()=>act('reopen'),{kind:'quiet'}),
-      open&&!work?kBtn('I did it',()=>act('done'),{icon:'check'}):null,save].filter(Boolean)},
+      open&&!work?kBtn('I did it',()=>act('done'),{icon:'check'}):null,work&&s.waits?goalSooner(g,s,()=>sh.close()):null,s.mission?kBtn('See the mission',()=>{sh.close();missionOpen(s.mission.id,true)},{icon:'zap'}):null,save].filter(Boolean)},
     s.result?kField('What came back',kWords(s.result)):null,s.note?kText('Your note: '+s.note):null,
     kField('Step',kInput({value:v.title,max:140,on:x=>{v.title=x}})),kField('Detail',kInput({rows:2,value:v.detail,max:600,on:x=>{v.detail=x}})),
     kField('Day',kInput({type:'date',value:v.due,on:x=>{v.due=x}})));

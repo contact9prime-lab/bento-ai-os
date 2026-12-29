@@ -138,6 +138,7 @@ def test_a_checkpoint_is_yes_or_not_yet_and_not_yet_asks_for_a_new_plan(w):
             goals.set_step(store, s["id"], "done", now=late)
     goals.file_due(store, late)
     item = _brief(store)["goal:Can you run 11 km comfortably?"]
+    store.db.execute("UPDATE goal_steps SET due=? WHERE id=?", (goals.today(), item["source"]["ref"]))      # the answer below is given on its day
     assert item["kind"] == "decide" and item["options"] == ["Yes", "Not yet"]
     brief.act(store, item["id"], "decide", "Not yet")
     hit = goals.brief_acted(cfg, store, store.brief_get(item["id"]), "decide", "Not yet")
@@ -268,7 +269,7 @@ def test_bentos_steps_go_to_the_department_that_fits_or_the_lead(tmp_path):
     assert not any(s["owner"].startswith("department:") for s in goals.steps(store, got["goal"]["id"]))
 
 
-def test_bentos_own_step_starts_on_its_day_one_at_a_time_and_once(w):
+def test_bentos_own_step_starts_on_its_day_when_nobody_said_what_it_waits_for_and_once(w):
     cfg, store = w
     gid = _keep(w)["goal"]["id"]
     assert _step(store, gid, "three races")["owner"] == "agent:researcher"

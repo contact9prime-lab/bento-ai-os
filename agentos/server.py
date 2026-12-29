@@ -27333,7 +27333,8 @@ def _goal_full(g: dict) -> dict:
     v = gm.view(store, g, state["cfg"], full=True)
     v["made"] = [x for x in chatmade.state(store, gm.made(store, g), _output_roots(), _app_manifest)
                  if not x.get("gone") and x.get("kind") != "goal"]
-    v["busy"] = _GOAL_BUSY.get(usersmod.current() or "", {}).get(g["id"], "")
+    v["busy"] = _goal_busy(usersmod.current() or "", g["id"])
+    v["looking"] = "" in _GOAL_BUSY.get(usersmod.current() or "", {}).get(g["id"], {})
     from . import goalbox
     v["thought"] = goalbox.of_goal(store, v)
     if v.get("mission"):                             # with what its agents are doing this minute
@@ -27633,9 +27634,9 @@ async def api_goals():
     """This person's goals, what today is about, and what to say first in an empty chat."""
     from . import company as companymod
     gm, store, cfg = _goals_mod(), state["store"], state["cfg"]
-    busy = _GOAL_BUSY.get(usersmod.current() or "", {})
+    uid = usersmod.current() or ""
     live = _mcp_live()
-    return {"goals": [{**gm.view(store, g, cfg), "busy": busy.get(g["id"], ""), "uses": _goal_uses(g, live, True)} for g in gm.listing(store)],
+    return {"goals": [{**gm.view(store, g, cfg), "busy": _goal_busy(uid, g["id"]), "uses": _goal_uses(g, live, True)} for g in gm.listing(store)],
             "due": gm.due_now(store, cfg), "starters": gm.starters(store, cfg), "offer": _pursuit().for_company(cfg, store),
             "companies": [{"id": c["id"], "name": c["name"]} for c in companymod.companies(cfg)],
             "projects": [{"name": p["name"], "title": p.get("title") or p["name"], "goal": p.get("goal") or ""}
@@ -27738,8 +27739,10 @@ async def api_goal_create(body: dict):
                     got["goal"] = gm.get(store, gid)
         gm.hello(store, gid)
         gm.file_due(store)
+        from . import goalwork
+        if not b.get("work") and got["goal"]["id"] and b.get("offered"):      # they were asked on the page a moment ago, and kept it without
+            goalwork.not_now(store, got["goal"]["id"])
         if b.get("work"):                            # kept, and Bento starts on it: what that means was on the page
-            from . import goalwork
             try:
                 _pursuit_changed(await asyncio.to_thread(goalwork.start, cfg, store, got["goal"]["id"]), "started a mission on a goal")
             except _pursuit().PursuitError as e:         # the goal is kept all the same, and its page says what is in the way
@@ -27757,6 +27760,11 @@ async def api_goal_mission(gid: str, body: dict):
     already works on the same thing."""
     from . import goalwork
     pm, gm, store, b = _pursuit(), _goals_mod(), state["store"], body or {}
+    if b.get("no") and gm.get(store, gid):               # not now: the page, the Brief and the phones stop asking
+        goalwork.not_now(store, gid)
+        await asyncio.to_thread(goalwork.ask_brief, state["cfg"], store)
+        await state["broadcast_user"]({"type": "changed", "topics": ["goals", "brief"]}, usersmod.current() or "")
+        return _goal_full(gm.get(store, gid))
     try:
         p = goalwork.tie(state["cfg"], store, str(b["tie"]), gid) if b.get("tie") else \
             await asyncio.to_thread(goalwork.start, state["cfg"], store, gid, {k: b[k] for k in ("measure", "limits", "hours") if b.get(k)})
@@ -27819,7 +27827,7 @@ async def api_goal_step(gid: str, sid: str, body: dict):
     except Exception as e:                                           # noqa: BLE001
         return _goal_err(e)
     gm.file_due(store)
-    if look or (b.get("edit") or {}):
+    if look or b.get("edit") or b.get("action") in ("now", "done", "skip", "answer", "reopen"):    # what they did may be what a step of Bento's waited for
         _goal_soon(usersmod.current() or "")
     g = gm.get(store, gid)
     return _goal_full(g) if g else {"ok": True}
@@ -27933,18 +27941,56 @@ async def api_goal_look(gid: str):
         return JSONResponse({"error": "that goal is no longer here"}, status_code=404)
     if g["state"] != "active":
         return JSONResponse({"error": "it isn't active, so there is no plan to look at"}, status_code=409)
-    if _GOAL_BUSY.get(uid, {}).get(gid):
-        return JSONResponse({"error": "Bento is already working on this goal"}, status_code=409)
+    if "" in _GOAL_BUSY.get(uid, {}).get(gid, {}):
+        return JSONResponse({"error": "Bento is looking at the plan already"}, status_code=409)
     store.db.execute("UPDATE goals SET look_why=? WHERE id=?", ("they asked for a look", gid))
     store.db.commit()
     _goal_soon(uid)
     return {"ok": True}
 
 
-#: uid -> {goal id: what Bento is doing about it}. One thing at a time for each account: this is
-#: the machine's brain working with nobody asking.
+#: uid -> {goal id: {step id, or '' for a look at the plan: its title}}. Steps that wait for nothing go side by side
+#: (goalorder.AT_ONCE for each account, one on a small machine); a look has its goal to itself.
 _GOAL_BUSY: dict[str, dict] = {}
 _GOAL_TASKS: set = set()
+_GOAL_SORTING: set = set()
+
+
+def _goal_busy(uid: str, gid: str) -> str:
+    """What Bento is doing about a goal, in words."""
+    now = list(_GOAL_BUSY.get(uid, {}).get(gid, {}).values())
+    return now[0] + (f", and {len(now) - 1} more" if len(now) > 1 else "") if now else ""
+
+
+def _goal_room() -> int:
+    """How many of Bento's own steps may run at once here."""
+    from . import goalorder, profile
+    try:
+        small = profile.resolve(state["cfg"]) == "lite"
+    except Exception:                                                # noqa: BLE001
+        small = False
+    return 1 if small else goalorder.AT_ONCE
+
+
+async def _goal_sort(uid: str, g: dict) -> None:
+    """What the steps of one plan really wait for, asked once of this machine's brain (no tools): then what waits for
+    nothing starts. With no answer, plain words and dates decide (goalorder.plain)."""
+    from . import goalorder
+    gm = _goals_mod()
+    with usersmod.as_user(uid):
+        store = state["store"]
+        try:
+            rows, today = gm.steps(store, g["id"]), gm.today()
+            text, why = await _guide_ask(state["cfg"], goalorder.SYSTEM, goalorder.prompt(g, rows, today), False)
+            goalorder.sort(store, g["id"], "" if why else text, gm.steps(store, g["id"]), today)
+        except Exception as e:                                       # noqa: BLE001
+            with contextlib.suppress(Exception):
+                store.log("error", f"goals, sorting “{g['title']}”: {type(e).__name__}: {e}"[:300])
+                goalorder.plain(store, goalorder.unsorted(gm.steps(store, g["id"]), gm.today()))
+        finally:
+            _GOAL_SORTING.discard((uid, g["id"]))
+        await _guide_tell(uid)
+    _goal_soon(uid)
 
 
 def _goal_soon(uid: str) -> None:
@@ -28122,8 +28168,8 @@ async def _guide_one(uid: str, gid: str) -> bool:
 
 
 async def _goals_tick(uid: str) -> None:
-    """Once a minute for each account: today's steps go into the Brief, then one thing Bento has
-    to do itself is started, a step of its own or a look at a plan. Cheap when nothing is due."""
+    """Once a minute for each account: today's steps go into the Brief, then what Bento has to do itself is
+    started: a look at a plan, or its own steps that wait for nothing. Cheap when there is nothing."""
     gm, store = _goals_mod(), state["store"]
     try:
         if gm.file_due(store):
@@ -28133,31 +28179,42 @@ async def _goals_tick(uid: str) -> None:
         with contextlib.suppress(Exception):
             if _goal_uses_brief(_mcp_live()):
                 await state["broadcast_user"]({"type": "changed", "topics": ["goals", "brief"]}, uid)
+        with contextlib.suppress(Exception):
+            from . import goalwork
+            if await asyncio.to_thread(goalwork.ask_brief, state["cfg"], store):      # a goal nobody works on asks whether to
+                await state["broadcast_user"]({"type": "changed", "topics": ["goals", "brief"]}, uid)
+                await _news_phones(uid)
         from . import standby as _sb
-        if _GOAL_BUSY.get(uid) or not _sb.may_act():
+        if not _sb.may_act():
             return
         cfg = state["cfg"]
         if execmod.resolve_engine(cfg) == "aria" and not cfg.get("default_model"):
             return                                   # nothing here can think yet
         _guide_soon(uid)
-        reviews = gm.due_reviews(store)[:1]
-        job = (reviews[0]["goal"], None, reviews[0]["why"]) if reviews else None
-        if not job:
-            for w in gm.due_work(store):
-                if job is None:
-                    job = (w["goal"], w["step"], "")
-                else:
-                    gm.set_step(store, w["step"]["id"], "reopen")
-        if not job:
-            return
-        g, step, why = job
-        _GOAL_BUSY[uid] = {g["id"]: step["title"] if step else "looking at the plan"}
-        t = asyncio.create_task(_goal_job(uid, g, step, why))
-        _GOAL_TASKS.add(t)
-        t.add_done_callback(_GOAL_TASKS.discard)
+        # nothing below awaits: what is free is counted, claimed and marked in one go
+        busy = _GOAL_BUSY.setdefault(uid, {})
+        odd = gm.to_sort(store)
+        if odd and (uid, odd["id"]) not in _GOAL_SORTING:
+            _GOAL_SORTING.add((uid, odd["id"]))
+            _goal_task(_goal_sort(uid, odd))
+        free = _goal_room() - sum(len(x) for x in busy.values())
+        jobs = []
+        if free > 0 and not any("" in x for x in busy.values()):     # one look at a time: each is a turn of the lead's
+            jobs = [(r["goal"], None, r["why"]) for r in gm.due_reviews(store, skip=set(busy), limit=1)]
+        looking = {g["id"] for g, _s, _w in jobs} | {gid for gid, x in busy.items() if "" in x}
+        jobs += [(w["goal"], w["step"], "") for w in gm.due_work(store, room=free - len(jobs), skip=looking)]
+        for g, step, why in jobs:
+            busy.setdefault(g["id"], {})[step["id"] if step else ""] = step["title"] if step else "looking at the plan"
+            _goal_task(_goal_job(uid, g, step, why))
     except Exception as e:                                           # noqa: BLE001
         with contextlib.suppress(Exception):
             store.log("error", f"goals: {type(e).__name__}: {e}"[:300])
+
+
+def _goal_task(coro) -> None:
+    t = asyncio.create_task(coro)
+    _GOAL_TASKS.add(t)
+    t.add_done_callback(_GOAL_TASKS.discard)
 
 
 async def _goal_job(uid: str, g: dict, step: dict | None, why: str) -> None:
@@ -28170,7 +28227,7 @@ async def _goal_job(uid: str, g: dict, step: dict | None, why: str) -> None:
         try:
             await tell({"type": "changed", "topics": ["goals"]}, uid)
             cid = gm.chat(store, g["id"])
-            while cid in state["turns"]:              # they are talking to it: after that
+            while cid in state["turns"] and (not step or (step["owner"] or "lead") == "lead"):    # they are talking to it: a turn of the lead's own comes after that
                 await asyncio.sleep(2)
             if step:
                 ok, said = await _goal_work(uid, g, step, cid)
@@ -28185,7 +28242,10 @@ async def _goal_job(uid: str, g: dict, step: dict | None, why: str) -> None:
             with contextlib.suppress(Exception):
                 store.log("error", f"goal “{g['title']}”: {said}"[:300])
         finally:
-            _GOAL_BUSY.pop(uid, None)
+            mine = _GOAL_BUSY.get(uid, {})
+            mine.get(g["id"], {}).pop(step["id"] if step else "", None)
+            if not mine.get(g["id"]):
+                mine.pop(g["id"], None)
             store.task_run_finish(trid, "ok" if ok else "failed", (said or "")[:4000], conversation_id=cid)
             if step and not ok:
                 _goal_failed(store, g, step, said)
@@ -29095,6 +29155,8 @@ def _goal_failed(store, g: dict, step: dict, why: str) -> None:
     gm = _goals_mod()
     if (step.get("moved") or 0) < 1:
         gm.set_step(store, step["id"], "move", note="it didn't work today, so Bento tries again", who="Bento")
+        from . import goalorder
+        goalorder.hold(store, step["id"], "it didn't work today, so it is tried again then")
         return
     gm.set_step(store, step["id"], "miss", note=_first_words(why, 300), who="Bento")
     with contextlib.suppress(Exception):

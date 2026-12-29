@@ -98,6 +98,14 @@ def ensure(store) -> None:
     if key in _READY:
         return
     store.db.executescript(_DDL)
+    have = {r["name"] for r in store.db.execute("PRAGMA table_info(goal_steps)").fetchall()}
+    # what a step waits for (goalorder.py), and when Bento began it
+    for col, kind in (("needs", "TEXT DEFAULT '[]'"), ("only_on", "TEXT DEFAULT ''"), ("judged", "INTEGER DEFAULT 0"), ("go", "INTEGER DEFAULT 0"),
+                      ("early", "INTEGER DEFAULT 0"), ("began_at", "REAL DEFAULT 0")):
+        if col not in have:
+            store.db.execute(f"ALTER TABLE goal_steps ADD COLUMN {col} {kind}")
+    if "mission_no" not in {r["name"] for r in store.db.execute("PRAGMA table_info(goals)").fetchall()}:
+        store.db.execute("ALTER TABLE goals ADD COLUMN mission_no REAL DEFAULT 0")      # when they last said not now (goalwork.ask_brief)
     store.db.commit()
     _READY.add(key)
 
@@ -274,16 +282,20 @@ def standing(goal: dict, rows: list[dict], now: float | None = None) -> dict:
 
 def next_up(rows: list[dict], now: float | None = None) -> dict | None:
     """The one thing to show: what's due and theirs, else the next dated step of theirs, else the
-    first undated one, else Bento's next piece of work."""
+    first undated one, else Bento's next piece of work. A step or a checkpoint of theirs that still waits
+    for something isn't theirs yet (goalorder.for_you): a check meant for the 9th was asked on the 29th."""
+    from . import goalorder
     t = today(now)
     todo = [s for s in rows if s["state"] in ("todo", "doing") and s["kind"] != "question"]
-    theirs = [s for s in todo if s["kind"] != "work"]
+    theirs = [s for s in todo if s["kind"] != "work" and goalorder.for_you(s, rows, t)]
     due = [s for s in theirs if s["due"] and s["due"] <= t]
     # the newest thing due is what today is about; an older one is shown as still open
     if due:
         return due[-1]
     dated = [s for s in theirs if s["due"]]
-    return (dated or theirs or [s for s in todo if s["due"]] or todo or [None])[0]
+    work = [s for s in todo if s["kind"] == "work"]
+    going = [s for s in work if s["state"] == "doing"] or [s for s in work if goalorder.wait(s, rows, t)["state"] == "now"]
+    return (dated or theirs or going or work or todo or [None])[0]
 
 
 def when_words(s: dict, now: float | None = None) -> str:
@@ -308,10 +320,35 @@ def progress_words(goal: dict) -> str:
         return ""
     n = goal.get("now_n")
     n = goal.get("from_n") or 0 if n is None else n
-    unit = " " + goal["unit"] if goal.get("unit") else ""
+    # one cut short when it was kept ("net profit per…") is said without its loose end
+    unit = re.sub(r"(\s+(per|a|an|of|in|for|the|each|after))*…$", "", goal.get("unit") or "")
+    unit = " " + unit if unit else ""
     if (goal.get("from_n") or 0) > goal["to_n"]:                     # it has to come down: "1,240 of 0 photos" says nothing
         return f"{num_words(n)}{unit}, down from {num_words(goal['from_n'])}" + (f", to {num_words(goal['to_n'])}" if goal["to_n"] else "")
     return f"{num_words(n)} of {num_words(goal['to_n'])}{unit}"
+
+
+def did_today(rows: list[dict], now: float | None = None) -> list[dict]:
+    return [s for s in rows if s["state"] == "done" and s["kind"] == "work" and s["done_at"] and today(s["done_at"]) == today(now)]
+
+
+def today_words(rows: list[dict], now: float | None = None) -> str:
+    """What happened on this goal today, what is being done and what is next to start, in a line or two. Asked by
+    somebody looking at a page that had none of it: what is it doing today, did it set up a mission."""
+    from . import goalorder
+    t = today(now)
+    names = lambda xs: "; ".join(_plain(s["title"], 70) for s in xs[:3]) + (f"; and {len(xs) - 3} more" if len(xs) > 3 else "")      # noqa: E731
+    did = did_today(rows, now)
+    on = [s for s in rows if s["kind"] == "work" and s["state"] == "doing"]
+    left = [s for s in rows if s["kind"] == "work" and s["state"] == "todo"]
+    out = [f"Bento did today: {names(did)}."] if did else []
+    if on:
+        out.append(f"It is on now: {names(on)}." if did else f"Bento is on now: {names(on)}.")
+    elif left:
+        nxt = next((s for s in left if goalorder.wait(s, rows, t)["state"] == "now"), left[0])
+        say = goalorder.words(nxt, rows, t, lambda d: day_words(d, now))
+        out.append(f"{'Nothing is running now' if did else 'Nothing has run today'}. Next is {_plain(nxt['title'], 70)}" + (f": {say[:1].lower() + say[1:]}" if say else "") + ".")
+    return " ".join(out)
 
 
 def view(store, goal: dict, cfg: dict | None = None, now: float | None = None, full: bool = False) -> dict:
@@ -326,7 +363,9 @@ def view(store, goal: dict, cfg: dict | None = None, now: float | None = None, f
            "questions": [s for s in rows if s["kind"] == "question" and s["state"] == "todo"],
            "company_name": _company_name(cfg, goal.get("company") or ""),
            "look_words": look_words(goal, now)}
-    from . import goalwork
+    from . import goalorder, goalwork
+    if nxt and nxt["kind"] == "work":
+        out["next"].update(wait=goalorder.words(nxt, rows, t, lambda d: day_words(d, now)), owner_words=owner_words(nxt["owner"]))
     out["working"] = goalwork.brief(store, goal)
     out["standing"] = goalwork.pace(st, out["working"])
     from . import goalguide
@@ -336,7 +375,13 @@ def view(store, goal: dict, cfg: dict | None = None, now: float | None = None, f
     out["aims"] = [{**a, "words": goalaims.words(a)} for a in goalaims.listing(store, goal["id"])]
     out["fit"] = f
     if full:
-        out["steps"] = [{**s, "when": when_words(s, now), "late": late_days(s, now),
+        out["today"] = today_words(rows, now) if goal["state"] == "active" and goal["id"] not in goalwork.looked_after(store) else ""
+        out["did_today"] = [s["title"] for s in did_today(rows, now)]
+        alone = goal["state"] == "active" and goal["id"] not in goalwork.looked_after(store)      # with a mission on it, the mission decides what is next
+        by = goalwork.links(store, goal["id"])
+        out["steps"] = [{**s, "mission": by.get(s["id"]), "when": when_words(s, now), "late": late_days(s, now),
+                         "wait": goalorder.words(s, rows, t, lambda d: day_words(d, now)) if s["kind"] == "work" and alone else "",
+                         "waits": alone and s["kind"] == "work" and s["state"] == "todo" and goalorder.wait(s, rows, t)["state"] != "now",
                          "owner_words": owner_words(s["owner"]) if s["kind"] == "work" else ""} for s in rows]
         out["log"] = log(store, goal["id"])
         out["belongs"] = belongs(store, goal["id"])
@@ -498,7 +543,7 @@ def clean_plan(raw, now: float | None = None, limit: int = MAX_STEPS) -> tuple[l
         if raw_due and not due:
             dropped.append(f"“{title}”: '{_plain(raw_due, 30)}' isn't a date, so it has none")
         opts = [_plain(o, 40) for o in (s.get("options") or []) if str(o).strip()][:4] if isinstance(s.get("options"), list) else []
-        out.append({"kind": kind, "title": title, "detail": _para(s.get("detail") or s.get("note"), 600), "due": due,
+        out.append({**{k: s[k] for k in ("needs", "only_on") if k in s}, "kind": kind, "title": title, "detail": _para(s.get("detail") or s.get("note"), 600), "due": due,
                     "owner": "" if by.lower() in _YOU else by, "options": opts if kind in ("question", "checkpoint") else []})
     return out, dropped
 
@@ -512,6 +557,13 @@ def _add_step(store, gid: str, pos: int, s: dict, agreed: bool = False) -> str:
                      (sid, gid, pos, s["kind"], s["title"], s["detail"], s["due"], s.get("owner") or "",
                       json.dumps(s.get("options") or []), int(agreed and s["kind"] == "work"), time.time()))
     return sid
+
+
+def _order(store, gid: str, made: dict[str, dict]) -> None:
+    """What each new step waits for, once they all have an id: a plan names the steps it needs by their titles."""
+    from . import goalorder
+    store.db.commit()
+    goalorder.settle(store, gid, {sid: goalorder.of_plan(s) for sid, s in made.items()}, steps(store, gid))
 
 
 def _place(cfg: dict, store, goal: dict, s: dict, dropped: list) -> dict:
@@ -556,16 +608,14 @@ def create(cfg: dict, store, title: str, target: str = "", due: str = "", start:
     gid = secrets.token_hex(6)
     t = now if now is not None else time.time()
     g = {"id": gid, "title": title, "why": _para(why, 600), "start": _plain(start, 160), "target": _plain(target, 300),
-         "due": day, "unit": _plain(unit, 24), "from_n": _num(from_n), "to_n": _num(to_n),
+         "due": day, "unit": _plain(unit, 48), "from_n": _num(from_n), "to_n": _num(to_n),
          "company": (co or {}).get("id") or "", "space_id": _space_of(cfg, store, (co or {}).get("id") or ""),
          "look": look or "weekly"}
     store.db.execute("INSERT INTO goals (id, title, why, start, target, due, unit, from_n, to_n, now_n, company, space_id, "
                      "conversation_id, look, look_day, looked_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                      (gid, g["title"], g["why"], g["start"], g["target"], g["due"], g["unit"], g["from_n"], g["to_n"],
                       g["from_n"], g["company"], g["space_id"], conversation_id or "", g["look"], 6, t, t, t))
-    for i, s in enumerate(rows):
-        _add_step(store, gid, i, _place(cfg, store, g, s, dropped), agreed=True)
-    store.db.commit()
+    _order(store, gid, {_add_step(store, gid, i, _place(cfg, store, g, s, dropped), agreed=True): s for i, s in enumerate(rows)})
     note_change(store, gid, f"Goal kept{', with ' + _n(len(rows), 'step') if rows else ''}.", "made", who)
     return {"goal": get(store, gid), "dropped": dropped, "company": (co or {}).get("name") or ""}
 
@@ -693,7 +743,7 @@ def add_steps(cfg: dict, store, gid: str, raw, who: str = "you", now: float | No
         sid = _add_step(store, gid, pos, s, agreed=who == "you")
         pos += 1
         made.append({**s, "id": sid})
-    store.db.commit()
+    _order(store, gid, {s["id"]: s for s in made})
     if made and who == "you":
         from . import goalwork
         goalwork.heard(store, gid, "added " + "; ".join(f"“{s['title']}”" for s in made[:6]) + ".", now)
@@ -737,11 +787,17 @@ def set_step(store, sid: str, action: str, note: str = "", due: str = "", who: s
     note = _para(note, 1000)
     t = now if now is not None else time.time()
     look, line = "", ""
+    from . import goalorder
+    if s["kind"] == "checkpoint" and s["state"] == "todo" and s["due"] > today(now) and (
+            action == "miss" or action == "answer" and not _yes(note)) and not goalorder.for_you(s, steps(store, s["goal_id"]), today(now)):
+        # "not yet", said before its day, is what everybody knew: it stays open and is asked then. Taken as a miss it had the plan rewritten
+        note_change(store, s["goal_id"], f"Not yet: {s['title']}" + (f" ({note})" if note and note.lower() not in ("not yet", "no") else "") + f". It is asked again {_on(s['due'], now)}.", "step", who)
+        return {"step": s, "goal": g, "look": ""}
     if action == "answer":
         if not note:
             raise GoalError("what is the answer?")
         if s["kind"] == "checkpoint":
-            yes = note.strip().lower().rstrip(".!") in ("yes", "y", "yes!", "done", "reached") or note.lower().startswith("yes")
+            yes = _yes(note)
             return set_step(store, sid, "done" if yes else "miss", note if note.lower() not in ("yes", "not yet", "no") else "", who=who, now=now)
         store.db.execute("UPDATE goal_steps SET state='done', note=?, done_at=? WHERE id=?", (note, t, sid))
         line, look = f"Answered “{s['title']}”: {note}", f"They answered “{s['title']}”: {note}"
@@ -759,22 +815,31 @@ def set_step(store, sid: str, action: str, note: str = "", due: str = "", who: s
         line = f"Dropped: {s['title']}" + (f" ({note})" if note else "")
     elif action == "move":
         d = clean_day(due) or (dt.date.fromisoformat(today(now)) + dt.timedelta(days=1)).isoformat()
-        store.db.execute("UPDATE goal_steps SET due=?, state='todo', moved=moved+1 WHERE id=?", (d, sid))
+        store.db.execute("UPDATE goal_steps SET due=?, state='todo', moved=moved+1, go=0 WHERE id=?", (d, sid))
+        if s["kind"] == "work" and who != "Bento":
+            goalorder.hold(store, sid, "you chose that day")
         line = f"Moved “{s['title']}” to {day_words(d, now)}" + (f" ({note})" if note else "")
     elif action == "reopen":
         store.db.execute("UPDATE goal_steps SET state='todo', done_at=0 WHERE id=?", (sid,))
         line = f"Open again: {s['title']}"
     elif action == "doing":
-        store.db.execute("UPDATE goal_steps SET state='doing' WHERE id=?", (sid,))
+        store.db.execute("UPDATE goal_steps SET state='doing', began_at=?, early=? WHERE id=?", (t, int(goalorder.early(s, today(now)) and not s["go"]), sid))
+    elif action == "now":
+        if s["kind"] != "work":
+            raise GoalError("that one is yours to do, so Bento can't start it")
+        if s["state"] != "todo":
+            raise GoalError("Bento is on that one already" if s["state"] == "doing" else "open it again first")
+        store.db.execute("UPDATE goal_steps SET go=1 WHERE id=?", (sid,))
+        line = f"Start now: {s['title']}"
     else:
-        raise GoalError("a step can be done, skipped, moved, answered or opened again")
+        raise GoalError("a step can be done, skipped, moved, started now, answered or opened again")
     store.db.commit()
     if line:
         note_change(store, s["goal_id"], line + ("." if line[-1] not in ".!?)" else ""), "step", who)
         if who != "Bento":
             from . import goalwork
             goalwork.heard(store, s["goal_id"], line + ("." if line[-1] not in ".!?)" else ""), now)
-    if action != "doing":
+    if action not in ("doing", "now"):
         _close_brief(store, s["goal_id"], sid, "open" if action == "reopen" else "done")
     fresh = steps(store, s["goal_id"])
     if not look and g["state"] == "active" and action in ("done", "skip", "miss") \
@@ -784,6 +849,15 @@ def set_step(store, sid: str, action: str, note: str = "", due: str = "", who: s
         store.db.execute("UPDATE goals SET look_why=? WHERE id=?", (look[:300], g["id"]))
         store.db.commit()
     return {"step": next(x for x in fresh if x["id"] == sid), "goal": get(store, s["goal_id"]), "look": look}
+
+
+def _yes(note: str) -> bool:
+    return note.strip().lower().rstrip(".!") in ("yes", "y", "done", "reached") or note.strip().lower().startswith("yes")
+
+
+def _on(day: str, now: float | None = None) -> str:
+    w = day_words(day, now)
+    return w if w in ("today", "tomorrow", "yesterday") else f"on {w}"
 
 
 def edit_step(cfg: dict, store, sid: str, patch: dict, who: str = "you") -> dict:
@@ -812,6 +886,9 @@ def edit_step(cfg: dict, store, sid: str, patch: dict, who: str = "you") -> dict
     if out:
         store.db.execute("UPDATE goal_steps SET " + ", ".join(f"{k}=?" for k in out) + " WHERE id=?", (*out.values(), sid))
         store.db.commit()
+        if s["kind"] == "work" and who == "you" and out.get("due", s["due"]) != s["due"]:
+            from . import goalorder
+            goalorder.hold(store, sid, "you chose that day" if out["due"] else "")
         note_change(store, g["id"], f"Changed “{out.get('title', s['title'])}”.", "plan", who)
         if who == "you":
             from . import goalwork
@@ -932,6 +1009,9 @@ def brief_acted(cfg: dict, store, item: dict, action: str, choice: str = "") -> 
     if not g:
         return {"goal": None, "look": ""}
     sid = src.get("ref") or ""
+    if sid == "mission":                              # shall Bento run a mission on it?
+        from . import goalwork
+        return goalwork.answered(cfg, store, g, choice.strip().lower().startswith("yes")) if action in ("decide", "done") else {"goal": g, "look": ""}
     try:
         if not sid and not str(item.get("key") or "").startswith("goaldate:"):
             return {"goal": g, "look": ""}            # something Bento finished or couldn't do: read, no more
@@ -969,22 +1049,27 @@ def brief_acted(cfg: dict, store, item: dict, action: str, choice: str = "") -> 
 # What Bento does on its own: its steps, and the look at the plan
 # ---------------------------------------------------------------------------
 
-def due_work(store, now: float | None = None) -> list[dict]:
-    """Bento's steps whose day has come, one per goal at a time, each claimed (`doing`) so it
-    starts once. One with no date starts when it is next."""
-    from . import goalwork
+def due_work(store, now: float | None = None, room: int = 3, skip=()) -> list[dict]:
+    """Bento's steps that wait for nothing (goalorder.py), at most `room` of them, each claimed (`doing`) so it starts
+    once. Independent ones go side by side, one for each doer. A goal whose plan is about to be looked at starts nothing."""
+    from . import goalorder, goalwork
     t, out, busy = today(now), [], goalwork.looked_after(store)
     for g in listing(store, "active"):
-        if g["id"] in busy:
-            continue                                  # its mission does Bento's steps
-        rows = steps(store, g["id"])
-        if any(s["kind"] == "work" and s["state"] == "doing" for s in rows):
-            continue
-        ready = [s for s in rows if s["kind"] == "work" and s["state"] == "todo" and (not s["due"] or s["due"] <= t)]
-        if ready:
-            set_step(store, ready[0]["id"], "doing", now=now)
-            out.append({"goal": g, "step": ready[0]})
+        if len(out) >= room:
+            break
+        if g["id"] in busy or g["id"] in skip or g["look_why"]:
+            continue                                  # its mission does Bento's steps, or the plan is being changed
+        for s in goalorder.ready(steps(store, g["id"]), t, goalorder.started_today(store, g["id"], t), room - len(out)):
+            set_step(store, s["id"], "doing", now=now)
+            out.append({"goal": g, "step": s})
     return out
+
+
+def to_sort(store, now: float | None = None) -> dict | None:
+    """A goal of Bento's with steps ahead that nobody has said what they wait for."""
+    from . import goalorder, goalwork
+    busy = goalwork.looked_after(store)
+    return next((g for g in listing(store, "active") if g["id"] not in busy and goalorder.unsorted(steps(store, g["id"]), today(now))), None)
 
 
 def unstick(store) -> int:
@@ -1020,12 +1105,13 @@ def _last_slot(goal: dict, now: float) -> float:
     return at.timestamp()
 
 
-def due_reviews(store, now: float | None = None) -> list[dict]:
-    """Goals whose plan should be looked at now, each with why. Claimed: `looked_at` moves here."""
+def due_reviews(store, now: float | None = None, skip=(), limit: int = 99) -> list[dict]:
+    """Goals whose plan should be looked at now, each with why. Claimed: `looked_at` moves here. One with work going on
+    (`skip`) is looked at when that is back, so a step isn't moved from under whoever is doing it."""
     from . import goalwork
     t, out, busy = now if now is not None else time.time(), [], goalwork.looked_after(store)
     for g in listing(store, "active"):
-        if g["look"] == "off" or g["id"] in busy:
+        if g["look"] == "off" or g["id"] in busy or g["id"] in skip:
             continue
         since = t - (g["looked_at"] or 0)
         why = g["look_why"]
@@ -1035,7 +1121,7 @@ def due_reviews(store, now: float | None = None) -> list[dict]:
                 why = f"{_n(st['late'], 'step has', 'steps have')} slipped" if st["late"] else "a checkpoint was missed"
             elif _last_slot(g, t) > (g["looked_at"] or 0):
                 why = "the regular look"
-        if why:
+        if why and len(out) < limit:
             store.db.execute("UPDATE goals SET looked_at=?, look_why='' WHERE id=?", (t, g["id"]))
             store.db.commit()
             out.append({"goal": get(store, g["id"]), "why": why})
@@ -1067,6 +1153,8 @@ def text(v: dict) -> str:
                          v.get("company_name") and f"{v['company_name']}'s") if x]
     if facts:
         head.append("  " + " · ".join(facts))
+    if v.get("today"):
+        head.append(f"  {v['today']} No mission is running on it: Bento does the steps of the plan and no more.")
     if v.get("start"):
         head.append(f"  Started from: {v['start']}")
     if v.get("why"):
@@ -1082,6 +1170,7 @@ def text(v: dict) -> str:
         who = f" ({s['owner_words']} does this)" if s["kind"] == "work" else " (checkpoint)" if s["kind"] == "checkpoint" \
             else " (question for them)" if s["kind"] == "question" else ""
         head.append(f"  {mark.get(s['state'], '○')} {s['due'] or '          '}  {s['title']}{who}  #{s['id']}"
+                    + (f"\n      {s['wait']}" if s.get("waits") else "") + (f"\n      Mission #{s['mission']['id']}: {s['mission']['title']} ({s['mission']['words'].lower()})" if s.get("mission") else "")
                     + (f"\n      they said: {_plain(s['note'], 200)}" if s["note"] else ""))
     if v.get("has"):
         from . import goalhas
@@ -1105,7 +1194,7 @@ def review_prompt(store, goal: dict, cfg: dict, why: str, now: float | None = No
               "- move or drop steps that no longer fit (`move`, `skip`), with no blame: a missed step is a reason to re-plan;\n"
               "- add the steps for the next one or two weeks when the plan is thin (`add`), each with a date and one plain line "
               "of detail; give the parts you or your team can do to `by` (a department, an agent or \"lead\"), and only things "
-              "the person must do to them;\n"
+              "the person must do to them. A date is by when: work starts as soon as what it needs is done, so give each its `needs` and `only_on`;\n"
               "- ask at most one question (`ask`), only when the answer changes the plan;\n"
               "- if the plan is right, change nothing.\n"
               "The goal's name, its finish and its date are the person's: never change them. If the date can't be met, say so "
@@ -1114,11 +1203,16 @@ def review_prompt(store, goal: dict, cfg: dict, why: str, now: float | None = No
 
 def work_prompt(store, goal: dict, s: dict, cfg: dict, now: float | None = None) -> str:
     """The brief for one of Bento's own steps, for whoever does it."""
-    known = [f"- {x['title']}: {_plain(x['note'], 300)}" for x in steps(store, goal["id"]) if x["kind"] == "question" and x["note"]]
-    done = [f"- {x['title']}: {_plain(x['result'], 500)}" for x in steps(store, goal["id"]) if x["kind"] == "work" and x["result"]][-3:]
+    from . import goalorder
+    rows, need = steps(store, goal["id"]), goalorder.needs_of(s)
+    known = [f"- {x['title']}: {_plain(x['note'], 300)}" for x in rows if x["kind"] == "question" and x["note"]]
+    known += [f"- {x['title']}: {_plain(x['note'], 300)}" for x in rows if x["id"] in need and x["kind"] != "work" and x["note"]]
+    back = [x for x in rows if x["kind"] == "work" and x["result"]]
+    # what it builds on comes whole enough to build on; the rest is the last few, short
+    done = [f"- {x['title']}: {_plain(x['result'], 2500)}" for x in back if x["id"] in need] + [f"- {x['title']}: {_plain(x['result'], 500)}" for x in back if x["id"] not in need][-3:]
     v = view(store, goal, cfg, now)
     return (f"{s['title']}\n\n{s['detail']}".strip()
-            + f"\n\nThis is one step towards a goal: {goal['title']}"
+            + f"\n\nToday is {today(now)}. This is one step towards a goal: {goal['title']}"
             + "".join(f"\n- {k}: {val}" for k, val in (("The finish", goal["target"]), ("By", goal["due"]),
                                                        ("Where they started", goal["start"]), ("Why", goal["why"]),
                                                        ("So far", v["progress_words"])) if val)
@@ -1194,6 +1288,19 @@ def uses_note(cfg: dict, store, goal: dict, toolbox=None, prefix: str = "") -> s
         return ""
 
 
+def _no_mission(cfg: dict, store, g: dict, prefix: str) -> str:
+    """Said when nothing works on a goal by itself, so "is it checking the trades?" is answered truly and a yes in chat starts it."""
+    from . import goalwork
+    try:
+        if goalwork.mission(store, g["id"]) or g["state"] != "active":
+            return ""
+        o = goalwork.from_goal(cfg, store, g)
+    except Exception:                                                # noqa: BLE001
+        return ""
+    return ("\nNO MISSION IS RUNNING ON THIS GOAL: Bento does its own steps of the plan, once each, and nothing watches or repeats anything. Never say or imply that something is being checked. "
+            + (f"When they ask for something to be watched, checked or done day after day, or say yes to a mission, start one with {prefix}work_on_goal (they see a card first)." if o["people"] else ""))
+
+
 def line(cfg: dict, store, message: str, conversation_id: str = "", space_id: str = "", prefix: str = "", toolbox=None) -> str:
     """What the lead hears about goals for this message, said before who does the work."""
     from . import goalguide
@@ -1206,6 +1313,7 @@ def line(cfg: dict, store, message: str, conversation_id: str = "", space_id: st
                + "\n\n".join(text(_own_words(store, view(store, g, cfg, full=True))) for g in near[:2])
                + "".join("\nWhat their page shows them now, for " + g["title"] + ":\n" + goalguide.words(goalguide.focus(store, g)) for g in near[:1] if g["state"] == "active" and not from_outside(store, g["id"]))
                + "".join(uses_note(cfg, store, g, toolbox, prefix) for g in near[:1])
+               + "".join(_no_mission(cfg, store, g, prefix) for g in near[:1])
                + "\nHELP, don't assign. Never answer with a task and stop: do your part of it first and bring it ready to use. When something is theirs to "
                  "choose (a name, a language, a price), offer three or four real ones and say which you'd take and why. When they ask what you'd recommend, answer "
                  "with your pick in the first sentence, then record it as the answer if they agree. Do small thinking yourself: don't hand a question like that to somebody else. "
@@ -1225,7 +1333,8 @@ def line(cfg: dict, store, message: str, conversation_id: str = "", space_id: st
                 "each with its date and one plain line of how; then checkpoints (kind \"checkpoint\") on the way that show whether "
                 "it's working; later steps in broad strokes, because you will plan them when they get near. Steps are what THEY "
                 "must do. What you or your team can do is a step of kind \"work\", with `by` naming the department or agent when "
-                "you know who; Bento starts it on its day. Something you need to know is kind \"question\": ask at most two, in the "
+                "you know who. A date is BY when: Bento starts its work as soon as what it needs is done, several at once, so say in `needs` which "
+                "steps' results it can't do without, and in `only_on` why it must wait for its day, if it must. Something you need to know is kind \"question\": ask at most two, in the "
                 "goal, and don't wait for the answer to make the plan. Look things up first when the plan depends on facts. Then "
                 "answer in a few lines: the finish, what they do first and when, and what you will do. Don't repeat the whole plan: "
                 "it is on the goal's page.\n")
@@ -1274,15 +1383,17 @@ Answer with this JSON:
  "why": "their reason, only if they said one, or \\"\\"",
  "unit": "what is counted, such as customers or km, or \\"\\"", "from": number or null, "to": number or null,
  "who": """ + goalguide.FIT_SHAPE + """,
- "steps": [{"kind": "step", "title": "Run 4 km, easy", "detail": "one plain line: how, and what good looks like", "due": "YYYY-MM-DD"},
-           {"kind": "work", "title": "Find three races that fit", "detail": "...", "due": "YYYY-MM-DD", "by": "researcher"},
-           {"kind": "checkpoint", "title": "Can you run 11 km comfortably?", "detail": "what to do if not", "due": "YYYY-MM-DD"},
+ "steps": [{"kind": "step", "title": "Run 4 km, easy", "detail": "one plain line: how, and what good looks like", "due": "YYYY-MM-DD", "needs": [], "only_on": ""},
+           {"kind": "work", "title": "Find three races that fit", "detail": "...", "due": "YYYY-MM-DD", "by": "researcher", "needs": [], "only_on": ""},
+           {"kind": "checkpoint", "title": "Can you run 11 km comfortably?", "detail": "what to do if not", "due": "YYYY-MM-DD", "needs": ["Run 10 km, easy"], "only_on": ""},
            {"kind": "question", "title": "Any injury I should plan around?"}]}
 
 Rules. The first step is small and is today or tomorrow. The next two weeks are in detail, every step dated; after that only
 checkpoints and broad steps, because the plan is looked at every week. Between 6 and 20 steps, on days that suit the thing.
 "step" is only what needs the person: their hands, body, face, voice, sign-in, money or taste. "work" is what their AI agents can do for them (find out, compare,
-name, write, design, build, watch); give it to somebody above when one fits, and never put on the person what an agent could do. A step that needs something made first
+name, write, design, build, watch); give it to somebody above when one fits, and never put on the person what an agent could do. "due" is by when, not a start: agents begin their
+work as soon as they can, several at once. "needs" is the titles of the steps whose result it can't be done without, not whatever comes earlier; research and drafts seldom need any.
+"only_on" is a few words on why it can't be done before its date even then (that day's session, an event), or "". A step that needs something made first
 comes after the "work" that makes it: names are proposed before the account is opened, a text is written before it is posted. Judge "who" by what the goal needs and what those people do; use
 their company's name exactly. One to three checkpoints. At most two
 questions, only those whose answer changes the plan. A checkpoint's title is a question with a yes or no answer. Plain words,
@@ -1303,7 +1414,7 @@ def read_draft(reply: str, now: float | None = None) -> dict | None:
     rows, dropped = clean_plan(raw.get("steps"), now, 30)
     who = raw.get("who") if isinstance(raw.get("who"), dict) else {}
     return {"title": _plain(raw["title"], 120), "target": _plain(raw.get("target"), 300), "due": clean_day(raw.get("due")),
-            "start": _plain(raw.get("start"), 160), "why": _para(raw.get("why"), 600), "unit": _plain(raw.get("unit"), 24),
+            "start": _plain(raw.get("start"), 160), "why": _para(raw.get("why"), 600), "unit": _plain(raw.get("unit"), 48),
             "from_n": _num(raw.get("from")), "to_n": _num(raw.get("to")), "company": _plain(raw.get("company") or who.get("company"), 60),
             "who_does": who, "plan": rows, "dropped": dropped}
 
@@ -1404,9 +1515,8 @@ def hello(store, gid: str) -> None:
     if work:
         said.append("I'm doing " + _n(len(work), "step") + " of it: " + "; ".join(s["title"] for s in work[:4]) + ".")
     said += ["I'd like to know: " + q["title"] for q in v["questions"][:3]]
-    ready = [s for s in v["steps"] if s["kind"] in ("step", "checkpoint") and s["state"] == "todo"][:1]
-    if ready:
-        said.append(f"I'm getting “{ready[0]['title']}” ready for you now, so there is less left for you to do.")
+    if v["next"] and v["next"]["kind"] == "step":               # a check has nothing to get ready, and a step that waits isn't next
+        said.append(f"I'm getting “{v['next']['title']}” ready for you now, so there is less left for you to do.")
     said.append("Tell me here when you've done something, or when something changes, and I'll change the plan.")
     store.add_message(cid, "assistant", "\n\n".join(said))
 

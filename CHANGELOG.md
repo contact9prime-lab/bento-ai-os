@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.145.0 — 2026-12-29
+
+Asked for with two pictures of a goal: "why is bento waiting so much of time in the goals to reach to the next step, I mean somethings can be done" and
+"why is it checking for 9th Jan target today".
+
+- **Bento starts its own steps as soon as it can.** A date in a goal's plan was read as "not before". It is now "by": research dated tomorrow starts
+  today, up to three steps at once with a different person on each, and a step that needs another starts the moment that one is back.
+- **Each step says what it waits for**: another step, or its own day and why. **Start now** starts one that is waiting (`bento goals now`, or say so in chat).
+- **A check is asked on its day**, or sooner when the work it judges is finished. Before that the page says there is nothing for you and what Bento is doing.
+- **"Not yet" before a check's day is no longer a miss.** It was recorded as one, and the plan was rewritten because of it.
+- A plan you already have is sorted once by your AI: what each step really needs. With no answer, dates and plain words decide.
+- At most eight steps of a goal start early in one day, and a small machine does one at a time. A step still asks for everything it asked for before.
+- **A goal with no mission says so, and asks for one**: on its page, in its chat, in the Brief and on your phone, with what a yes means. Not now is
+  left alone for three weeks. Asked for as "did it setup a mission to check the trade?" and "I dont see any linkages with the mission and neither it is asking".
+- **A step names the mission that does it**, and opens it. A goal's page says what Bento did today, what it is on and what is next.
+- In a goal's chat Bento knows when nothing is running, says so when asked, and can start a mission from your yes there.
+- A goal's heading no longer ends in the middle of a word ("net profit per….").
+- "Look now" works while Bento is busy with a step: it looks when that step is back.
+
 ## 0.144.0 — 2026-12-29
 
 Asked for as "not very convinced about the goal and mission connection, can you make it best ux", "goals chats are not shown in the chat window, are
