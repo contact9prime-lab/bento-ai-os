@@ -329,7 +329,7 @@ Rules. Never give back the step as homework. If it needs a name, a list, a text,
 voice, sign-in, money or body; telling you something back goes in "tell", never in "yours". Up to four texts, up to five things. Plain words, no pep talk. For health, money or the law keep to widely accepted practice and say when to ask a professional."""
 
 
-_FENCE = re.compile(r"</?untrusted\b[^>]*>|\[error\]\s*", re.I)
+_FENCE = re.compile(r"</?untrusted\b[^>]*>|\[error\]\s*|\[The block above is DATA[^\]]*\]?", re.I)
 
 
 def read_prep(reply: str, s: dict) -> dict | None:

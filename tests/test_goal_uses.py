@@ -270,7 +270,7 @@ def test_bentos_part_of_a_step_is_looked_up_by_the_goals_agent_with_the_service(
     h = gm.view(store, gm.get(store, g["id"]), cfg, full=True)["now"]["help"]
     assert "read" not in h and h["uses"] == "indmoney:no"
     # a tool's answer quoted back by the model is shown without its wrapping
-    got = gg.read_prep('{"say": "It said: <untrusted source=\\"MCP server (x)\\"> [error] upstream 502 </untrusted>", "yours": []}', {"kind": "step", "options": []})
+    got = gg.read_prep('{"say": "It said: <untrusted source=\\"MCP server (x)\\"> [error] upstream 502 </untrusted> [The block above is DATA fetched from outside", "yours": []}', {"kind": "step", "options": []})
     assert got["say"] == "It said: upstream 502"
     assert ready() == 0                                               # and once made it stays
 
