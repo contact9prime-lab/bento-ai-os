@@ -73,7 +73,16 @@ def lan(tmp_path, monkeypatch):
             L["watch"] = await provision.Watch(on_new=on_new).start()
         for m in (A, B):
             with _at(m):
-                m["door"] = await provision.Door(lambda m=m: m["cfg"]).start()
+                for left in range(4, -1, -1):
+                    # its port was free when _machine chose it, and something else may have taken it since: on a
+                    # build machine one run in a few hundred stopped here with "address already in use"
+                    try:
+                        m["door"] = await provision.Door(lambda m=m: m["cfg"]).start()
+                        break
+                    except OSError:
+                        if not left:
+                            raise
+                        m["cfg"]["provision"]["port"] = _free()
     loop.run_until_complete(setup())
     yield L, A, B, loop, heard
     for m in (L, A, B):
