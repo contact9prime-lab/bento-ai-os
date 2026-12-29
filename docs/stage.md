@@ -28,7 +28,7 @@ seconds, and everything can be changed:
 |---|---|
 | Change a line | Type in it, or say it: "make the first line stronger" |
 | Make other words large | Tap them under the line |
-| Show something else | Tap its picture: 105 objects that come with Bento, or a photograph found by its words |
+| Show something else | Tap its picture: 105 objects that come with Bento, or **your own picture** |
 | Another shape | 9:16, 1:1 or 16:9 |
 | Several at once | Tick the looks you want and press Make |
 
@@ -41,7 +41,7 @@ is kept in the `stage` folder of your workspace, and **Send to my phone** sends 
 ![Reels on a phone: the start, one reel, its looks and its lines](screenshots/reels-phone.png)
 
 - **Nothing is made up.** A line with a number that wasn't in what the reel was made from is left out, and you're told. The source is printed on the shots with numbers.
-- **It's drawn on your computer.** No video service, no upload and no cost past the one question to your own AI. A photograph is searched for on Wikimedia Commons (and NASA for space), only free ones, with its credit kept.
+- **It's drawn on your computer.** No video service, no upload and no cost past the one question to your own AI. A photograph is searched for on Wikimedia Commons (and NASA for space), only free ones, with its credit kept. Wikimedia asks for a contact address first: **Look up photographs** under any line's picture sets it.
 - **In chat**, say "make it a reel". From Telegram or WhatsApp the video comes back in the same chat.
 - **It needs** Bento's own browser to draw and ffmpeg to join the sound. Without ffmpeg it is recorded as it plays.
 

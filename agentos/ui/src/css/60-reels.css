@@ -7,7 +7,7 @@
 .rl-stage.on .rl-cv{opacity:1}
 .rl-wait{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:8%;color:#fff;font:600 clamp(22px,4vw,46px)/1.15 var(--sans);letter-spacing:-.02em;animation:rl-in 1.6s ease-in-out infinite alternate}
 @keyframes rl-in{from{opacity:.45}to{opacity:.9}}
-.rl-time{position:absolute;left:14px;right:14px;top:10px;display:flex;gap:5px;z-index:3}
+.rl-time{position:absolute;left:14px;right:14px;top:0;display:flex;gap:5px;z-index:3}
 .rl-seg{flex:1 1 0;height:22px;border:0;background:none;padding:9px 0;cursor:pointer;min-width:0!important;min-height:0!important}
 .rl-seg{position:relative}.rl-seg::before{content:"";position:absolute;left:0;right:0;top:9px;height:4px;border-radius:3px;background:rgba(255,255,255,.34);box-shadow:0 0 0 1px rgba(0,0,0,.12)}
 .rl-seg i{position:absolute;left:0;right:0;top:9px;height:4px;border-radius:3px;background:#fff;transform:scaleX(0);transform-origin:left}
@@ -103,6 +103,7 @@
 .rl-words small{color:var(--dim);margin-right:4px}.rl .rl-words button{border:0;background:none;color:var(--dim);border-radius:6px;padding:4px 6px;font-size:var(--fs-xs);cursor:pointer;min-height:28px}.rl .rl-words button.on{background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc);font-weight:700}
 .rl-ops{display:flex;gap:2px}.rl .rl-ops button{border:0;background:none;color:var(--dim);width:34px;height:40px;border-radius:9px;cursor:pointer}.rl .rl-ops button:hover:not(:disabled){background:color-mix(in srgb,var(--txt) 7%,transparent);color:var(--txt)}.rl .rl-ops button:disabled{opacity:.25}
 .rl-drawer{grid-column:1/-1;display:flex;flex-direction:column;gap:10px;padding:8px 0}.rl .rl-drawer input{flex:none}
+.rl-own{display:flex;gap:8px;flex-wrap:wrap}
 .rl-objs{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px;max-height:236px;overflow:auto}
 .rl .rl-obj{border:1px solid var(--rl-line);background:var(--bg2);border-radius:11px;height:62px;padding:5px;cursor:pointer;display:grid;place-items:center;font-size:11px;color:var(--dim);min-width:0}.rl .rl-obj:hover{border-color:var(--acc)}
 .rl-obj img{width:100%;height:100%;object-fit:contain;min-height:0}

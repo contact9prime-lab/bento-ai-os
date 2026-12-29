@@ -54,6 +54,17 @@ def test_a_picture_is_never_an_address_from_a_model():
     assert r["shots"][1]["pic"] == "pic-0123456789abcdef.jpg", "one the reel has already"
 
 
+def test_only_a_picture_is_kept_and_a_missing_one_is_said_once(tmp_path):
+    st = Store(tmp_path)
+    r = rm.new(st, rm.clean(shots("One thing.", "Two things."))[0])
+    assert not rm.keep_pic(st, r["id"], b"<svg onload=alert(1)>") and not rm.keep_pic(st, r["id"], b"")
+    name = rm.keep_pic(st, r["id"], b"\xff\xd8\xff" + b"0" * 20)
+    assert name.endswith(".jpg") and rm.pic_path(st, r["id"], name)
+    S = [{"say": "a", "look_for": "an octopus"}, {"say": "b", "look_for": "a red bridge"}, {"say": "a clock", "look_for": "old clock"}]
+    said = asyncio.run(rm.gather(st, {}, r["id"], S, S))             # nobody gave Wikimedia's contact: no request is made
+    assert said == [rm.NO_PHOTOS] and S[2]["thing"] == "clock"
+
+
 def test_every_number_was_given():
     r, _ = rm.clean({"shots": [{"say": "It has 3 hearts."}, {"say": "It costs 99999 dollars."}, {"say": "Big.", "num": {"value": "2,600 t"}}, {"say": "Here.", "bars": [{"label": "a", "value": 59}, {"label": "b", "value": 24}]},
                                {"say": "These 3 things.", "list": ["a", "b", "c"]}]})

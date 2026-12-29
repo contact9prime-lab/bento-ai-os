@@ -12300,8 +12300,9 @@ def _reel_cli(args, cfg, store, what: str) -> int:
         except (ValueError, RuntimeError) as e:
             print(f"✗ {e}")
             return 1
-        print(f"{r['id']}  {rm.words(r)}\n\nMake the video: bento stage reel {r['id']} --look {','.join(looks) or r['reel']['look']} --make")
+        print(f"{r['id']}  {rm.words(r)}\n")
         if not getattr(args, "make", False):
+            print(f"Make the video: bento stage reel {r['id']} --look {','.join(looks) or r['reel']['look']} --make")
             return 0
     if not r:
         if what:

@@ -7467,6 +7467,15 @@ async def api_reel_act(rid: str, act: str, body: dict = None):
     if act == "stop":
         reelroom.stop(uid, rid)
         return {"ok": True}
+    if act == "pic":                                                  # the person's own picture, made small by the page first
+        import base64
+        import binascii
+        try:
+            raw = base64.b64decode(str(b.get("data") or "")[:12_000_000], validate=True)
+        except (ValueError, binascii.Error):
+            raw = b""
+        name = await asyncio.to_thread(reel.keep_pic, store, rid, raw) if raw else ""
+        return {"name": name} if name else JSONResponse({"error": "that isn't a picture a reel can use (JPEG, PNG or WebP)"}, status_code=400)
     if act == "send":
         from . import phoneforward
         res = await phoneforward.send_reel(store, state.get("telegram"), state.get("whatsapp"), str(b.get("channel") or ""), str(b.get("to") or ""), r, str(b.get("film") or ""))

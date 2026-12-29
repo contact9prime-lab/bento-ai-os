@@ -145,7 +145,7 @@ async def main():
                 m = await p.evaluate(MEASURE, 43.5 if SIZE == "phone" else 0)
                 check(not any(m.values()), f"{SIZE} {name}: fits, nothing on another control, nothing cut{', a fingertip tall' if SIZE == 'phone' else ''} { {k: v for k, v in m.items() if v} or ''}")
             t0 = time.time()
-            await p.evaluate("()=>{localStorage.setItem('reel.sound','0');openApp('stage');const w=WM.wins.get('stage');if(innerWidth>800&&w){w.el.style.width='1180px';w.el.style.height='780px';w.el.style.left='130px';w.el.style.top='50px'}}")
+            await p.evaluate("()=>{localStorage.setItem('reel.sound','0');openApp('stage');const w=WM.wins.get('stage');if(innerWidth>800&&w){w.el.style.width='1180px';w.el.style.height='726px';w.el.style.left='130px';w.el.style.top='50px'}}")
             try:
                 await p.wait_for_selector(".rl-stage.on", timeout=25000)
             except Exception:                                         # noqa: BLE001
@@ -207,11 +207,15 @@ async def main():
             await p.wait_for_timeout(1500)
             check(call("GET", f"/api/reels/{r['id']}")["reel"]["reel"]["shots"][0]["say"].startswith("One of its three"), "a line edited by hand is kept")
             await p.locator(".rl-pic").first.click()
-            await p.fill(".rl-drawer input", "med")
+            await p.fill(".rl-drawer input[type=search]", "med")
             await snap("objects", 700, 900 if SIZE == "phone" else 420)
             await p.locator(".rl-obj[title=medical]").click()
             await p.wait_for_timeout(1500)
             check(call("GET", f"/api/reels/{r['id']}")["reel"]["reel"]["shots"][0].get("thing") == "medical", "another object is picked by name")
+            await p.locator(".rl-pic").nth(1).click()
+            await p.set_input_files(".rl-own input[type=file]", str(TREE / "agentos/ui/assets/reel/props/clock.webp"))
+            await p.wait_for_function("()=>document.querySelectorAll('.rl-pic img.ph').length>0", timeout=15000)
+            check(str(call("GET", f"/api/reels/{r['id']}")["reel"]["reel"]["shots"][1].get("pic")).endswith(".jpg"), "their own picture is in a line")
             # two looks, filmed
             want = r["reel"]["look"]
             other = "loud" if want != "loud" else "cutout"

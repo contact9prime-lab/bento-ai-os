@@ -118,7 +118,7 @@ async def write(cfg: dict, toolbox, store, r: dict, material: str, ask: str = ""
     """The script, written by the machine's brain with no tools and read field by field."""
     from . import executors
     from .policy import Principal
-    text, who, why = await executors.ask_fenced(cfg, toolbox, rm.prompt(material, ask, look, r["reel"] if change else None),
+    text, who, why = await executors.ask_fenced(cfg, toolbox, rm.prompt(material, ask, look, r["reel"] if change else None, bool((cfg.get("stage") or {}).get("contact"))),
                                                 principal=Principal("system", "reel"), timeout=WRITE_S)
     if why and not text.strip():
         raise RuntimeError(f"the AI couldn't write it: {why}")
