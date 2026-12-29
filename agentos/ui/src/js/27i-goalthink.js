@@ -36,12 +36,13 @@ function goalThought(main,g,shelf){
   if(m.paper)main.append(kBar({},kNote('On paper. Orders are written down and nothing is spent. '+m.paper_words),!m.ready?null:kBtn('Use real money',async()=>{if(await osConfirm('Use real money?','Each order asks you first, until you allow a kind. Practice results stay marked as practice.',{confirmText:'Use real money'}))pursuitDo('real','','It asks you before each order.')},{size:'sm',kind:'quiet'})));
   if(m.twin&&!goalApart(m.id,m.twin.id))main.append(kAsk({title:'Is this the same as your goal \u201c'+m.twin.title+'\u201d?',sub:'They become one. It works from that plan and ticks its steps there.'},[kBtn('They\u2019re different',()=>{goalApart(m.id,m.twin.id,true);goalPaint()}),kBtn('Yes, make them one',()=>goalTie(m.twin.id,m.id),{kind:'primary'})]));
 }
+function goalLimitsBtn(m){const b=kBtn('Limits',()=>goalLimits(m),{size:'sm',kind:'quiet'});b.dataset.limit='open';return b}
 function goalPause(){return kBtn('Pause',()=>pursuitDo('pause','','Paused. It does nothing until you say carry on.'),{size:'sm',kind:'quiet',icon:'k_pause'})}
 /* a button on something that holds it up goes to the thing: the question on this page, its limits, the mission, the research */
 function goalHeldGo(g,m,h){
   const a=h.go;if(!a)return null;
   const find=()=>{const r=goalRoot();return r&&(r.querySelector('[data-ask="'+a.arg+'"]')||(a.at?r.querySelector('[data-atwork] [data-mission="'+a.at+'"]'):null))};
-  const on={resume:()=>pursuitDo('resume','','\u2713 Working again.'),limits:()=>goalMind('plan'),research:()=>goalMind('research'),mission:()=>missionOpen(a.arg),
+  const on={resume:()=>pursuitDo('resume','','\u2713 Working again.'),limits:()=>goalLimits(m),research:()=>goalMind('research'),mission:()=>missionOpen(a.arg),
     ask:()=>{if(kSeek(find()))return;PURSUIT.asks=m.id;GOALS.tab='now';goalPaint();kSeek(find())}}[a.do];
   return on?kBtn(a.label,on,{size:'sm',kind:h.tone==='warn'?'':'quiet'}):null;
 }
@@ -57,7 +58,8 @@ function goalPulse(g,m,inside){
   const c=kNow({small:true,tone,icon,title:s.title,line:inside?'':s.line,box:s.card?pursuitCardBox(s.card):inside||null,facts:[s.since&&on?kClock(s.since,s.state==='yes'||s.state==='question'?'Waiting ':'For '):'',s.also,PURSUIT.since&&s.state==='asleep'?'New since you looked: '+PURSUIT.since:''].filter(Boolean),
     actions:[see,on&&s.state==='asleep'?kBtn('Wake it now',()=>pursuitDo('wake','','It\u2019s looking now.'),{size:'sm'}):null,
       nx&&nx.can&&nx.at?kBtn('Do it now',()=>pursuitDo(nx.yours?'wake':'next-now',nx.title,'It\u2019s on it.'),{size:'sm'}):null,
-      on?goalPause():m.state==='paused'?kBtn('Carry on',()=>pursuitDo('resume','','\u2713 Working again.'),{size:'sm',kind:'primary'}):null].filter(Boolean),
+      on?goalPause():m.state==='paused'?kBtn('Carry on',()=>pursuitDo('resume','','\u2713 Working again.'),{size:'sm',kind:'primary'}):null,
+      (on||m.state==='paused')&&m.limits?goalLimitsBtn(m):null].filter(Boolean),
     gauges:st.meters||[],held,track:pursuitTrack(m)});
   c.dataset.pulse=s.state;return c;
 }

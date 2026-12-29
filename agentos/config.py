@@ -277,6 +277,8 @@ DEFAULTS = {
     # what Bento tells this account on its phones (goalnews.py, notices.py): on, for everything,
     # on every connected channel, until the person mutes some of it
     "phone_news": {"on": True, "off": [], "quiet": [], "muted": [], "until": 0},
+    # a person's own limits for goals they start from now on; empty is Bento's (pursuit.LIMITS)
+    "goal_limits": {},
     "steer_triage_timeout": 30,
     "workspace": str(Path.home() / "AgentOS"),
     "port": 8321,

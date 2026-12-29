@@ -50,6 +50,11 @@ RISKS = {"money": "spending or trading money", "post": "posting in public", "mes
 #: What a person can set. (default, lowest, highest)
 LIMITS = {"gap_min": (5, 1, 24 * 60), "looks_day": (24, 1, 288), "tokens_day": (2_000_000, 20_000, 200_000_000),
           "sends_day": (2, 0, 200), "setup_day": (1, 0, 1)}        # setup_day: 1 = setting up counts towards the first day's AI, 0 = it has an allowance of its own
+#: The two a person may take off altogether (kept as 0). Thinking spends their AI and nothing else: what is posted,
+#: sent or spent keeps its own limit and its own yes. Only a person's door sets it (the page, the terminal, their
+#: answer to "carry on?"), never a draft or a tool.
+UNLIMITED = ("tokens_day", "looks_day")
+NO_LIMIT = 10 ** 12
 MAX_OPEN = 12                # missions working at once, per account
 MAX_OPTIONS = 5
 MAX_BELIEFS = 12
@@ -249,11 +254,63 @@ def _object(reply: str) -> dict | None:
 LEAST_LOOKS = 12           # a day, when the AI proposes the number; the person may set any
 
 
-def clean_limits(raw, was: dict | None = None) -> dict:
+def clean_limits(raw, was: dict | None = None, free: bool = False) -> dict:
+    """`free`: this is the person's own setting (their page, their terminal, what was stored for them), so a daily
+    limit they took off stays off. Anything else is brought back inside the lowest and highest."""
     raw = raw if isinstance(raw, dict) else {}
     was = was or {}
     raw = {**raw, **({"setup_day": int(raw["setup_day"])} if isinstance(raw.get("setup_day"), bool) else {})}
-    return {k: _whole(raw.get(k), lo, hi, int(was.get(k, d))) for k, (d, lo, hi) in LIMITS.items()}
+    out = {k: _whole(raw.get(k), lo, hi, int(was.get(k, d))) for k, (d, lo, hi) in LIMITS.items()}
+    for k in UNLIMITED:
+        v = raw.get(k, was.get(k) if k not in raw else None)
+        off = v == 0 or (isinstance(v, str) and v.strip().lower() in ("0", "none", "off", "no", "no limit"))
+        if off and not isinstance(v, bool):
+            out[k] = 0 if free else LIMITS[k][0]
+    return out
+
+
+def no_limit(p: dict, k: str) -> bool:
+    return k in UNLIMITED and not (p.get("limits") or {}).get(k)
+
+
+def defaults(cfg: dict | None) -> dict:
+    """The limits this person chose for the goals they start from now on, or {} when they never chose."""
+    d = (cfg or {}).get("goal_limits")
+    return {k: v for k, v in clean_limits(d, free=True).items() if k in d} if isinstance(d, dict) and d else {}
+
+
+#: What the page offers. A number that isn't one of these is kept and shown as it is.
+CHOICES = {"tokens_day": (500_000, 2_000_000, 10_000_000, 0), "looks_day": (24, 96, 0)}
+NO_LIMIT_WORDS = ("With no daily limit a goal thinks as often as it needs to. Your AI plan’s own limit still applies, and what it posts, "
+                  "sends or spends still asks you.")
+
+
+def set_limits(cfg: dict, store, limits: dict, pid: str = "", others: bool = False, new: bool = False, now: float | None = None) -> dict:
+    """A person's choice of limits, in one step: for this goal, for the others they have going, and for the ones
+    they start from now on. Returns what was changed, in words. Only the page, the terminal and the route call
+    this: no tool does."""
+    lim = {k: v for k, v in (limits or {}).items() if k in LIMITS}
+    if not lim:
+        raise PursuitError("say which limit: tokens, looks, sends, minutes or setup")
+    changed = []
+    rows = [p for p in listing(store) if p["state"] in ("active", "paused") and (others or p["id"] == pid)]
+    for p in rows:
+        was = dict(p["limits"])
+        got = edit(cfg, store, p["id"], {"limits": {**was, **lim}}, now, moved=False)
+        if got["limits"] != was:
+            changed.append(p["title"])
+    if new:
+        kept = clean_limits({**defaults(cfg), **lim}, free=True)
+        cfg["goal_limits"] = {k: kept[k] for k in {**defaults(cfg), **lim}}
+    words = "; ".join(limit_words(k, clean_limits(lim, free=True)[k]) for k in lim)
+    return {"changed": changed, "new": bool(new), "words": words[:1].upper() + words[1:] + "."}
+
+
+def with_defaults(cfg: dict | None, lim: dict, given) -> dict:
+    """A new goal's limits: what this goal was given, then the person's own choice for new goals, then Bento's.
+    A daily limit they took off for new goals is off whatever a draft guessed."""
+    dflt, given = defaults(cfg), given if isinstance(given, dict) else {}
+    return {**lim, **{k: v for k, v in dflt.items() if k not in given or (k in UNLIMITED and v == 0)}}
 
 
 def clean_hours(raw) -> dict:
@@ -378,7 +435,7 @@ def ago_words(at: float, now: float) -> str:
 
 def _row(r, store=None) -> dict:
     d = dict(r)
-    d["hours"], d["limits"], d["risks"] = _j(d["hours"], {}), clean_limits(_j(d["limits"], {})), _j(d["risks"], [])
+    d["hours"], d["limits"], d["risks"] = _j(d["hours"], {}), clean_limits(_j(d["limits"], {}), free=True), _j(d["risks"], [])
     d["skips"], d["floor"], d["services"] = _j(d["skips"], []), _j(d["floor"], {}), _j(d["services"], [])
     d["settled"], d["brief"] = _j(d["settled"], []), _j(d["brief"], {})
     d["road"], d["learned"], d["onward"] = _j(d["road"], []), _j(d["learned"], []), _j(d["onward"], {})
@@ -645,7 +702,7 @@ def create(cfg: dict, store, d: dict, now: float | None = None) -> dict:
     p = {"id": secrets.token_hex(5), "flow": name, "title": title, "target": whole(d.get("target"), FINISH), "why": para(d.get("why"), 600), "wanted": para(d.get("wanted"), WANTED),
          "unit": plain(d.get("unit"), 24), "from_n": lo, "to_n": hi, "now_n": lo, "now_at": now if lo is not None else 0,
          "now_src": "you" if lo is not None else "", "measure": whole(d.get("measure"), FINISH), "due": _day(d.get("due")),
-         "hours": clean_hours(d.get("hours")), "limits": clean_limits(d.get("limits")), "risks": clean_risks(d.get("risks")),
+         "hours": clean_hours(d.get("hours")), "limits": with_defaults(cfg, clean_limits(d.get("limits")), d.get("limits")), "risks": clean_risks(d.get("risks")),
          "state": "active", "paper": int("money" in clean_risks(d.get("risks")) and d.get("paper") is not False), "company": (co or {}).get("id") or "", "space_id": space, "goal_id": str(d.get("goal_id") or ""), "conversation_id": str(d.get("conversation_id") or ""),
          "services": services_for(cfg, d), "next_look": now, "look_why": "It's getting ready", "alive_at": now, "seen_at": now, "created_at": now}
     if p["due"] and dt.date.fromisoformat(p["due"]) < dt.datetime.fromtimestamp(now).date():
@@ -715,7 +772,7 @@ def offer(cfg: dict, store, d: dict, now: float) -> dict:
     """The set-up screen: the draft, who would work on it, and what they agree to. Nothing is kept."""
     co = home_for(cfg, store, d)
     who = people_for(cfg, store, (co or {}).get("id") or "", f"{d.get('title')} {d.get('target') or ''}")
-    lim = clean_limits(d.get("limits"))
+    lim = with_defaults(cfg, clean_limits(d.get("limits")), d.get("limits"))
     have, use = services(cfg), services_for(cfg, d)
     from . import pursuitfree
     gap = pursuitfree.gap(cfg)
@@ -805,7 +862,7 @@ def edit(cfg: dict, store, pid: str, patch: dict, now: float | None = None, move
         raise PursuitError("that mission is no longer here")
     f, said = {}, []
     if "limits" in patch:
-        f["limits"] = clean_limits(patch["limits"], p["limits"])
+        f["limits"] = clean_limits(patch["limits"], p["limits"], free=True)
         said += [f"{limit_words(k, f['limits'][k])} (it was {limit_words(k, p['limits'][k])})" for k in LIMITS if f["limits"][k] != p["limits"][k]]
     if "hours" in patch:
         f["hours"] = clean_hours(patch["hours"])
@@ -834,6 +891,8 @@ def edit(cfg: dict, store, pid: str, patch: dict, now: float | None = None, move
     if said:
         note(store, pid, "you", "You changed it: " + "; ".join(said) + ".", now)
     got = get(store, pid)
+    if "limits" in f:
+        settle_more(store, got, now)
     if {"title", "target"} & set(f):
         fl = store.get_flow(p["flow"])
         if fl:
@@ -848,6 +907,8 @@ def edit(cfg: dict, store, pid: str, patch: dict, now: float | None = None, move
 
 
 def limit_words(k: str, v: int) -> str:
+    if k in UNLIMITED and not v:
+        return {"looks_day": "no daily limit on how often it looks", "tokens_day": "no daily limit on AI"}[k]
     return {"gap_min": f"at least {v} minutes between looks", "looks_day": f"at most {v} looks a day",
             "tokens_day": f"at most {v:,} AI tokens a day", "sends_day": f"at most {v} posts or messages a day",
             "setup_day": "setting up counts towards the first day's AI" if v else "setting up has its own AI allowance, the size of a day's"}[k]
@@ -1036,7 +1097,7 @@ def heavy(store, p: dict, now: float) -> dict | None:
     """The step in hand once it has used its share of the day, said once. Without this one step that
     kept trying shut doors took a whole day's limit in ten minutes (a real run)."""
     for s in at_work(store, p["id"]):
-        if s["state"] == "doing" and s["run_id"] and not s["told"] and (n := _tokens_in(store, s["run_id"])) >= p["limits"]["tokens_day"] * STEP_SHARE:
+        if s["state"] == "doing" and s["run_id"] and not s["told"] and (n := _tokens_in(store, s["run_id"])) >= (p["limits"]["tokens_day"] or LIMITS["tokens_day"][0]) * STEP_SHARE:
             step_set(store, s["id"], told=1)
             note(store, p["id"], "limit", f"“{s['title']}” has used {n:,} AI tokens, its share for one step. It was told to finish with what it has.", now, s["id"])
             return s
@@ -1069,16 +1130,21 @@ def live_of(p: dict):
     return None
 
 OUT_OF_AI = "It has used today's AI limit"
+STOP_ASKING = "“Stop asking me this” takes this daily limit off for this goal. You can put it back under Limits."
 OUT_OF_LOOKS = "It has looked"
 
 
 def day_tokens(p: dict, now: float) -> int:
     """Today's AI limit: the one they set, and what they added for today only."""
+    if no_limit(p, "tokens_day"):
+        return NO_LIMIT
     m = p.get("more") or {}
     return p["limits"]["tokens_day"] + (int(m.get("tokens") or 0) if m.get("day") == dt.datetime.fromtimestamp(now).date().isoformat() else 0)
 
 
 def day_looks(p: dict, now: float) -> int:
+    if no_limit(p, "looks_day"):
+        return NO_LIMIT
     m = p.get("more") or {}
     return p["limits"]["looks_day"] + (int(m.get("looks") or 0) if m.get("day") == dt.datetime.fromtimestamp(now).date().isoformat() else 0)
 
@@ -1091,6 +1157,22 @@ def drop_old_more(store, p: dict, now: float) -> None:
             store.db.execute("UPDATE pursuit_asks SET state='refused', answered_at=? WHERE id=?", (now, a["id"]))
             _unfile(store, a["id"])
     store.db.commit()
+
+
+def settle_more(store, p: dict, now: float) -> int:
+    """The person changed its limits, and it may look again: "carry on, or wait until tomorrow?" has been answered by
+    that, so it leaves the page, the Brief and their phone. Found by the live run: with the limit taken off the goal
+    still sat on that question, stopped. Returns how many were settled."""
+    n = 0
+    for a in asks(store, p["id"]):
+        # the limit that question was about, and no other: a wake of theirs lets it look once past the looks of a day
+        room = looks_today(store, p["id"], now) < day_looks(p, now) if (a.get("args") or {}).get("looks") else tokens_today(store, p, now) < day_tokens(p, now)
+        if a["kind"] == "more" and room:
+            store.db.execute("UPDATE pursuit_asks SET state='answered', answered_at=? WHERE id=?", (now, a["id"]))
+            _unfile(store, a["id"])
+            n += 1
+    store.db.commit()
+    return n
 
 
 def setup_offer(store, p: dict, a: dict) -> bool:
@@ -1123,11 +1205,11 @@ def ask_more(store, p: dict, now: float, looks: bool = False) -> bool:
         add_ask(store, p["id"], "more", "Carry on now, or wait until tomorrow?",
                 (f"{'A mission has' if back == 1 else f'{back} missions have'} come back, and Bento hasn't read {'it' if back == 1 else 'them'} yet. " if back else "There is more to do. ")
                 + f"Reading what came back and choosing the next step uses your AI, and Bento has done that {n} time{'s' if n != 1 else ''} for this goal today, which is its limit. "
-                "Nothing is lost by waiting.",
+                "Nothing is lost by waiting. " + STOP_ASKING,
                 args=json.dumps({"looks": True}), now=now)
         return True
     add_ask(store, p["id"], "more", "Carry on now, or wait until tomorrow?",
-            f"This goal has used the AI you gave it for today ({tokens_today(store, p, now):,} tokens) and there is more to do. Carrying on may use {p['limits']['tokens_day']:,} more. Nothing is lost by waiting.", now=now)
+            f"This goal has used the AI you gave it for today ({tokens_today(store, p, now):,} tokens) and there is more to do. Carrying on may use {p['limits']['tokens_day']:,} more. Nothing is lost by waiting. {STOP_ASKING}", now=now)
     return True
 
 
@@ -1463,8 +1545,12 @@ def answer(store, aid: str, yes: bool | None, text: str = "", now: float | None 
         if yes and p:
             t0, m, k = dt.datetime.fromtimestamp(now).date().isoformat(), p.get("more") or {}, "looks" if a["args"].get("looks") else "tokens"
             m = m if m.get("day") == t0 else {}
+            # "stop asking me this" is taken at its word: doubling it only asked again at twice the number, and again
+            # after that (reported as "I am getting the limits hit again and again"). Their answer, so it is theirs to make
             _set(store, p["id"], more={**m, "day": t0, k: p["limits"][k + "_day"] + int(m.get(k) or 0)},
-                 **({"limits": clean_limits({**p["limits"], k + "_day": max(p["limits"][k + "_day"] * 2, LIMITS[k + "_day"][0])})} if t == MORE_ALWAYS else {}))
+                 **({"limits": clean_limits({**p["limits"], k + "_day": 0}, free=True)} if t == MORE_ALWAYS else {}))
+            if t == MORE_ALWAYS:
+                note(store, p["id"], "you", "You changed it: " + limit_words(k + "_day", 0) + " for this goal. Limits on its page puts it back.", now)
             wake(store, p["id"], "You gave it more for today", now)
         return ask_get(store, aid)
     if a["kind"] == "real" and yes:
@@ -2171,7 +2257,10 @@ def stands(store, p: dict, d: dict, now: float) -> dict:
     if p["state"] == "active":
         used, cap = (d.get("used") or {}).get("tokens", 0), day_tokens(p, now)
         share = used / cap if cap else 0
-        meters.append({"id": "ai", "label": "Today’s AI", "words": f"{min(999, round(share * 100))}% used", "frac": min(1.0, share), "tone": "err" if share >= 1 else "warn" if share >= 0.8 else ""})
+        if no_limit(p, "tokens_day"):                # theirs to take off: said as what was used, with no bar to fill
+            meters.append({"id": "ai", "label": "Today’s AI", "words": f"{used:,} tokens, no daily limit", "frac": 0.0, "tone": ""})
+        else:
+            meters.append({"id": "ai", "label": "Today’s AI", "words": f"{min(999, round(share * 100))}% used", "frac": min(1.0, share), "tone": "err" if share >= 1 else "warn" if share >= 0.8 else ""})
 
     def put(id_, words, tone="warn", since=0, go=None, sub=""):
         held.append({"id": id_, "tone": tone, "words": plain(words, 200), "sub": plain(sub, 160), "since": since or 0, "go": go})
@@ -2247,7 +2336,7 @@ def loop_view(store, p: dict, ss: list[dict], study: dict, now: float, live: dic
     has = f"{num_words(p['now_n'])} of {num_words(p['to_n'])} {p['unit']}".strip() if p["to_n"] is not None and p["now_n"] is not None else ""
     parts = [("goal", "Goal", p["target"] or p["title"], True),
              ("measure", "Measure", has or p["measure"] or "Not agreed yet", bool(p["to_n"] is not None or p["measure"])),
-             ("limits", "Limits", f"{looks_today(store, p['id'], now)} of {lim['looks_day']} looks, {sends_today(store, p['id'], now)} of {lim['sends_day']} messages today", True),
+             ("limits", "Limits", f"{looks_today(store, p['id'], now)} {('of ' + str(lim['looks_day']) + ' ') if lim['looks_day'] else ''}looks, {sends_today(store, p['id'], now)} of {lim['sends_day']} messages today", True),
              ("prepare", "Prepare", "Waiting for your answers" if any(a["args"].get("clear") for a in asks(store, p["id"])) else (f"{study['done']} of {study['all']} questions answered" if study["all"] else "Read what Bento had" if p["prepared_at"] else "Waiting for your answers" if any(a["args"].get("clear") for a in asks(store, p["id"])) else "Not started"), bool(p["prepared_at"])),
              ("next", "What's next", p["order_said"] or p["then_title"] or (last["title"] if last else "Nothing chosen yet"), bool(ss)),
              ("act", "Act", (f"{len(ss)} step{'s' if len(ss) != 1 else ''} so far" if ss else "No step yet"), bool(ss)),

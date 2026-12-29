@@ -28815,6 +28815,39 @@ async def api_pursuit_seen(pid: str):
     return {"ok": bool(p)}
 
 
+@app.get("/api/limits/goals")
+async def api_goal_limits():
+    """What this person chose for the goals they start from now on, and what the page offers."""
+    pm = _pursuit()
+    return {"default": pm.defaults(state["cfg"]), "bento": {k: v[0] for k, v in pm.LIMITS.items()}, "choices": {k: list(v) for k, v in pm.CHOICES.items()},
+            "words": pm.NO_LIMIT_WORDS}
+
+
+@app.put("/api/limits/goals")
+async def api_goal_limits_set(body: dict):
+    """A person's limits in one step: {limits, goal: its mission's id, others: true, new: true}. Theirs alone: no tool
+    reaches this, and each change is a line in the ledger."""
+    pm, store, cfg = _pursuit(), state["store"], state["cfg"]
+    body = body or {}
+    p = _pursuit_or_404(str(body.get("goal") or "")) if body.get("goal") else None
+    if body.get("goal") and not p:
+        return JSONResponse(_NO_PURSUIT, status_code=404)
+    try:
+        got = pm.set_limits(cfg, store, body.get("limits") if isinstance(body.get("limits"), dict) else {}, (p or {}).get("id", ""),
+                            others=bool(body.get("others")), new=bool(body.get("new")))
+    except (pm.PursuitError, ValueError) as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    if got["new"]:
+        cfgmod.save_config(cfg)
+    with contextlib.suppress(Exception):
+        store.audit_add(uid=usersmod.current() or "", principal_kind="user", principal_id="", surface="gui", action="goal.limits",
+                        resource="goals:" + ("all" if body.get("others") else (p or {}).get("flow", "new")), effect="allow", rule="person",
+                        reason=(got["words"] + (" For new goals too." if got["new"] else ""))[:300], outcome="ok")
+    _pursuits_soon(usersmod.current() or "")
+    await state["broadcast_user"]({"type": "changed", "topics": ["goals"]}, usersmod.current() or "")
+    return {"ok": True, **got}
+
+
 @app.put("/api/pursuits/{pid}")
 async def api_pursuit_edit(pid: str, body: dict):
     pm, p = _pursuit(), _pursuit_or_404(pid)

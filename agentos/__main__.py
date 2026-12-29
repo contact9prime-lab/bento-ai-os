@@ -5780,8 +5780,11 @@ def _mission_cli(args):
             k = {"minutes": "gap_min", "looks": "looks_day", "tokens": "tokens_day", "sends": "sends_day", "setup": "setup_day"}.get(k, k)
             if k == "setup_day":                             # whether setting up counts towards the first day's AI: yes or no
                 v = {"yes": "1", "no": "0", "counts": "1", "apart": "0"}.get(v.lower(), v)
+            if k in pm.UNLIMITED and v.lower() in ("none", "off", "no"):      # theirs to take off: no daily limit
+                out[k] = 0
+                continue
             if k not in pm.LIMITS or not v.replace(",", "").replace("_", "").isdigit():
-                fail(f"{x!r}: write it as looks=24, sends=2, minutes=5, tokens=2000000 or setup=no")
+                fail(f"{x!r}: write it as looks=24, sends=2, minutes=5, tokens=2000000 or setup=no. tokens=none and looks=none take that daily limit off.")
             out[k] = int(v.replace(",", "").replace("_", ""))
         return out
 
@@ -5993,8 +5996,15 @@ def _mission_cli(args):
                 pa.set_paper(store, p["id"], act == "paper", now)
         elif act == "limits":
             got = {**({"limits": limits()} if args.limit else {}), **({"services": args.service} if args.service is not None else {})} \
-                or fail("write them as --limit looks=24 --limit sends=2, or --service NAME")
-            pm.edit(cfg, store, p["id"], got)
+                or fail("write them as --limit looks=24 --limit tokens=none, or --service NAME")
+            if [k for k in got if k != "limits"]:
+                pm.edit(cfg, store, p["id"], {k: v for k, v in got.items() if k != "limits"})
+            if "limits" in got:                              # --all: every goal they have going; --new: the ones they start from now on
+                did = pm.set_limits(cfg, store, got["limits"], p["id"], others=args.all_goals, new=args.new_goals)
+                if did["new"]:
+                    from . import config as cfgmod
+                    cfgmod.save_config(cfg)
+                print(f"  {did['words']}" + (f" For {len(did['changed'])} goals." if args.all_goals else "") + (" And for the goals you start from now on." if did["new"] else ""))
         elif act == "wake":
             pm.wake(store, p["id"], "You woke it", time.time())
         elif act == "rethink":                                      # read all of it again; on a finished one, what could come next
@@ -15898,7 +15908,9 @@ def main():
     p_mis.add_argument("--unit", default="", help="allow: what the amount is in, like $ or credits")
     p_mis.add_argument("--amount", default=None, help="allow: the part that says what it costs, or two to multiply (quantity,price)")
     p_mis.add_argument("--change", default=None, help="allow: the parts that may differ next time, with commas")
-    p_mis.add_argument("--limit", action="append", help="start, limits: looks=24, sends=2, minutes=5 or tokens=2000000 (repeat it)")
+    p_mis.add_argument("--limit", action="append", help="start, limits: looks=24, sends=2, minutes=5 or tokens=2000000 (repeat it). tokens=none and looks=none take that daily limit off")
+    p_mis.add_argument("--all", dest="all_goals", action="store_true", help="limits: for every goal you have going, not only this one")
+    p_mis.add_argument("--new", dest="new_goals", action="store_true", help="limits: for the goals you start from now on too")
     p_mis.add_argument("--lines", type=int, default=12, help="show: how many lines of what happened")
     p_mis.add_argument("--why", action="store_true", help="show: why it did each thing and what it expected")
     p_mis.add_argument("--yes", action="store_true", help="start, delete: don't ask")

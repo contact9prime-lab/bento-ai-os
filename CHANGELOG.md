@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.143.0 — 2026-12-29
+
+Asked for as "the limits should be an option in the goals, I am getting the limits hit again and again".
+
+- **Limits** on a goal's page opens its limits as a choice: how much AI it may use in a day (Small, Standard, Large or no daily limit) and how often Bento looks at it (24, 96 or no daily limit).
+- One save can also change every other goal you have going, and keep the choice for the goals you start from now on.
+- "Stop asking me this" now stops asking. It takes that daily limit off for that goal. Before, it doubled the number, so the same question came back at twice it, and again after that.
+- The question says what each answer does, and Limits puts a limit back.
+- With no daily limit the goal's page says how much AI was used today, with no bar to fill.
+- What a goal posts, sends or spends keeps its own limit and still asks you. Your AI plan's own limit still applies.
+- Only you change limits: the page, the terminal, or your answer to "carry on?". No agent can take one off, and a plan Bento drafts can't either. Each change is a line in the Ledger.
+- In a terminal: `bento mission limits NAME --limit tokens=none --limit looks=96`, with `--all` and `--new`.
+
 ## 0.142.0 — 2026-12-29
 
 Reported with a goal on INDmoney whose next step was a sheet to fill in by hand: "instead of connecting to mcp it is throwing issues … those things are not getting thrown back at me to check … the connection seems missing", and "the connections should be done through the agents … the goal is the orchestrator and it has company to work on its behalf which is led by the lead agents and agents have executors".

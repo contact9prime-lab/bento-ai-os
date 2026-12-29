@@ -407,6 +407,29 @@ function pursuitWays(d){
     kList(ws.map(x=>kRow({title:x.approach,sub:[x.when,x.by==='you'?'you chose it':'',x.steps+(x.steps===1?' step':' steps'),x.moved].filter(Boolean).join(' \u00b7 '),
       meta:[x.now?kChip('Now','ok'):d.state==='active'||d.state==='paused'?kBtn('Go back to this',()=>pursuitDo('back','','Check what that means, then say yes.',{ver:x.ver}),{size:'sm'}):null].filter(Boolean)}))));
 }
+/* Limits as a choice the person makes: how much of their AI a goal may use in a day, how often it may look, or no
+   daily limit at all. For this goal, and when they say so for their other goals and the ones they start from now on.
+   Reported as "the limits should be an option in the goals, I am getting the limits hit again and again". */
+function pursuitLimitOpts(k,cur){
+  const base={tokens_day:[[500000,'Small: 500,000 tokens a day'],[2000000,'Standard: 2 million tokens a day'],[10000000,'Large: 10 million tokens a day'],[0,'No daily limit']],
+    looks_day:[[24,'24 times a day'],[96,'96 times a day'],[0,'No daily limit']]}[k];
+  const o=base.map(([v,l])=>({value:String(v),label:l}));
+  if(!base.some(([v])=>v===cur))o.unshift({value:String(cur),label:Number(cur).toLocaleString()+(k==='tokens_day'?' tokens a day':' times a day')});
+  return o;
+}
+function pursuitLimitPick(lim,k,on){const s=kSelect(pursuitLimitOpts(k,lim[k]),String(lim[k]),v=>{lim[k]=+v;if(on)on()});s.dataset.limit=k;return s}
+function goalLimits(m){
+  const lim={tokens_day:m.limits.tokens_day,looks_day:m.limits.looks_day},st={others:false,fresh:false},u=m.used||{};
+  const save=kBtn('Save',async()=>{
+    try{const d=await apiJSON('/api/limits/goals',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({limits:lim,goal:m.id,others:st.others,new:st.fresh})});
+      sh.close();toast('\u2713 '+d.words);goalLoad()}catch(e){toast(e.message||String(e),{kind:'err'})}},{kind:'primary'});
+  save.dataset.limit='save';
+  const sh=kSheet({title:'Limits for this goal',sub:'How much of your AI it may use in a day. Only you can change these.',actions:[kBtn('Cancel',()=>sh.close(),{kind:'quiet'}),save]},
+    kField('AI a day',pursuitLimitPick(lim,'tokens_day'),Number(u.tokens||0).toLocaleString()+' tokens used today'),
+    kField('How often Bento looks at it',pursuitLimitPick(lim,'looks_day'),(u.looks||0)+' today'),
+    kCheck('Also for my other goals',false,x=>{st.others=x}),kCheck('And for goals I start from now on',false,x=>{st.fresh=x}),
+    kText('With no daily limit a goal thinks as often as it needs to. Your AI plan\u2019s own limit still applies, and what it posts, sends or spends still asks you.'));
+}
 function pursuitPlan(d){
   const v={},lim={...d.limits},num=k=>x=>{lim[k]=+x||0;v.limits=lim};
   const save=kBtn('Save',async()=>{if(!Object.keys(v).length)return toast('Nothing has changed');
@@ -418,9 +441,9 @@ function pursuitPlan(d){
     kCard({title:'How often it asks you',sub:'What leaves this computer asks every time, unless you allowed that kind above.'},kSelect(Object.entries(d.confirm_words||{}).map(([value,label])=>({value,label})),d.confirms,k=>pursuitDo('confirms',k,'\u2713 Saved.'))),
     kCard({title:'How it\u2019s counted'},kField('Where the number comes from',kInput({value:d.measure,max:200,placeholder:'Names on the class list, read from the sheet',on:x=>{v.measure=x}}))),
     kCard({title:'Limits, a day',sub:'Only you can change these.'},kGrid(150,
-      kField('Looks',kInput({type:'number',value:lim.looks_day,on:num('looks_day')}),u.looks+' today'),
+      kField('How often it looks',pursuitLimitPick(lim,'looks_day',()=>{v.limits=lim}),u.looks+' today'),
       kField('Posts and messages',kInput({type:'number',value:lim.sends_day,on:num('sends_day')}),u.sends+' today'),
-      kField('AI tokens',kInput({type:'number',value:lim.tokens_day,on:num('tokens_day')}),Number(u.tokens||0).toLocaleString()+' today'),
+      kField('AI',pursuitLimitPick(lim,'tokens_day',()=>{v.limits=lim}),Number(u.tokens||0).toLocaleString()+' tokens today'),
       kField('Minutes between looks',kInput({type:'number',value:lim.gap_min,on:num('gap_min')}))),
       pursuitSetupCheck(lim.setup_day!==0,u.setup,x=>{lim.setup_day=x?1:0;v.limits=lim}),
       kField('Open hours of what it acts on',kInput({value:d.hours_words==='any time'?'':d.hours_words,max:80,placeholder:'mon-fri 09:15-15:30',on:x=>{v.hours=x}}),'A market or a shop. It studies and plans at any hour, and only does what needs it open then.')),
