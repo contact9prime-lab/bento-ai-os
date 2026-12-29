@@ -989,6 +989,8 @@ USER_KEYS = ("channels", "telegram", "whatsapp", "mcp_servers", "credentials", "
              "github_keep",
              # what Bento tells them there, and what they muted (goalnews.py, notices.py)
              "phone_news",
+             # the limits they chose for the goals they start from now on (pursuit.set_limits)
+             "goal_limits",
              "desktop", "widgets", "shortcuts", "spaces",
              "agent_name", "soul", "onboarding", "setup_complete",
              "autonomy", "default_model", "brain_fallbacks", "max_steps", "workspace",

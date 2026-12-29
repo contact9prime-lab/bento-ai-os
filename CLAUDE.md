@@ -1063,6 +1063,18 @@ of a step was a closed question with the web at most, so it never saw a connecte
 - **No agent connects anything here.** goaluses reads; connecting is `mcpSignIn`/`mcpConnectCurated` at the person's tap.
 Not run: a real INDmoney sign-in (its card is drawn, the button not pressed), a CLI brain doing the look, and a department's head as the doer live.
 
+**Limits are an option on the goal, and one of them is no daily limit** (`pursuit.UNLIMITED`/`NO_LIMIT`/`clean_limits(free=)`/`no_limit`/`defaults`/
+`with_defaults`/`set_limits`/`CHOICES`/`STOP_ASKING`, `goal_limits` USER_KEY, `GET|PUT /api/limits/goals`, `goalLimits`/`pursuitLimitPick` in 14h,
+`goalLimitsBtn` in 27i, `bento mission limits --limit tokens=none --all --new`; `docs/goals.md#its-limits-are-yours-to-choose`, `tests/test_goal_limits.py`,
+live `packaging/dev/goal-limits/run.py`). Reported as "the limits should be an option in the goals, I am getting the limits hit again and again". Six rules:
+- **Only AI a day and looks a day can be taken off** (kept as 0, read as `NO_LIMIT`). What a goal posts, sends or spends keeps its limit and its yes.
+- **Taken off only by the person's own door** (`free=True`: the stored value, `edit`, their answer, `set_limits`). A draft, the lead's tool and a model's
+  answer go through `clean_limits` without it and come back inside the lowest and highest.
+- **"Stop asking me this" is taken at its word.** It doubled the number, so the question came back at twice it, and again. It takes that one limit off.
+- **A step keeps a share to be told at** (`heavy`: a third of an ordinary day when the day has no limit), or one shut door runs all night.
+- **Their choice for new goals wins over a draft's guess when it is "no limit"**, and gives way to a number that one goal was given (`with_defaults`).
+- **No agent tool, never in CONFIG_SAFE_KEYS**, a `goal.limits` ledger row for each change. The page offers what `CHOICES` says (the test compares them).
+
 ## Home, work you can watch, and what's next
 
 `agentos/home.py` (what waits, `/api/home`), `works.py` (live and finished work, `/api/work`, `work_plan`), `nextup.py` (`/api/next`),

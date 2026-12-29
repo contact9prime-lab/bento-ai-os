@@ -202,6 +202,23 @@ itself](goal-thinking.md) is the whole of it. Nothing is asked again, and your p
 
 ![The same goal on a phone: the smaller goal it's on, its missions, and the way there](screenshots/goal-plan-phone.png)
 
+### Its limits are yours to choose
+
+A goal Bento works on uses your AI, so it has limits for a day: how much AI, and how often Bento looks at it.
+**Limits** on the goal's page opens them.
+
+![Limits for this goal: AI a day and how often Bento looks, each with No daily limit, and two ticks for other goals and new ones](screenshots/goal-limits-sheet.png)
+
+- **Pick a size, or No daily limit.** Small, Standard and Large for AI; 24 or 96 times a day for looks.
+- **Also for my other goals** changes every goal you have going. **And for goals I start from now on** keeps it for new ones.
+- **When a goal stops at a limit** it asks whether to carry on. *Carry on now* is for today. *Stop asking me this* takes
+  that daily limit off for that goal, so it doesn't ask again. **Limits** puts it back.
+- **What stays as it is:** your AI plan's own limit, and what a goal posts, sends or spends. Those still ask you.
+- Only you change limits. No agent can, and each change is in the Ledger.
+
+In a terminal: `bento mission limits "pottery class" --limit tokens=none --limit looks=96`, with `--all` for every goal
+and `--new` for the ones you start from now on.
+
 ### You asked for something: where is it?
 
 Say it in the goal's chat, or press **Change direction**. The top of the page answers in the same second and keeps your words there until something came of them:

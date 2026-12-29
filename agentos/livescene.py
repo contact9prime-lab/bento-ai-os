@@ -187,7 +187,7 @@ def mission(store, p: dict, cfg: dict | None = None, now: float | None = None, l
     lim, used = p["limits"], v["used"]
     for k, name, have, u in (("looks", "Looks today", lim["looks_day"], ""), ("sends", "Posts and messages today", lim["sends_day"], ""), ("tokens", "AI tokens today", lim["tokens_day"], "")):
         full = bool(have) and used[k] >= have
-        parts.append(part("limit:" + k, "limit", name, "full" if full else "", [fact("Used", f"{used[k]:,}{u}", "measured", limit=f"of {have:,}{u}", source="Counted by Bento", age="today", n=used[k], of=have)],
+        parts.append(part("limit:" + k, "limit", name, "full" if full else "", [fact("Used", f"{used[k]:,}{u}", "measured", limit=f"of {have:,}{u}" if have or k == "sends" else "no daily limit", source="Counted by Bento", age="today", n=used[k], of=have)],
                           ["Only you can change it."], "warn" if full else ""))
     for a in v["allows"]:
         parts.append(part("limit:" + a["id"], "limit", a["title"], "", [fact("Used", a["today"], "measured", source="Counted by Bento", age="today")], [a["words"]]))
