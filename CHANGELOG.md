@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.141.0 — 2026-12-29
+
+Asked for as "for different goals we should be able to assign different groups on the channels to avoid flooding the place".
+
+- A goal can have a chat of its own on Telegram or WhatsApp. Its questions, today's step, what Bento did and what failed go there, and everything else still comes to your own chat.
+- On Telegram, say `/here pottery class` in the group. `/here not pottery class` brings it back, and `/here` alone says what talks there.
+- The bell on a goal's and a mission's page opens the choice: whether it messages you, and in which chat on each phone. It shows the group's name once one is chosen.
+- A mission follows its goal unless it has a chat of its own.
+- Only your own chats are offered, and the chat is checked again every time something is sent. If the group goes away, that goal's news comes back to your own chat.
+- Everyone in that chat reads it, and only you can answer. Somebody else's tap on a button does nothing and tells them so. Outside your own chat, a WhatsApp number answers nothing.
+- Each chat has its own hour's limit, so a busy goal in its group doesn't use up what your own chat may hear.
+- Settings → Channels → What Bento tells you lists every goal that talks somewhere else, with Back to my chat. In a terminal: `bento channels news --place "GOAL=GROUP"`.
+- `/mute` and `/here` with a goal's name now find it when Bento works on that goal. Before, the goal and its mission of the same name counted as two things and neither was found.
+
 ## 0.140.0 — 2026-12-28
 
 Asked for as "the experience of the Goals isn't the best, there is just too much happening … clean up without removing things and showing the progress or where it is stuck", and "that should be the user's choice" about set-up counting towards the day's AI.

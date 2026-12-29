@@ -59,7 +59,7 @@ def stand_ins():
         if method == "sendPhoto":                                     # a picture with its words and its buttons under it
             f = await req.form()
             NEXT[0] += 1
-            SENT.append({"on": "tg", "at": time.time(), "id": NEXT[0], "text": str(f.get("caption") or ""), "pic": await f["photo"].read(),
+            SENT.append({"on": "tg", "at": time.time(), "id": NEXT[0], "chat": int(f.get("chat_id") or 0), "text": str(f.get("caption") or ""), "pic": await f["photo"].read(),
                          "rows": json.loads(f.get("reply_markup") or "{}").get("inline_keyboard") or []})
             return {"ok": True, "result": {"message_id": NEXT[0], "chat": {"id": CHAT}, "date": int(time.time())}}
         try:
@@ -76,7 +76,7 @@ def stand_ins():
             return {"ok": True, "result": list(UPD)}
         if method == "sendMessage":
             NEXT[0] += 1
-            SENT.append({"on": "tg", "at": time.time(), "id": NEXT[0], "text": str(b.get("text") or ""), "rich": b.get("parse_mode") == "HTML",
+            SENT.append({"on": "tg", "at": time.time(), "id": NEXT[0], "chat": int(b.get("chat_id") or 0), "text": str(b.get("text") or ""), "rich": b.get("parse_mode") == "HTML",
                          "rows": (b.get("reply_markup") or {}).get("inline_keyboard") or []})
             return {"ok": True, "result": {"message_id": NEXT[0], "chat": {"id": CHAT}, "date": int(time.time())}}
         if method in ("editMessageText", "editMessageCaption"):
@@ -105,18 +105,21 @@ def stand_ins():
     uvicorn.run(app, host="127.0.0.1", port=STAND, log_level="warning")
 
 
-def tap(m, data):
+def tap(m, data, who=None, group=None):
+    """A tap on a button. `who` is somebody else's id; `group` is {id, title} when the message sits in a group."""
     NEXT[0] += 1
-    UPD.append({"update_id": NEXT[0], "callback_query": {"id": str(NEXT[0]), "data": data, "from": {"id": CHAT, "is_bot": False, "first_name": "Ada"},
-                                                         "message": {"message_id": m["id"], "text": m["text"], "chat": {"id": CHAT, "type": "private"}, "date": int(time.time())}}})
+    chat = {"id": group["id"], "type": "supergroup", "title": group["title"]} if group else {"id": CHAT, "type": "private"}
+    UPD.append({"update_id": NEXT[0], "callback_query": {"id": str(NEXT[0]), "data": data, "from": {"id": who or CHAT, "is_bot": False, "first_name": "Bo" if who else "Ada"},
+                                                         "message": {"message_id": m["id"], "text": m["text"], "chat": chat, "date": int(time.time())}}})
 
 
-def say(on, text):
+def say(on, text, who=None, group=None):
     NEXT[0] += 1
-    SENT.append({"on": on, "at": time.time(), "id": NEXT[0], "text": text, "rows": [], "me": True})
+    SENT.append({"on": on, "at": time.time(), "id": NEXT[0], "text": text, "rows": [], "me": True, **({"chat": group["id"], "by": "Bo" if who else "Ada"} if group else {"chat": CHAT} if on == "tg" else {})})
     if on == "tg":
-        UPD.append({"update_id": NEXT[0], "message": {"message_id": NEXT[0], "date": int(time.time()), "text": text, "from": {"id": CHAT, "is_bot": False, "first_name": "Ada"},
-                                                      "chat": {"id": CHAT, "type": "private", "first_name": "Ada"}}})
+        chat = {"id": group["id"], "type": "supergroup", "title": group["title"]} if group else {"id": CHAT, "type": "private", "first_name": "Ada"}
+        UPD.append({"update_id": NEXT[0], "message": {"message_id": NEXT[0], "date": int(time.time()), "text": text, "from": {"id": who or CHAT, "is_bot": False, "first_name": "Bo" if who else "Ada"},
+                                                      "chat": chat}})
         return
     raw = json.dumps({"entry": [{"changes": [{"value": {"contacts": [{"wa_id": WA, "profile": {"name": "Ada"}}],
                                                         "messages": [{"from": WA, "id": f"in{NEXT[0]}", "type": "text", "text": {"body": text}}]}}]}]}).encode()

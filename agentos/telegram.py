@@ -742,6 +742,22 @@ class TelegramBridge(usersmod.Scoped):
         # The admin console. Placed after the allow-list (only known chats reach it)
         # and before the busy lock (reading the logs must work WHILE a turn runs —
         # "what is it doing" is exactly the question you ask when it is busy).
+        if text.lower().partition(" ")[0].partition("@")[0] == "/here":
+            # Where a goal talks (goalnews places). Decided by WHO says it, not the chat it is said in: the owner
+            # says it in the group it is about, and nobody else there may move a goal's news.
+            from . import goalnews
+            owner = t.get("owner_chat_id") or 0
+            if frm.get("id") != owner:
+                await self.send("▲ That one is for the owner of this machine only.", chat_id)
+                return
+            said, patch = goalnews.here(self.cfg, self.store, text, "telegram", str(chat_id), title, own=chat_id == owner)
+            if patch:
+                cfgmod.save_config(self.cfg)
+                goalnews.record(self.store, said, "Telegram")
+                await self.broadcast({"type": "changed", "topics": ["channels", "goals"]})
+            # in the group it now talks in, the words are for everyone there; the owner's own chat hears the rest
+            await self.send(goalnews.hello(patch.get("title")) if patch.get("chat") else said, chat_id)
+            return
         if telegram_admin.is_command(text) and await self._console.handle(chat_id, text):
             return
 
@@ -878,7 +894,8 @@ class TelegramBridge(usersmod.Scoped):
             out = await phoneturn.answer(
                 self.store, self.cfg, self.toolbox, cid=cid, text=text, surface="telegram",
                 emit=emit, approver=approver, note=note, images=tuple(images),
-                on_run=lambda run: self._runs.__setitem__(chat_id, run), steerable=True, tell=tell)
+                on_run=lambda run: self._runs.__setitem__(chat_id, run), steerable=True, tell=tell,
+                mine=ctype == "private" and chat_id == (t.get("owner_chat_id") or 0) or frm.get("id") == (t.get("owner_chat_id") or 0))
             reply = out["reply"]
             if live:
                 await live.end()         # the steps are finished before the answer arrives
@@ -1444,6 +1461,12 @@ class TelegramBridge(usersmod.Scoped):
                 await self._sessions(chat, tapped=cq["data"][3:])
             return
         if cq.get("from", {}).get("id") != (self._t().get("owner_chat_id") or 0):
+            # In a group a goal talks in, everyone sees its buttons. Somebody else's tap changes nothing, and says so
+            # to them alone, so it doesn't read as broken.
+            if (cq.get("data") or "").partition(":")[0] in ("br", "mn"):
+                from . import goalnews
+                with contextlib.suppress(Exception):
+                    await self._api("answerCallbackQuery", callback_query_id=cq["id"], text=goalnews.ONLY_OWNER, show_alert=False)
             return
         data = cq.get("data", "")
         try:
