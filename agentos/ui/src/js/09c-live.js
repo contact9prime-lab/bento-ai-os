@@ -19,7 +19,7 @@ var LIVE_APPS = {
   apps: ['studio', 'store', 'apps', 'permissions'],
   registry: ['store', 'studio'],
   skills: ['skills', 'store', 'settings'],
-  mcp: ['mcp', 'store', 'settings'],
+  mcp: ['mcp', 'store', 'settings', 'goals'],
   agents: ['settings', 'office', 'jobs', 'profile'],
   missions: ['jobs', 'office', 'brief', 'goals'],
   permissions: ['permissions', 'settings', 'oversight'],

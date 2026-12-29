@@ -5563,6 +5563,12 @@ def _goals_cli(args):
               + (f"  {v['left']}" if v["left"] else ""))
         if n:
             print(f"      {'Bento' if n['kind'] == 'work' else 'next'}: {n['title']}" + (f" ({n['when']})" if n["when"] else ""))
+        with contextlib.suppress(Exception):                 # the services it names: a terminal can say set up or not, never connected
+            from . import goaluses
+            g_ = gm.get(store, v["id"])
+            use = goaluses.words(goaluses.of(cfg, store, g_, None)) if g_ and g_["state"] == "active" else ""
+            if use:
+                print("    " + use.replace("\n", "\n    "))
         now = v.get("now") or {}
         if act == "today" and (now.get("help") or now.get("kind") in ("fit", "mission")):    # what Bento got ready for it
             from . import goalguide

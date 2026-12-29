@@ -1591,6 +1591,9 @@ class ControlPlane(usersmod.Scoped):
         if flow and not no_tools:                            # the services the person let this mission use
             from . import pursuit as _ps
             tools = [*tools, *_ps.tools_of(self.store, flow)]
+        if not no_tools:                                     # ...and the ones a goal names, for whoever works for it now
+            from . import goaluses as _gu
+            tools = [*tools, *[t for t in _gu.LENT.get() if t not in tools]]
         if any(str(t).startswith("mcp:") for t in tools):
             # an extension in the agent's kit ("mcp:supabase"): its tools as connected now,
             # each call still decided at the gate (flows.expand_mcp)
@@ -1634,7 +1637,7 @@ class ControlPlane(usersmod.Scoped):
         # that mission's grants there), and never inside a huddle turn, which is already
         # a conversation.
         from .policy import team_talk
-        talks = team_talk(self.cfg) != "off" and kind not in ("huddle", "vote", "audit", "review", "freetalk")
+        talks = team_talk(self.cfg) != "off" and kind not in ("lookup", "huddle", "vote", "audit", "review", "freetalk")
         if talks and flow:
             # inside a mission only if the mission declared it — its consent screen said so
             try:
@@ -1649,6 +1652,12 @@ class ControlPlane(usersmod.Scoped):
             # nothing
             from .company import AUDIT_TOOLS
             tools = [t for t in tools if t in AUDIT_TOOLS]
+        if kind == "lookup":
+            # getting a goal's next step ready for the person: this agent looks and reports. Of what its
+            # executor holds it keeps what reads (a service's reading tools, the web, files), so a lookup
+            # can't write, send, file or ask for more
+            from . import goaluses as _gu
+            tools = [t for t in tools if t in _gu.LOOK_TOOLS or (t.startswith("mcp_") and self.toolbox.risk_of(t, {})[0] == "safe")]
         if kind == "vote" or no_tools:
             # a ballot is an opinion, not work: no tools, so a vote can never act,
             # message a colleague or start another vote (free talk in talk mode too)

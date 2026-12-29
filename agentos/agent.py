@@ -1176,7 +1176,7 @@ class Agent:
                 from . import goals as _goals
                 from . import pursuit as _pursuit
                 lead = _pursuit.line(store, self._task_text or query or "", cfg=self.cfg) + _goals.line(self.cfg, store, self._task_text or query or "", self.conversation_id or "",
-                                   self.space_id or "") + _ways.line(self.cfg, store, query or self._task_text or "", self.space_id or "") \
+                                   self.space_id or "", toolbox=self.toolbox) + _ways.line(self.cfg, store, query or self._task_text or "", self.space_id or "") \
                     + _needs.line(getattr(self, "_needs", None)) + lead + _ways.ask_note() \
                     + _needs.general_note()
                 mem_text += lead + _company.route_note(self.cfg, store) + _company.note(self.cfg, store)

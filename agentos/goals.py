@@ -1178,7 +1178,23 @@ def about(store, message: str, space_id: str = "") -> list[dict]:
     return out[:4]
 
 
-def line(cfg: dict, store, message: str, conversation_id: str = "", space_id: str = "", prefix: str = "") -> str:
+def uses_note(cfg: dict, store, goal: dict, toolbox=None, prefix: str = "") -> str:
+    """What the lead hears about the services this goal names (goaluses): which are connected, which the person
+    has to put right. For the lead they are reached as every connected service is."""
+    try:
+        from . import goaluses
+        mcp = getattr(toolbox, "mcp", None)
+        rows = goaluses.of(cfg, store, goal, mcp.status() if mcp else None)
+        note = goaluses.note(rows, prefix)
+        if note and any(r["state"] == "ready" for r in rows):
+            note += (f"\nYou reach a connected one with {prefix}find_tools and {prefix}use_connected_tool. Whoever on your team you hand this goal's work to "
+                     "gets its tools too, so hand it on with the service named.")
+        return ("\n" + note) if note else ""
+    except Exception:                                                # noqa: BLE001
+        return ""
+
+
+def line(cfg: dict, store, message: str, conversation_id: str = "", space_id: str = "", prefix: str = "", toolbox=None) -> str:
     """What the lead hears about goals for this message, said before who does the work."""
     from . import goalguide
     ensure(store)
@@ -1189,6 +1205,7 @@ def line(cfg: dict, store, message: str, conversation_id: str = "", space_id: st
         out = ("\n\nTHIS IS ABOUT A GOAL THE PERSON KEEPS" + ("" if len(near) == 1 else " (one of these)") + ":\n"
                + "\n\n".join(text(_own_words(store, view(store, g, cfg, full=True))) for g in near[:2])
                + "".join("\nWhat their page shows them now, for " + g["title"] + ":\n" + goalguide.words(goalguide.focus(store, g)) for g in near[:1] if g["state"] == "active" and not from_outside(store, g["id"]))
+               + "".join(uses_note(cfg, store, g, toolbox, prefix) for g in near[:1])
                + "\nHELP, don't assign. Never answer with a task and stop: do your part of it first and bring it ready to use. When something is theirs to "
                  "choose (a name, a language, a price), offer three or four real ones and say which you'd take and why. When they ask what you'd recommend, answer "
                  "with your pick in the first sentence, then record it as the answer if they agree. Do small thinking yourself: don't hand a question like that to somebody else. "

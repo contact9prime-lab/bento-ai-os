@@ -28413,7 +28413,7 @@ var LIVE_APPS = {
   apps: ['studio', 'store', 'apps', 'permissions'],
   registry: ['store', 'studio'],
   skills: ['skills', 'store', 'settings'],
-  mcp: ['mcp', 'store', 'settings'],
+  mcp: ['mcp', 'store', 'settings', 'goals'],
   agents: ['settings', 'office', 'jobs', 'profile'],
   missions: ['jobs', 'office', 'brief', 'goals'],
   permissions: ['permissions', 'settings', 'oversight'],
@@ -70480,7 +70480,7 @@ function goalOne(page){
   if(g.mission)goalThought(main,g,shelf);
   else if(g.state==='active'){
     // with no step left and somebody to do the work, letting Bento work out the way is the next thing, so it takes that card's place
-    const bare=(g.now||{}).kind==='empty'&&(g.offer||g.untied),now=bare?(goalTalking(g)?goalTalkCard(g):null):goalNow(g);
+    const bare=(g.now||{}).kind==='empty'&&(g.offer||g.untied),now=bare?(goalTalking(g)||goalUses(g)?kStack(goalTalking(g)?goalTalkCard(g):null,goalUses(g)):null):goalNow(g);
     if(now)main.append(now);goalStart(main,g,bare);
   }
   if(!g.mission&&g.past){pursuitTake(g.past);const on=pursuitOnward(g.past);if(on)main.append(on)}
@@ -70751,9 +70751,26 @@ function goalMine(g){
   return c;
 }
 function goalNow(g){
-  const c=goalMine(g),talk=goalTalking(g)?goalTalkCard(g):null;
-  return c?kStack(talk,c,goalAfter(g.now||{})):talk;
+  const c=goalMine(g),talk=goalTalking(g)?goalTalkCard(g):null,u=goalUses(g);
+  return c?kStack(talk,u,c,goalAfter(g.now||{})):u?kStack(talk,u):talk;
 }
+/* The services this goal names that its agents can't use: said above everything, each with the way to put it
+   right. Its agents work through them, so nothing is offered to do by hand in their place (goaluses.py). */
+function goalConnectors(){if(typeof STORE_TAB!=='undefined')STORE_TAB='discover';openApp('store');refreshApp('store')}
+function goalUses(g){
+  const rows=(g.uses||[]).filter(u=>u.trouble||['signin','missing','off','error','held'].includes(u.state));
+  if(!rows.length)return null;
+  const s=(g.now||{}).step,open=()=>kBtn('Open Connectors',goalConnectors,{kind:'quiet'});
+  const act=u=>u.act==='signin'?kBtn('Sign in to '+u.name,()=>mcpSignIn(u.server),{kind:'primary'})
+    :u.act==='connect'?kBtn('Connect '+u.name,()=>mcpConnectCurated(u.registry),{kind:'primary'})
+    :u.act==='retry'&&u.trouble&&s&&s.id&&!String(s.id).startsWith('ask:')?kBtn('Try again',()=>goalGuide(g,{step:s.id,again:'Try '+u.name+' again.'},'Bento’s team is trying '+u.name+' again.'),{kind:'primary'}):null;
+  const names=rows.map(u=>u.name),list=names.length>1?names.slice(0,-1).join(', ')+' and '+names[names.length-1]:names[0];
+  const c=kCard({eyebrow:'Needs you first',title:'Your agents can’t reach '+list,sub:'This goal works through '+(rows.length>1?'them':'it')+'. Put this right and they carry on by themselves.'},
+    kList(rows.map(u=>{const b=act(u),o=open();if(b)b.dataset.use=u.act;return kRow({title:u.say,acts:[b,u.act==='signin'||u.act==='connect'?null:o]})})));
+  c.dataset.uses=rows.length;return c;
+}
+/* who looked, and where the figures came from */
+function goalReadLine(h){return h&&(h.read||[]).length?kNote((h.by||'Bento')+' read this from '+h.read.join(' and ')+'.','ok'):null}
 /* what this leads to, whose turn it is and when */
 function goalAfter(f){
   const rows=(f.after||[]).map((a,i)=>(i?'Then ':'After this, ')+(a.who==='bento'?goalBy(a.by):'you')+': '+a.title+(a.when?', '+a.when:''));
@@ -70777,12 +70794,12 @@ function goalStepNow(g,s,h){
   const tell=h&&h.tell?kInput({label:h.tell,placeholder:'Your answer',max:900,rows:2}):null;
   if(tell)did.onclick=()=>{kUsed(tell);goalStep(g.id,s.id,{action:'done',note:tell.value.trim()})};
   if(h&&(h.ready&&h.ready.length||h.yours&&h.yours.length))return kCard({selected:true,big:true,eyebrow:eye,title:s.title,sub:h.say},
-    h.choice?kBar({},kChip(h.choice,'ok')):null,
+    h.choice?kBar({},kChip(h.choice,'ok')):null,goalReadLine(h),
     (h.ready||[]).length?kSec({title:'Ready for you'},...h.ready.map((r,i)=>kCopy(r.title,r.text,h.ready.length===1||!i&&r.text.length<400))):null,
-    (h.yours||[]).length?kSec({title:'Left for you'+(h.minutes?', about '+(h.minutes<90?h.minutes+' minutes':Math.round(h.minutes/60)+' hours'):'')},
+    (h.yours||[]).length?kSec({title:'Left for you'+(h.minutes?', about '+(h.minutes===1?'a minute':h.minutes<90?h.minutes+' minutes':Math.round(h.minutes/60)+' hours'):'')},
       kTrail(h.yours.map(y=>({what:y.text,detail:y.link?kLink(y.link.replace(/^https:\/\//,'').replace(/\/$/,''),y.link):'',state:'todo'})),{keep:8})):null,
     tell?kField(h.tell,tell):null,kBar({},did,later,other('Change something')),h.then?kText('When you’ve done it: '+h.then):null);
-  return kCard({selected:true,big:true,eyebrow:eye,title:s.title,sub:(h&&h.say)||s.detail},kBar({},did,later,kBtn('Help me with this',()=>goalOther(g,s,false),{icon:'sparkles'})));
+  return kCard({selected:true,big:true,eyebrow:eye,title:s.title,sub:(h&&h.say)||s.detail},goalReadLine(h),kBar({},did,later,kBtn('Help me with this',()=>goalOther(g,s,false),{icon:'sparkles'})));
 }
 /* what they'd have instead, in their words: Bento looks at the same step again */
 function goalOther(g,s,none){

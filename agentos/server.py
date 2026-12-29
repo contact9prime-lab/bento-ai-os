@@ -27334,6 +27334,7 @@ def _goal_full(g: dict) -> dict:
         p = _pursuit().get(store, v["mission"]["id"])
         v["mission"] = {**_pursuit_view(p, full=True), "log": [], "goal": None}
     v["tells"] = _tells("goal:" + g["id"])
+    v["uses"] = _goal_uses(g)
     from . import goalhas, goalwork
     with contextlib.suppress(Exception):             # what it has and who is on it: never the reason a goal's page can't open
         v["has"] = goalhas.view(state["cfg"], store, g, _output_roots(), v.get("belongs"))
@@ -27627,7 +27628,8 @@ async def api_goals():
     from . import company as companymod
     gm, store, cfg = _goals_mod(), state["store"], state["cfg"]
     busy = _GOAL_BUSY.get(usersmod.current() or "", {})
-    return {"goals": [{**gm.view(store, g, cfg), "busy": busy.get(g["id"], "")} for g in gm.listing(store)],
+    live = _mcp_live()
+    return {"goals": [{**gm.view(store, g, cfg), "busy": busy.get(g["id"], ""), "uses": _goal_uses(g, live, True)} for g in gm.listing(store)],
             "due": gm.due_now(store, cfg), "starters": gm.starters(store, cfg), "offer": _pursuit().for_company(cfg, store),
             "companies": [{"id": c["id"], "name": c["name"]} for c in companymod.companies(cfg)],
             "projects": [{"name": p["name"], "title": p.get("title") or p["name"], "goal": p.get("goal") or ""}
@@ -27986,15 +27988,94 @@ async def _guide_ask(cfg: dict, system: str, prompt: str, web: bool) -> tuple[st
     return text, why
 
 
+def _mcp_live() -> list | None:
+    """Every connected service of this account as its manager has it now, or None when none runs here."""
+    try:
+        return state["mcp"].status() if state.get("mcp") else None
+    except Exception:                                                # noqa: BLE001
+        return None
+
+
+def _goal_uses(g: dict, live: list | None = None, asked: bool = False) -> list[dict]:
+    """The services this goal names and how each stands now (goaluses). Never the reason a goal can't be shown."""
+    from . import goaluses
+    try:
+        return goaluses.of(state["cfg"], state["store"], g, live if asked else _mcp_live())
+    except Exception:                                                # noqa: BLE001
+        return []
+
+
+def _goal_uses_brief(live: list | None) -> bool:
+    """A service a goal names that its agents can't use is the person's to put right: one line in the Brief
+    for each, and on the goal's own record, taken out of the Brief again when it works. True when something
+    changed. Nothing is said while the services are still starting, or where none runs."""
+    from . import goaluses
+    gm, store = _goals_mod(), state["store"]
+    if live is None:
+        return False
+    changed = False
+    for g in gm.listing(store, "active"):
+        for r in _goal_uses(g, live, True):
+            key = f"goaluse:{g['id']}:{r['server'] or r['key'] or r['name']}"
+            had = store.db.execute("SELECT id, state, title FROM brief_items WHERE mission=? AND key=?", (gm.MISSION, key)).fetchone()
+            if r["state"] in goaluses.WAITS or r.get("trouble"):
+                title = (f"Sign in to {r['name']}" if r["act"] == "signin" else
+                         {"missing": f"Connect {r['name']}", "off": f"Switch {r['name']} on"}.get(r["state"], f"{r['name']} needs a look"))
+                if had and (had["state"] != "open" or had["title"] == title):
+                    continue                             # said already, or they put it aside
+                briefmod.add(store, gm.MISSION, "", "needs_you", title,
+                             body=f"{r['say']} Your goal “{g['title']}” uses it, and its agents can’t until this is done. Open the goal for the button.",
+                             key=key, space_id=g["space_id"], source={"type": "goal", "ref": "", "goal": g["id"], "place": "goals:" + g["id"]})
+                if not had:
+                    gm.note_change(store, g["id"], f"{r['say']} Nobody working on this can use it until that is put right.", "work", "Bento")
+                changed = True
+            elif r["state"] == "ready" and had and had["state"] in ("open", "later"):
+                store.brief_set(had["id"], state="done")
+                gm.note_change(store, g["id"], f"{r['name']} is connected again. Its agents carry on with it.", "work", "Bento")
+                changed = True
+    return changed
+
+
+async def _guide_look(g: dict, s: dict, system: str, prompt: str, uses: list) -> tuple[str, str, dict]:
+    """Bento's part of a step, looked up by the agent whose step it would be (a specialist, a department's
+    head, or the lead), with the goal's connected services in its hands. It reads and reports: kind `lookup`
+    keeps only what reads. Returns (answer, why it failed, {by, read}) where `read` is the services it did read."""
+    from . import goaluses
+    gm, store, cfg = _goals_mod(), state["store"], state["cfg"]
+    who = goaluses.doer(cfg, store, g, s)
+    defn = who["defn"] or {"name": who["name"], "soul": "You are the lead of this person's team, getting one step of their goal ready.",
+                           "tools": list(goaluses.LOOK_TOOLS), "builtin": 0, "model": ""}
+    tok, t0 = goaluses.LENT.set(goaluses.hands(uses)), time.time()
+    try:
+        res = await asyncio.wait_for(state["fabric"].run_subagent(defn, system + "\n\n" + prompt, kind="lookup", conversation_id=gm.chat(store, g["id"]),
+                                                                  space_id=g["space_id"], origin={"surface": "task", "ref": "goal"}), 420)
+    except asyncio.TimeoutError:
+        return "", "it took longer than 7 minutes", {}
+    finally:
+        goaluses.LENT.reset(tok)
+    read = []
+    with contextlib.suppress(Exception):
+        for u in uses:
+            if u["server"] and store.db.execute("SELECT 1 FROM audit WHERE action='mcp.use' AND resource LIKE ? AND outcome='ok' AND ts>=? AND principal_id=? LIMIT 1",
+                                                (f"mcp:{u['server']}/%", t0, defn["name"])).fetchone():
+                read.append(u["name"])
+    if res.get("status") != "ok":
+        return "", str(res.get("fault") or res.get("content") or "it didn't finish")[:300], {}
+    return str(res.get("content") or ""), "", {"by": who["words"], "read": read}
+
+
 async def _guide_one(uid: str, gid: str) -> bool:
     """One thing got ready. False when there is nothing to do or nothing here can think."""
-    from . import goalguide as gg, standby as _sb
+    from . import goalguide as gg, goaluses, standby as _sb
     gm, store, cfg = _goals_mod(), state["store"], state["cfg"]
     if not _sb.may_act() or (execmod.resolve_engine(cfg) == "aria" and not cfg.get("default_model")):
         return False
     rows = [gm.get(store, gid)] if gid else [g for g in gm.listing(store, "active") if gg.near(store, g)]
+    live = _mcp_live()
     for g in [g for g in rows if g]:
         s = None
+        uses = _goal_uses(g, live, True)
+        gg.stale(store, g, goaluses.sig(uses))               # a service connected since Bento's part was made: made again
         if gg.wants_fit(store, g):
             _GUIDE_BUSY[uid] = g["id"]
             try:
@@ -28008,8 +28089,19 @@ async def _guide_one(uid: str, gid: str) -> bool:
             await _guide_tell(uid)
             try:
                 web = s["kind"] == "step" and execmod.resolve_engine(cfg) != "aria"
-                text, why = await _guide_ask(cfg, gg.PREP_SYSTEM, gg.prep_prompt(store, g, s, cfg, p, web), web)
-                gg.keep(store, s["id"], None if why else gg.read_prep(text, s))
+                note, text, why, did = goaluses.note(uses), "", "none", {}
+                if s["kind"] == "step" and goaluses.hands(uses):
+                    # the goal names a service that is connected: the agent whose step this is looks it up
+                    text, why, did = await _guide_look(g, s, gg.PREP_SYSTEM, gg.prep_prompt(store, g, s, cfg, p, web, uses=note, hands=True), uses)
+                    if not why and gg.read_prep(text, s) is None:
+                        why = "its answer couldn't be read"
+                if why:
+                    text, why = await _guide_ask(cfg, gg.PREP_SYSTEM, gg.prep_prompt(store, g, s, cfg, p, web, uses=note), web)
+                    did = {}
+                got = None if why else gg.read_prep(text, s)
+                if got is not None:
+                    got.update(uses=goaluses.sig(uses), **({"by": did["by"], "read": did["read"]} if did.get("read") else {}))
+                gg.keep(store, s["id"], got)
                 gg.to_brief(store, g, s["id"])
             except BaseException:
                 gg.keep(store, s["id"], None)
@@ -28032,6 +28124,9 @@ async def _goals_tick(uid: str) -> None:
             await state["broadcast_user"]({"type": "brief", "action": "filed"}, uid)
             await state["broadcast_user"]({"type": "changed", "topics": ["goals", "brief"]}, uid)
             await _news_phones(uid)
+        with contextlib.suppress(Exception):
+            if _goal_uses_brief(_mcp_live()):
+                await state["broadcast_user"]({"type": "changed", "topics": ["goals", "brief"]}, uid)
         from . import standby as _sb
         if _GOAL_BUSY.get(uid) or not _sb.may_act():
             return
@@ -28890,9 +28985,13 @@ async def _goal_work(uid: str, g: dict, step: dict, cid: str) -> tuple[bool, str
     specialist, or the lead. What comes back is the step's result, a message in the goal's chat
     and a line in the Brief."""
     gm, store, cfg = _goals_mod(), state["store"], state["cfg"]
-    task = gm.work_prompt(store, g, step, cfg)
+    from . import goaluses
+    uses = _goal_uses(g)
+    note = goaluses.note(uses)
+    task = gm.work_prompt(store, g, step, cfg) + ("\n\n" + note if note else "")
     kind, _, name = (step["owner"] or "lead").partition(":")
     meta = {"goal": g["id"]}
+    goaluses.LENT.set(goaluses.hands(uses))             # whoever works for this goal holds its connected services (this task's own context)
     if kind == "department":
         res = (await state["fabric"].department_task(name, task, conversation_id=cid, company=g["company"],
                                                      space_id=g["space_id"], agreed=bool(step.get("agreed"))))["result"]
