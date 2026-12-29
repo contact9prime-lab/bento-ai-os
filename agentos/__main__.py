@@ -12267,6 +12267,72 @@ def _mind_cli(args):
             print(f"    {k['a'].split(':', 1)[1]} ↔ {k['b'].split(':', 1)[1]}  ×{k['n']}")
 
 
+def _reel_cli(args, cfg, store, what: str) -> int:
+    """`bento stage reel`: the reels here; one in words; `new` cuts one from the newest answer or writes one from your words
+    (--say); `make` films it (--look, --shape). Works with the server down."""
+    import asyncio as _aio
+
+    from . import executors as _ex, reel as rm, reelfilm, reelroom, stage as stagemod
+    looks = [x.strip().lower() for x in (getattr(args, "look", "") or "").split(",") if x.strip()]
+    bad = [x for x in looks if x not in rm.LOOKS]
+    if bad:
+        print(f"✗ there is no look called '{bad[0]}'. They are: {', '.join(rm.LOOKS)}")
+        return 2
+    say = getattr(args, "say", "") or ""
+    rows = rm.listing(store)
+    r = next((x for x in rows if x["id"] == what), None)
+    if what == "new" or (say and not r):
+        async def go():
+            if say:
+                from .tools import Toolbox
+                x = rm.new(store, {"title": rm._s(say, 80), "tag": "", "look": (looks or ["cutout"])[0], "accent": "", "source": "", "caption": "", "hashtags": [], "shots": []}, material=say, basis="words", **{"from": rm._s(say, 80)})
+                try:
+                    return await reelroom.write(cfg, Toolbox(cfg, store), store, x, say, "", (looks or [""])[0])
+                except Exception:
+                    rm.drop(store, x["id"])
+                    raise
+            lib = stagemod.library(store, 1)
+            if not lib:
+                raise ValueError("No answer on the Stage yet. Say what it's about: bento stage reel new --say \"…\"")
+            return await reelroom.from_story(store, cfg, lib[0]["conversation_id"], lib[0]["answer_to"], (looks or [""])[0])
+        try:
+            r = _aio.run(go())
+        except (ValueError, RuntimeError) as e:
+            print(f"✗ {e}")
+            return 1
+        print(f"{r['id']}  {rm.words(r)}\n")
+        if not getattr(args, "make", False):
+            print(f"Make the video: bento stage reel {r['id']} --look {','.join(looks) or r['reel']['look']} --make")
+            return 0
+    if not r:
+        if what:
+            print(f"✗ no reel here called '{what}'")
+        elif not rows:
+            print("No reel yet. bento stage reel new cuts one from your newest answer, and --say \"…\" writes one.")
+        for x in rows:
+            print(f"  {x['id']}  {x['reel']['title'] or x.get('from') or 'A reel'}  ({len(x['reel']['shots'])} shots, {len(rm.films(store, x['id']))} videos)")
+        return 2 if what else 0
+    if not getattr(args, "make", False):
+        print(rm.words(r))
+        for f in rm.films(store, r["id"]):
+            print(f"  ▶ {rm.film_path(store, r['id'], f['name'])}")
+        return 0
+
+    async def step(ev):
+        b = ev.get("busy") or {}
+        print(f"\r  {b.get('look', '')} {round((b.get('p') or 0) * 100)}%   ", end="", flush=True)
+    try:
+        reelroom.BUSY[("", r["id"])] = {"what": "film", "t0": __import__("time").time(), "p": 0.0}
+        got = _aio.run(reelroom.film(cfg, store, "", r["id"], looks or [r["reel"]["look"]], getattr(args, "shape", "") or "tall", True, step, _ex.default_workspace(cfg)))
+    except (ValueError, RuntimeError) as e:
+        print(f"\n✗ {e}")
+        return 1
+    print()
+    for f in got:
+        print(f"✓ {f['path']}")
+    return 0
+
+
 def _stage_cli(args) -> int:
     """`bento stage` — the Stage in a terminal (stage.py). Reads the rows directly, so a
     headless box can see what its answers showed with the server down. Each scene is drawn
@@ -12304,6 +12370,8 @@ def _stage_cli(args) -> int:
             for r in rows[::-1]:
                 print(f"  {r['id']}  {r.get('point') or r['question']}  ({bigmod.STATES.get(r['state'], r['state'])})")
         return 2 if what and not got else 0
+    if act == "reel":
+        return _reel_cli(args, cfg, store, what)
     if act == "big":
         if what not in ("on", "off"):
             st = stagemod.settings(cfg)
@@ -15532,7 +15600,11 @@ def main():
     p_sk.add_argument("--replace", action="store_true", help="install: overwrite a copy that is there")
     p_st = verb("stage", help="answers shown, not only written: the Stage's stories, boards and Answer BIG")
     p_st.add_argument("action", nargs="?", default="show",
-                      choices=["show", "list", "boards", "big", "keep", "drop", "xray", "live", "pictures", "contact", "export"])
+                      choices=["show", "list", "boards", "big", "keep", "drop", "xray", "live", "pictures", "contact", "export", "reel"])
+    p_st.add_argument("--say", default="", help="reel new: write one from these words (the facts it may use)")
+    p_st.add_argument("--look", default="", help="reel: poster, cutout, studio, popup, gallery, podium, scrap, screen or loud; several with commas")
+    p_st.add_argument("--shape", default="tall", choices=["tall", "square", "wide"], help="reel: 9:16, 1:1 or 16:9")
+    p_st.add_argument("--make", action="store_true", help="reel: make the video")
     p_st.add_argument("what", nargs="?", default="",
                       help="show: a chat id (the last chat with a story by default) · big: on|off · "
                            "keep: the chat id · drop: a board id · xray: a chat, a run, a mission or a flow · "

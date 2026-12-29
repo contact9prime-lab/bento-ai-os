@@ -112,7 +112,7 @@ def test_every_face_can_export_it():
     src = (ROOT / "agentos/server.py").read_text()
     assert '@app.get("/api/stage/scene/{sid}/export")' in src
     cli = (ROOT / "agentos/__main__.py").read_text()
-    assert '"contact", "export"])' in cli and "bpdoc.html(store, r[0]" in cli
+    assert '"contact", "export", "reel"])' in cli and "bpdoc.html(store, r[0]" in cli
     painter = (ROOT / "agentos/ui/src/js/24v-blueprint.js").read_text()
     assert "'/export?format='" in painter and "'Document (PDF)'" in painter
     for f in ("agentos/telegram.py", "agentos/whatsapp.py"):

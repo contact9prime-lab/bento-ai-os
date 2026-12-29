@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.146.0 — 2026-12-29
+
+Asked for as "the stage has to be built like a reel factory".
+
+- **An answer opens on the Stage as a reel**: one line a shot, the words that matter set large, one real object, a cut on the beat. It is cut from the
+  answer's own scenes at once, with no AI call. **Pictures** goes back to it scene by scene.
+- **Nine looks**: Poster, Cut-out, Studio, Pop-up, Gallery, Podium, Scrapbook, Screen and Loud. Tap one and the same reel is redrawn in it.
+- **Reels**, a new tab on the Stage: say what it's about, or pick an answer or a goal. Bento writes it, and you change any line, picture, shape or look, by hand or in words.
+- **Real videos**: 1080 across, 30 frames a second, H.264 and AAC, with music, sounds and your agent's voice. Tick several looks to make them all. A caption and hashtags are ready to copy.
+- **It comes to your phone**: say "make it a reel" on Telegram or WhatsApp and the video arrives there. `bento stage reel` does it from a terminal.
+- A line with a number nobody gave is left out, and said. Everything is drawn on your computer: no video service and nothing uploaded.
+- **Your own picture** can stand in any line. Free photographs can be looked up once Wikimedia has the contact address it asks for, set from the same place.
+- 105 photographed objects and three typefaces come with Bento for it (CC0 and the Open Font License).
+
 ## 0.145.0 — 2026-12-29
 
 Asked for with two pictures of a goal: "why is bento waiting so much of time in the goals to reach to the next step, I mean somethings can be done" and

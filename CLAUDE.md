@@ -1980,6 +1980,31 @@ room, cut its top off, made it soft, and its labels (laid out narrow) were one w
 - **The clear space is written once** (`pad_of`), read by the photographer and the page. The test runs the page's own arithmetic in Node.
 - A picture taken for another shape is shown fitted while the right one is taken, never stretched.
 
+**An answer is also a reel, and a reel is data a page of ours draws** (`agentos/reel.py` the script, `reelroom.py` jobs, `reelfilm.py` the video,
+`ui/assets/reel/{reel,looks,sound,film}.js`, `24zp-reels.js`, `60-reels.css`, `/api/reels*`, `stage_file` format `reel`, `send_reel`, `bento stage reel`; `docs/stage.md`,
+`tests/test_reels.py`, live `packaging/dev/reels/run.py [--phone] [--real]`, objects `packaging/dev/reels/props.py`). Asked for as "the stage has to be built like a reel
+factory". Fifteen rules:
+- **One function draws any moment** (`make(script).draw(ctx, t)`), for the Now tab, the nine previews, the shelf and the film. Never a second painter, never state
+  between frames, never `Math.random` or the clock (`rnd` is seeded), or the film stops being what was shown.
+- **A look is a set of rules in looks.js** (ground, one colour, two typefaces, how a thing is printed, how words land, the cut), and its name in `reel.LOOKS`,
+  `LOOK_WORDS`, `FITS`, the tool and the CLI (the test compares them). They are ours: never copy a brand's or another product's name, assets or templates.
+- **Look at a contact sheet of all nine after any change**, tall and wide, with a thing, with bars, a list, a number, a photograph and with nothing. A shot with nothing
+  to show sets its words bigger, in the middle (`plan({bare})`).
+- **A first cut costs nothing** (`from_story`, plain code over the scenes), so an answer always has a reel and it is there at once. The AI is asked only when a person presses Write or Change.
+- **Every number was given** (`unknown`, against the material): the line is dropped and named. A photograph is found by words (`look_for`), never by an address.
+- **One idea a shot, 15 words, the large words are words of the line** (`key_of`).
+- **What takes a map, a blueprint, a model or a film's place is not a reel** (`REEL_KINDS`): those open as they were, with everything that can be tapped.
+- **The film's browser has no network** (`Fetch` answers one made-up https page and fails the rest; https because the video encoder exists only in a secure context).
+- **ffmpeg reads the pictures with `-r 30`**, never `-framerate` (it is ignored for raw H.264 and the timing is wrong), and is told how long with `-t`, never `-shortest`.
+- **Films are never backed up** (`reel.FILMS` in `backup.SKIP_NAMES`); the script is.
+- **In the Now tab it is drawn at the window's own shape** (`fit`): stretched to it, every letter was wide.
+- Measured on four cores with no graphics card: an answer is playing 0.6 s after the Stage opens, a 17 s reel at 1080x1920 takes about 30 s alone.
+- **An object that has nothing to do with the line is worse than none.** Real Claude Code put a gate for "through" and a table for "the one" while it counted on photographs nobody could
+  look up (Wikimedia's contact was not set), so the prompt says when there is no library (`photos=False`) and a stand-in needs an exact match (`near=0`).
+- **The tool sends nothing.** The first cut sent the video to the chat's phone from `stage_file`, so a phone chat carried on at the desk let an agent reach that phone; the "no agent can
+  forward a chat" test caught it. The bridge the question came through does it (`reelroom.follow`, by the time the turn began).
+- **Their own picture is redrawn by the page before it is sent**, which also drops where it was taken; the server keeps only JPEG, PNG and WebP bytes (`keep_pic`).
+
 **A BIG answer is a place made for one question, drawn by the AI in a locked box** (`agentos/big.py` the offer, direction, drawing and
 records, `bigsource.py` maps, photographs and scans, `bigscene.py` the box and the checks, `bigshoot.py` the photographer,
 `ui/assets/stage/{engine,surfaces,place,map}.js` + `GUIDE.md`, `stage_examples/`, `24zm-big.js`, `54-big.css`, `/api/stage/big*`, `show_big`, `bento

@@ -193,6 +193,41 @@ async def send(store, tg, wa, channel: str, to: str, what: str, cid: str,
             "message": f"{tgt['name']} on {word} now carries this chat on. The session it had is kept."}
 
 
+async def send_reel(store, tg, wa, channel: str, to: str, r: dict, name: str = "") -> dict:
+    """One film of a reel to one of the person's own chats, with its caption ready to post. The same four rules."""
+    from . import reel
+    tgt = next((t for t in targets(tg, wa) if t["channel"] == channel and t["to"] == str(to)), None)
+    if not tgt or not tgt["ready"]:
+        return {"ok": False, "message": (tgt or {}).get("why") or "That isn't one of your chats. Pick one from the list."}
+    F = reel.films(store, r["id"])
+    f = next((x for x in F if x["name"] == name), F[-1] if F and not name else None)
+    p = reel.film_path(store, r["id"], f["name"]) if f else None
+    if not p:
+        return {"ok": False, "message": "Make the video first, then send it."}
+    word = "Telegram" if channel == "telegram" else "WhatsApp"
+    said = await film_to(tg if channel == "telegram" else wa, channel, to, p, r)
+    return {"ok": not said, "message": said or f"Sent the reel to {tgt['name']} on {word}."}
+
+
+async def film_to(bridge, channel: str, to: str, p, r: dict) -> str:
+    """The video itself, small enough for the channel, then the words to post with it. '' or why not."""
+    import asyncio
+    from . import stageclip
+    x, data = r["reel"], await asyncio.to_thread(p.read_bytes)
+    mime = "video/webm" if p.suffix == ".webm" else "video/mp4"
+    got = await stageclip.fit(data, mime, (48 if channel == "telegram" else 15) * 1024 * 1024)
+    if not got:
+        return "The video is too large for that chat, and ffmpeg isn't here to make it smaller."
+    key = int(to) if channel == "telegram" else str(to)
+    res = await bridge.send_video(got[0], got[1], x["title"][:200], key)
+    if str(res).startswith("[error]"):
+        return str(res).replace("[error] ", "")
+    post = "\n\n".join(t for t in (x["caption"], " ".join(x["hashtags"])) if t)
+    if post:
+        await bridge.send(post, key)
+    return ""
+
+
 def _chat_of(ref: str) -> tuple[str, str]:
     """('telegram', '1145038494') from a session's channel_ref, or ('', '')."""
     channel, _, to = (ref or "").partition(":")
