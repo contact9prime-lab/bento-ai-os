@@ -64,6 +64,28 @@ added gets only the tools a new person in a department gets.
 What a step may do is what that agent may always do. Anything that needs your yes still asks you,
 on your screens and your phone.
 
+### A goal that uses a service
+
+Say the service in the goal, such as *Track my portfolio on INDmoney*, and the goal works through it. The goal
+gives the work to its company, the agent whose step it is uses the service through its own executor, and
+what goes wrong comes back to you.
+
+![A goal's next step with the figures an agent read from the broker, and a line saying who read them from where](screenshots/goal-uses-read.png)
+
+- **Connected:** the agent whose step it is reads what the step needs, and the card says who read it from where.
+  It only reads while it gets a step ready for you. Whoever does one of Bento's own steps for that goal has the
+  service too, and anything that changes something there still asks you.
+- **Not connected, not signed in, or switched off:** the goal says so above everything else, with **Connect**,
+  **Sign in** or **Open Connectors**. Its agents don't make you a form to fill in by hand in its place. The same
+  line is in your [Brief](brief.md), and it goes away by itself when the service works.
+- **It answers with an error:** you see what it said, in its own words, and **Try again** has the agent ask once more.
+- **Then it carries on.** Once the service works, Bento's part of the step is made again with it.
+
+![A goal's page saying its agents can't reach the service, with the way to put it right](screenshots/goal-uses-needs-you.png)
+
+A service counts when the goal names it: one you connected, by its name, or one Bento knows how to connect.
+`bento goals` lists each with how it stands. A terminal can say set up or not, never connected.
+
 ## Today's step comes to you
 
 On the day, the step is on the desktop, at the top of your phone's Home, in your Brief (and in the

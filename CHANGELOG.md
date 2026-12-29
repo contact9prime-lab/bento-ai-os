@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.142.0 — 2026-12-29
+
+Reported with a goal on INDmoney whose next step was a sheet to fill in by hand: "instead of connecting to mcp it is throwing issues … those things are not getting thrown back at me to check … the connection seems missing", and "the connections should be done through the agents … the goal is the orchestrator and it has company to work on its behalf which is led by the lead agents and agents have executors".
+
+- A goal knows the services it names (INDmoney, or any connector of yours by its name) and how each stands here: connected, not signed in, switched off, not answering, or not connected yet.
+- Bento's part of your next step is now done by the agent whose step it is (the specialist it fits, a department's head, or your lead), with the goal's connected services in its executor. It reads what the step needs and the card says who read it from where. Before, that part could only think and search the web, so it never saw a connected service and made a form to fill in by hand.
+- While getting a step ready that agent only reads. Whoever does one of Bento's own steps for the goal holds its services too, and anything that changes something still asks you.
+- When a service can't be used, the goal says so above everything else, with Connect, Sign in or Open Connectors. The same line goes into the Brief and onto the goal's record, and leaves the Brief by itself when the service works.
+- An error from a service comes back to you in its own words, with Try again. It is read from the ledger, so nothing an agent was refused is lost.
+- Once the service works, Bento's part of the step is made again with it. That includes steps made ready before this version.
+- Your lead hears how a goal's services stand whenever you talk about that goal, and is told not to work round one.
+- `bento goals` lists each goal's services with how they stand.
+- "about 1 minutes" on a step now reads "about a minute".
+
 ## 0.141.0 — 2026-12-29
 
 Asked for as "for different goals we should be able to assign different groups on the channels to avoid flooding the place".

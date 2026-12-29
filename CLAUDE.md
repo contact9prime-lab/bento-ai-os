@@ -1034,6 +1034,35 @@ on the scripted goal: 2.8 screens and 11 blocks on a desktop before, 1.8 and 6 a
   mission's news) sent the goal's page to its top. Found only because a picture would not stay scrolled. `has.py` scrolls, reloads and reads the place back.
 - **A yes beside its mission keeps one button on the top card** (`data-held=see`, `go.at` is the mission), which opens Now and marks the row (`kSeek`).
 
+**A goal works through the services it names, by its own agents** (`agentos/goaluses.py`: `named`/`of`/`state_of`/`trouble`/`note`/`hands`/`sig`/
+`doer`/`LENT`/`LOOK_TOOLS`, kind `lookup` in `run_subagent`, `goalguide.prep_prompt(uses=, hands=)`/`stale`, `server._goal_uses`/`_guide_look`/
+`_goal_uses_brief`, `goals.uses_note`, `goalUses`/`goalReadLine` in 27h; `docs/goals.md#a-goal-that-uses-a-service`, `tests/test_goal_uses.py`, live
+`packaging/dev/goal-uses/run.py` with `broker_mcp.py` and `brain.py`). Reported with a goal on INDmoney whose next step was a sheet to fill in by hand:
+"instead of connecting to mcp it is throwing issues … not getting thrown back at me to check", then "the connections should be done through the
+agents … the goal is the orchestrator and it has company to work on its behalf which is led by the lead agents and agents have executors". Bento's part
+of a step was a closed question with the web at most, so it never saw a connected service. Ten rules:
+- **Nothing is stored.** The services are read from the goal's own words (title, finish, open steps, answers), how each stands from the running MCP
+  manager (`None` in a terminal, which then says set up and never connected), and what went wrong from the ledger.
+- **A name counts when it is one.** A server by its own name, unless that name is an ordinary word (`PLAIN`: time, files, memory); a catalogue service
+  by its title or alias; and an ordinary word (`ORDINARY`: kite, runway, notion) only with its capital or when the goal is about that kind of work.
+  Every new ordinary name needs its control in the test.
+- **The goal asks its company, and an agent's executor does the reading** (`doer`: `goals.owner_for`, the choice Bento's own steps are given out by;
+  a department gives its head). The lead is the last resort. Never a helper invented for the purpose.
+- **Lent, never granted** (`LENT`, a contextvar set around a goal's own work and read in `run_subagent`): `mcp:<server>` in the hands of whoever works
+  for the goal now, for that work only. A desk's people inherit it through their tasks. Each call is still the gate's decision.
+- **A look only reads** (kind `lookup`): of what the agent holds, `LOOK_TOOLS` and the services' tools the gate calls safe. No writing, filing, asking
+  for more, or asking a colleague. Whoever does one of Bento's OWN steps has the service whole, and a change there asks.
+- **A service nobody can use is the person's, said above everything** (`goalUses`: Connect, Sign in, Open Connectors), in the Brief (`goaluse:` keys,
+  told once, taken back when it works) and on the goal's record. The prep is told not to design a way round it; the button is the page's, never the model's.
+- **An error is read from the ledger** (`trouble`: `mcp.use` rows of the goal's chat with outcome error, newer than its last ok, a day at most), and
+  said in the service's own words. **It stays in its agents' hands**: found by the live run, a service taken away after an error could never be tried
+  again, so Try again did nothing.
+- **Bento's part is made again when a service's state changes** (`stale`: the `sig` kept with the prep). One with no `uses` key was made before this
+  and is made again too. Trouble doesn't change the sig, or an error would loop.
+- **Nothing is said while services start** (`starting` is neither waiting nor ready), or every restart filed a Brief line.
+- **No agent connects anything here.** goaluses reads; connecting is `mcpSignIn`/`mcpConnectCurated` at the person's tap.
+Not run: a real INDmoney sign-in (its card is drawn, the button not pressed), a CLI brain doing the look, and a department's head as the doer live.
+
 ## Home, work you can watch, and what's next
 
 `agentos/home.py` (what waits, `/api/home`), `works.py` (live and finished work, `/api/work`, `work_plan`), `nextup.py` (`/api/next`),

@@ -309,7 +309,7 @@ function goalOne(page){
   if(g.mission)goalThought(main,g,shelf);
   else if(g.state==='active'){
     // with no step left and somebody to do the work, letting Bento work out the way is the next thing, so it takes that card's place
-    const bare=(g.now||{}).kind==='empty'&&(g.offer||g.untied),now=bare?(goalTalking(g)?goalTalkCard(g):null):goalNow(g);
+    const bare=(g.now||{}).kind==='empty'&&(g.offer||g.untied),now=bare?(goalTalking(g)||goalUses(g)?kStack(goalTalking(g)?goalTalkCard(g):null,goalUses(g)):null):goalNow(g);
     if(now)main.append(now);goalStart(main,g,bare);
   }
   if(!g.mission&&g.past){pursuitTake(g.past);const on=pursuitOnward(g.past);if(on)main.append(on)}

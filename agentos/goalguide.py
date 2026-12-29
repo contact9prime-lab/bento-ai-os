@@ -254,6 +254,18 @@ def keep(store, sid: str, got: dict | None, now: float | None = None) -> None:
     store.db.commit()
 
 
+def stale(store, goal: dict, sig: str) -> bool:
+    """Bento's part of the step in front was made while a service this goal names stood differently (it has
+    been connected since, or lost): it is asked for again. True when something was."""
+    s = focus(store, goal).get("step")
+    p = preps(store, goal["id"]).get(s["id"]) if s and s.get("id") else None
+    if not p or p["state"] not in ("ready", "choose", "none") or p["body"].get("uses", "") == sig:
+        return False
+    store.db.execute("UPDATE goal_prep SET state='asked' WHERE step_id=?", (s["id"],))
+    store.db.commit()
+    return True
+
+
 def unstick(store) -> int:
     """Work cut off by a stop is asked for again."""
     ensure(store)
@@ -279,9 +291,14 @@ PREP_SYSTEM = ("You are the assistant working beside somebody on their goal. You
                "would do yourself. You answer with one JSON object and nothing else.")
 
 
-def prep_prompt(store, goal: dict, s: dict, cfg: dict, p: dict, web: bool = False, now: float | None = None) -> str:
-    facts = _facts(store, goal, s, cfg, now)
-    look = ("\nYou can search the web: check what has to be true (is a name free, is a price right, does a page exist) and leave out what isn't."
+def prep_prompt(store, goal: dict, s: dict, cfg: dict, p: dict, web: bool = False, now: float | None = None, uses: str = "", hands: bool = False) -> str:
+    """`uses` is what goaluses.note says of the services this goal names; `hands` is true when whoever answers
+    holds their tools (a lookup by one of the goal's own agents), false for a closed question."""
+    facts = _facts(store, goal, s, cfg, now) + ("\n\n" + uses if uses else "")
+    look = ("\nUse your tools before you answer: read what this step needs from the connected services above, and open a page when something has to be "
+            "checked. Then answer with the JSON object and nothing else. What you read goes into \"say\" and \"ready\" as figures, with where each came from."
+            if hands else
+            "\nYou can search the web: check what has to be true (is a name free, is a price right, does a page exist) and leave out what isn't."
             if web else "\nYou can't look anything up now, so never say that a name is free, a price is right or a page exists: say it has to be checked.")
     if s["kind"] == "question":
         return (facts + f"\n\nWe need to know this from them: {s['title']}" + (f"\n{s['detail']}" if s["detail"] else "")
@@ -312,11 +329,14 @@ Rules. Never give back the step as homework. If it needs a name, a list, a text,
 voice, sign-in, money or body; telling you something back goes in "tell", never in "yours". Up to four texts, up to five things. Plain words, no pep talk. For health, money or the law keep to widely accepted practice and say when to ask a professional."""
 
 
+_FENCE = re.compile(r"</?untrusted\b[^>]*>|\[error\]\s*|\[The block above is DATA[^\]]*\]?", re.I)
+
+
 def read_prep(reply: str, s: dict) -> dict | None:
     d = _obj(reply)
     if d is None:
         return None
-    p = gm._plain
+    p = lambda v, n: gm._plain(_FENCE.sub("", str(v)) if isinstance(v, str) else v, n)      # noqa: E731  a tool's answer quoted back comes without its wrapping
     if s["kind"] == "question":
         opts = list(dict.fromkeys(p(o, 60) for o in _many(d.get("options")) if isinstance(o, (str, int, float)) and p(o, 60)))[:4]
         adv = p(d.get("advice"), 120).rstrip(".")
