@@ -43,7 +43,11 @@ function goalTalkCard(g){
 }
 /* Goals itself is doing one of its steps, with nothing thinking about the goal by itself */
 function goalBentoNow(g,s){
-  return kCard({big:true,eyebrow:'Nothing for you now',title:s?'Bento is on it: '+s.title:'Bento is on it',sub:[g.busy?'Now: '+g.busy:'',s?[goalWho(s)!=='Bento'?goalWho(s)+' has it':'',s.when].filter(Boolean).join(', '):''].filter(Boolean).join('. ')});
+  const on=(g.steps||[]).filter(x=>x.kind==='work'&&x.state==='doing');
+  if(on.length>1)return kCard({big:true,eyebrow:'Nothing for you now',title:'Bento is doing '+(['','','two','three'][on.length]||on.length)+' things at once'},kTrail(on.map(x=>({what:x.title,who:goalWho(x),state:'going'}))));
+  const x=on[0]||s;
+  if(x&&!on.length)return kCard({big:true,eyebrow:'Nothing for you now',title:'Bento does the next one: '+x.title,sub:[goalWho(x)!=='Bento'?goalWho(x)+' has it':'',x.wait||x.when].filter(Boolean).join('. ')});
+  return kCard({big:true,eyebrow:'Nothing for you now',title:x?'Bento is on it: '+x.title:'Bento is on it',sub:x?goalWho(x)!=='Bento'?goalWho(x)+' has it now.':'':g.busy});
 }
 
 /* the person's own next thing: who should do it, a question, a step, a checkpoint, or a plan that ran out */
@@ -55,6 +59,8 @@ function goalMine(g){
   else if(f.kind==='checkpoint')c=kCard({selected:true,big:true,eyebrow:'A checkpoint · '+goalWhenCap(s.when),title:s.title,sub:s.detail},
     kBar({},kBtn('Yes',()=>goalStep(g.id,s.id,{action:'answer',note:'Yes'}),{kind:'primary',icon:'check'}),kBtn('Not yet',()=>goalStep(g.id,s.id,{action:'answer',note:'Not yet'}))));
   else if(f.kind==='bento')c=goalBentoNow(g,s);
+  // a check on work that isn't done yet is said with its day, and asked then (goalorder.for_you)
+  else if(f.kind==='wait')c=kCard({big:true,eyebrow:'Nothing for you now',title:g.busy?'Bento is on it: '+g.busy:'The next one for you is '+s.when,sub:goalWhenCap(s.when)+': '+s.title});
   else if(f.kind==='empty'&&!g.mission)c=kCard({selected:true,big:true,title:'What should happen next?',sub:'The plan has run out. Bento can work out the next stretch from where you are.'},
     kBar({},kBtn('Plan the next steps',()=>goalLook(g),{kind:'primary',icon:'sparkles'})));
   if(c)c.dataset.goalnow=f.kind;
@@ -62,7 +68,7 @@ function goalMine(g){
 }
 function goalNow(g){
   const c=goalMine(g),talk=goalTalking(g)?goalTalkCard(g):null,u=goalUses(g);
-  return c?kStack(talk,u,c,goalAfter(g.now||{})):u?kStack(talk,u):talk;
+  return c?kStack(talk,u,c,goalAfter(g.now||{},g.today,g.did_today)):u?kStack(talk,u):talk;
 }
 /* The services this goal names that its agents can't use: said above everything, each with the way to put it
    right. Its agents work through them, so nothing is offered to do by hand in their place (goaluses.py). */
@@ -82,9 +88,11 @@ function goalUses(g){
 /* who looked, and where the figures came from */
 function goalReadLine(h){return h&&(h.read||[]).length?kNote((h.by||'Bento')+' read this from '+h.read.join(' and ')+'.','ok'):null}
 /* what this leads to, whose turn it is and when */
-function goalAfter(f){
+function goalAfter(f,today,did){
   const rows=(f.after||[]).map((a,i)=>(i?'Then ':'After this, ')+(a.who==='bento'?goalBy(a.by):'you')+': '+a.title+(a.when?', '+a.when:''));
   if(f.more)rows.unshift(f.more===1?'One more thing waits behind this one.':f.more+' more things wait behind this one.');
+  // the card itself says what Bento is doing: under it, only what it has done already today
+  if(f.kind!=='bento'){if(today)rows.unshift(today)}else if((did||[]).length)rows.unshift('Done today: '+did.slice(0,3).join('; ')+(did.length>3?'; and '+(did.length-3)+' more':'')+'.');
   return rows.length?kLines(rows):null;
 }
 function goalBy(by){by=String(by||'').replace(/^@/,'');return by?by.charAt(0).toUpperCase()+by.slice(1):'Bento'}

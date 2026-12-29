@@ -46,7 +46,7 @@ A plan is made of four kinds of step:
 | A step | Something you do, usually on a day |
 | A checkpoint | A yes or no on a date: *Have you run 10 km?* The answer decides what comes next |
 | A question | Something Bento needs to know. It waits until you answer |
-| Bento's step | Work Bento does itself, on its day |
+| Bento's step | Work Bento does itself, as soon as what it needs is done |
 
 ## Who does the work
 
@@ -63,6 +63,45 @@ added gets only the tools a new person in a department gets.
 
 What a step may do is what that agent may always do. Anything that needs your yes still asks you,
 on your screens and your phone.
+
+### Bento doesn't wait for the date
+
+A date in the plan says by when. Bento starts each of its own steps as soon as it can, up to three at once, each with
+a different one of its people:
+
+- **Nothing in the way**: it starts now, even when the plan says tomorrow.
+- **It needs another step first**: it starts the moment that one is back, and is given what it found.
+- **It needs that day**, like the takings of Saturday's stall: it waits for the day, and says why.
+
+The plan shows which it is under each step. **Start now**, on a step or in **What Bento does**, starts one that is
+waiting. A day you chose yourself is kept. When something doesn't work, Bento tries again the next day, once.
+
+At most eight steps of a goal start early in one day, so a plan of weeks doesn't use up your AI in an evening. A small
+machine does one at a time.
+
+Your own part keeps to its day. A check such as "did the practice make money?" is asked on its date, or sooner when the
+work it judges is finished. Until then the page says there is nothing for you and what is being done meanwhile. "Not
+yet", said before that day, changes nothing: it is asked again on the day.
+
+![A goal's page with nothing for the person to do: Bento is doing two things at once, with who does each](screenshots/goal-side-by-side.png)
+
+![What Bento does about a goal: two steps being worked on, one that starts after another, one that waits for its day, each with Start now](screenshots/goal-what-waits.png)
+
+### Is anything watching it? Bento asks
+
+Without a mission, Bento does its own steps of the plan, once each. Nobody checks how they turn out and nothing is
+repeated. So when most of what is left is Bento's, it asks: **Shall I run a mission on this goal?** The question is at
+the top of the goal, in its chat, in the Brief and on your phone, with what a mission would do, what it asks you before,
+and its limits. Answer it in one place and it goes from the others.
+
+- **Yes, start it** starts one from this plan. **What it may do** shows the whole agreement first.
+- **Not now** is left alone for three weeks. The goal then has one line saying no mission is running, with **Start one**.
+- In the chat you can ask "is anything checking this?" and say yes there too.
+
+A goal about money starts on paper. Under the goal's next thing, one line says what Bento did today, what it is doing and
+what comes next. Once a mission runs, each step it does names it, and opens it.
+
+![A goal asking whether to run a mission: what it would do, what it asks before, its limits, and Yes, What it may do, Not now](screenshots/goal-asks-mission.png)
 
 ### A goal that uses a service
 
@@ -347,6 +386,7 @@ bento goals today                        what's due, with what Bento got ready f
 bento goals pick channel 2               take the second of what it offers
 bento goals done marathon                today's step, done
 bento goals move marathon --day tomorrow
+bento goals now marathon "three races"    start one of Bento's steps without waiting
 bento goals answer marathon "No injuries"
 bento goals progress customers 4
 bento goals show marathon                the whole plan, who is on it, its files, findings and what it built

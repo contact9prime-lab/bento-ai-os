@@ -271,7 +271,8 @@ function gbNext(g,c){
   if(f.kind==='question')return gbQuestion(s,h,t=>goalAnswer(g,s,t||(!s.ask&&h&&h.advice?h.advice+' (Bento’s choice)':'')));
   if(f.kind==='bento'){const w=g.working||{},a=w.asked,x=w.status;                  // what they asked of it first, then what it is doing
     if(a&&a.state!=='check')return gbNow(a.goal?'You changed the goal':'You asked: \u201c'+a.words+'\u201d',a.title,gbP(a.say));
-    return x?gbNow('Nothing for you now',x.title,gbP([x.line,x.also].filter(Boolean).join(' '))):gbNow('Nothing for you now',s?'Bento is on it: '+s.title:'Bento is on it',gbP(s?cap(s.when):w.say))}
+    return x?gbNow('Nothing for you now',x.title,gbP([x.line,x.also].filter(Boolean).join(' '))):gbNow('Nothing for you now',s?(s.state==='doing'?'Bento is on it: ':'Bento does the next one: ')+s.title:'Bento is on it',gbP(s?s.wait||'':w.say))}
+  if(f.kind==='wait')return gbNow('Nothing for you now',g.busy?'Bento is on it: '+g.busy:'The next one for you is '+s.when,gbP(cap(s.when)+': '+s.title));
   if(f.kind!=='step'&&f.kind!=='checkpoint')return null;
   const eye=(f.kind==='checkpoint'?'A checkpoint':'Your next step')+(s.when?', '+s.when:''),bar=gbStepBar({id:g.id,step:s});
   if(!h||f.kind==='checkpoint')return gbNow(eye,s.title,gbP(s.detail),bar);

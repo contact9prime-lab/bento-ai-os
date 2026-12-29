@@ -832,6 +832,35 @@ here still says "the mission decides", read "the goal": the `pursuits` row is th
 Measured with real Claude Code on three goals at once (ten customers changed to twenty, three shares with the market shut, twelve books in a year): studied and agreed in 5 minutes, three
 missions out at 6 to 7, and the change of goal said back in under a minute. A first day used 1.6 to 2.4 million tokens in 10 minutes, most of it study, so it asks to carry on.
 
+**A date in a goal's plan is a "by", and each step says what it waits for** (`agentos/goalorder.py`, columns `needs`/`only_on`/`judged`/`go`/`early`/
+`began_at` on `goal_steps`, `goals.due_work(room=, skip=)`/`to_sort`/`_order`, `_goal_sort`/`_goal_room`/`_GOAL_BUSY` in server.py, focus kind `wait`,
+`goalSooner`/`goalBentoNow`, `bento goals now`, `goal_update`'s `now`; `docs/goals.md#bento-doesnt-wait-for-the-date`, `tests/test_goal_order.py`, live
+`packaging/dev/goals/order.py`, `--real` with Claude Code). Reported with two pictures: four pieces of Bento's research sat until "tomorrow", and a check
+meant for 9 January was asked on 29 December. Nine rules:
+- **`goalorder.wait` is the only answer** to why a step of Bento's hasn't started: after another step, its own day (with why), or nothing. `for_you` is the
+  same for the person's: a checkpoint before its day only when what it judges was named and is finished.
+- **The plan says it** (`needs` by title, `only_on` in words; asked for in the draft, goal_save and goal_update). A step nobody judged is asked about once
+  (`_goal_sort`, `_guide_ask`, no tools), and starts nothing early until then; no answer is `plain` (words that name a day, else dates in order).
+- **Starting early is no permission.** Same people, same gate, same cards. `agreed` is still only what the person saw.
+- **Side by side**: `AT_ONCE` for an account and a goal, one per doer (the lead's own steps are turns in the goal's chat, so one at a time), one on a lite
+  machine. `EARLY_A_DAY` holds a long plan to a day's worth.
+- **A look has its goal to itself**: none starts while its steps run, and no step starts while `look_why` is set.
+- **A step that failed waits for tomorrow** (`hold`). Without it, moved to tomorrow meant started again at once, round and round.
+- **A day the person chose is kept** (`hold`, judged YOURS), and Start now (`go`) beats everything.
+- **"Not yet" before a check's day isn't a miss**: `set_step` leaves it open. It had the plan rewritten.
+- **A missed checkpoint lets nothing through** that needs it; a skipped or failed step does. Needs never make a ring (`_loops`).
+
+**A goal with no mission says so and asks for one** (`goalwork.wants_to_start`/`ask_words`/`ask_brief`/`not_now`/`answered`/`links`, `goals.mission_no`,
+`goals.today_words`/`_no_mission`, view's `ask`/`today` and each step's `mission`, the ask card in `goalStart`; `docs/goals.md#is-anything-watching-it-bento-asks`,
+`tests/test_goal_order.py`). Reported as "did it setup a mission to check the trade?" and "I dont see any linkages with the mission and neither it is asking": the
+offer was a button at the side. Five rules:
+- **One text** (`ask_words`) on the page, in the Brief, the chat and a phone. A yes anywhere is `goalwork.start`, the page's own Start, and a ledger row.
+- **Asked once** (the Brief's key carries `mission_no`), only when most of what is left is Bento's; it stays asked while anything of Bento's is left. A no is
+  kept `NO_FOR_S`, and one given on the plan's page (`offered`) counts.
+- **The lead hears "NO MISSION IS RUNNING"** for a goal without one, so it never says something is being checked. A yes in chat goes through work_on_goal's card.
+- **`links` is the only join** of plan and missions (`pursuit_steps.goal_step`): a face reads a step's `mission`.
+- `today` is read from the rows and is empty while a mission runs, whose own page says it.
+
 **A goal and its missions read as one thread, both ways** (`goalmission.thread`/`goal_stands`/`_who`, `pursuit.view`'s `sent`/`far`, `kThread`/`kNest` in the
 kit, `missionThread`/`missionPage(d,at)`/`missionOpen(id,here)` in 14i, `goalWay`/`goalStop`/`goalMissionPage`/`goalPulse`'s doors in 27i, the nested list in
 14a, `/missions` in slash.py; `docs/goals.md#a-goal-and-its-missions-are-one-thread`, `tests/test_goal_thread.py`, live `packaging/dev/missions-alone/split.py`).

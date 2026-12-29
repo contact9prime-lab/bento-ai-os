@@ -199,6 +199,7 @@ EXPECT = (("audit-", "Read what the auditor found, then accept the work or have 
           ("review-", "A boss did not sign this off. Read why, then accept it or send it back."),
           ("parked:", "A mission is paused until you answer."),
           ("goalq:", "Your plan waits on this. Open the goal to answer in your own words."),
+          ("goalmission:", "Say yes and Bento works on that goal every day. Not now leaves it as it is."),
           ("selfcheck-", "Bento checked itself and found this. Open it to see what fixes it."))
 
 

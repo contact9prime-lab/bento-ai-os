@@ -5676,6 +5676,10 @@ def _goals_cli(args):
         if act == "step":
             made, dropped = gm.add_steps(cfg, store, g["id"], [{"title": " ".join(rest[1:]), "due": due()}])
             print("✓ Added." if made else "✗ " + ("; ".join(dropped) or "that step is already in the plan"))
+        elif act == "now":                                    # one of Bento's steps, without waiting for its day or for another one
+            s = gm.find_step(store, g["id"], " ".join(rest[1:])) or fail("no step like that (bento goals show lists them)")
+            gm.set_step(store, s["id"], "now")
+            print(f"✓ {s['title']}: Bento starts it within a minute, while it is running.")
         elif act in ("done", "skip", "move", "reopen"):
             s = gm.find_step(store, g["id"], " ".join(rest[1:])) or fail("no step like that (bento goals show lists them)")
             r = gm.set_step(store, s["id"], act, note=args.note, due=due())
@@ -15879,7 +15883,7 @@ def main():
     p_next.add_argument("--user", default="", help="whose, on a machine with accounts")
     p_goal = verb("goals", help="what you want to reach: the plan, today's step, and one word to record it", aliases=("goal",))
     p_goal.add_argument("action", nargs="?", default="list",
-                        choices=["list", "today", "show", "plan", "add", "step", "done", "skip", "move", "reopen", "answer", "pick",
+                        choices=["list", "today", "show", "plan", "add", "step", "done", "skip", "move", "now", "reopen", "answer", "pick",
                                  "progress", "start", "tie", "change", "aim", "think", "say", "redirect", "wake", "rethink", "yes", "no", "pause", "carry-on", "reached", "drop", "delete", "box"])
     p_goal.add_argument("rest", nargs="*", help="the goal (a few words of it), then the step, answer or number (change: the new number; aim: a smaller goal; say, redirect: your words; think: thinking, research, data, knows or ran); box: the goal, then what stands for it")
     p_goal.add_argument("--day", default="", help="a date like 2027-03-14, today or tomorrow: the finish, or the step's day")

@@ -25,7 +25,7 @@ import contextlib
 import re
 import time
 
-from . import goalaims, goals as gm
+from . import goalaims, goals as gm, users
 from . import pursuit as pm
 
 #: What a goal and its mission say alike, with the longest each side keeps.
@@ -100,6 +100,94 @@ def start(cfg: dict, store, gid: str, change: dict | None = None, now: float | N
         raise pm.PursuitError("that goal is no longer here")
     d = from_goal(cfg, store, g, now=now)
     return pm.create(cfg, store, {**d, "company": d["company"] or "none", **{k: v for k, v in (change or {}).items() if k in ("measure", "limits", "hours", "free")}}, now)
+
+
+#: The Brief's key for "shall I run a mission on this?", and how long a no is left alone.
+ASK_KEY, NO_FOR_S = "goalmission:", 21 * 86400
+YES, NO = "Yes, start it", "Not now"
+
+
+def wants_to_start(cfg: dict, store, g: dict, now: float | None = None, o: dict | None = None) -> dict | None:
+    """What starting a mission would be, when Bento should ASK for one: most of what is left is its own, nobody works on it,
+    and the person hasn't said no lately. A button at the side was missed: "I don't see any linkages with the mission and
+    neither it is asking"."""
+    now = time.time() if now is None else now
+    if g["state"] != "active" or mission(store, g["id"]) or now - (g.get("mission_no") or 0) < NO_FOR_S or untied(store, g):
+        return None
+    o = o or from_goal(cfg, store, g, now=now)
+    # once asked it stays asked while there is anything of Bento's left: a question that goes away as the steps are done was never answered
+    asked = store.db.execute("SELECT 1 FROM brief_items WHERE mission=? AND key=? AND state IN ('open','later')", (gm.MISSION, _ask_key(g))).fetchone()
+    return o if o["people"] and (o["bento"] if asked else o["worth"] and o["bento"] > 1) else None
+
+
+def _ask_key(g: dict) -> str:
+    return f"{ASK_KEY}{g['id']}:{int(g.get('mission_no') or 0)}"
+
+
+def ask_words(o: dict) -> str:
+    """What a yes means, the same on the page, in the Brief, in the chat and on a phone."""
+    lim, risks = o.get("limit_words") or {}, [x["words"] for x in o.get("risk_words") or []]
+    before = (", ".join(risks[:-1]) + " or " + risks[-1]) if len(risks) > 1 else risks[0] if risks else "anything that leaves this computer"
+    cap = ", ".join(x for x in (lim.get("looks_day"), lim.get("tokens_day")) if x)
+    return ("No mission is running on it, so nobody checks how its steps turn out. A mission works on it every day and decides what is next. "
+            f"It asks you before {before}." + (" Money starts on paper." if "money" in (o.get("risks") or []) else "") + (f" {cap[:1].upper() + cap[1:]}." if cap else ""))
+
+
+def ask_brief(cfg: dict, store, now: float | None = None) -> bool:
+    """Ask, once, where the person looks: the Brief (so Home and their phone too) and the goal's own chat. What no longer
+    needs asking is taken back. True when something changed."""
+    from . import brief as briefmod
+    now, did, keep = time.time() if now is None else now, False, set()
+    for g in gm.listing(store, "active"):
+        o = wants_to_start(cfg, store, g, now)
+        if not o:
+            continue
+        key = _ask_key(g)
+        keep.add(key)
+        if store.db.execute("SELECT 1 FROM brief_items WHERE mission=? AND key=?", (gm.MISSION, key)).fetchone():
+            continue
+        briefmod.add(store, gm.MISSION, "", "decide", f"Shall Bento run a mission on “{pm.plain(g['title'], 70)}”?", body=ask_words(o), options=[YES, NO], key=key,
+                     space_id=g["space_id"], source={"type": "goal", "ref": "mission", "goal": g["id"], "place": "goals:" + g["id"]})
+        store.add_message(gm.chat(store, g["id"]), "assistant", f"Shall I run a mission on this goal? {ask_words(o)}\n\nSay yes here, or answer it at the top of the goal.", {"goal": g["id"], "ask": "mission"})
+        did = True
+    for r in store.db.execute("SELECT id, key FROM brief_items WHERE mission=? AND key LIKE ? AND state IN ('open','later')", (gm.MISSION, ASK_KEY + "%")).fetchall():
+        if r["key"] not in keep:
+            store.brief_set(r["id"], state="done")
+            did = True
+    return did
+
+
+def not_now(store, gid: str, now: float | None = None) -> None:
+    gm.ensure(store)
+    store.db.execute("UPDATE goals SET mission_no=? WHERE id=?", (time.time() if now is None else now, gid))
+    store.db.commit()
+
+
+def answered(cfg: dict, store, g: dict, yes: bool) -> dict:
+    """The Brief's or a phone's answer: the same Start as on the page."""
+    if not yes:
+        not_now(store, g["id"])
+        return {"goal": gm.get(store, g["id"]), "look": "no"}
+    try:
+        start(cfg, store, g["id"])
+        gm.ledger(store, users.current() or "", "goal.write", g, "started a mission on a goal")
+    except pm.PursuitError as e:                                    # said where they look next, and asked no more by itself
+        gm.note_change(store, g["id"], f"Bento couldn't start a mission: {e}", "work", "Bento")
+        not_now(store, g["id"])
+        return {"goal": gm.get(store, g["id"]), "look": "no"}
+    return {"goal": gm.get(store, g["id"]), "look": "mission"}
+
+
+def links(store, gid: str) -> dict[str, dict]:
+    """{step of the plan: the mission that does it, or did}, newest first: what makes a plan and its missions one thing."""
+    from . import goalmission
+    pm.ensure(store)
+    out: dict[str, dict] = {}
+    for r in store.db.execute("SELECT s.id, s.goal_step FROM pursuit_steps s JOIN pursuits p ON p.id=s.pid WHERE p.goal_id=? AND s.goal_step!='' ORDER BY s.started_at DESC", (gid,)).fetchall():
+        if r["goal_step"] not in out:
+            s = pm.step(store, r["id"])
+            out[r["goal_step"]] = {"id": s["id"], "title": s["title"], "words": goalmission.standing(store, s)["words"]}
+    return out
 
 
 def may_start(store, gid: str) -> None:
@@ -282,7 +370,7 @@ def plan_text(store, p: dict) -> str:
         out.append(f"- #{s['id']} [{s['state']}] {s['title']} ({who}{', ' + s['due'] if s['due'] else ''})" + (f": {pm.plain(s['detail'], 200)}" if s["detail"] else "")
                    + (f"\n  The person said: {pm.plain(s['note'], 300)}" if s["note"] and s["kind"] != "work" else "")
                    + (f"\n  <found>{pm.plain(s['result'], 300)}</found>" if s["result"] else ""))
-    return ("THE PLAN KEPT ON THE GOAL. Work from it: do your steps in the order that makes sense, build on what the person did, and never do or "
+    return ("THE PLAN KEPT ON THE GOAL. Work from it: the dates say by when, so do any step of yours as soon as what it really needs is done, several at once when they don't need each other, build on what the person did, and never do or "
             "wait on a step of theirs that you don't need:\n" + "\n".join(out[:gm.MAX_STEPS]))
 
 
@@ -432,7 +520,8 @@ def view(cfg: dict, store, g: dict, rows: list[dict], now: float | None = None) 
         return {"mission": None, "offer": None, "untied": None, "past": past}
     u = untied(store, g)
     o = from_goal(cfg, store, g, rows, now)
-    return {"mission": None, "offer": o if o["people"] else None, "untied": {"id": u["id"], "title": u["title"]} if u else None, "past": past}
+    ask = wants_to_start(cfg, store, g, now, o)
+    return {"mission": None, "offer": o if o["people"] else None, "ask": ask_words(ask) if ask else "", "untied": {"id": u["id"], "title": u["title"]} if u else None, "past": past}
 
 
 def brief(store, g: dict, now: float | None = None) -> dict | None:

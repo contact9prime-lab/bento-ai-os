@@ -6739,7 +6739,7 @@ class Toolbox(usersmod.Scoped):
         return " ".join(out)
 
     async def goal_update(self, goal: str = "", done: list | None = None, skip: list | None = None,
-                          move: list | None = None, answer: list | None = None, add: list | None = None, ask: str = "",
+                          move: list | None = None, answer: list | None = None, add: list | None = None, now: list | None = None, ask: str = "",
                           progress=None, note: str = "", title: str = "", target: str = "", due: str = "",
                           state: str = "", _conv: str = "") -> str:
         """What the person did, or a change to the plan. Everything asked for in one call is done
@@ -6773,6 +6773,7 @@ class Toolbox(usersmod.Scoped):
         act("answer", rows(answer), "answered:")
         act("skip", rows(skip), "dropped:")
         act("move", rows(move), "moved:")
+        act("now", rows(now), "starts now:")
         try:
             if add:
                 made, dropped = goals.add_steps(self.cfg, self.store, gid, add, who="Bento")
@@ -10046,28 +10047,28 @@ TOOL_SCHEMAS.extend(SELF_TOOL_SCHEMAS)
 
 _GOAL_STEP = {"type": "object", "properties": {
     "kind": {"type": "string", "enum": ["step", "checkpoint", "question", "work"],
-             "description": "step: they do it. checkpoint: a yes or no question on a date that shows whether it's working. "
-                            "question: something you need to know. work: you or your team does it on its day."},
+             "description": "step: they do it. checkpoint: a yes or no on a date: is it working? "
+                            "question: something you need to know. work: you or your team, as soon as what it needs is done."},
     "title": {"type": "string", "description": "Short and exact: 'Run 4 km, easy'"},
     "detail": {"type": "string", "description": "One plain line: how, and what good looks like"},
-    "due": {"type": "string", "description": "YYYY-MM-DD"},
-    "by": {"type": "string", "description": "For work: a department or agent by name, or 'lead'. Leave it out and Bento picks"},
-    "options": {"type": "array", "items": {"type": "string"}, "description": "For a question with a few possible answers"}},
+    "due": {"type": "string", "description": "YYYY-MM-DD, by when"},
+    "needs": {"type": "array", "items": {"type": "string"}, "description": "Titles of steps whose result it can't do without, or []"},
+    "only_on": {"type": "string", "description": "Why it must wait for its date, or ''"},
+    "by": {"type": "string", "description": "For work: a department, an agent or 'lead'. Left out, Bento picks"},
+    "options": {"type": "array", "items": {"type": "string"}, "description": "A question's answers"}},
     "required": ["title"]}
 #: The same step where the lead has read what each kind is already (goal_save says it): every turn pays for these words.
 _GOAL_ADD = {**_GOAL_STEP, "properties": {k: {a: b for a, b in v.items() if a != "description"} for k, v in _GOAL_STEP["properties"].items()}}
 #: The person's goals (goals.py): kept, changed and read by their own agent, and nobody else's.
 GOAL_TOOL_SCHEMAS = [
     {"name": "goal_save",
-     "description": "Keep something the person wants to reach over time as a goal, with its plan. Each day's step then shows on "
-                    "their Home, phone and Brief, one tap records it, and you look at the plan every week. Use it when they say "
-                    "what they want to reach ('get 10 customers by June'). It replaces "
-                    "a schedule, a plan file and a memory for that goal: make none of those. Plan the next two weeks in detail "
-                    "with dates, then checkpoints and broad steps.",
+     "description": "Keep something the person wants to reach over time ('get 10 customers by June') as a goal, with its plan. Its steps "
+                    "show on their Home, phone and Brief, and you look at it every week. Make no schedule, plan file or "
+                    "memory for it. Plan two weeks in detail with dates, then checkpoints and broad steps.",
      "parameters": {"type": "object", "properties": {
          "title": {"type": "string", "description": "Short, a verb first"},
-         "target": {"type": "string", "description": "The finish, so clear anybody could say whether it was reached"},
-         "due": {"type": "string", "description": "YYYY-MM-DD, if any"},
+         "target": {"type": "string", "description": "The finish, so clear anybody could say it was reached"},
+         "due": {"type": "string", "description": "YYYY-MM-DD"},
          "start": {"type": "string", "description": "Where they are now"},
          "why": {"type": "string", "description": "Their reason, if they said one"},
          "steps": {"type": "array", "items": _GOAL_STEP},
@@ -10076,24 +10077,24 @@ GOAL_TOOL_SCHEMAS = [
          "from_n": {"type": "number"}, "to_n": {"type": "number"},
          "shown_as": {"type": "string", "enum": ["stones", "parcels", "bowls", "pages", "books", "coins", "plants", "blocks", "letters"]}}, "required": ["title", "steps"]}},
     {"name": "goal_update",
-     "description": "Record what the person did towards a goal, or change its plan. Call it in the same turn when they say how it "
-                    "went. Steps are named by their id (#…), their title, their date, or 'today'. Change title, target, due or "
-                    "state only when they ask.",
+     "description": "Record what the person did towards a goal, in the turn they say it, or change its plan. Steps go by "
+                    "id (#…), title, date or 'today'. Title, target, due and state change only when they ask.",
      "parameters": {"type": "object", "properties": {
          "goal": {"type": "string", "description": "Its title or id. Not needed in its own chat"},
          "done": {"type": "array", "items": {"type": "object", "properties": {"step": {"type": "string"},
-                  "note": {"type": "string", "description": "What they said about it: '4 km, felt fine'"}}}},
+                  "note": {"type": "string", "description": "'4 km, felt fine'"}}}},
          "move": {"type": "array", "items": {"type": "object", "properties": {"step": {"type": "string"}, "due": {"type": "string"},
                   "note": {"type": "string"}}}},
          "skip": {"type": "array", "items": {"type": "object", "properties": {"step": {"type": "string"}, "note": {"type": "string"}}}},
          "answer": {"type": "array", "items": {"type": "object", "properties": {"question": {"type": "string"}, "answer": {"type": "string"}}},
-                    "description": "What they answered to a question or checkpoint"},
-         "add": {"type": "array", "items": _GOAL_ADD, "description": "Steps like goal_save's, due as YYYY-MM-DD"}, "ask": {"type": "string", "description": "One question to them"},
+                    "description": "To a question or checkpoint"},
+         "add": {"type": "array", "items": _GOAL_ADD, "description": "Steps like goal_save's"},
+         "now": {"type": "array", "items": {"type": "string"}, "description": "Work to start now"}, "ask": {"type": "string", "description": "One question to them"},
          "progress": {"type": "number", "description": "The number now"},
          "note": {"type": "string"}, "title": {"type": "string"}, "target": {"type": "string"}, "due": {"type": "string"},
          "state": {"type": "string", "enum": ["active", "paused", "reached", "dropped"]}}, "required": []}},
     {"name": "goal_status",
-     "description": "The person's goals: each one's plan, what is done, what is next and what happened lately.",
+     "description": "The person's goals: plan, done, next, lately.",
      "parameters": {"type": "object", "properties": {"goal": {"type": "string"}}, "required": []}},
 ]
 TOOL_SCHEMAS.extend(GOAL_TOOL_SCHEMAS)

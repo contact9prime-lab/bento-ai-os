@@ -4,6 +4,7 @@ from the goal's own page, its plan ticked, its question answered there, a step o
     .venv/bin/python packaging/dev/missions-alone/goal.py OUT_DIR [TREE] [--photos | --use]"""
 import asyncio
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -72,7 +73,7 @@ async def shoot(pw, size, ids):
         await shot("goal-way", f"goalTab('way');{root}.querySelector('[data-way]').scrollIntoView();{root}.scrollTop-=14")
     await shot("goal-offer", f"goalOpen('{ids['sat']}')", 2300)
     if size == "phone":
-        await shot("goal-offer-2", f"[...{root}.querySelectorAll('button')].find(x=>x.textContent=='See what that means').click();setTimeout(()=>{{{root}.querySelector('[data-goal=start]').scrollIntoView({{block:'end'}});{root}.scrollTop+=70}},900)", 2000)
+        await shot("goal-offer-2", f"[...{root}.querySelectorAll('button')].find(x=>['What it may do','Start one'].includes(x.textContent)).click();setTimeout(()=>{{{root}.querySelector('[data-goal=start]').scrollIntoView({{block:'end'}});{root}.scrollTop+=70}},900)", 2000)
     await shot("goal-untied", f"goalOpen('{ids['roomgoal']}')", 2300)
     await shot("goal-plan", f"goalStartNew('');GOALS.draft={json.dumps(ids['draft'])};goalPaint();setTimeout(()=>{{{root}.scrollTop=99999}},500)", 1500)
     check(not p.errs, f"{size}: no errors on the page {p.errs[:2] or ''}")
@@ -100,7 +101,7 @@ async def use(pw, home, start, stop):
     t0 = time.time()
     await p.evaluate(f"()=>goalOpen('{gid}')")
     k = p.locator(".win .k").first
-    await k.get_by_role("button", name="See what that means").click()
+    await k.get_by_role("button", name=re.compile("What it may do|Start one")).first.click()
     await k.locator("[data-goal=start]").click()
     await until("Start on the goal's page puts Bento to work", lambda: goal()["mission"])
     print(f"       {time.time() - t0:.1f} s from opening the goal to a mission on it")

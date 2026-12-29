@@ -139,7 +139,10 @@ def focus(store, goal: dict, v: dict | None = None, now: float | None = None) ->
         line.append({"kind": "fit", "fit": f})
     line += [{"kind": "question", "step": as_step(a)} if a["kind"] == "question" else {"kind": "mission", "ask": a} for a in asked(store, goal, now)]
     n = v.get("next")
-    mine = n if n and n["kind"] != "work" else None
+    from . import goalorder
+    # what is theirs but not yet (a check on work still to be done) isn't asked: it is said, with its day
+    later = n if n and n["kind"] == "checkpoint" and not n["due_now"] and not goalorder.for_you(n, gm.steps(store, goal["id"]), gm.today(now)) else None
+    mine = n if n and n["kind"] != "work" and not later else None
     if mine and mine["due_now"]:
         line.append({"kind": mine["kind"], "step": mine})
     line += [{"kind": "question", "step": q} for q in v.get("questions") or []]
@@ -151,7 +154,7 @@ def focus(store, goal: dict, v: dict | None = None, now: float | None = None) ->
         if s:
             out["help"] = shown(had.get(s["id"]))
     else:
-        out = {"kind": "bento" if n or v.get("working") else "empty", "step": n}
+        out = {"kind": "wait" if later and not v.get("working") else "bento" if n or v.get("working") else "empty", "step": n}
     # a step that isn't for today isn't waiting behind anything: it is said in what comes after
     out["more"] = sum(1 for x in line[1:] if x["kind"] != "step" or x["step"]["due_now"])
     out["after"] = after(store, goal, (out.get("step") or {}).get("id") or "", now)
@@ -161,11 +164,14 @@ def focus(store, goal: dict, v: dict | None = None, now: float | None = None) ->
 def after(store, goal: dict, sid: str = "", now: float | None = None) -> list[dict]:
     """What follows this: the next of Bento's parts and the next that is the person's, in order, so
     doing one thing shows where it leads. From the plan, never from a model."""
-    rows = [s for s in gm.steps(store, goal["id"]) if s["state"] in ("todo", "doing") and s["kind"] != "question" and s["id"] != sid]
-    work = next((s for s in rows if s["kind"] == "work"), None)
+    from . import goalorder
+    every = gm.steps(store, goal["id"])
+    rows = [s for s in every if s["state"] in ("todo", "doing") and s["kind"] != "question" and s["id"] != sid]
+    work = next((s for s in rows if s["kind"] == "work" and s["state"] == "todo"), None)      # what is being done now isn't what comes after
     mine = next((s for s in rows if s["kind"] != "work"), None)
     two = sorted([s for s in (work, mine) if s], key=lambda s: (s["due"] or "9999", s["pos"]))
-    return [{"who": "bento" if s["kind"] == "work" else "you", "title": s["title"], "when": gm.when_words(s, now),
+    return [{"who": "bento" if s["kind"] == "work" else "you", "title": s["title"],
+             "when": "" if s["kind"] == "work" and (goalorder.wait(s, every, gm.today(now))["state"] in ("now", "after")) else gm.when_words(s, now),
              "by": gm.owner_words(s["owner"]) if s["kind"] == "work" else ""} for s in two]
 
 
@@ -176,6 +182,8 @@ def words(f: dict) -> str:
         return f["fit"]["say"]
     if f["kind"] == "mission":
         return f["ask"]["title"]
+    if f["kind"] == "wait":
+        return f"Nothing for you until {s['when']}. Then: {s['title']}"
     if f["kind"] in ("bento", "empty") or not s:
         return ("Nothing for you now. Bento is on: " + s["title"] + ".") if s else "There is no next step yet."
     out = [s["title"] + (f" ({s['when']})" if s.get("when") else "")]
