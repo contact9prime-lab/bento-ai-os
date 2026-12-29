@@ -1,0 +1,85 @@
+<!doctype html><meta charset=utf-8><style>
+@font-face{font-family:ReelAnton;src:url(/reel/fonts/anton-latin-400-normal.woff2)}
+@font-face{font-family:ReelFraunces;font-style:italic;font-weight:100 900;src:url(/reel/fonts/fraunces-latin-wght-italic.woff2)}
+@font-face{font-family:ReelBrush;src:url(/reel/fonts/caveat-brush-latin-400-normal.woff2)}
+@font-face{font-family:ReelInter;font-weight:100 900;src:url(/inter.woff2)}
+*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;background:#120b33}
+body>*{position:absolute;left:0;top:0}#world{width:1080px;height:1920px;perspective:2300px;transform-style:preserve-3d}#world>*{position:absolute;left:0;top:0;visibility:hidden}
+#phone{width:858px;height:1857px;border-radius:112px;background:#0b0a10;box-shadow:0 0 0 14px #17151f,0 0 0 17px #5b5670,0 90px 150px rgba(4,0,30,.62)}
+#scr{position:absolute;inset:0;border-radius:100px;overflow:hidden;background:#f4f2ee}#scr>*{position:absolute}#scr>img{left:0;top:0;width:858px;height:1857px}
+.row{overflow:hidden}.row img{position:absolute;width:858px;height:1857px}
+#tip{width:120px;height:120px;border-radius:50%;background:rgba(18,12,50,.3);border:5px solid rgba(255,255,255,.92);box-shadow:0 12px 40px rgba(0,0,0,.4)}
+.card{width:540px;height:960px;border-radius:44px;box-shadow:0 50px 100px rgba(4,0,30,.55)}
+.prop{width:330px;height:330px;object-fit:contain;filter:drop-shadow(0 34px 30px rgba(4,0,30,.5))}
+#full{width:1080px;height:1920px}#logo{width:1080px;display:flex;align-items:center;justify-content:center;gap:30px;font:760 92px ReelInter;letter-spacing:-.035em;color:#fff}#logo img{width:150px;height:150px;filter:drop-shadow(0 30px 40px rgba(4,0,30,.5))}
+#tag{visibility:hidden;left:50%!important;top:1660px!important;font:700 58px ReelInter;letter-spacing:-.03em;color:#fff;background:rgba(12,8,30,.82);border-radius:99px;padding:20px 44px;white-space:nowrap}#tag b{color:#b9a6ff;margin-right:20px}
+</style><canvas id=bg width=540 height=960 style="width:1080px;height:1920px"></canvas><div id=world></div><canvas id=full width=1080 height=1920></canvas><div id=tag></div><canvas id=cap width=1080 height=1920></canvas>
+<script type=module>
+import {make,clamp,seg,out3,out5,in3,io,lerp,spring,rnd,clock,lay,say} from '/reel/reel.js';
+import {LOOKS} from '/reel/looks.js';
+const $=i=>document.getElementById(i),W=$('world'),el=(t,c,p=W)=>{const e=document.createElement(t);if(c)e.className=c;p.append(e);return e},NAMES=['poster','cutout','studio','popup','gallery','podium','scrap','screen','loud'];
+const pic=u=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src=u}),D=await(await fetch('/film.json')).json(),B=D.beat,A=D.at,V=D.voice,UI=D.ui,K=2.2;
+await Promise.all(['400 20px ReelAnton','italic 600 20px ReelFraunces','400 20px ReelBrush','700 20px ReelInter'].map(f=>document.fonts.load(f,'Ag')));
+const thing=n=>pic('/reel/props/'+n+'.webp'),voices=D.said.map((n,i)=>({dur:V[n],at:i?0:-.17,end:V[n]-(i?0:.17)})),RR={};
+for(const n of NAMES)for(const s of [1,.5])RR[n+s]=await make({...D.script,look:n},{looks:{LOOKS},shape:'tall',scale:s,thing,voices});
+const reel=(cv,look,i,u)=>{const R=RR[look+(cv.width>600?1:.5)],S=R.shots[i];R.draw(cv.getContext('2d'),S.t0+clamp(u,i?.16:0,S.d-(i===R.shots.length-1?.01:.16)))};
+// what stands in the picture
+const phone=el('div');phone.id='phone';const scr=el('div','',phone);scr.id='scr';const face=el('img','',scr),IM={};for(const n of UI.seen)IM[n]=(await pic('/ui/'+n+'.jpg')).src;const rows=UI.spots.rows.map((r,i)=>{const d=el('div','row',scr);Object.assign(d.style,{left:0,top:r[1]*K+'px',width:'858px',height:r[3]*K+'px'});const m=el('img','',d);m.src=IM.lines;m.style.top=-r[1]*K+'px';return d});
+const hide=el('div','',scr);Object.assign(hide.style,{left:0,width:'858px',top:(UI.spots.rows[0][1]-4)*K+'px',height:(726-UI.spots.rows[0][1])*K+'px',background:'#f4f2ee',zIndex:1});rows.forEach(r=>r.style.zIndex=2);
+const live=el('canvas','',scr);live.width=540;live.height=960;const [lx,ly,lw,lh]=UI.spots.player.map(v=>v*K);Object.assign(live.style,{left:lx+'px',top:ly+'px',width:lw+'px',height:lh+'px',borderRadius:'36px'});
+const nav=el('div','',scr);Object.assign(nav.style,{left:0,top:786*K+'px',width:'858px',height:58*K+'px',overflow:'hidden',zIndex:3});const nm=el('img','',nav);nm.src=IM.made;Object.assign(nm.style,{position:'absolute',width:'858px',top:-786*K+'px'});
+const tip=el('div','',phone);tip.id='tip';tip.style.position='absolute';
+const cards=NAMES.map(()=>{const c=el('canvas','card');c.width=540;c.height=960;return c});
+const PN=['clock','glass','bust','watch','horse','elephant','lantern','camera','trophy','ship','cake','ukulele','lion','compass','boombox','radio','duck','whale','plant','cassette','gnome','chess','television','bulb','binoculars'].filter(n=>D.things.includes(n)),props=[];for(const n of PN){const m=el('img','prop');m.src=(await thing(n)).src;await m.decode();props.push(m)}
+const logo=el('div');logo.id='logo';logo.innerHTML='<img src=/mark.svg>bentoboxos.com';await pic('/mark.svg');
+const full=$('full'),tag=$('tag'),bg=$('bg').getContext('2d'),cap=$('cap').getContext('2d');
+const put=(e,x,y,z=0,s=1,rx=0,ry=0,rz=0,o=1)=>{const w=e.offsetWidth,h=e.offsetHeight;e.style.visibility=o>.004?'visible':'hidden';e.style.opacity=o;e.style.transform=`translate3d(${x-w/2}px,${y-h/2}px,${z}px) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${s})`};
+const big=(s=1,o=1,x=0,y=0,blur=0,r=0)=>{full.style.visibility=o>.004?'visible':'hidden';full.style.opacity=o;full.style.transform=`translate(${x}px,${y}px) scale(${s})`;full.style.filter=blur>.4?`blur(${blur}px)`:'';full.style.borderRadius=r+'px'};
+const punch=(u,a=.32)=>{const q=Math.pow(1-clamp(u/.22),3);big(1+a*q,1,0,0,q*16)};
+const CAP=D.caps.map(c=>{const s=clock({shots:[{say:c.say,key:c.key}]},[{dur:c.dur}])[0];return {...c,s,L:lay(s,{x:80,y:c.y||130,w:920,h:430},{size:88,key:166,face:'plain',weight:680,keyFace:'italic',keyWeight:640,align:'mid',v:'mid',lead:1.14})}});
+function back(t){const h=[[266,'#1b0f52'],[285,'#3a1391']],g=bg.createLinearGradient(0,0,0,960);g.addColorStop(0,'#24126b');g.addColorStop(.55,'#4a1fb0');g.addColorStop(1,'#160a40');bg.fillStyle=g;bg.fillRect(0,0,540,960);
+ for(const [x,y,r,c,p] of [[120,240,380,'rgba(255,98,146,.50)',0],[450,520,420,'rgba(110,92,255,.75)',2],[210,860,360,'rgba(255,152,72,.38)',4]]){const X=x+Math.sin(t*.7+p)*50,Y=y+Math.cos(t*.55+p)*60,q=bg.createRadialGradient(X,Y,0,X,Y,r);q.addColorStop(0,c);q.addColorStop(1,c.replace(/[\d.]+\)$/,'0)'));bg.fillStyle=q;bg.fillRect(0,0,540,960)}}
+const between=(t,a,b)=>t>=a-1e-6&&t<b-1e-6;
+window.frame=t=>{
+  [...W.children].forEach(e=>e.style.visibility='hidden');full.style.visibility=tag.style.visibility='hidden';tip.style.opacity=0;live.style.visibility=hide.style.visibility='hidden';rows.forEach(r=>r.style.visibility='hidden');back(t);
+  const scrn=n=>{if(face.src!==IM[n])face.src=IM[n]};
+  if(t<A.nine){reel(full,'loud',0,t+.25);big(1+.03*t)}
+  else if(t<A.ask){reel(full,'loud',1,t-A.nine+.15);punch(t-A.nine)}
+  if(between(t,A.ask,A.wrote)){                                   // the picture we were in falls back, and the phone it is asked on comes up
+    const u=t-A.ask,L=A.wrote-A.ask;const q=io(seg(u,0,.62));if(u<.66){reel(full,'loud',1,A.ask-A.nine+.15+u);big(lerp(1,.8,q),1,0,lerp(0,-2100,in3(seg(u,.0,.4))),0,70*q)}
+    const p=out5(seg(u,.12,.95)),type0=.55,type1=L-1.15,n=Math.round(clamp((u-type0)/(type1-type0))*47),tap=type1+.22;
+    scrn(u<tap+.1?'type'+String(n).padStart(2,'0'):u<L-.42?'writing':'made');const z=io(seg(u,.8,1.6))-io(seg(u,tap+.05,tap+.55));
+    put(phone,540,lerp(2900,1560,p)+10*z,60*z,1+.05*z,lerp(38,7,p)-4*z,lerp(-22,-5,p)+4*Math.sin(t*.9),lerp(6,0,p));
+    if(u>type1-.15&&u<tap+.3){const [x,y]=UI.spots.write,d=out3(seg(u,type1-.15,type1+.18));tip.style.opacity=d*(1-seg(u,tap+.12,tap+.3));tip.style.transform=`translate(${x*K-60+lerp(240,60,d)}px,${y*K-60+lerp(420,0,d)}px) scale(${1-.22*seg(u,tap-.08,tap)+.22*seg(u,tap,tap+.12)})`}
+    if(u>=L-.42){live.style.visibility='visible';reel(live,'loud',0,u-L+.9)}
+  }
+  if(between(t,A.wrote,A.beat)){                                  // the lines, then the things that stand by them
+    const u=t-A.wrote,v=t-A.props;scrn('lines');hide.style.visibility='visible';rows.forEach((r,i)=>{const p=out5(seg(u,.05+i*.12,.45+i*.12));r.style.visibility=p>0?'visible':'hidden';r.style.opacity=clamp(p*2);r.style.transform=`translateX(${(1-p)*300}px)`;r.style.filter=i>1?`blur(${Math.min(9,3+i*1.6)}px)`:''});
+    const k=out3(seg(v,0,.8));put(phone,540,1560+170*k,-420*k,1,lerp(9,20,k),lerp(-9,7,k)+3*Math.sin(t),0);
+    if(v>-.02)props.forEach((m,i)=>{const p=out5(seg(v,i*.018,.75+i*.018)),a=i*2.4+v*.5,r=200+Math.sqrt(i+.6)*165,o=clamp(v*8-i*.1);const x=540+Math.cos(a)*r*.62*p,y=1270+Math.sin(a)*r*.92*p*.8;put(m,x,y,lerp(-300,60+(i%5)*110,p),(.55+.55*rnd(i))*p,0,0,(rnd(i+3)-.5)*50+v*20*(i%2?1:-1),o)});
+  }
+  if(between(t,A.beat,A.looks)){                                  // cut to the beat: a shot every half of one
+    const u=t-A.beat,h=B/2,n=Math.floor(u/h),f=u-n*h,pos=n+out5(clamp(f/.2))-1;for(let i=0;i<7;i++){const d=i-pos;if(Math.abs(d)>2.2)continue;reel(cards[i],'loud',i,i===Math.round(pos)?f+.85:.8);const a=clamp(Math.abs(d));put(cards[i],540+d*760,1200,-a*420+(1-a)*60*(1-seg(f,0,.2)),1.28,0,-d*34,0)}
+    if(u<.5)props.forEach((m,i)=>{const a=i*2.4+.75,r=200+Math.sqrt(i+.6)*165,q=in3(seg(u,0,.42));put(m,540+Math.cos(a)*r*(.62+2.4*q),1270+Math.sin(a)*r*(.74+2.6*q),60+(i%5)*110+500*q,.55+.55*rnd(i),0,0,(rnd(i+3)-.5)*50,1-q)});
+  }
+  if(between(t,A.looks,A.rapid)){                                 // the same line, nine ways, on one wall
+    const u=t-A.looks,out=in3(seg(t,A.rapid-.34,A.rapid));NAMES.forEach((n,i)=>{const p=out5(seg(u,.05+i*.085,.6+i*.085)),c=i%3,r=i/3|0;reel(cards[i],n,0,.3+((u+i*.05)%9));put(cards[i],lerp(540,540+(c-1)*344,p),lerp(2300,920+(r-.0)*600-40*u,p),lerp(300,0,p)+out*900,.6,lerp(-50,10,p),lerp((c-1)*60,(1-c)*9,p)+3*Math.sin(t*.8),lerp((i%2?1:-1)*24,0,p),1-out*.6)})}
+  if(between(t,A.rapid,A.film)){const h=B/2,n=Math.min(8,Math.floor((t-A.rapid)/h+1e-6)),f=t-A.rapid-n*h;reel(full,NAMES[n],0,1.3+f);const q=Math.pow(1-clamp(f/.12),2);big(1+.16*q,1,0,0,q*7);tag.style.visibility='visible';tag.innerHTML=`<b>${n+1}</b>${D.names[NAMES[n]]}`;tag.style.transform=`translateX(-50%) scale(${1+.12*q})`}
+  if(between(t,A.film,A.march)){                                  // one tap, and it is a file
+    const u=t-A.film,p=out5(seg(u,0,.6)),tap=.72,q=seg(u,tap+.08,tap+.78),films=UI.seen.filter(n=>n.startsWith('film')),done=u>tap+.82,pop=out5(seg(u,tap+.86,tap+1.5)),go=in3(seg(t,A.march-.42,A.march));
+    scrn(u<tap+.08?'look':done?'videos':films[Math.min(films.length-1,Math.floor(q*films.length))]);
+    put(phone,540,lerp(2700,1540,p)+260*pop,-520*pop,1,lerp(34,8,p)+8*pop,lerp(20,5,p)+3*Math.sin(t),0,1-go);
+    const [x,y]=UI.spots.make,d=out3(seg(u,.2,.6));if(u<tap+.4){tip.style.opacity=d*(1-seg(u,tap+.15,tap+.38));tip.style.transform=`translate(${x*K-60+lerp(260,40,d)}px,${y*K-60+lerp(420,0,d)}px) scale(${1-.22*seg(u,tap-.08,tap)+.22*seg(u,tap,tap+.12)})`}
+    if(pop>0){const w=t-A.film-tap-.86;reel(cards[0],'loud',0,.35+w);put(cards[0],lerp(300,540,pop),lerp(1900,1230,pop)-270*go,lerp(-300,60,pop),lerp(.55,1.12,pop)+.9*go,lerp(8,0,pop),lerp(5,-7,pop)*(1-go),lerp(-6,2,pop)*(1-go))}
+  }
+  for(const [k,i,look,e] of [['march',2,'gallery','count'],['count',3,'scrap','january'],['january',4,'popup','never'],['never',5,'studio','bento']])if(between(t,A[k],A[e])){reel(full,look,i,t-A[k]+.16);punch(t-A[k],k==='march'?.12:.3)}
+  if(between(t,A.bento,A.eight)){                                 // all nine round the name
+    const u=t-A.bento;NAMES.forEach((n,i)=>{const a=(i/9)*6.2832+u*.62-(1-out5(seg(u,0,.9)))*2.6,R=790;reel(cards[i],n,(i*2+1)%6,.35+u);const z=Math.cos(a)*R;put(cards[i],540+Math.sin(a)*R*.98,1130+Math.sin(u*1.3+i)*14,z-960,.98,-3,a*57.296,0,z<-300?.55:1);cards[i].style.filter=z<-200?'brightness(.55)':''});
+    put(logo,540,1690,0,.86*spring(u-.15,2.4,8),0,0,0)
+  }else cards.forEach(c=>c.style.filter='');
+  if(t>=A.eight-1e-6){reel(full,'loud',6,t-A.eight+.16);punch(t-A.eight)}
+  cap.clearRect(0,0,1080,1920);for(const c of CAP)if(between(t,c.from,c.to)){cap.save();cap.globalAlpha=1-seg(t,c.to-.12,c.to);cap.shadowColor='rgba(10,2,50,.55)';cap.shadowBlur=26;cap.shadowOffsetY=5;say(cap,c.L,t-c.at+c.s.lead,{how:'rise',keyHow:'pop',color:'#fff',keyColor:'#ffd36b',tilt:1});cap.restore()}
+  return Promise.all([...document.images].map(i=>i.complete?0:i.decode().catch(()=>0)));
+};
+window.READY=1;
+</script>
