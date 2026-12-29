@@ -19,15 +19,23 @@ The other notices Bento gives (a schedule's answer, a finished app, a linked tea
 filed by notices.py and go through the same sending. What goes where is one grid, a kind by a channel, and
 it is each account's own; whoever may manage an account may set it there too.
 
-GUI: Settings → Channels → What Bento tells you, and a mute on a goal's and a mission's page.
-TUI: `bento channels news`. On the phone: /news, /mute, /unmute and a button. SUI: the page's.
-No agent tool changes it: a mission that could mute itself could go wrong quietly.
+A goal or a mission may have a chat of its own on a channel (`places`): a group, so that several goals don't all
+talk in the one chat. Asked for as "for different goals we should be able to assign different groups on the channels
+to avoid flooding the place". It is only ever a chat of the account's own, checked again each time something is
+sent (`due(chats=)`); one that is gone falls back to the person's own chat. Everyone there reads it, and only the
+owner answers: buttons are the owner's on Telegram, and a number answers nothing outside their own WhatsApp chat.
+
+GUI: Settings → Channels → What Bento tells you, and the bell on a goal's and a mission's page.
+TUI: `bento channels news`, `bento channels news --place`. On the phone: /news, /mute, /unmute, /here and a button.
+SUI: the page's. No agent tool changes it: a mission that could mute itself, or move where it talks, could go
+wrong quietly.
 """
 from __future__ import annotations
 
 import contextlib
 import datetime as dt
 import json
+import re
 import time
 
 from . import brief
@@ -63,6 +71,11 @@ ROLL_S = 7200
 HOUR_MAX = 12
 LONG_S = 300              # a run somebody started at the desk is told too when it took this long
 TRIES = 4
+#: How many goals and missions may have a chat of their own, and what a chat's id looks like on either channel.
+PLACES_MAX = 60
+_CHAT = re.compile(r"-?\d{3,24}")
+#: Said wherever a chat is chosen, and under the first message that goes there.
+PLACE_WORDS = "Everyone in that chat reads it. Only you can answer."
 KEEP_S = 30 * DAY_S
 BRIEF_SOON_S = 5400       # the scheduled Brief is about to say it
 #: Where a run starts with somebody there: its answer is already in front of them.
@@ -99,7 +112,15 @@ def conf(cfg: dict) -> dict:
             muted.append({"ref": str(m["ref"])[:140], "title": " ".join(str(m.get("title") or "").split())[:120]})
     until = raw.get("until")
     no = [f"{k}:{c}" for k in KINDS for c in CHANNELS if f"{k}:{c}" in (raw.get("no") or [])]
-    return {"on": raw.get("on") is not False,
+    places = []
+    for p in raw.get("places") or []:
+        if not isinstance(p, dict):
+            continue
+        ref, ch, chat = str(p.get("ref") or "")[:140], str(p.get("channel") or ""), str(p.get("chat") or "")
+        if ref.partition(":")[0] in MUTABLE and ref.partition(":")[2] and ch in CHANNELS and _CHAT.fullmatch(chat) and not any(x["ref"] == ref and x["channel"] == ch for x in places):
+            places.append({"ref": ref, "channel": ch, "chat": chat, "name": " ".join(str(p.get("name") or "").split())[:80],
+                           "title": " ".join(str(p.get("title") or "").split())[:120]})
+    return {"on": raw.get("on") is not False, "places": places[:PLACES_MAX],
             "off": [c for c in CHANNELS if c in (raw.get("off") or [])],
             "no": no, "quiet": [k for k in KINDS if all(f"{k}:{c}" in no for c in CHANNELS)],
             "muted": muted[:200], "pics": raw.get("pics") is not False,
@@ -109,6 +130,15 @@ def conf(cfg: dict) -> dict:
 def wants(c: dict, kind: str, channel: str) -> bool:
     """Is this kind sent on this channel? The one cell of the grid, `c` from conf()."""
     return channel not in c["off"] and f"{kind}:{channel}" not in c["no"]
+
+
+def place_of(c: dict, refs, channel: str) -> dict | None:
+    """The chat of its own that one of these has on this channel: the closest first, so a mission's beats its goal's."""
+    for ref in refs or ():
+        hit = next((p for p in c["places"] if p["ref"] == ref and p["channel"] == channel), None)
+        if hit:
+            return hit
+    return None
 
 
 def morning(now: float) -> float:
@@ -122,6 +152,25 @@ def change(cfg: dict, patch: dict, now: float | None = None) -> str:
     """One change by a person, and what it did in words. ValueError says what isn't understood."""
     now = time.time() if now is None else now
     c, said = conf(cfg), []
+    if "chat" in patch:                                # a chat of its own for one goal or mission, or back to the person's own
+        ref, ch, chat = str(patch.get("ref") or ""), str(patch.get("channel") or ""), str(patch.get("chat") or "")
+        title = " ".join(str(patch.get("title") or "").split())[:120]
+        if ref.partition(":")[0] not in MUTABLE or not ref.partition(":")[2]:
+            raise ValueError("name a goal, a mission, a schedule or an app")
+        if ch not in CHANNELS:
+            raise ValueError("the channel is telegram or whatsapp")
+        if chat and not _CHAT.fullmatch(chat):
+            raise ValueError("that isn’t a chat")
+        was = next((p for p in c["places"] if p["ref"] == ref and p["channel"] == ch), None)
+        rest = [p for p in c["places"] if p is not was]
+        if chat and len(rest) >= PLACES_MAX:
+            raise ValueError(f"at most {PLACES_MAX} goals and missions can have a chat of their own")
+        name = " ".join(str(patch.get("name") or "").split())[:80]
+        c["places"] = rest + ([{"ref": ref, "channel": ch, "chat": chat, "name": name, "title": title or (was or {}).get("title", "")}] if chat else [])
+        what = title or (was or {}).get("title") or "It"
+        cfg["phone_news"] = {k: v for k, v in c.items() if k != "quiet"}
+        return (f"“{what}” tells you in {('“' + name + '”') if name else 'that chat'} on {TITLES[ch]} from now on. {PLACE_WORDS}" if chat
+                else f"“{what}” tells you in your own {TITLES[ch]} chat again.")
     if "on" in patch:
         c["on"] = bool(patch["on"])
         if c["on"]:
@@ -182,7 +231,8 @@ def view(cfg: dict, phones: list | None = None, now: float | None = None, theirs
     c = conf(cfg)
     c["until"] = c["until"] if c["until"] > now else 0
     muted = [{**m, "what": MUTABLE[m["ref"].partition(":")[0]]} for m in c["muted"]]
-    return {**c, "muted": [] if theirs else muted, "muted_n": len(muted),
+    places = [{**p, "what": MUTABLE[p["ref"].partition(":")[0]], "where": TITLES[p["channel"]]} for p in c["places"]]
+    return {**c, "muted": [] if theirs else muted, "muted_n": len(muted), "places": [] if theirs else places, "places_n": len(places),
             "kinds": [{"id": k, "title": w, "hint": HINTS[k], "on": k not in c["quiet"], "cells": {x: f"{k}:{x}" not in c["no"] for x in CHANNELS}} for k, w in KINDS.items()],
             "until_words": clock(c["until"], now) if c["until"] else "",
             "channels": [{**{k: p[k] for k in ("id", "title", "connected", "why")}, "on": p["id"] not in c["off"]} for p in phones or []]}
@@ -204,6 +254,9 @@ def words(cfg: dict, now: float | None = None) -> str:
         out.append("Words only, no pictures. /unmute pictures brings them back.")
     if v["off"]:
         out.append("Nothing goes to " + " or ".join(TITLES[c] for c in v["off"]) + ".")
+    if v["places"]:
+        out.append("In a chat of their own: " + "; ".join(f"“{p['title'] or p['ref']}” in “{p['name'] or p['chat']}” on {p['where']}" for p in v["places"][:8])
+                   + ". /here with a name, said in a chat, moves one there. /here not with its name brings it back to you.")
     if v["muted"]:
         out.append("Muted: " + "; ".join(f"“{m['title'] or m['ref']}”" for m in v["muted"][:8]) + ". /unmute with its name brings one back.")
     else:
@@ -225,8 +278,16 @@ def find(store, said: str) -> dict | None:
     all_ = things(store) + _named(store)
     for test in (lambda t: t == want, lambda t: t.startswith(want), lambda t: want in t):
         hit = [x for x in all_ if test(x["title"].lower()) or test(x["ref"].partition(":")[2].lower())]
-        if len({x["ref"] for x in hit}) == 1:
+        refs = {x["ref"] for x in hit}
+        if len(refs) == 1:
             return hit[0]
+        # a goal Bento works on has a mission of the same name: they are one thing to the person, and the goal is it
+        whole = [r for r in refs if r.startswith("goal:")]
+        if len(whole) == 1:
+            with contextlib.suppress(Exception):
+                own = {"mission:" + r["flow"] for r in store.db.execute("SELECT flow FROM pursuits WHERE goal_id=?", (whole[0][5:],)).fetchall()}
+                if refs - {whole[0]} <= own:
+                    return next(x for x in hit if x["ref"] == whole[0])
         if hit:
             return None
     return None
@@ -284,6 +345,55 @@ def command(cfg: dict, store, text: str, now: float | None = None) -> tuple[str,
     elif tell and patch.get("on") and conf(cfg)["muted"]:
         said += " Still muted: " + "; ".join(f"“{m['title']}”" for m in conf(cfg)["muted"][:6]) + "."
     return said, patch
+
+
+def chats_known(cfg: dict, store) -> list[dict]:
+    """The chats of this account a goal could talk in, read from its settings and its store with no bridge: for the
+    terminal, which has none. [{channel, chat, name, kind}] without the person's own. The server asks its bridges
+    (phoneforward.targets), which also know whether a chat can be written to right now."""
+    out = []
+    with contextlib.suppress(Exception):
+        t = cfg.get("telegram") or {}
+        rows = store.tg_list_chats()
+        groups = t.get("groups")
+        groups = any(c.get("allowed") and (c.get("type") or "private") != "private" for c in rows) if groups is None else bool(groups)
+        for c in rows:
+            private = (c.get("type") or "private") == "private"
+            if c["chat_id"] != (t.get("owner_chat_id") or 0) and c.get("allowed") and (private or groups):
+                out.append({"channel": "telegram", "chat": str(c["chat_id"]), "kind": "person" if private else "group",
+                            "name": c.get("title") or (("@" + c["username"]) if c.get("username") else str(c["chat_id"]))})
+    with contextlib.suppress(Exception):
+        w = cfg.get("whatsapp") or {}
+        for c in store.wa_list_chats():
+            if str(c["wa_id"]) != str(w.get("owner_wa_id") or "") and c.get("allowed"):
+                out.append({"channel": "whatsapp", "chat": str(c["wa_id"]), "kind": "person", "name": c.get("name") or ("+" + str(c["wa_id"]))})
+    return out
+
+
+def here(cfg: dict, store, text: str, channel: str, chat: str, name: str = "", own: bool = False) -> tuple[str, dict] | None:
+    """/here from the owner, said in the chat it is about: (what to say, the change or {}). None when it isn't one.
+    `/here` alone says what talks in this chat, `/here Name` sends that goal's or mission's news to it, and
+    `/here not Name` brings it back to the person's own chat. Said in their own chat, it brings one back too."""
+    head, _, rest = str(text or "").strip().partition(" ")
+    if head.lower().partition("@")[0] != "/here":
+        return None
+    rest, c = " ".join(rest.split()), conf(cfg)
+    if not rest:
+        has = [p for p in c["places"] if p["channel"] == channel and p["chat"] == str(chat)]
+        if own:
+            away = [p for p in c["places"] if p["channel"] == channel]
+            return ("This is your own chat: everything comes here unless it has a chat of its own."
+                    + (" Elsewhere: " + "; ".join(f"“{p['title'] or p['ref']}” in “{p['name'] or p['chat']}”" for p in away[:8]) + "." if away else "")
+                    + " Say /here with a goal’s name in a group to move its news there."), {}
+        return (("Here: " + "; ".join(f"“{p['title'] or p['ref']}”" for p in has[:8]) + ". /here not with a name sends one back to your own chat." if has
+                 else "Nothing has this chat as its own yet. /here with a goal’s or a mission’s name sends its news here.") + " " + PLACE_WORDS), {}
+    back = rest.lower().startswith("not ") or own
+    said = rest[4:].strip() if rest.lower().startswith("not ") else rest
+    hit = find(store, said) or next(({"ref": p["ref"], "title": p["title"]} for p in c["places"] if said.lower() in p["title"].lower()), None)
+    if not hit or hit["ref"].partition(":")[0] not in ("goal", "mission"):
+        return f"I can’t tell what “{said[:60]}” is. Say a goal’s or a mission’s name as it’s written in Bento.", {}
+    patch = {"ref": hit["ref"], "title": hit["title"], "channel": channel, "chat": "" if back else str(chat), "name": name}
+    return change(cfg, patch), patch
 
 
 # -- the news ----------------------------------------------------------------------------------
@@ -468,12 +578,23 @@ def told(store, channel: str, items: list, now: float | None = None) -> None:
     store.db.commit()
 
 
-def due(cfg: dict, store, channel: str, chat: str = "", now: float | None = None, numbers: bool = True) -> list[dict]:
-    """The messages that go to this channel now, each claimed. {batch, text, rows, opts, kind}. `numbers` is off
-    while an approval waits on a linked WhatsApp, where a typed 1 already means yes to that."""
+def due(cfg: dict, store, channel: str, chat: str = "", now: float | None = None, numbers: bool = True, chats: dict | None = None) -> list[dict]:
+    """The messages that go to this channel now, each claimed. {batch, text, rows, opts, kind, to, own}. `numbers` is off
+    while an approval waits on a linked WhatsApp, where a typed 1 already means yes to that.
+
+    `chat` is the person's own. `chats` is every chat of this account something may be sent to on this channel right
+    now, {id: {kind, name, ready}} (phoneforward.targets, looked up by the server each time). A goal's or a mission's
+    own chat is used only while it is one of them. Without it, or once that chat is gone, the news comes to `chat`:
+    it is never lost and never sent to a chat the account can't use."""
     ensure(store)
     now = time.time() if now is None else now
     c, since = conf(cfg), _since(store, channel, now)
+    mine = str(chat)
+
+    def where(n: dict) -> tuple:
+        p = place_of(c, n["refs"], channel)
+        ok = p and p["chat"] != mine and ((chats or {}).get(p["chat"]) or {}).get("ready")
+        return (p["chat"], False) if ok else (mine, True)
     if c["until"] > now:
         return []
     hour = dt.datetime.fromtimestamp(now).hour
@@ -495,38 +616,57 @@ def due(cfg: dict, store, channel: str, chat: str = "", now: float | None = None
             continue
         if not n["urgent"] and (not awake or (waits and n["kind"] in ("ask", "step") and not n.get("asks") and not n.get("soon"))):
             continue
-        ready.append(n)
-    out, left = [], HOUR_MAX - store.db.execute("SELECT COUNT(DISTINCT batch) n FROM phone_news WHERE channel=? AND how='sent' AND at>?", (channel, now - 3600)).fetchone()["n"]
+        to, own = where(n)
+        ready.append({**n, "_to": to, "_own": own})
+    # an hour's most is each chat's own: a busy goal in its group never uses up what the person's own chat may hear
+    used = {r["chat"]: r["n"] for r in store.db.execute("SELECT chat, COUNT(DISTINCT batch) n FROM phone_news WHERE channel=? AND how='sent' AND at>? GROUP BY chat", (channel, now - 3600)).fetchall()}
+    out = []
     groups = [[n] for n in ready if n["kind"] == "ask"]
-    steps = [n for n in ready if n["kind"] == "step"]
-    groups += [steps] if steps else []
+    steps: dict = {}
+    for n in ready:
+        if n["kind"] == "step":                        # the morning's steps are one message in each chat they go to
+            steps.setdefault(n["_to"], []).append(n)
+    groups += list(steps.values())
     rest: dict = {}
     for n in ready:
         if n["kind"] not in ("ask", "step"):
-            rest.setdefault(n["refs"][0], []).append(n)
-    for ref, ns in rest.items():
+            rest.setdefault((n["refs"][0], n["_to"]), []).append(n)
+    for (ref, _to), ns in rest.items():
         got = store.db.execute("SELECT MAX(at) t, COUNT(DISTINCT CASE WHEN at>? THEN batch END) n FROM phone_news WHERE channel=? AND ref=? AND how='sent' AND kind NOT IN ('ask','step')",
                                (now - 3600, channel, ref)).fetchone()
         full = ns[-1].get("hour") and got["n"] >= ns[-1]["hour"]
         if (now - (got["t"] or 0) >= min(n.get("roll", ROLL_S) for n in ns) and not full) or any(n.get("final") for n in ns):
             groups.append(ns)
     # questions go first when the hour is nearly full, and are sent last, so what waits for them is what they read last
-    go = sorted(groups[:max(0, left)], key=lambda g: ORDER.index(g[0]["kind"]))
-    asks = [k for k, g in enumerate(go) if any(n["opts"] or any(a["opts"] for a in n.get("asks", ())) for n in g)]
+    keep = []
+    for g in groups:
+        to = g[0]["_to"]
+        if used.get(to, 0) < HOUR_MAX:
+            used[to] = used.get(to, 0) + 1
+            keep.append(g)
+    go = sorted(keep, key=lambda g: ORDER.index(g[0]["kind"]))
+    asks = [k for k, g in enumerate(go) if g[0]["_own"] and any(n["opts"] or any(a["opts"] for a in n.get("asks", ())) for n in g)]
     for k, g in enumerate(go):
-        # one message at a time may be answered with a number: two that both offer a 1 would take the wrong answer
-        if channel != "telegram" and (not numbers or (k in asks and k != asks[-1])):
+        to, own = g[0]["_to"], g[0]["_own"]
+        group = not own and ((chats or {}).get(to) or {}).get("kind") == "group"
+        # one message at a time may be answered with a number: two that both offer a 1 would take the wrong answer.
+        # And never in a chat that isn't the person's own: a number there would be somebody else's yes
+        if channel != "telegram" and (not numbers or not own or (k in asks and k != asks[-1])):
             g = [{**n, "opts": [], **({"asks": [{**a, "opts": []} for a in n["asks"]]} if n.get("asks") else {})} for n in g]
-        m = _message(g, channel, store)
+        m = _message(g, channel, store, own)
+        if not own and not (channel == "telegram" and group):
+            m = {**m, "rows": [], "opts": []}          # buttons are the owner's, and the owner isn't in somebody else's private chat
         batch = f"{int(now * 1000)}-{len(out)}"
         for n in g:
-            _put(store, n, channel, "sent", now, batch, str(chat), m["heard"])
+            _put(store, n, channel, "sent", now, batch, to, m["heard"])
             for a in n.get("asks", ()):
-                _put(store, a if len(n["asks"]) == 1 else {**a, "opts": []}, channel, "sent", now, batch, str(chat), "")
-        out.append({**m, "batch": batch, "look": _look(store, g)})
+                _put(store, a if len(n["asks"]) == 1 else {**a, "opts": []}, channel, "sent", now, batch, to, "")
+        out.append({**m, "batch": batch, "look": _look(store, g), "to": to, "own": own, "buttons": own or (channel == "telegram" and group)})
     store.db.execute("DELETE FROM phone_news WHERE at<? AND ident<>'since'", (now - KEEP_S,))
     store.db.commit()
     for m in out:
+        if not m.pop("buttons"):
+            continue
         r = store.db.execute("SELECT id FROM phone_news WHERE batch=? AND channel=? ORDER BY id LIMIT 1", (m["batch"], channel)).fetchone()
         mute = {"text": "🔕 Mute", "callback_data": f"mn:{r['id']}:ask"}
         # beside two short answers, on a row of its own under anything longer
@@ -582,14 +722,28 @@ def _numbered(opts: list) -> str:
     return "\n".join(f"{n}. {o[0]}" for n, o in enumerate(opts, 1))
 
 
-def _message(g: list, channel: str, store) -> dict:
-    """One message. Its words, Telegram's buttons, and what a WhatsApp number would mean."""
+#: Under a question or a step that went to a chat other people read.
+ONLY_OWNER = "Only the person whose goal this is can answer."
+
+
+def hello(title: str) -> str:
+    """The first thing said in a chat that becomes a goal's or a mission's own. It is how a chat the bot can't
+    write to is found out when it is chosen, and how everyone there learns what will be said."""
+    return f"🎯 “{' '.join(str(title or '').split())[:120] or 'A goal'}” tells its news here from now on. {ONLY_OWNER}"
+
+
+def _message(g: list, channel: str, store, own: bool = True) -> dict:
+    """One message. Its words, Telegram's buttons, and what a WhatsApp number would mean. `own` is false in a chat
+    that isn't the person's own, where it says who can answer instead of how."""
     n, tg = g[0], channel == "telegram"
     if n.get("asks"):
         items = [x for x in (store.brief_get(a["item"]) for a in n["asks"]) if x]
         opts = [[*o, items[0]["id"]] for o in n["asks"][0]["opts"]] if len(items) == 1 else []
         text = f"{n['mark']} {n['of']}\n\n" + brief.digest(items).partition("\n")[2].strip()
-        if not tg:
+        if not own:
+            text = text.replace("Answer with a button below (✓ done, ⏸ later, or a choice), or open the Brief.", ONLY_OWNER)
+            text += "" if ONLY_OWNER in text else "\n\n" + ONLY_OWNER
+        elif not tg:
             text = text.replace("Answer with a button below (✓ done, ⏸ later, or a choice), or open the Brief.",
                                 "Answer here in your own words, or open the Brief.") + ("\n\nReply with a number:\n" + _numbered(opts) if opts else "")
         return {"text": text, "rows": brief.telegram_rows(items), "opts": opts, "kind": "ask", "heard": ""}
@@ -597,6 +751,7 @@ def _message(g: list, channel: str, store) -> dict:
         opts = [[*o, n["item"]] for o in n["opts"]]
         how = ("Tap an answer, or say it in your own words." if opts and tg else "Reply with a number, or in your own words:\n" + _numbered(opts) if opts
                else "Answer here in your own words, or ask me anything about it.")
+        how = how if own else ONLY_OWNER
         return {"text": f"{n['mark']} {n['of']}\n\n{n['title']}" + (f"\n{n['text']}" if n["text"] and n["text"] != n["title"] else "") + "\n\n" + how,
                 "rows": [[{"text": o[0], "callback_data": f"br:{n['item']}:{o[1]}" + (f":{o[2]}" if o[2] else "")}] for o in opts], "opts": opts, "kind": "ask",
                 "heard": f"You asked them, for “{n['of']}” ({n['refs'][0]}): " + (f"“{_plain(n['title'], 300)}”" if n["own"] else "a question; read it with mission_status")}
@@ -608,7 +763,7 @@ def _message(g: list, channel: str, store) -> dict:
             rows.append([{"text": o[0] if one else f"{k}: {o[0]}", "callback_data": f"br:{s['item']}:{o[1]}"} for o in s["opts"]])
             opts += [[o[0] if one else f"{o[0]}: {_plain(s['title'], 50)}", *o[1:], s["item"]] for o in s["opts"]]
         text = ("" if one else "🎯 Today, for your goals\n\n") + ("\n\n" if one else "\n").join(lines)
-        text += "\n\nTell me how it went, or ask for help with it." if tg else "\n\nReply with a number, or tell me how it went:\n" + _numbered(opts) if opts else "\n\nTell me how it went, in your own words."
+        text += "\n\n" + ONLY_OWNER if not own else "\n\nTell me how it went, or ask for help with it." if tg else "\n\nReply with a number, or tell me how it went:\n" + _numbered(opts) if opts else "\n\nTell me how it went, in your own words."
         return {"text": text, "rows": rows, "opts": opts, "kind": "step",
                 "heard": "You told them today’s step: " + "; ".join(f"“{_plain(s['title'], 160)}” for “{s['of']}” ({s['refs'][0]})" for s in g)}
     if n.get("notice"):

@@ -739,7 +739,7 @@ class WhatsAppBridge(usersmod.Scoped):
             # what the person's goals and missions tell them here (goalnews.py): the setting, and a number
             # that answers the message just sent
             from . import goalnews
-            got = goalnews.command(self.cfg, self.store, text)
+            got = goalnews.command(self.cfg, self.store, text) or goalnews.here(self.cfg, self.store, text, "whatsapp", wa_id, own=True)
             if got:
                 if got[1]:
                     cfgmod.save_config(self.cfg)
@@ -1146,7 +1146,8 @@ class WhatsAppBridge(usersmod.Scoped):
         out = await phoneturn.answer(
             self.store, self.cfg, self.toolbox, cid=cid, text=text, surface="whatsapp",
             emit=emit, approver=approver, note=note, tell=tell,
-            on_run=lambda run: self._runs.__setitem__(wa_id, run), steerable=True)
+            on_run=lambda run: self._runs.__setitem__(wa_id, run), steerable=True,
+            mine=wa_id == (self._c().get("owner_wa_id") or ""))
         reply = out["reply"]
         live = self._live.get(cid)
         if live:

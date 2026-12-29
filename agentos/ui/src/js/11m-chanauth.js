@@ -79,7 +79,10 @@ async function chanNewsPaint(d){
     +`<table class="nwg"><thead><tr><th></th>${ch.map(c=>`<th scope="col">${esc(c.title)}${c.connected?'':'<small>not connected</small>'}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`
     +ch.filter(c=>!c.connected&&c.why).map(c=>`<div class="ghint mut">${esc(c.why)}${any?'':' What you choose here is kept.'}</div>`).join('')
     +(d.theirs?(d.muted_n?`<div class="ghint mut">${d.muted_n===1?'One thing is':esc(d.muted_n)+' things are'} muted by name. Only ${esc(who)} sees which.</div>`:'')
-      :d.muted.map((m,i)=>pRow(m.title||m.ref,`<button class="endbtn" id="nw-m-${i}">Unmute</button>`,{desc:m.what+' doesn\u2019t message you.',f:'muted goal mission schedule app'})).join(''));
+      :d.muted.map((m,i)=>pRow(m.title||m.ref,`<button class="endbtn" id="nw-m-${i}">Unmute</button>`,{desc:m.what+' doesn\u2019t message you.',f:'muted goal mission schedule app'})).join('')
+       +(d.places||[]).map((p,i)=>pRow(p.title||p.ref,`<button class="endbtn" id="nw-p-${i}">Back to my chat</button>`,{desc:(p.ok?'Tells its news in \u201c'+(p.name||p.chat)+'\u201d on '+p.where+'.':p.why),
+          more:'Everyone in that chat reads it. Only you can answer. Choose the chat from the bell on the goal\u2019s page, or say /here in the group.',f:'chat of its own group goal mission telegram whatsapp flooding'})).join(''))
+    +(d.theirs&&d.places_n?`<div class="ghint mut">${d.places_n===1?'One thing has':esc(d.places_n)+' things have'} a chat of their own. Only ${esc(who)} sees which.</div>`:'');
   const at=(id,ev,fn)=>{const el=document.getElementById(id);if(el)el[ev]=()=>fn(el)};
   at('nw-who','onchange',el=>{CHAN_NEWS.user=el.value;chanNewsPaint()});
   at('nw-on','onchange',el=>chanNewsSet({on:el.checked}));
@@ -87,6 +90,7 @@ async function chanNewsPaint(d){
   at('nw-until','onclick',()=>chanNewsSet({until:''}));
   box.querySelectorAll('.nwg input').forEach(el=>el.onchange=()=>chanNewsSet({kind:el.dataset.k,channel:el.dataset.c,tell:el.checked}));
   d.muted.forEach((m,i)=>at('nw-m-'+i,'onclick',()=>chanNewsSet({ref:m.ref,title:m.title,tell:true})));
+  (d.places||[]).forEach((p,i)=>at('nw-p-'+i,'onclick',()=>chanNewsSet({ref:p.ref,title:p.title,channel:p.channel,chat:''})));
 }
 async function chanNewsSet(patch){
   let d=null;

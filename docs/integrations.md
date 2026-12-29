@@ -44,6 +44,7 @@ commands; every other enabled chat can only converse.
 | `/company [name]` | the open company and its departments; with a name, open that one |
 | `/people` | who may talk to the agent here, and who wrote and is waiting |
 | `/groups [on\|off]` | whether the agent answers in group chats, and the groups a message came in from, each with a button |
+| `/here [name]` | said in a group: send that goal's or mission's news there. `/here not name` brings it back to your own chat |
 | `/members <group>` | who wrote in a group and whether each is answered, with a button to allow or block each, and one to answer only the people you pick |
 | `/allow <@name\|chat id>` | let somebody in. Somebody who hasn't written yet is let in on their first message |
 | `/block <@name\|chat id>` | stop somebody talking to the agent |
@@ -225,6 +226,9 @@ tells you** is one table: a row for each kind, a switch for each phone.
   agent already sent you itself isn't repeated.
 - **From the phone:** `/news` says how it is set. `/mute`, `/mute today`, `/mute results`, `/mute updates on
   whatsapp` and `/unmute` change it, and each Telegram message has a 🔕 button.
+- **A goal can talk in a chat of its own**, so several goals don't fill one chat:
+  [a chat of its own for a goal](goals.md#a-chat-of-its-own-for-a-goal). The ones that do are listed under the table,
+  each with **Back to my chat**.
 
 <img src="screenshots/channel-notices-phone.png" alt="What Bento tells you on a phone: the master switch, and each kind with a switch for Telegram and WhatsApp" width="300">
 
@@ -233,6 +237,7 @@ In a terminal:
 ```
 bento channels news                              # the table; with accounts, everybody's
 bento channels news --account bo --mute results  # or a kind on one phone: "results on whatsapp"
+bento channels news --place "pottery class=Pottery group"   # that goal's news goes to that group; "pottery class=" brings it back
 ```
 
 Notices on a phone's own lock screen are apart from this: [Notifications on your phone](remote-access.md#notifications-on-your-phone).

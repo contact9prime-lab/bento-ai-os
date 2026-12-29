@@ -96,6 +96,27 @@ marathon` for one. `/unmute` brings it back, and `/news` says how it is set. Eac
 a 🔕 button, and a goal's and a mission's own page has a bell that does the same.
 What waits for you stays in the [Brief](brief.md) either way.
 
+### A chat of its own for a goal
+
+With several goals, one chat fills up fast. Give a goal a chat of its own and its news goes there: its
+questions, today's step, what Bento did and what failed. Everything else still comes to your own chat.
+
+![Three Telegram chats: your own with one goal's step, and two groups, each with the question of the goal that talks there](screenshots/goal-own-chat.png)
+
+- **On Telegram, say `/here` in the group.** Add your bot to the group, allow the group, and say
+  `/here pottery class` there. `/here not pottery class` brings it back to you, and `/here` alone says what talks there.
+- **Or use the bell on the goal's page.** It opens the choice: whether it messages you, and in which chat on each phone.
+  A mission's page has the same bell. A mission follows its goal unless you give it a chat of its own.
+- **Only your own chats are offered**: a group your bot answers, or a person you let in. Bento says a line in
+  the chat when you choose it, so a chat it can't write to is found out at once.
+- **Everyone in that chat reads it. Only you can answer.** Your tap on a button counts. Somebody else's does nothing
+  and tells them so. On WhatsApp, and in another person's private chat, the message has no answers under it.
+- **If the group goes away**, that goal's news comes back to your own chat until you choose another.
+  Settings → Channels → What Bento tells you lists every goal that talks somewhere else.
+- **Each chat has its own hour.** A busy goal in its group doesn't use up what your own chat may hear.
+
+![The bell on a goal's page: message me about this, and which chat on Telegram](screenshots/goal-own-chat-sheet.png)
+
 The rest of what Bento has to say comes the same way: a schedule's answer, a finished app, a note from an
 agent, a linked team's message, an update.
 [Settings → Channels → What Bento tells you](integrations.md#what-bento-tells-you-and-where) is where you

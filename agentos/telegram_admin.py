@@ -57,6 +57,7 @@ COMMANDS = [
     ("/news", "", "what I tell you here by myself"),
     ("/mute", "[today|name]", "stop my messages: all, until the morning, a kind, or one by name"),
     ("/unmute", "[name]", "let them message you again"),
+    ("/here", "[name]", "said in a group: send that goal's news there. /here not name brings it back"),
     ("/steps", "[on|off]", "show what I'm doing while I work: hand-overs, a department's steps"),
     ("/clips", "[on|off]", "a video with sound when a story builds something in 3D"),
     ("/companies", "", "your companies, with a button to open each"),
@@ -219,6 +220,16 @@ class Console:
 
     async def _cmd_unmute(self, chat_id: int, arg: str) -> str:
         return self._goal_news("/unmute " + arg)
+
+    async def _cmd_here(self, chat_id: int, arg: str) -> str:
+        """Where a goal talks. The bridge answers /here itself, by who says it (a group's chat id is not the
+        owner's); this is the same answer for the owner's own chat, so the menu and the dispatcher stay one list."""
+        from . import config as cfgmod, goalnews
+        said, patch = goalnews.here(self.tg.cfg, self.tg.store, "/here " + arg, "telegram", str(chat_id), own=True)
+        if patch:
+            cfgmod.save_config(self.tg.cfg)
+            goalnews.record(self.tg.store, said, "Telegram")
+        return said
 
     def _goal_news(self, text: str) -> str:
         """The owner's setting for what goals and missions say here (goalnews.py)."""

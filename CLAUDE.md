@@ -903,6 +903,27 @@ the mission". Measured with `inside.py`: three cards for three calculations befo
   outside content are left out of it: it is pointed at mission_status.
 - **Only a person mutes.** No tool, not in CONFIG_SAFE_KEYS, each change a `phone_news.write` ledger row.
 
+**A goal can talk in a chat of its own, and only its owner answers there** (`goalnews.conf`'s `places`/`place_of`/`here`/`hello`/`chats_known`/
+`ONLY_OWNER`/`PLACE_WORDS`, `due(chats=)`, `server._news_chats`/`_tells`, the `chat` patch on `PUT /api/channels/news`, `/here` in telegram.py,
+`phoneturn.answer(mine=)`, `phoneNewsSheet` in 27i-phonenews.js, `bento channels news --place`; `docs/goals.md#a-chat-of-its-own-for-a-goal`,
+`tests/test_goal_places.py`, live `packaging/dev/goal-news/places.py`). Asked for as "for different goals we should be able to assign different groups on
+the channels to avoid flooding the place". Nine rules:
+- **A place is (a goal or mission, a channel, a chat)**, kept in the account's `phone_news`. The closest wins: a mission's own before its goal's.
+- **Only a chat of the account's own, looked up again every time** (`phoneforward.targets`): when it is chosen, and at each send (`due(chats=)`).
+  The route takes the chat's name from that lookup, never from the page. A chat that is gone or can't be written to falls back to the person's
+  own chat; the choice is kept, and Settings says why. With `chats=None` nothing is routed.
+- **Choosing a chat says a line in it first** (`hello`), and a send that fails leaves the setting as it was.
+- **Only the owner answers.** Telegram's buttons are decided by who taps (somebody else gets `ONLY_OWNER` on their own screen and nothing
+  changes); in another person's private chat there are no buttons; a WhatsApp number means nothing outside the owner's own chat (`opts` are
+  stripped, so `by_number` finds none); and what a goal said is told to the agent only when the owner speaks (`mine`).
+- **`/here` is decided by who says it, before anything is read**: a group's chat id isn't the owner's, so the console's owner check can't serve.
+  Said in the owner's own chat it brings a goal back.
+- **The morning's steps are one message in each chat they go to**, and other news is grouped by (what it is about, where it goes).
+- **`HOUR_MAX` is each chat's own**, counted by `phone_news.chat`.
+- **A goal Bento works on and its mission of the same name are one thing to `find`**: the goal. Before, `/mute pottery class` found two and did nothing.
+- **No agent tool**, and an admin can't move where somebody else's goal talks. Each change is a `phone_news.write` ledger row.
+Not run: WhatsApp live (its places are private chats only, since groups aren't read there), and a real Telegram group.
+
 **Every other notice goes the same way, and what goes where is one grid per account** (`agentos/notices.py`, table `phone_notices`, `goalnews.KINDS`/
 `wants`/`change`/`view`, `conf()["no"]`, `server._phone_seen`/`_phone_file`/`_phone_note`/`_news_who`, `/api/channels/news?user=`, `chanNewsPaint` in 11m;
 `docs/integrations.md#what-bento-tells-you-and-where`, `tests/test_notices.py`, live `packaging/dev/goal-news/notices.py` with two accounts). Asked for as

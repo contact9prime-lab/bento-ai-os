@@ -947,11 +947,39 @@ def _folder_path_of(entry) -> str:
     return os.path.realpath(os.path.expanduser(str(raw)))
 
 
-def channels_news(mute: str = "", unmute: str = "", account: str = "") -> None:
+def channels_news(mute: str = "", unmute: str = "", account: str = "", place: str = "") -> None:
     """`bento channels news`: what goes to an account's phones, a kind by a channel (goalnews.py), and `--mute` /
     `--unmute` with all, today, a kind (results, updates…), telegram, whatsapp, `results on whatsapp` or a name.
-    With accounts and none named, everybody's."""
+    `--place NAME=CHAT` gives one goal or mission a chat of its own. With accounts and none named, everybody's."""
     from . import config as cfgmod, goalnews, users as usersmod
+    if place:
+        cfg, store = _open_store(account)
+        name, _, where = place.partition("=")
+        hit, chats = goalnews.find(store, name.strip()), goalnews.chats_known(cfg, store)
+        if not hit or hit["ref"].partition(":")[0] not in ("goal", "mission"):
+            print(f"✗ I can’t tell what “{name.strip()[:60]}” is. Say a goal’s or a mission’s name as it’s written in Bento.")
+            raise SystemExit(1)
+        want = where.strip().lower()
+        if want:
+            got = [c for c in chats if want in (c["chat"], c["name"].lower())] or [c for c in chats if want in c["name"].lower()]
+            if len(got) != 1:
+                print(f"✗ {'More than one chat fits' if got else 'No chat of yours is called'} “{where.strip()[:60]}”. The chats a goal can talk in:")
+                for c in chats:
+                    print(f"    {goalnews.TITLES[c['channel']]} · {c['name']} ({c['kind']}, {c['chat']})")
+                if not chats:
+                    print("    none yet. Add the bot to a group and allow it: bento channels who")
+                raise SystemExit(1)
+            said = goalnews.change(cfg, {"ref": hit["ref"], "title": hit["title"], "channel": got[0]["channel"], "chat": got[0]["chat"], "name": got[0]["name"]})
+        else:
+            had = [p for p in goalnews.conf(cfg)["places"] if p["ref"] == hit["ref"]]
+            if not had:
+                print(f"  “{hit['title']}” already tells you in your own chat.")
+                return
+            said = " ".join(goalnews.change(cfg, {"ref": hit["ref"], "title": hit["title"], "channel": p["channel"], "chat": ""}) for p in had)
+        cfgmod.save_config(cfg)
+        goalnews.record(store, said, "tui")
+        print("✓ " + said)
+        return
     if not account and not mute and not unmute and usersmod.enabled():
         for u in usersmod.list_users():
             print(f"{u.get('display') or u['name']}")
@@ -980,9 +1008,12 @@ def channels_news(mute: str = "", unmute: str = "", account: str = "") -> None:
     print("    " + "Security and device alarms".ljust(40) + "".join("always".center(10) for _ in goalnews.CHANNELS))
     for m in v["muted"]:
         print(f"    ✗ muted: {m['title'] or m['ref']}")
+    for p in v["places"]:
+        print(f"    → {p['title'] or p['ref']}: in “{p['name'] or p['chat']}” on {p['where']}")
     if not account or not usersmod.enabled():
         print("\n  bento channels news --mute all|today|questions|steps|results|problems|reminders|people|notes|updates|pictures|telegram|whatsapp|NAME"
-              "\n  Add “on whatsapp” or “on telegram” for one phone. --unmute takes the same.")
+              "\n  Add “on whatsapp” or “on telegram” for one phone. --unmute takes the same."
+              "\n  bento channels news --place \"GOAL=GROUP\" gives a goal a chat of its own, so goals don’t all talk in one. GOAL= brings it back.")
 
 
 def channels_approvals(sets: list | None = None, account: str = "") -> None:
@@ -15153,6 +15184,9 @@ def main():
                         help="with `channels news`: stop Bento messaging you: all, today, a kind (questions, steps, results, problems, "
                              "reminders, people, notes, updates), telegram, whatsapp, \"results on whatsapp\", or a name")
     p_chan.add_argument("--unmute", default="", metavar="WHAT", help="with `channels news`: let them message you again")
+    p_chan.add_argument("--place", default="", metavar="NAME=CHAT",
+                        help="with `channels news`: send one goal's or mission's news to a chat of its own, a group your bot "
+                             "answers or a person you let in, by its name or id. NAME= alone brings it back to your own chat")
     p_chan.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
                         help="set one of this channel's fields, e.g. --set verify_token=hunter2 "
                              "(repeatable; `agentos channels <id>` lists the fields it needs)")
@@ -16064,7 +16098,7 @@ def main():
         if args.channel == "approvals":
             channels_approvals(args.set, args.account)
         elif args.channel == "news":
-            channels_news(args.mute, args.unmute, args.account)
+            channels_news(args.mute, args.unmute, args.account, args.place)
         elif args.channel == "who":
             channels_who(args.allow, args.block)
         else:

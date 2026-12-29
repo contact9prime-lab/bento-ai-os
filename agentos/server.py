@@ -5777,10 +5777,31 @@ def _tells(*refs: str) -> dict | None:
     """For a goal's or a mission's page: which phones hear about it, and whether it is muted. None when no phone
     is connected or all of it is muted, so the page never draws a button that changes nothing."""
     from . import goalnews
-    c, to = goalnews.conf(state["cfg"]), []
+    c, to, ids = goalnews.conf(state["cfg"]), [], []
     with contextlib.suppress(Exception):
-        to = [ch["title"] for ch in approval_channels() if ch["connected"] and ch["id"] not in c["off"]]
-    return {"ref": refs[0], "to": to, "muted": any(m["ref"] in refs for m in c["muted"])} if c["on"] and to else None
+        on = [ch for ch in approval_channels() if ch["connected"] and ch["id"] not in c["off"]]
+        to, ids = [ch["title"] for ch in on], [ch["id"] for ch in on]
+    if not (c["on"] and to):
+        return None
+    # a chat of its own on a channel (goalnews places): its own first, and what it gets from a goal it belongs to
+    places = {}
+    for ch in ids:
+        p = goalnews.place_of(c, refs, ch)
+        if p:
+            places[ch] = {"chat": p["chat"], "name": p["name"], "own": p["ref"] == refs[0]}
+    return {"ref": refs[0], "to": to, "channels": ids, "muted": any(m["ref"] in refs for m in c["muted"]), "places": places}
+
+
+def _news_chats() -> dict:
+    """{channel: {chat: {kind, name, ready, why}}}: every chat of this account something may be sent to right now,
+    from its own bridges and its own store (phoneforward.targets). What a goal's own chat is checked against, when
+    it is chosen and again every time something is sent."""
+    from . import phoneforward
+    out: dict = {"telegram": {}, "whatsapp": {}}
+    with contextlib.suppress(Exception):
+        for t in phoneforward.targets(state.get("telegram"), state.get("whatsapp")):
+            out[t["channel"]][str(t["to"])] = {"kind": t["kind"], "name": t["name"], "ready": bool(t["ready"]), "why": t.get("why") or ""}
+    return out
 
 
 def _news_who(user: str):
@@ -5803,6 +5824,11 @@ def _news_view(uid: str, theirs: bool) -> dict:
         chans = approval_channels()
         v = goalnews.view(state["cfg"], chans, theirs=theirs)
         v["approvals"] = {c["id"]: c["on"] for c in chans}
+        chats = _news_chats()
+        for p in v["places"]:                          # a chat that is gone, or can't be sent to now, is said: its news comes to you meanwhile
+            c = chats[p["channel"]].get(p["chat"])
+            p["ok"], p["why"] = bool(c and c["ready"]), "" if c and c["ready"] else (c or {}).get("why") or "That chat isn’t one of yours any more. Its news comes to your own chat."
+        v["chats"] = [] if theirs else [{"channel": ch, "chat": k, **x} for ch, m in chats.items() for k, x in m.items()]
     if theirs:
         for c in v["channels"]:
             c["why"] = "" if c["connected"] else f"They haven’t connected {c['title']} yet."
@@ -5824,9 +5850,22 @@ async def api_phone_news_set(body: dict):
     if not isinstance(got, tuple):
         return got
     uid, theirs = got
-    patch = {k: body[k] for k in ("on", "until", "channel", "kind", "ref", "title", "tell", "pics") if k in body}
+    patch = {k: body[k] for k in ("on", "until", "channel", "kind", "ref", "title", "tell", "pics", "chat") if k in body}
     by = _desk_by()
+    if "chat" in patch and theirs:
+        return JSONResponse({"ok": False, "message": "Where a goal talks is its owner’s to choose."}, status_code=403)
+    hello = None
     with usersmod.as_user(uid):
+        if patch.get("chat"):
+            # the chat is looked up among this account's own, never taken from the page: an id is a caller's word
+            ch, chat = str(patch.get("channel") or ""), str(patch["chat"])
+            got = (_news_chats().get(ch) or {}).get(chat)
+            if not got or got["kind"] == "you":
+                return JSONResponse({"ok": False, "message": "That isn’t one of your other chats. Pick a group or a person your bot already answers."}, status_code=400)
+            if not got["ready"]:
+                return JSONResponse({"ok": False, "message": got["why"] or "That chat can’t be sent to right now."}, status_code=400)
+            patch["name"] = got["name"]
+            hello = (ch, chat)
         if patch.get("kind") == "approval":
             ch = str(patch.get("channel") or "")
             if ch not in APPROVAL_CHANNELS:
@@ -5834,10 +5873,20 @@ async def api_phone_news_set(body: dict):
             _approvals_on(ch, bool(patch.get("tell")), by)
             said = f"Approvals: {'also asked on' if patch.get('tell') else 'not sent to'} {goalnews.TITLES[ch]}."
         else:
+            before = json.loads(json.dumps(state["cfg"].get("phone_news") or {}))
             try:
                 said = goalnews.change(state["cfg"], patch)
             except ValueError as e:
                 return JSONResponse({"ok": False, "message": str(e)}, status_code=400)
+            if hello:                                  # said in that chat first: a chat the bot can't write to is found out now, not at the first question
+                line = goalnews.hello(patch.get("title"))
+                try:
+                    sent = await (state["telegram"].send(line, int(hello[1])) if hello[0] == "telegram" else state["whatsapp"].send(line, hello[1]))
+                except Exception as e:                 # noqa: BLE001
+                    sent = f"[error] {type(e).__name__}: {e}"
+                if str(sent).startswith("[error]"):
+                    state["cfg"]["phone_news"] = before
+                    return JSONResponse({"ok": False, "message": "Bento couldn’t write in that chat, so nothing was changed. " + str(sent).replace("[error]", "").strip()[:200]}, status_code=400)
             cfgmod.save_config(state["cfg"])
         goalnews.record(state["store"], said + (f" Changed by {by}." if theirs else ""), "gui", uid)
     if theirs:
@@ -28316,7 +28365,7 @@ _noticesmod.PHONES = _phone_note
 _NEWS_SEEN: dict = {}
 
 
-async def _news_picture(uid: str, channel: str, look: dict | None) -> bytes | None:
+async def _news_picture(uid: str, channel: str, look: dict | None, to: str = "") -> bytes | None:
     """The room of the mission this message is about, as it stands now. Not the same picture twice to one chat."""
     import hashlib
     from . import workroom
@@ -28330,7 +28379,7 @@ async def _news_picture(uid: str, channel: str, look: dict | None) -> bytes | No
         got = None
     if not got:
         return None
-    key, now = (uid, channel, look["id"]), hashlib.sha256(got[0]).hexdigest()
+    key, now = (uid, channel, look["id"], to), hashlib.sha256(got[0]).hexdigest()
     if _NEWS_SEEN.get(key) == now:
         return None
     _NEWS_SEEN[key] = now
@@ -28350,15 +28399,17 @@ async def _news_phones(uid: str) -> int:
             if not ch["connected"] or not ch["to"]:
                 continue
             waits = ch["id"] == "whatsapp" and any(not f.done() for f in getattr(state["whatsapp"], "_pending", {}).values())
-            for m in goalnews.due(state["cfg"], state["store"], ch["id"], ch["to"], numbers=ch["id"] != "whatsapp" or not waits):
+            # a goal's own chat is one of this account's chats now, or its news comes to the person's own (goalnews.due)
+            for m in goalnews.due(state["cfg"], state["store"], ch["id"], ch["to"], numbers=ch["id"] != "whatsapp" or not waits, chats=_news_chats()[ch["id"]]):
+                to = m.get("to") or ch["to"]
                 try:
-                    pic = await _news_picture(uid, ch["id"], m.get("look"))
+                    pic = await _news_picture(uid, ch["id"], m.get("look"), to)
                     if ch["id"] == "telegram":
-                        got = await state["telegram"].send_brief(m["text"], m["rows"], int(ch["to"]), pic)
+                        got = await state["telegram"].send_brief(m["text"], m["rows"], int(to), pic)
                     else:
-                        got = await state["whatsapp"].send_photo(pic, m["text"], ch["to"]) if pic and len(m["text"]) < 1000 else "[error] no picture"
+                        got = await state["whatsapp"].send_photo(pic, m["text"], to) if pic and len(m["text"]) < 1000 else "[error] no picture"
                         if str(got).startswith("[error]"):           # the words matter more than the picture
-                            got = await state["whatsapp"].send(m["text"], ch["to"])
+                            got = await state["whatsapp"].send(m["text"], to)
                 except Exception as e:                               # noqa: BLE001
                     got = f"[error] {type(e).__name__}: {e}"
                 if str(got).startswith("[error]"):
@@ -28534,7 +28585,7 @@ async def api_slash(body: dict):
 
 def _pursuit_view(p: dict, full: bool = False) -> dict:
     v = _pursuit().view(state["store"], p, state["cfg"], full=full, live=_pursuit_live(p), cards=_pursuit_cards(p))
-    return {**v, "tells": _tells("mission:" + p["flow"])} if full else v
+    return {**v, "tells": _tells("mission:" + p["flow"], *(["goal:" + p["goal_id"]] if p.get("goal_id") else []))} if full else v
 
 
 def _pursuit_cards(p: dict) -> list[dict]:

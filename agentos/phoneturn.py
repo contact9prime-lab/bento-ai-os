@@ -18,7 +18,7 @@ NO_TEXT = "(done — no text output)"
 
 async def answer(store, cfg: dict, toolbox, *, cid: str, text: str, surface: str, emit, approver,
                  note: str = "", images: tuple = (), on_run=None, steerable: bool = False,
-                 tell=None) -> dict:
+                 tell=None, mine: bool = True) -> dict:
     """One turn for the message just saved as the conversation's last.
 
     Returns {"reply", "steps", "meta"}; the caller saves and sends it. `note` goes in
@@ -95,7 +95,8 @@ async def answer(store, cfg: dict, toolbox, *, cid: str, text: str, surface: str
         tried: list = []
         # a question or a step this phone was just sent (goalnews.py) isn't in the conversation
         from . import goalnews as _news
-        told = _news.heard(store, cid, surface)
+        # only the owner answers what a goal said: in a group it talks in, somebody else's words are theirs (`mine`)
+        told = _news.heard(store, cid, surface) if mine else ""
         while True:
             errors: list = []
 
