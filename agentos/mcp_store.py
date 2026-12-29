@@ -15,6 +15,7 @@ from pathlib import Path
 
 import httpx
 
+from . import brand
 from . import config as cfgmod
 
 # The official community registry (registry.modelcontextprotocol.io, v0 API).
@@ -112,7 +113,7 @@ async def search(query: str, limit: int = 20) -> list[dict]:
     if (query or "").strip():
         params["search"] = query.strip()
     async with httpx.AsyncClient(timeout=40, follow_redirects=True,
-                                 headers={"User-Agent": "AgentOS/0.1"}) as client:
+                                 headers={"User-Agent": brand.user_agent()}) as client:
         r = await client.get(REGISTRY_API, params=params)
     r.raise_for_status()
     data = r.json()
@@ -276,7 +277,7 @@ async def _sync_index(store=None):
             store.log("system", "mcp index: sync started (public registry is slow — "
                                 "results appear as pages arrive)")
         async with httpx.AsyncClient(timeout=60, follow_redirects=True,
-                                     headers={"User-Agent": "AgentOS/0.1"}) as client:
+                                     headers={"User-Agent": brand.user_agent()}) as client:
             while pages < MAX_PAGES:
                 # version=latest collapses the per-version listing server-side:
                 # 100 unique servers per page instead of ~20 after local dedupe
@@ -430,7 +431,7 @@ async def search_deep(query: str, limit: int = 12,
         return []
     exclude = {e.lower() for e in (exclude or set())}
     async with httpx.AsyncClient(timeout=15, follow_redirects=True,
-                                 headers={"User-Agent": "AgentOS/0.1"}) as client:
+                                 headers={"User-Agent": brand.user_agent()}) as client:
         async def npm():
             r = await client.get(NPM_SEARCH, params={"text": f"mcp {q}", "size": 25})
             r.raise_for_status()
@@ -499,7 +500,7 @@ async def lookup(registry_name: str, store=None) -> dict | None:
     if name.startswith("npm:"):
         pkg = name[4:].strip()
         async with httpx.AsyncClient(timeout=15, follow_redirects=True,
-                                     headers={"User-Agent": "AgentOS/0.1"}) as client:
+                                     headers={"User-Agent": brand.user_agent()}) as client:
             r = await client.get(f"https://registry.npmjs.org/{pkg}/latest")
         if r.status_code != 200:
             return None

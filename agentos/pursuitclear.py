@@ -159,7 +159,7 @@ def voices(store, p: dict) -> list[str]:
 
 
 def way_prompt(p: dict, facts: str) -> str:
-    return (f"{VOICE}\n\nThe goal: {p['title']}. Reached when: {p['target'] or p['title']}.\n\n<facts>\n{para(facts, 9000)}\n</facts>\n\n"
+    return (f"{VOICE}\n\nThe goal: {p['title']}. Reached when: {p['target'] or p['title']}.{pm.wanted_words(p)}\n\n<facts>\n{para(facts, 9000)}\n</facts>\n\n"
             "Propose ONE way to reach it that you would stand behind. Say what would be done first, what the facts say about it, what it needs (people, tools, money), "
             "and what would show within a week or two that it isn't working. If you think it can't be reached, say that and what could be.")
 

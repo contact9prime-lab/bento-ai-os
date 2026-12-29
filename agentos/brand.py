@@ -112,6 +112,17 @@ if __name__ == "__main__":
 
 
 NAME = "Bento"
+
+
+def user_agent() -> str:
+    """How Bento says who it is when it reads a page for somebody: its name, its version and where to read about it, in the
+    form sites expect. It was "AgentOS/0.1": an old name, and a form Yahoo Finance and others refuse outright (429), so a
+    mission told to use their prices was turned away while any browser got them. Nothing about the person is in it."""
+    try:
+        v = (Path(__file__).parent / "VERSION").read_text().strip()
+    except OSError:
+        v = ""
+    return f"Mozilla/5.0 (compatible; BentoBox/{v or '0'}; +https://bentoboxos.com)"
 _OLD_NAME = r"AgentOS(?!\w|/|\.(?:app|lnk|desktop|py|md)\b)"
 _AN_OLD = re.compile(r"\b([Aa])n " + _OLD_NAME)
 _OLD = re.compile(r"(?<![\w/~\-])" + _OLD_NAME)

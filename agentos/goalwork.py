@@ -29,7 +29,7 @@ from . import goalaims, goals as gm
 from . import pursuit as pm
 
 #: What a goal and its mission say alike, with the longest each side keeps.
-SHARED = {"title": 90, "target": 200, "due": 10, "unit": 24}
+SHARED = {"title": 90, "target": 300, "due": 10, "unit": 24}
 CHANGES = 3                  # steps a decision may add to the plan, and drop from it
 _RISKS = (("money", re.compile(r"\b(buy|sell|trad(e|ing)|invest\w*|stocks?|shares?|spend|budget|ads?|advert\w*|pay)\b", re.I)),
           ("post", re.compile(r"\b(post|publish\w*|social|instagram|youtube|linkedin|tweet|blog|launch)\b", re.I)),
@@ -85,7 +85,7 @@ def from_goal(cfg: dict, store, g: dict, rows: list[dict] | None = None, now: fl
     first = next((s for s in rows if s["kind"] == "work" and s.get("state", "todo") in ("todo", "doing")), None)
     n = g.get("now_n") if g.get("now_n") is not None else g.get("from_n")
     due = g.get("due") or ""
-    d = {"title": pm.plain(g.get("title"), 90), "target": pm.plain(g.get("target"), 200), "unit": pm.plain(g.get("unit"), 24), "from_n": n,
+    d = {"title": pm.plain(g.get("title"), 90), "target": pm.whole(g.get("target"), pm.FINISH), "unit": pm.plain(g.get("unit"), 24), "from_n": n,
          "to_n": g.get("to_n"), "due": due if due >= gm.today(now) else "", "why": pm.para(g.get("why"), 600), "hours": {},
          "measure": f"The number kept on the goal{', ' + g['unit'] if g.get('unit') else ''}, and what its agents can read for themselves" if g.get("to_n") is not None else "",
          "risks": [k for k, rx in _RISKS if rx.search(said)] or list(pm.RISKS)[:3], "first": first["title"] if first else "",

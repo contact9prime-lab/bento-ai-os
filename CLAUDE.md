@@ -971,6 +971,26 @@ irritating I cant find things", "it should explain the script … and less click
 - **A Telegram button is a command** and a file's is a hash of its path, looked up again among the goal's own before it is sent.
 - **An endpoint nobody calls in a test is untested**: `/explain` had a NameError that the card's fallback hid through a whole green live run.
 
+**A goal about shares, run for real, and what only that found** (`brand.user_agent`, `tools._unreached` and the 401/403/429 sentence in
+`fetch_url`, `pursuit.wanted_words`/`said_in`/`FINISH`/`WANTED`, `pursuits.wanted`, `unit` on `pursuitgrow.ASK_AIMS`; `docs/goals.md#ask-it-or-make-it-a-goal`,
+`tests/test_fetch_names_itself.py`, `tests/test_pursuit.py`, `tests/test_pursuit_grow.py`, live `packaging/dev/missions-alone/real.py --say … --answer`).
+Asked for as "convince me … take an example for the stock market using yahoo finance". Run with real Claude Code, twice. Seven rules:
+- **A question of one sitting is the chat's, and that is right.** Asked as a question, the lead did it in 303 s with 3 cards, a saved script and a
+  workbook; ten numbers matched a separate sum to the cent. Said as work over two months, it was a goal in 9 s with one card. Never route the first into a goal.
+- **Bento names itself when it reads a page, in the form sites expect** (`brand.user_agent`, the one string for `fetch_url`, calendars, the MCP
+  catalogue and skills). Measured on Yahoo Finance: "AgentOS/0.1", a bare "BentoBox/x" and no name at all were 429; the `Mozilla/5.0 (compatible; …; +site)`
+  form was 200. It is the declared-reader form and hides nothing. Never a browser's own string, never anything about the person.
+- **A site that can't be read is one sentence, with "don't ask again in this step"**: a short 401/403/429, a proxy's refusal, a timeout. A bare error
+  cost 450,000 tokens: the goal's people asked each site again and then studied how to change the computer's network settings.
+- **The goal keeps the person's own message** (`wanted`, read from the chat's record by the tool, never the lead's paraphrase), and every prompt that
+  names the goal carries it. The lead had put the rules into the finish, the finish was cut at 200 characters mid-sentence, and the first study
+  question and a mission went on finding the rest of the goal's own wording.
+- **A finish is cut at a sentence** (`whole`, `FINISH` 300, the same number in goals.py and `goalwork.SHARED`), never mid-way with a mark.
+- **A new finish that counts something else starts its count again** (`unit` on an aim): from dollars to trading days the page read "1,000 of 41 dollars".
+- **Setting up is most of the first day's allowance**: 1.9M tokens in nine minutes before these fixes, 1.5M after, nearly all of it study. The owner
+  asked for deeper study, so its depth isn't cut here; say the cost wherever a first day is described.
+Not found by any test: all of the above. A scripted AI never sends a long finish, never meets a site's refusal, and never changes what is counted.
+
 ## Home, work you can watch, and what's next
 
 `agentos/home.py` (what waits, `/api/home`), `works.py` (live and finished work, `/api/work`, `work_plan`), `nextup.py` (`/api/next`),

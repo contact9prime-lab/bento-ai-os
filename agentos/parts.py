@@ -162,7 +162,7 @@ def _pursuit_draft(a: dict, cfg: dict, store) -> dict:
 
 def _pursuit_words(a: dict) -> dict:
     from . import pursuit
-    return {"title": pursuit.plain(a.get("title"), 90), "target": pursuit.plain(a.get("target"), 200), "measure": pursuit.plain(a.get("measure"), 200),
+    return {"title": pursuit.plain(a.get("title"), 90), "target": pursuit.whole(a.get("target"), pursuit.FINISH), "measure": pursuit.whole(a.get("measure"), pursuit.FINISH),
             "unit": pursuit.plain(a.get("unit"), 24), "from_n": pursuit.num(a.get("from_n")), "to_n": pursuit.num(a.get("to_n")),
             "due": pursuit._day(a.get("due")), "hours": pursuit.clean_hours(a.get("hours")), "risks": pursuit.clean_risks(a.get("risks")),
             "limits": pursuit.clean_limits(a.get("limits")), "first": pursuit.plain(a.get("first"), 160), "why": pursuit.plain(a.get("why"), 400),
@@ -177,7 +177,7 @@ async def work_on_goal(tb, _conv: str = "", **a) -> str:
     if on:
         return f"[error] “{on['title']}” is already being worked on (mission {on['flow']}). Use mission_tell to change it."
     try:
-        p = pursuit.create(tb.cfg, tb.store, {**_pursuit_draft(a, tb.cfg, tb.store), "conversation_id": _conv})
+        p = pursuit.create(tb.cfg, tb.store, {**_pursuit_draft(a, tb.cfg, tb.store), "conversation_id": _conv, "wanted": pursuit.said_in(tb.store, _conv)})
     except pursuit.PursuitError as e:
         return f"[error] {e}"
     pursuit.soon()
@@ -672,8 +672,8 @@ SCHEMAS = [
      "description": "Work towards a goal BY ITSELF: Bento studies, sets smaller goals, sends missions out and learns from each. "
                     "For work you and the agents do over days, not the person's own steps (goal_save) or one timed job "
                     "(create_flow). They see one card. Never invent where they start.",
-     "parameters": _p(title=_s("a few words, a verb first, no date", True), target=_s("the finish, clear enough to check", True),
-                      measure=_s("how it is counted, and from where", True), unit=_s("what is counted"),
+     "parameters": _p(title=_s("a few words, a verb first, no date", True), target=_s("the finish in one sentence, clear enough to check. Their rules for how to do it are kept from their own words: don't repeat them here", True),
+                      measure=_s("how it is counted, and from where, in one sentence", True), unit=_s("what is counted"),
                       from_n={"type": "number", "description": "now, if they said"}, to_n={"type": "number"}, due=_s("YYYY-MM-DD, if there is one"),
                       first=_s("its first step"), risks={"type": "array", "items": {"type": "string", "enum": ["money", "post", "message", "device", "outside"]}},
                       hours=_s("when that is open: 'mon-fri 09:15-15:30'"), company=_s("whose people, or none"),

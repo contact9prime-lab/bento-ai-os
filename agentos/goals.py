@@ -555,7 +555,7 @@ def create(cfg: dict, store, title: str, target: str = "", due: str = "", start:
             dropped.append(f"you keep no company called {_plain(company, 40)}, so this goal is in none")
     gid = secrets.token_hex(6)
     t = now if now is not None else time.time()
-    g = {"id": gid, "title": title, "why": _para(why, 600), "start": _plain(start, 160), "target": _plain(target, 200),
+    g = {"id": gid, "title": title, "why": _para(why, 600), "start": _plain(start, 160), "target": _plain(target, 300),
          "due": day, "unit": _plain(unit, 24), "from_n": _num(from_n), "to_n": _num(to_n),
          "company": (co or {}).get("id") or "", "space_id": _space_of(cfg, store, (co or {}).get("id") or ""),
          "look": look or "weekly"}
@@ -1285,7 +1285,7 @@ def read_draft(reply: str, now: float | None = None) -> dict | None:
         return None
     rows, dropped = clean_plan(raw.get("steps"), now, 30)
     who = raw.get("who") if isinstance(raw.get("who"), dict) else {}
-    return {"title": _plain(raw["title"], 120), "target": _plain(raw.get("target"), 200), "due": clean_day(raw.get("due")),
+    return {"title": _plain(raw["title"], 120), "target": _plain(raw.get("target"), 300), "due": clean_day(raw.get("due")),
             "start": _plain(raw.get("start"), 160), "why": _para(raw.get("why"), 600), "unit": _plain(raw.get("unit"), 24),
             "from_n": _num(raw.get("from")), "to_n": _num(raw.get("to")), "company": _plain(raw.get("company") or who.get("company"), 60),
             "who_does": who, "plan": rows, "dropped": dropped}

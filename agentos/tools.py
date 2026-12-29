@@ -23,6 +23,7 @@ import uuid
 from pathlib import Path
 
 import httpx
+from . import brand
 from . import netguard
 from . import parts as _parts
 from . import protected
@@ -1818,6 +1819,22 @@ def _next_version(latest: str) -> str:
     return ".".join(parts)
 
 
+def _unreached(url: str, e: Exception) -> str:
+    """A page that couldn't be reached, in words an agent can act on. A real goal spent 450,000 tokens here: its people saw a
+    bare proxy error, tried each site again, and then went looking for how to change this computer's network settings."""
+    from urllib.parse import urlparse
+    host = urlparse(url).hostname or url
+    kind, said = type(e).__name__, " ".join(str(e).split())[:160]
+    if "Proxy" in kind or ("403" in said and "proxy" in said.lower()):
+        why = f"this computer's network doesn't let Bento reach {host}"
+        more = " Only the person can change that, in their own network settings: say which site was needed and carry on without it."
+    elif "Timeout" in kind:
+        why, more = f"{host} didn't answer in time", ""
+    else:
+        why, more = f"{host} couldn't be reached ({said or kind})", ""
+    return f"[error] {why}.{more} Don't ask for it again in this step: use another source, or say what couldn't be read."
+
+
 class Toolbox(usersmod.Scoped):
     """Executes tools. `store` is a memory.Store; `scheduler` is set by the app."""
 
@@ -2816,17 +2833,23 @@ class Toolbox(usersmod.Scoped):
         # stranger's, and its fetches are free, so a person's allow-list is not for it.
         try:
             async with netguard.client(strict=bool(_app), timeout=30.0, follow_redirects=True,
-                                       headers={"User-Agent": "AgentOS/0.1"}) as client:
+                                       headers={"User-Agent": brand.user_agent()}) as client:
                 r = await netguard.get_capped(client, url, 6 * 1024 * 1024)
         except netguard.TooLarge as e:
             return f"[error] {e}"
         except netguard.Refused as e:
             return self._net_refused(e, _app or "fetch_url")
+        except Exception as e:                                        # noqa: BLE001
+            return _unreached(url, e)
         ctype = r.headers.get("content-type", "")
         if "html" in ctype:
             ex = _TextExtractor()
             ex.feed(r.text)
             return _truncate(f"[{r.status_code}] {url}\n" + "\n".join(ex.parts))
+        if r.status_code in (401, 403, 429) and len(r.text) < 600:
+            # said in words, or an agent reads "Too Many Requests" as "wait and try again" and spends its day on it
+            why = {401: "wants a sign-in", 403: "refused this request", 429: "says it has had too many requests from here"}[r.status_code]
+            return _truncate(f"[{r.status_code}] {url}\nThe site {why}. Asking again the same way rarely helps: try its other address, another source, or tell the person.\n{r.text}")
         return _truncate(f"[{r.status_code}] {url}\n{r.text}")
 
     def _net_refused(self, e: netguard.Refused, who: str) -> str:

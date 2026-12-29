@@ -178,6 +178,28 @@ Say it in the goal's chat, or press **Change direction**. The top of the page an
 Two goals about the same thing aren't made one by themselves. The page asks, and **They're different** keeps
 them apart. When Bento stops working on a goal, it goes back to being looked after once a week.
 
+## Ask it, or make it a goal?
+
+A question you can settle today belongs in Chat. A goal is for something that takes days and has to be looked at again and again.
+
+Here is one subject asked both ways, with Claude Code as the brain and Yahoo Finance's daily prices. Nothing was bought.
+
+**Asked as a question:** "Would holding each of these five shares, or following its 50-day average, have made more from 1,000 dollars over the last year? Keep the numbers in a workbook." Bento answered in the chat in five minutes. It asked three times before running code, saved the sum as a script it can run again, and made a workbook with every price and paper trade. We worked the ten results out again separately from the same prices, and all ten matched to the cent.
+
+![A chat where Bento answered a question about five shares, with the workbook it made shown under the answer](screenshots/goal-shares-chat.png)
+
+**Said as a goal:** "Grow 1,000 dollars on paper to 1,100 by the end of February, checking prices every trading day." One message and one yes started it in nine seconds. In its first nine minutes it studied, asked two questions about the rule, said it thought the target was more likely missed than met and offered other finishes, agreed how it would work, laid out five smaller goals with dates, and sent its first two missions out.
+
+![The goal's page nine minutes in: what it has, that it is working, what it is trying to do now and what it thinks](screenshots/goal-shares-goal.png)
+
+![The same goal on a phone, with its files, findings and what it is working on](screenshots/goal-shares-phone.png)
+
+Good to know from that run:
+
+- **Setting a goal up costs a lot of AI.** Those nine minutes used about 1.5 million tokens, most of it on studying before it acts. The daily limit is 2 million unless you change it, so on its first day a goal may ask whether to carry on.
+- **It keeps what you said, word for word.** Your agent's summary of the finish is short, so every rule you gave goes with the goal as you wrote it.
+- **Yahoo Finance has no official free service for programs.** Bento reads its public prices and says who it is when it does. For money you really trade, connect your broker and let the goal read prices there.
+
 ## It looks after the goal
 
 Bento looks at each goal once a week by itself, and sooner when something calls for it: two steps

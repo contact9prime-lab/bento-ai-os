@@ -163,14 +163,14 @@ def read_aims(raw, p: dict, now: float) -> list[dict]:
         if not isinstance(x, dict) or not plain(x.get("words"), 80):
             continue
         due_ = pm._day(x.get("due"))
-        a = {"words": plain(x["words"], 80), "title": plain(x.get("title"), 90), "target": plain(x.get("target"), 200), "to_n": pm.num(x.get("to_n")),
+        a = {"words": plain(x["words"], 80), "title": plain(x.get("title"), 90), "target": pm.whole(x.get("target"), pm.FINISH), "to_n": pm.num(x.get("to_n")), "unit": plain(x.get("unit"), 24),
              "due": due_ if due_ >= today else "", "why": plain(x.get("why"), 200)}
         if a["words"].lower() not in {o["words"].lower() for o in out} and (a["target"] or a["to_n"] is not None or a["due"]):
             out.append(a)
     return out
 
 
-ASK_AIMS = ('[{"words": "what the button says, as the person would say it, at most 8 words", "title": "the goal\'s name", "target": "reached when", "to_n": number or null, "due": "YYYY-MM-DD or \\"\\"", '
+ASK_AIMS = ('[{"words": "what the button says, as the person would say it, at most 8 words", "title": "the goal\'s name", "target": "reached when", "to_n": number or null, "unit": "what to_n counts, in a word or two", "due": "YYYY-MM-DD or \\"\\"", '
             '"why": "why this one, in one plain sentence"}]')
 
 
@@ -180,7 +180,16 @@ def aim(cfg: dict, store, pid: str, text: str, aims: list[dict], now: float) -> 
     if not a:
         return False
     with contextlib.suppress(pm.PursuitError):
-        pm.edit(cfg, store, pid, {k: v for k, v in a.items() if k in ("title", "target", "to_n", "due") and v not in ("", None)}, now, moved=False)
+        p = pm.get(store, pid) or {}
+        other = bool(a.get("unit") and a.get("to_n") is not None and a["unit"].lower() != (p.get("unit") or "").lower())
+        pm.edit(cfg, store, pid, {k: v for k, v in a.items() if k in ("title", "target", "to_n", "due", *(("unit",) if other else ())) and v not in ("", None)}, now, moved=False)
+        if other:
+            # the new finish counts something else: what was counted before isn't a start for it. A real goal went from
+            # dollars to trading days and its page read "1,000 of 41 dollars".
+            pm._set(store, pid, from_n=None, now_n=None, now_at=0, now_src="")
+            if p.get("goal_id"):
+                store.db.execute("UPDATE goals SET from_n=NULL, now_n=NULL WHERE id=?", (p["goal_id"],))
+                store.db.commit()
         pm._set(store, pid, rethink=1)                       # another finish: the way there is thought over next
         pm._set(store, pid, reachable=1, reach_why="")
     return True
