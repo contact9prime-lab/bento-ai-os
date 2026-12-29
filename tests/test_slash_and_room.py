@@ -78,7 +78,7 @@ def test_a_goals_mission_is_seen_told_and_stopped(box):
     p = mission(box)
     s = pm.order(box.store, p, "Ask five members why they came", "Write to five and count what they say.", "Nobody knows yet", now=time.time())
     r = go(box, "/missions")
-    assert "Ask five members" in r["text"] and "For: Fill the Tuesday class" in r["text"]
+    assert "Ask five members" in r["text"] and "For “Fill the Tuesday class”" in r["text"]
     assert "Its missions" in go(box, f"/goals #{p['goal_id']}")["text"]
     ref = f"/missions #{s['id']}"
     one = go(box, ref)

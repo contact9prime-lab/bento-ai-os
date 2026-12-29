@@ -175,7 +175,9 @@ def _all(ctx) -> list[dict]:
     """What is being done for the goals first, then the person's own, on a schedule or started by hand."""
     from . import goalmission, jobs, pursuit as pm
     from .goalnews import flow_title
-    alone = [{**m, "by": "goal"} for m in goalmission.every(ctx.store, time.time())]
+    went = goalmission.every(ctx.store, time.time())
+    order = list(dict.fromkeys(m["pid"] for m in went))                  # a goal's missions stand together, the goal that needs you first on top
+    alone = [{**m, "by": "goal"} for pid in order for m in went if m["pid"] == pid]
     own = {p["flow"] for p in pm.listing(ctx.store)}
     fl = {f["name"]: f for f in ctx.store.list_flows()}
     rest = [{**r, "id": r["name"], "title": flow_title(fl[r["name"]]), "by": "flow"} for r in jobs.installed(ctx.store, every=True, cfg=ctx.cfg)
@@ -191,11 +193,20 @@ async def _missions(ctx, arg: str, where: str) -> dict:
         quiet = "" if not on or any(r["by"] == "goal" for r in rows) else f"Nothing is out for your goal{'s' if len(on) > 1 else ''} right now. " + "; ".join(f"{_cut(p['title'], 60)}: {_mview(ctx, p)['status']['title'].lower()}" for p in on[:3]) + "."
         if not rows:
             return out(quiet, [_b("See your goals", "/goals")], open={"app": "missions"}) if quiet else out("No missions yet.\nTell me one: /missions new check the paper prices every morning")
-        lines = []
+        from . import goalmission
+        lines, at = [], None
         for i, r in enumerate(rows[:SHOWN], 1):
             if r["by"] == "goal":
-                lines.append(f"{i}. **{_cut(r['title'], 80)}**\n   {r['standing']['words']}" + (f" · {_cut(r['line'], 90)}" if r["line"] else "") + f"\n   For: {_cut(r['goal']['title'], 70)}")
+                if r["pid"] != at:                                         # whose they are is said once, with how far that goal is
+                    at, far = r["pid"], goalmission.goal_stands(pm.get(store, r["pid"]) or {})["words"]
+                    lines.append(f"**For “{_cut(r['goal']['title'], 70)}”**" + (f" · {far}" if far else ""))
+                lines.append(f"{i}. **{_cut(r['title'], 80)}**\n   {r['standing']['words']}" + (f" · {r['who']}" if r.get("who") else "") + (f" · {_cut(r['line'], 90)}" if r["line"] else "")
+                             + (f"\n   For: {_cut(r['aim']['title'], 70)}" if r.get("aim") else ""))
             else:
+                if at != "":
+                    at = ""
+                    if any(x["by"] == "goal" for x in rows[:SHOWN]):
+                        lines.append("**On their own**")
                 lines.append(f"{i}. **{_cut(r['title'], 70)}**\n   " + ("Off" if not r["enabled"] else r["next"] or "Started by hand") + (" · waiting for you" if r["waiting"] else " · working" if r["running"] else ""))
         return out("**Your missions**\n\n" + (quiet + "\n\n" if quiet else "") + "\n\n".join(lines) + _more(len(rows)),
                    [_b(f"{i}. {r['title']}", f"/missions #{r['id']}") for i, r in enumerate(rows[:SHOWN], 1)], open={"app": "missions"})
@@ -228,7 +239,12 @@ async def _one(ctx, r: dict, act: str) -> dict:
         await _changed(ctx, "missions")
         return out(f"Told its goal: “{_cut(act, 200)}”. The goal decides what that changes.", [_b("See it", ref)])
     v = goalmission.view(ctx.cfg, store, s["id"], now)
-    lines = [f"**{v['title']}**", f"{v['standing']['words']}. {_cut(v['line'], 220)}", f"For: {v['aim']['title']}, part of “{v['goal']['title']}”" if v["aim"] else f"For: {v['goal']['title']}",
+    g, a = v["goal"], v["aim"]
+    lines = [f"**{v['title']}**", f"{v['standing']['words']}. {_cut(v['line'], 220)}",
+             # where it sits, top down: the goal and how far it is, the smaller goal, this mission
+             f"Goal: {_cut(g['title'], 80)}" + (f" · {g['progress']}" if g.get("progress") else ""),
+             (f"↳ Smaller goal {a['at']} of {a['of']}: " if a.get("at") else "↳ Smaller goal: ") + _cut(a["title"], 80) + (f" · {a['words']}" if a.get("words") else "") if a else None,
+             ("  ↳ " if a else "↳ ") + "This mission" + (f" · {v['who']} is on it" if v.get("who") and v["open"] else ""),
              "", "**Its order**", _cut(v["order"]["what"], 400)]
     if v["order"]["changed"]:
         lines.append(f"Changed since: {_cut(v['order']['changed'], 200)}")
@@ -238,6 +254,10 @@ async def _one(ctx, r: dict, act: str) -> dict:
         lines += ["", "**What it handed back**", _cut(v["result"], 500)]
     if v["made_of_it"] and v["made_of_it"]["words"]:
         lines.append(f"What the goal made of it: {_cut(v['made_of_it']['words'], 240)}")
+    if v["then"]:
+        lines.append("Then the goal sent: " + "; ".join(f"{_cut(x['title'], 70)} ({x['standing']['words'].lower()})" for x in v["then"]))
+    if v["beside"]:
+        lines += ["", "Also out for this goal: " + "; ".join(f"{_cut(x['title'], 70)} ({x['standing']['words'].lower()})" for x in v["beside"])]
     waits = _waiting(store, lambda it: it["key"] in {"mission:" + a["id"] for a in v["waiting"]})
     return out("\n".join(x for x in lines if x is not None) + _asks(waits), _answers(waits) or [
         _b("Its goal", f"/goals #{v['goal']['id']}"), _b("Stop this one", ref + " stop") if v["open"] else None], open={"app": "missions", "mission": s["id"]})

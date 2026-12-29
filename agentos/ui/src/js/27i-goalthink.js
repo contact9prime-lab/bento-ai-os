@@ -42,8 +42,8 @@ function goalPause(){return kBtn('Pause',()=>pursuitDo('pause','','Paused. It do
 function goalHeldGo(g,m,h){
   const a=h.go;if(!a)return null;
   const find=()=>{const r=goalRoot();return r&&(r.querySelector('[data-ask="'+a.arg+'"]')||(a.at?r.querySelector('[data-atwork] [data-mission="'+a.at+'"]'):null))};
-  const on={resume:()=>pursuitDo('resume','','\u2713 Working again.'),limits:()=>goalLimits(m),research:()=>goalMind('research'),mission:()=>missionOpen(a.arg),
-    ask:()=>{if(kSeek(find()))return;PURSUIT.asks=m.id;GOALS.tab='now';goalPaint();kSeek(find())}}[a.do];
+  const on={resume:()=>pursuitDo('resume','','\u2713 Working again.'),limits:()=>goalLimits(m),research:()=>goalMind('research'),mission:()=>missionOpen(a.arg,true),
+    ask:()=>{if(kSeek(find()))return;PURSUIT.asks=m.id;GOALS.tab='way';GOALS.stop='';goalPaint();kSeek(find())}}[a.do];
   return on?kBtn(a.label,on,{size:'sm',kind:h.tone==='warn'?'':'quiet'}):null;
 }
 /* where it stands: what it is doing this minute, how far it is, and what holds it up, with the round it goes underneath */
@@ -54,8 +54,11 @@ function goalPulse(g,m,inside){
   // a yes that sits beside its mission further down keeps its way there: the title says it waits, and one button goes to it
   const far=!s.card&&!(inside&&inside.dataset&&inside.dataset.ask===s.ask)?(st.held||[]).find(mine):null,see=far?goalHeldGo(g,m,far):null;if(see)see.dataset.held='see';
   const held=kHolds(rows.map(h=>({id:h.id,tone:h.tone,words:h.words,when:h.since?kClock(h.since,'For '):null,btn:goalHeldGo(g,m,h)})),{clear:rows.length===(st.held||[]).length?st.clear:'',more:st.more});
+  // the missions the line names are doors to them, on the card that says they are out: nobody has to look for them further down
+  const outs=(m.missions||[]).filter(x=>['working','yes','next'].includes(x.standing.state)),many=/^\d+ missions are out: /.test(s.line||'');
+  const links=outs.length&&!inside&&!s.card?kLinks(outs.length===1?'Its mission:':'Open one:',outs.slice(0,4).map(x=>kInLink(x.title,()=>missionOpen(x.id,true),'Open this mission'))):null;if(links)links.dataset.outs=outs.length;
   // a step a mission may only take with a yes has the approval card every face shows, here where it is said to wait
-  const c=kNow({small:true,tone,icon,title:s.title,line:inside?'':s.line,box:s.card?pursuitCardBox(s.card):inside||null,facts:[s.since&&on?kClock(s.since,s.state==='yes'||s.state==='question'?'Waiting ':'For '):'',s.also,PURSUIT.since&&s.state==='asleep'?'New since you looked: '+PURSUIT.since:''].filter(Boolean),
+  const c=kNow({small:true,tone,icon,title:s.title,line:inside?'':many&&links?outs.length+' missions are out for this goal.':s.line,links,box:s.card?pursuitCardBox(s.card):inside||null,facts:[s.since&&on?kClock(s.since,s.state==='yes'||s.state==='question'?'Waiting ':'For '):'',s.also,PURSUIT.since&&s.state==='asleep'?'New since you looked: '+PURSUIT.since:''].filter(Boolean),
     actions:[see,on&&s.state==='asleep'?kBtn('Wake it now',()=>pursuitDo('wake','','It\u2019s looking now.'),{size:'sm'}):null,
       nx&&nx.can&&nx.at?kBtn('Do it now',()=>pursuitDo(nx.yours?'wake':'next-now',nx.title,'It\u2019s on it.'),{size:'sm'}):null,
       on?goalPause():m.state==='paused'?kBtn('Carry on',()=>pursuitDo('resume','','\u2713 Working again.'),{size:'sm',kind:'primary'}):null,
@@ -73,33 +76,53 @@ function goalStudying(m){
   return qs.length?kCard({eyebrow:'Before it starts',title:'What it\u2019s finding out'},kTrail(qs.map(q=>({what:q.q,who:q.where,detail:'',
     came:q.state==='none'?'Not found, so it works without it.':q.short||'',state:q.state==='doing'?'going':q.state==='none'?'todo':q.state==='done'?'ok':'todo'})),{keep:8})):null;
 }
-/* the smaller goal it is on, and the missions out for it */
-function goalAtWork(g,m){
-  const at=(g.aims||[]).find(a=>a.state==='now'),all=m.missions||[],open=all.filter(x=>['yes','working','next'].includes(x.standing.state)),nx=m.next;
-  if(!at&&!all.length&&m.status.state==='studying')return null;
-  const back=all.filter(x=>!open.includes(x)),rows=[...open,...back.slice(0,2)].map(x=>missionRow(x,m)),off=back.slice(2),short=off.filter(x=>x.standing.tone==='err'||x.standing.tone==='warn').length;
-  if(!open.length&&nx&&nx.can&&nx.title)rows.unshift(kRow({lead:kMark('clock',GOAL_TINTS[1],'sm'),title:nx.title,sub:nx.sub,meta:[kChip(nx.yours?'Next, your pick':'Next')],acts:[kBtn('Change it',()=>pursuitNextSheet(m),{size:'sm'})]}));
+/* One smaller goal and what was sent for it: out now, waiting for a yes, and what came back. The one being worked on also
+   shows whatever else is out, so nothing that is out is ever off the page. `a` is null before there are smaller goals */
+function goalStop(g,m,a){
+  const as=g.aims||[],all=m.missions||[],sent=m.sent||all,now=!a||a.state==='now',nx=m.next;
+  if(!a&&!all.length&&m.status.state==='studying')return null;
+  const mine=a?sent.filter(x=>x.aim&&x.aim.id===a.id):[],list=now?[...all,...mine.filter(x=>!all.some(y=>y.id===x.id))]:mine;
+  const open=list.filter(x=>['yes','working','next'].includes(x.standing.state)),back=list.filter(x=>!open.includes(x)),keep=now?2:4;
+  const rows=[...open,...back.slice(0,keep)].map(x=>missionRow(x,m)),off=back.slice(keep),short=off.filter(x=>x.standing.tone==='err'||x.standing.tone==='warn').length;
+  if(now&&!open.length&&nx&&nx.can&&nx.title)rows.unshift(kRow({lead:kMark('clock',GOAL_TINTS[1],'sm'),title:nx.title,sub:nx.sub,meta:[kChip(nx.yours?'Next, your pick':'Next')],acts:[kBtn('Change it',()=>pursuitNextSheet(m),{size:'sm'})]}));
   // what it is trying to do, said whole: what, when that is done, why now, and what follows
-  const why=((open.find(x=>x.why)||{}).why||'').trim(),then=(g.aims||[]).find(a=>a.state==='todo');
-  const c=kCard({eyebrow:at?'What it is trying to do now':'What is out for this goal',title:at?at.title:'',sub:at&&at.words||''},
-    kLines([at&&at.done_when?'Done when '+pursuitSoft(at.done_when)+'.':'',why?'Why now: '+pursuitSoft(why)+'.':'',then?'After that: '+pursuitSoft(then.title)+'.':'']),
-    at&&at.to_n!=null&&at.n!=null?kMeter(at.to_n?Math.min(1,at.n/at.to_n):0,at.words.split(', by')[0]):null,
-    rows.length?kList(rows):kText(m.state==='active'?'No mission is out this minute.':'Nothing goes out while it is paused.'),
-    off.length?kFold((off.length===1?'One more that came back':off.length+' more that came back')+(short?' ('+short+' not finished)':''),{},kList(off.map(x=>missionRow(x,m)))):null);
-  c.dataset.atwork=at?at.id:'';return c;
+  const why=now?((open.find(x=>x.why)||{}).why||'').trim():'',i=a?as.indexOf(a):-1,then=now?as.find(x=>x.state==='todo'):null,first=a&&a.state==='todo'?as.slice(0,i).find(x=>x.state!=='done'):null;
+  const none=!a||a.state==='now'?(m.state==='active'?'No mission is out this minute.':'Nothing goes out while it is paused.'):a.state==='done'?'What was sent for it is no longer kept.':'Nothing has been sent for this yet.';
+  const c=kCard({eyebrow:!a?'What is out for this goal':a.state==='now'?'What it is trying to do now':a.state==='done'?'Reached':'Later on the way',title:a?a.title:'',sub:a&&a.words||''},
+    kLines([a&&a.done_when?(a.state==='done'?'It was done when ':'Done when ')+pursuitSoft(a.done_when)+'.':'',a&&a.state==='done'&&a.came?'What came of it: '+pursuitSoft(a.came)+'.':'',
+      why?'Why now: '+pursuitSoft(why)+'.':'',then?'After that: '+pursuitSoft(then.title)+'.':'',first?'It comes after \u201c'+first.title+'\u201d.':'']),
+    a&&a.state!=='done'&&a.to_n!=null&&a.n!=null?kMeter(a.to_n?Math.min(1,a.n/a.to_n):0,a.words.split(', by')[0]):null,
+    rows.length?kStack(a?kText(a.state==='now'?'Its missions':'The missions sent for it',true):null,kList(rows)):kText(none),
+    off.length?kFold((off.length===1?'One more that came back':off.length+' more that came back')+(short?' ('+short+' not finished)':''),{},kList(off.map(x=>missionRow(x,m)))):null,
+    a?kBar({},kBtn('Change this smaller goal',()=>goalAimSheet(g,a),{size:'sm',kind:'quiet',icon:'k_edit'})):null);
+  c.dataset.atwork=a?a.id:'';c.dataset.stop=a?a.state:'';return c;
 }
 function pursuitSoft(t){t=String(t||'').replace(/\.$/,'');return t.charAt(0).toLowerCase()+t.slice(1)}
-/* the smaller goals in order. A tap changes one; adding one is yours to do as well */
+/* The way there, and what was sent for each part of it. The smaller goals are a road; the one picked says what it is for and
+   lists its missions. So a mission is never seen without the smaller goal it hangs from, and a smaller goal never without
+   what was done for it. It opens on the one being worked on; a mission's page comes back to its own (GOALS.stop).
+   On a goal Bento isn't working on there are no missions, and a tap changes the smaller goal as before. */
+function goalStopAt(g){const as=g.aims||[];return as.find(a=>a.id===GOALS.stop)||as.find(a=>a.state==='now')||null}
 function goalWay(g,m){
-  const as=g.aims||[],busy=m&&pursuitBusy(m),n=m?(m.missions||[]).filter(x=>x.standing.state==='working').length:0,grew=m&&((m.grow||{}).grew||[])[0];
+  const as=g.aims||[],busy=m&&pursuitBusy(m),grew=m&&((m.grow||{}).grew||[])[0];
   if(!as.length&&!m)return kStack();
+  const at=m?goalStopAt(g):null,sent=m?(m.sent||m.missions||[]):[],of=a=>sent.filter(x=>x.aim&&x.aim.id===a.id),out=a=>of(a).filter(x=>['working','yes','next'].includes(x.standing.state)).length;
   const add=kBtn('Add one',()=>goalAimSheet(g),{size:'sm',icon:'plus',kind:'quiet'});add.dataset.aims='add';
   const again=m&&m.state==='active'&&m.ready?kBtn('Rethink it',()=>pursuitDo('rethink','','It\u2019s going over all of it again.'),{size:'sm',icon:'refresh'}):null;if(again)again.dataset.pursuit='rethink';
-  const c=kSec({title:'The way there',sub:as.length?(m?'What each one brings back decides what the next one does.':'The smaller goals on the way.'):'Smaller goals show here once it has studied. You can put in your own.',actions:[again,m&&m.ready?kBtn('Change direction',()=>pursuitRedirect('','','',m.id),{size:'sm',kind:'quiet'}):null,add].filter(Boolean)},
-    as.length?kCard({},kRoad(as.map(a=>({title:a.title,state:a.state==='todo'?'':a.state,busy:a.state==='now'&&busy?'Being worked on now':'',on:()=>goalAimSheet(g,a),
-      sub:a.state==='done'?a.came||'':a.state==='now'&&n?kCount(n,'mission','missions')+' out':a.words||(a.done_when?'Until '+pursuitSoft(a.done_when):'')})))):null,
+  const c=kSec({title:'The way there',sub:as.length?(m?'Each smaller goal, and the missions sent for it. Pick one to see them.':'The smaller goals on the way.'):'Smaller goals show here once it has studied. You can put in your own.',actions:[again,m&&m.ready?kBtn('Change direction',()=>pursuitRedirect('','','',m.id),{size:'sm',kind:'quiet'}):null,add].filter(Boolean)},
+    as.length?kCard({},kRoad(as.map(a=>({title:a.title,state:a.state==='todo'?'':a.state,busy:a.state==='now'&&busy?'Being worked on now':'',
+      ...(m?{picked:!!at&&at.id===a.id,label:'Show what was sent for \u201c'+a.title+'\u201d',on:()=>{GOALS.stop=a.id;goalPaint()}}:{on:()=>goalAimSheet(g,a)}),
+      sub:a.state==='done'?a.came||(of(a).length?kCount(of(a).length,'mission','missions')+' came back':''):a.state==='now'&&out(a)?kCount(out(a),'mission','missions')+' out':a.words||(a.done_when?'Until '+pursuitSoft(a.done_when):'')})))):null,
+    m?goalStop(g,m,at):null,
     grew?kNote(grew.text+' \u00b7 '+jobAgo(grew.at)):null);
   c.dataset.way=as.length;return c;
+}
+/* one of its missions, in the goal's own window: the same page as in Missions, beside the goal's chat, and Back is the goal */
+function goalMissionPage(page,g){
+  const d=GOALS.md,ok=g&&!g.error;
+  if(!d||d.id!==GOALS.mid||!ok)return page.append(kHead({back:{label:ok?g.title:'The goal',on:()=>goalMissionBack()},title:'Mission'}),kText('Reading\u2026'));
+  const main=missionPage(d,{here:true,back:{label:g.title,on:()=>goalMissionBack()},toGoal:aim=>goalMissionBack(aim||'')});
+  main.dataset.inGoal=g.id;page.append(kAside(main,goalChatBox(g)));
 }
 function goalAimSheet(g,a){
   const v={},set=k=>x=>{v[k]=x};

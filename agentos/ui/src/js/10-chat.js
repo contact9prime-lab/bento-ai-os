@@ -396,6 +396,14 @@ async function loadConvs(){
       its.forEach(c=>box.appendChild(row(c)));
     });
   }
+  // Goals: each goal's own chat, the same thread as beside its page, with how far the goal is and the way to it
+  else if(CONVTAB==='goals'){
+    items.forEach(c=>{const g=c.goal||{},h=document.createElement('div');h.className='convgrp proj';h.dataset.goalChat=g.id||'';
+      const s=document.createElement('span');s.textContent=[g.far,g.words].filter(Boolean).join(' \u00b7 ')||'Goal';
+      const op=document.createElement('button');op.textContent='Open';op.title='Open '+(g.title||'this goal')+' in Goals';op.setAttribute('aria-label','Open the goal '+(g.title||''));
+      op.onclick=()=>{if(typeof goalOpen==='function'&&g.id)goalOpen(g.id)};h.append(s,op);
+      box.appendChild(h);box.appendChild(row(c))});
+  }
   else if(CONVTAB==='missions'){
     const by=new Map();
     items.forEach(c=>{const k=c.mission?c.mission.key:'';if(!by.has(k))by.set(k,[]);by.get(k).push(c)});
@@ -421,7 +429,7 @@ async function loadConvs(){
     its.forEach(c=>box.appendChild(row(c)));
   });
   if(!items.length){const p=document.createElement('p');p.className='mut conv-none';
-    p.textContent=CONVQ?'Nothing here says that.':({projects:'Each project\'s chats show here. Start one in Projects, or Chat about it on a project.',missions:'Runs of your scheduled prompts and the Brief show here.',channels:'Telegram and WhatsApp chats show here.',
+    p.textContent=CONVQ?'Nothing here says that.':({goals:'Each goal\'s own chat shows here. Open a goal and say something, and it is this chat.',projects:'Each project\'s chats show here. Start one in Projects, or Chat about it on a project.',missions:'Runs of your scheduled prompts and the Brief show here.',channels:'Telegram and WhatsApp chats show here.',
       devices:'Chats from your Zeros and linked teams show here.',huddles:'When your agents huddle, it shows here.',
       apps:'Chats that built an app show here.'}[CONVTAB]||'No chats yet.');box.appendChild(p)}
 }
@@ -455,6 +463,7 @@ async function openConv(cid){
   feed.innerHTML='';
   const mach=chatMachineOf(d.messages);
   if(mach)feed.insertAdjacentHTML('beforeend',chatMachineBanner(mach,d.messages));
+  if(d.goal)feed.appendChild(chatGoalBanner(d.goal));
   d.messages.forEach((msg,pos)=>{
     // a free talk is one card that grows message by message (24f-freetalk.js)
     if(msg.meta&&msg.meta.freetalk&&typeof freeTalkRender==='function'&&freeTalkRender(msg))return;
@@ -767,6 +776,16 @@ function chatMachineWho(x){
   const here=(typeof agentName==='function'?agentName():'your agent');
   return `<span class="cm-who">${chatMachineFace(x)}<b>${esc(x.kind==='zero'?'At '+x.label+'’s screen':x.who+'@'+x.label)}</b>`
     +`<span class="cm-route ${x.kind}">${x.kind==='zero'?'◫ '+esc(x.label):'↔ '+esc(x.label)} → ${esc(here)}</span></span>`;
+}
+/* a goal's own chat, open in Chat: whose it is, how far the goal is, and the way to its page. The same thread as beside the goal */
+function chatGoalBanner(g){
+  const b=document.createElement('div'),t=document.createElement('div'),h=document.createElement('b'),s=document.createElement('span'),m=document.createElement('span'),o=document.createElement('button');
+  b.className='cm-banner goal';b.dataset.goalBanner=g.id;h.textContent='The chat of your goal \u201c'+g.title+'\u201d';
+  // how far it is always shows; the sentence about what this chat is goes where there is room for it (a phone has none)
+  m.className='cm-g-more';m.textContent='What you say here is heard by the goal, and what it sends out shows here.';
+  s.textContent=[g.far,g.words].filter(Boolean).join(' \u00b7 ');if(s.textContent)s.append(' \u00b7 ');s.append(m);
+  o.className='endbtn';o.type='button';o.textContent='Open the goal';o.onclick=()=>{if(typeof goalOpen==='function')goalOpen(g.id)};
+  t.append(h,s);b.append(t,o);return b;
 }
 function chatMachineBanner(x,msgs){
   // the brain that answered, only when the reply recorded one (a chip, never a guess)

@@ -299,11 +299,11 @@ function pursuitBrief(d,a){
   c.dataset.brief=d.id;return c;
 }
 /* the two answers in words, wherever it is asked */
-function pursuitYesNo(kind){return {action:['Yes, do it','No'],step:['Yes, go ahead','Not this'],measure:['Yes, count that','No'],real:['Use real money','Stay on paper'],more:['Carry on now','Wait until tomorrow'],finish:['Yes, it\u2019s reached','Not yet'],unsure:['Yes, it happened','No, it didn\u2019t']}[kind]||['Yes','No']}
+function pursuitYesNo(kind){return {action:['Yes, do it','No'],step:['Yes, go ahead','Not this'],measure:['Yes, count that','No'],real:['Use real money','Stay on paper'],more:['Carry on now','Wait until tomorrow'],finish:['Yes, it\u2019s reached','Not yet'],app:['Yes, build it','Not now'],unsure:['Yes, it happened','No, it didn\u2019t']}[kind]||['Yes','No']}
 function pursuitSay(a){
   return async(yes,text)=>{
     if(PURSUIT.busy)return;PURSUIT.busy=true;
-    try{const d=await pursuitApi('/asks/'+encodeURIComponent(a.id),'POST',{yes,text});toast(yes===false?'Noted. It works around that.':a.kind==='action'?'\u2713 Doing it now.':'\u2713 Noted.');
+    try{const d=await pursuitApi('/asks/'+encodeURIComponent(a.id),'POST',{yes,text});toast(yes===false?'Noted. It works around that.':a.kind==='action'?'\u2713 Doing it now.':a.kind==='app'?'\u2713 Building it. You can watch in this goal\u2019s chat.':'\u2713 Noted.');
       if(typeof briefLoad==='function')briefLoad();await pursuitDrawn(d)}
     catch(e){toast(e.message||String(e),{kind:'err'});pursuitPaint()}finally{PURSUIT.busy=false}};
 }

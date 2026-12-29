@@ -6297,8 +6297,14 @@ async def api_phone_session(body: dict):
 async def api_conversation(cid: str):
     store = state["store"]
     # versions: what Edit and Try again kept at each position, for the ‹ 1/2 › switcher
-    return {"messages": store.get_messages(cid),
-            "versions": {str(k): v for k, v in store.versions(cid).items()}}
+    out = {"messages": store.get_messages(cid),
+           "versions": {str(k): v for k, v in store.versions(cid).items()}}
+    with contextlib.suppress(Exception):                                  # a goal's own chat says so, and leads back to it
+        from . import goals as goalsmod
+        g = goalsmod.chat_index(store).get(cid)
+        if g:
+            out["goal"] = g
+    return out
 
 
 @app.post("/api/conversations/{cid}/rewind")
@@ -28279,6 +28285,32 @@ async def _pursuit_web(cfg: dict, store, p: dict, system: str, prompt: str) -> t
     return reply or "", "" if reply else "nothing came back"
 
 
+async def _goal_app_build(uid: str, aid: str) -> None:
+    """A yes to an app a goal offered (goalapp.py): the App Studio's own build, in the goal's chat, once. One build runs at a time
+    on this machine, so a yes said while another builds waits for the next minute."""
+    from . import goalapp, goals as goalsmod
+    pm, store, build = _pursuit(), state["store"], state["build"]
+    a = pm.ask_get(store, aid)
+    p = pm.get(store, a["pid"]) if a else None
+    if not p or (build.get("task") and not build["task"].done()) or not pm.begin(store, aid):
+        return
+    name = ((a["args"] or {}).get("app") or {}).get("name") or "the app"
+    cid = ""
+    with contextlib.suppress(Exception):
+        cid = goalsmod.chat(store, p["goal_id"])
+    before = {x["id"] for x in store.list_apps()}
+    build["uid"], build["cid"] = uid, ""
+    build["task"] = asyncio.create_task(run_build({"uid": uid, "prompt": goalapp.brief(store, p, a), "name": name, "conversation_id": cid}))
+    with contextlib.suppress(Exception):
+        store.audit_add(uid=uid or "", principal_kind="user", surface="gui", action="app.write", resource=f"goal:{p['goal_id']}", effect="allow", rule="person",
+                        reason=f"said yes to an app the goal offered: {name}"[:200], outcome="ok")
+    with contextlib.suppress(BaseException):
+        await asyncio.wait({build["task"]})
+    made = [x for x in store.list_apps() if x["id"] not in before]
+    goalapp.said(store, pm.ask_get(store, aid) or a, bool(made), "" if made else "The build ended without an app. Ask for it in the goal's chat to try again.")
+    _pursuit_changed(p, f"app: {name}")
+
+
 async def _pursuits_tick(uid: str) -> None:
     """Once a minute for each account, and at once after the person did something. Cheap when
     nothing is due: two small reads."""
@@ -28301,7 +28333,7 @@ async def _pursuits_tick(uid: str) -> None:
         for pid in e.over():                                         # it ended: what could come next
             _pursuit_task(_pursuit_onward(uid, e, pid))
         for a in pm.approved(store):
-            _pursuit_task(_pursuit_do(uid, a["id"]))
+            _pursuit_task((_goal_app_build if a["kind"] == "app" else _pursuit_do)(uid, a["id"]))
         for p in due[:max(0, PURSUITS_AT_ONCE - len(e.live))]:
             _pursuit_task(_pursuit_look(uid, e, p["id"]))
         await _news_phones(uid)                                      # one asked at night, or before a restart
@@ -31933,7 +31965,8 @@ async def _run_build(data: dict):
         # new-app prompts share a single "build: new app" session — renamed to the app's
         # own session once a build succeeds — so iterating never forks a fresh conversation
         title = f"build: {existing['name']}" if existing else "build: new app"
-        cid = None
+        # a goal's app is built in that goal's own chat (goalapp.py): the app is the goal's by the chat that made it
+        cid = str(data.get("conversation_id") or "") if not existing and data.get("conversation_id") and store.get_conversation(str(data["conversation_id"])) else None
         # An app made or changed in Chat carries on in THAT chat, so what is asked here and
         # what was asked there is one thread on both screens (it was two, and neither showed
         # the other). Not while a chat turn is running in it: that turn owns the thread.

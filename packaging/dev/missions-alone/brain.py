@@ -91,7 +91,18 @@ ROAD = {"road": [{"title": "Find out why people join", "done_when": "We know whe
         "learned": [{"text": "Between 30 and 40 in 100 people who try one evening join within a month.", "from": "two adult-learning boards"},
                     {"text": "12 of the 19 on the list heard of it from a friend.", "from": "classes.csv"}, {"text": "A try-out evening costs about 40 for ten people.", "from": "costs.csv"}]}
 PLAN.update(ROAD)
-GROW = {**ROAD, "better": {"approach": "Ask every visitor to bring a friend to the next evening.", "why": "Most who joined came through a friend.", "same_direction": True}, "questions": [], "words": ""}
+GROW = {**ROAD, "better": {"approach": "Ask every visitor to bring a friend to the next evening.", "why": "Most who joined came through a friend.", "same_direction": True}, "questions": [], "words": "",
+        # something that worked and would be used again: a goal may offer an app for it (goalapp.py)
+        "app": {"name": "Evening tracker", "does": "Shows who came to each try-out evening and who joined after, and takes a new evening in one line.", "why": "It has counted this by hand for three evenings."}}
+APP_HTML = """<!doctype html><html><head><meta charset="utf-8"><title>Evening tracker</title><style>body{font:16px system-ui;margin:24px}h1{font-size:22px}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:8px;border-bottom:1px solid #ddd}form{display:flex;gap:8px;margin-top:16px}input{flex:1;padding:8px}</style></head><body>
+<h1>Evening tracker</h1><table id="t"><tr><th>Evening</th><th>Came</th><th>Joined</th></tr></table>
+<form id="f"><input id="e" placeholder="8 January, 12 came, 5 joined" aria-label="A new evening"><button>Add</button></form>
+<script>var rows=[["8 October",11,4],["12 November",9,2],["3 December",14,6]];
+function draw(){var t=document.getElementById("t");while(t.rows.length>1)t.deleteRow(1);rows.forEach(function(r){var tr=t.insertRow();r.forEach(function(c){tr.insertCell().textContent=c})})}
+(window.appData?appData.get("rows"):Promise.resolve(null)).then(function(v){if(v)rows=v;draw()}).catch(draw);
+document.getElementById("f").onsubmit=function(ev){ev.preventDefault();var m=/^(.+?),\\s*(\\d+)\\D+(\\d+)/.exec(document.getElementById("e").value);if(!m)return;rows.push([m[1],+m[2],+m[3]]);if(window.appData)appData.set("rows",rows);draw();ev.target.reset()};</script>
+</body></html>"""
 ONWARD = {"words": "It took nine weeks: 40 on the list, from 19. Six try-out evenings brought 14 of them.",
           "learned": [{"text": "Two in three new students came with a friend.", "from": "the sign-up sheets"}, {"text": "Paid ads brought nobody.", "from": "one ad, three days"},
                       {"text": "18:30 suits people better than 18:00.", "from": "what eleven visitors said"}],
@@ -178,6 +189,10 @@ def _reply(body):
             return json.dumps(n), None
         return "ok", None
     called = [tc["function"]["name"] for m in msgs if m.get("role") == "assistant" for tc in (m.get("tool_calls") or [])]
+    if "create_app" in tools and "Build an app called" in words:           # the App Studio's builder, asked by a goal
+        if "create_app" not in called:
+            return "", ("create_app", {"name": "Evening tracker", "html": APP_HTML, "description": "Who came to each try-out evening and who joined."})
+        return "Evening tracker is built. It starts with the three evenings you have had.", None
     if cash and "finish" in tools:
         if "delegate" not in called:
             m = re.search(r"Place the order: about 20 dollars of (\w+)", words)

@@ -779,3 +779,30 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 .k button.k-road-t{border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;margin:-6px -8px;padding:6px 8px;border-radius:var(--k-r,10px);min-height:44px}.k button.k-road-t:hover{background:var(--k-tone)}
 /* on a narrow page the card reads down: what it is doing, how far, what it waits for, what holds it up, then its buttons and its round */
 @container k (max-width:700px){.k .k-now>.k-gauges,.k .k-now>.k-now-b,.k .k-now>.k-holds{order:1}.k .k-now>.k-acts{order:2}.k .k-now>.k-track{order:3}}
+
+/* ---- kThread: where a page sits in something larger. A chain of parts, each a door, the last one the page itself ---- */
+.k .k-thread{min-width:0}
+.k .k-thread>ol{list-style:none;margin:0;padding:0;display:flex;align-items:stretch;gap:0;min-width:0;border:1px solid var(--k-line);border-radius:var(--k-r-lg,16px);background:var(--k-surface);overflow:hidden}
+.k .k-thread>ol>li{position:relative;flex:1 1 0;min-width:0;display:flex}
+.k .k-thread>ol>li:not(:last-child){border-right:1px solid var(--k-line)}
+.k .k-thread>ol>li:not(:last-child):after{content:"";position:absolute;right:-7px;top:50%;width:12px;height:12px;margin-top:-6px;transform:rotate(45deg);background:var(--k-surface);border-top:1px solid var(--k-line);border-right:1px solid var(--k-line);z-index:1}
+.k .k-thread-t{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px;padding:14px 22px 14px 20px;text-align:left;color:var(--k-mute);overflow-wrap:anywhere}
+.k button.k-thread-t{border:0;background:none;font:inherit;cursor:pointer;min-height:44px}
+.k button.k-thread-t:hover{background:var(--k-tone)}.k button.k-thread-t:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.k .k-thread-t b{font-weight:600;line-height:1.35;color:var(--k-ink);text-wrap:balance}
+.k .k-thread-s{font-size:var(--fs-md);line-height:1.4}
+.k .k-thread>ol>li.here{background:color-mix(in srgb,var(--acc) 7%,var(--k-surface))}.k .k-thread>ol>li.here b{font-weight:680}
+.k .k-thread-b{display:block;height:4px;border-radius:4px;background:var(--k-line);margin-top:6px;overflow:hidden}
+.k .k-thread-b>i{display:block;height:100%;width:var(--share,0%);border-radius:4px;background:var(--acc-grad)}
+@container k (max-width:760px){.k .k-thread>ol{flex-direction:column}.k .k-thread>ol>li:not(:last-child){border-right:0;border-bottom:1px solid var(--k-line)}
+  .k .k-thread>ol>li:not(:last-child):after{right:auto;left:28px;top:auto;bottom:-7px;margin:0;transform:rotate(135deg)}.k .k-thread-t{padding:12px 16px}}
+/* a road whose stops can be picked: the picked one is marked, whatever its state */
+.k .k-road>.picked>button.k-road-t{background:color-mix(in srgb,var(--acc) 8%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 45%,transparent)}
+.k .k-road>.picked b{color:var(--k-ink)}
+.k .k-now .k-links{margin-top:6px;font-size:var(--fs-md)}
+/* ---- kNest: one thing and what hangs from it ---- */
+.k .k-nest>.k-row .k-row-t,.k .k-nest>.k-rowacts>.k-row .k-row-t{font-weight:680}
+.k .k-nest-u{position:relative;margin-left:calc(var(--k-pad) + 15px);border-left:2px solid var(--k-line);border-top:1px solid var(--k-line)}
+.k .k-nest-u>.k-row,.k .k-nest-u>.k-rowacts>.k-row{padding-left:16px}
+.k .k-nest-n{padding:14px 16px;font-size:var(--fs-md);color:var(--k-mute)}
+@container k (max-width:620px){.k .k-nest-u{margin-left:14px}}

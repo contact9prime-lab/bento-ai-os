@@ -90,20 +90,55 @@ def line(store, p: dict, s: dict, now: float, st: dict) -> str:
     return pm.plain(did["sub"], 200)
 
 
+def _who(store, s: dict, now: float) -> str:
+    """Who has it: the last of the company seen on its run. Read from the run's own events, never from the order."""
+    from . import pursuitmind
+    with contextlib.suppress(Exception):
+        return next((x["who"] for x in pursuitmind.rows_of(store, s, now, 12)[::-1] if x["who"] and x["who"] != "Bento"), "")
+    return ""
+
+
+def goal_stands(p: dict) -> dict:
+    """How far the goal itself is, for a mission's page and a list's heading: its number in words and as a share."""
+    lo, hi, n = p.get("from_n") or 0, p.get("to_n"), p.get("now_n")
+    n = lo if n is None else n
+    frac = None if hi is None or hi == lo else max(0.0, min(1.0, (n - lo) / (hi - lo)))
+    return {"words": gm.progress_words(p), "frac": frac}
+
+
 def brief(store, p: dict, s: dict, now: float, cards: dict | None = None) -> dict:
     st, a = standing(store, s, cards), goalaims.get(store, s["aim_id"]) if s["aim_id"] else None
+    v = s["verdict"] or {}
     return {"id": s["id"], "pid": p["id"], "title": s["title"], "goal": {"id": p["goal_id"], "title": p["title"]}, "aim": {"id": a["id"], "title": a["title"]} if a else None, "standing": {k: st[k] for k in ("state", "words", "tone")},
             "line": line(store, p, s, now, st), "at": s["ended_at"] or s["started_at"], "since": s["started_at"], "ago": pm.ago_words(s["ended_at"] or s["started_at"], now), "changed": s["changed"], "why": pm.plain(s["why"], 220),
+            "who": _who(store, s, now) if st["state"] in ("working", "yes") else "",
+            # what the goal made of what came back: the half of the loop a list never showed
+            "made": pm.plain(v.get("words") or "", 200) if s["state"] == "judged" else "",
             "asks": [a["id"] for a in pm.asks(store, p["id"]) if a["step_id"] == s["id"]]}
 
 
-def listing(store, p: dict, now: float, cards: dict | None = None, recent: float = SHOWN_S) -> list[dict]:
-    """A goal's missions: those that wait for the person first, then those at work, then the ones just handed back."""
+def listing(store, p: dict, now: float, cards: dict | None = None, recent: float | None = SHOWN_S) -> list[dict]:
+    """A goal's missions: those that wait for the person first, then those at work, then the ones just handed back.
+    `recent=None` is every one it has kept, for the way there, where an old smaller goal still says what was sent for it."""
     held = {a["step_id"] for a in pm.asks(store, p["id"]) + pm.asks(store, p["id"], "unsure") if a["step_id"]}       # one that waits for a yes is there however long it has waited
-    rows = [s for s in pm.steps(store, p["id"], 40) if s["state"] in (*pm.WORKING, "planned") or s["id"] in held or now - (s["ended_at"] or s["started_at"]) < recent]
+    rows = [s for s in pm.steps(store, p["id"], 40) if recent is None or s["state"] in (*pm.WORKING, "planned") or s["id"] in held or now - (s["ended_at"] or s["started_at"]) < recent]
     out = [brief(store, p, s, now, cards) for s in rows]
     rank = {"yes": 0, "working": 1, "next": 2}
     return sorted(out, key=lambda x: (rank.get(x["standing"]["state"], 3), -x["at"]))
+
+
+def thread(store, p: dict, s: dict, now: float, cards: dict | None = None) -> dict:
+    """Where one mission sits, both ways: the goal and how far it is, the smaller goal and which of them it is, the other missions
+    out for the same goal, and what the goal sent once this one was back. Every part is a record; nothing here is a model's."""
+    aims = [a for a in goalaims.listing(store, p["goal_id"]) if a["state"] != "dropped"] if p["goal_id"] else []
+    at = next((i for i, a in enumerate(aims) if a["id"] == s["aim_id"]), -1)
+    rest = [x for x in pm.steps(store, p["id"], 40) if x["id"] != s["id"]]
+    # still open is read as every list reads it: one whose work is done and whose yes is waited for is out too
+    beside = [b for b in listing(store, p, now, cards) if b["id"] != s["id"] and b["standing"]["state"] in ("yes", "working", "next")][:4]
+    then = sorted((x for x in rest if s["ended_at"] and x["n"] > s["n"] and (x["started_at"] or 0) >= s["ended_at"]), key=lambda x: x["n"])[:2] if s["state"] not in (*pm.WORKING, "planned") else []
+    return {"goal": goal_stands(p), "aim": {"at": at + 1, "of": len(aims), "state": aims[at]["state"],
+                                            "frac": (max(0.0, min(1.0, aims[at]["n"] / aims[at]["to_n"])) if aims[at]["to_n"] and aims[at]["n"] is not None else None)} if at >= 0 else None,
+            "beside": beside, "then": [brief(store, p, x, now, cards) for x in then]}
 
 
 def every(store, now: float, cards: dict | None = None) -> list[dict]:
@@ -131,8 +166,10 @@ def view(cfg: dict, store, sid: str, now: float | None = None, cards: list[dict]
     fl, lim = store.get_flow(p["flow"]) or {}, p["limits"]
     may = [w for w in pm.grant_words(p, fl.get("roster") or [])][:5] if fl else []
     whole, missing, said = pm.said_whole(s["result"])
-    return {**b, "n": s["n"], "track": _track(st["at"], st["state"]), "aim": {"id": a["id"], "title": a["title"], "words": goalaims.words(a), "done_when": a["done_when"]} if a else None,
-            "goal": {**b["goal"], "target": p["target"], "due": p["due"], "tied": bool(p["goal_id"])},
+    th = thread(store, p, s, now, mine)
+    return {**b, "n": s["n"], "track": _track(st["at"], st["state"]), "aim": {"id": a["id"], "title": a["title"], "words": goalaims.words(a), "done_when": a["done_when"], **(th["aim"] or {})} if a else None,
+            "goal": {**b["goal"], "target": p["target"], "due": p["due"], "tied": bool(p["goal_id"]), "progress": th["goal"]["words"], "frac": th["goal"]["frac"], "state": p["state"]},
+            "beside": th["beside"], "then": th["then"],
             "who": next((x["who"] for x in rows[::-1] if x["who"] != "Bento"), ""), "order": {"what": pm.para(s["brief"], 2500), "why": s["why"], "expect": pm.expect_words(e), "changed": s["changed"]},
             "may": may, "asks_words": [pm.RISKS[r] for r in p["risks"]], "limits": [pm.limit_words("sends_day", lim["sends_day"])], "free": bool(pursuitfree.rows(store, p["flow"])),
             "rows": rows, "waiting": [pm.ask_view(p, x, now, store) for x in pm.asks(store, p["id"]) + pm.asks(store, p["id"], "unsure") if x["step_id"] == s["id"]], "card": (mine.get(s["id"]) or {}).get("id") or "",
@@ -142,7 +179,12 @@ def view(cfg: dict, store, sid: str, now: float | None = None, cards: list[dict]
 
 def text(v: dict) -> str:
     """The same in words, for the terminal, a phone and the lead."""
-    out = [v["title"], f"{v['standing']['words'].upper()}. {v['line']}", f"For: {v['aim']['title']}, part of “{v['goal']['title']}”" if v["aim"] else f"For your goal “{v['goal']['title']}”",
+    g = v["goal"]
+    far, a = f" ({g['progress']})" if g.get("progress") else "", v["aim"]
+    out = [v["title"], f"{v['standing']['words'].upper()}. {v['line']}",
+           f"Goal: {g['title']}{far}",
+           (f"Smaller goal {a['at']} of {a['of']}: {a['title']}" if a.get("at") else f"Smaller goal: {a['title']}") + (f" ({a['words']})" if a.get("words") else "") if a else "",
+           f"This mission: {v['title']}" + (f", {v['who']} is on it" if v.get("who") and v.get("open") else ""),
            f"Its order: {v['order']['what']}", f"Done when: {v['order']['expect']}" if v["order"]["expect"] else "", f"Changed since: {v['order']['changed']}" if v["order"]["changed"] else ""]
     out += [f"WAITING FOR YOU [{a['id']}] {a['title']}" for a in v["waiting"]]
     out += [f"  {'>' if x['going'] else '-' if x['ok'] else 'x'} {x['who']}: {x['what']}" + (f", {x['detail']}" if x["detail"] else "") + (f" -> {x['came']}" if x["came"] else "") for x in v["rows"][-10:]]
@@ -152,6 +194,10 @@ def text(v: dict) -> str:
         out += ["What it handed back:", pm.para(v["result"], 1500)]
     if v["made_of_it"]:
         out.append(f"What the goal made of it: {v['made_of_it']['words']}")
+    if v.get("then"):
+        out.append("Then the goal sent: " + "; ".join(f"{x['title']} [{x['standing']['words']}]" for x in v["then"]))
+    if v.get("beside"):
+        out.append("Also out for this goal: " + "; ".join(f"{x['title']} [{x['standing']['words']}]" for x in v["beside"]))
     return "\n".join(x for x in out if x)
 
 

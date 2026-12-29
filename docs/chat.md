@@ -153,6 +153,15 @@ attached files yet. `bento mcp find` is the connector search there.
 "What did I ask you for lately, and what is still open?" is answered from your own chats: what you asked, how each one
 ended, and what is still waiting on you. Only your own agent can look there.
 
+## A goal's chat
+
+Every goal has a chat of its own: the one beside its page. In Chat it is under **Goals**, with how far the
+goal is and a button that opens the goal. Open it there and a line across the top says whose chat it is and
+leads back. It is the same thread in both places, so what you say in either is heard by the goal, and what
+the goal sends out and gets back shows in both.
+
+![Chat with the Goals tab open: a goal's own chat, with how far the goal is and the way back to it](screenshots/chat-goals-tab.png)
+
 ## When you've already said it
 
 "Every weekday at 8 in the morning, tell me if I need an umbrella" is set up without a card asking whether to do it

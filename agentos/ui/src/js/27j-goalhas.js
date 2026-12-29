@@ -75,7 +75,7 @@ function goalTeam(g){
   const row=p=>{const d=p.now||p.last;
     const r=kRow({lead:kFace(avatarSrc(p.name)),title:name(p.name)+(p.title||p.department?' · '+[p.title,p.department].filter(Boolean).join(', '):''),
       sub:d?(p.now?(d.asks?'Waiting for your yes: ':''):'Last: ')+d.what+(d.detail?': '+d.detail:'')+(d.mission?'. For “'+d.mission+'”':''):p.does||'On the team, not needed yet.',
-      meta:[p.now?kClock(d.since):d?d.when:null,p.now?kChip(d.asks?'Needs your yes':'Working',d.asks?'warn':'ok'):null].filter(Boolean),on:d?()=>missionOpen(d.id):null});
+      meta:[p.now?kClock(d.since):d?d.when:null,p.now?kChip(d.asks?'Needs your yes':'Working',d.asks?'warn':'ok'):null].filter(Boolean),on:d?()=>missionOpen(d.id,true):null});
     r.dataset.agent=p.name;return r};
   const first=kRow({lead:kFace(avatarSrc('@agent')),title:lead.name,sub:'Decides what comes next and sends the missions out.',meta:[lead.missions?kCount(lead.missions,'mission','missions')+' so far':null].filter(Boolean)});
   const c=kSec({title:'Who is on it',sub:busy.length?(busy.length===1?'One agent is':kSpell(busy.length).replace(/^./,x=>x.toUpperCase())+' agents are')+' working on it now.':'Nobody is working on it this minute.'},

@@ -1504,6 +1504,9 @@ def answer(store, aid: str, yes: bool | None, text: str = "", now: float | None 
         st, line_ = ("answered", "You said yes to real money.") if yes else ("refused", "You said to stay on paper." + (f" {t}" if t else ""))
     elif a["kind"] == "turn":
         st, line_ = ("answered", "You said yes to the change of direction.") if yes else ("refused", ("You put the goal back the way it was." if a["args"].get("was") else "You kept it as it was.") + (f" {t}" if t else ""))
+    elif a["kind"] == "app":                                  # an app the goal offered (goalapp.py): the server builds it on a yes
+        name = (a["args"].get("app") or {}).get("name") or "the app"
+        st, line_ = ("approved", f"You said yes: make the app “{name}”.") if yes else ("refused", f"You said no app for now ({name})." + (f" {t}" if t else ""))
     elif a["state"] == "unsure":
         st, line_ = ("done", f"You checked: it did happen ({a['title']}).") if yes else ("failed", f"You checked: it didn't happen ({a['title']}).")
     elif yes:
@@ -2200,6 +2203,10 @@ def view(store, p: dict, cfg: dict | None = None, now: float | None = None, full
     d["grow"] = pursuitgrow.view(store, p)
     from . import goalmission
     d["missions"] = goalmission.listing(store, p, now, {c["step"]: c for c in cards or [] if c.get("step")})
+    # every mission it has kept, for the way there: each smaller goal says what was sent for it and what came back
+    seen = {x["id"]: x for x in d["missions"]}
+    d["sent"] = [seen.get(s["id"]) or goalmission.brief(store, p, s, now) for s in steps(store, p["id"], 40)]
+    d["far"] = goalmission.goal_stands(p)                                # how far the goal is, for a list that puts its missions under it
     d["aims"], d["goal_id"] = [{**a, "words": goalmission.goalaims.words(a)} for a in goalmission.goalaims.listing(store, p["goal_id"])], p["goal_id"]
     d["made"] = [{"id": s["id"], "title": s["title"], "file": file_of(cfg, s["file"]), "ago": ago_words(s["ended_at"] or s["started_at"], now)} for s in ss if s["file"]][:4]
     if full:

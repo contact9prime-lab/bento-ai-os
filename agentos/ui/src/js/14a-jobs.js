@@ -279,10 +279,15 @@ function goalMissionRows(){const ok=new Set(pursuitRows().rows.map(p=>p.id));ret
 function jobListView(body){
   const ps=pursuitRows(),mine=goalMissionRows(),open=ps.rows.filter(p=>['active','paused'].includes(p.state));
   const quiet=open.filter(p=>!mine.some(m=>m.pid===p.id)&&p.state!=='paused'),idle=open.filter(p=>p.state==='paused'&&!mine.some(m=>m.pid===p.id));
-  const rows=[...mine.map(m=>missionRow(m,open.find(p=>p.id===m.pid),true)),...quiet.map(p=>kRow({lead:kMark('k_target',GOAL_TINTS[1],'sm'),title:p.title,
-    sub:p.next&&p.next.title?p.next.title+(p.next.sub?'. '+p.next.sub:''):(p.status||{}).line||'',meta:[kChip(p.state==='paused'?'Paused':(p.status||{}).title||'Nothing out',(p.waiting||[]).length?'warn':'')],on:()=>pursuitOpen(p.id)}))];
+  // each goal is a heading that opens it, with how far it is, and its missions stand under it: whose a mission is is never a guess,
+  // and two goals that sent out a mission of the same name are told apart. The goal that waits for you comes first
+  const order=[...new Set(mine.map(m=>m.pid))].map(id=>open.find(p=>p.id===id)).filter(Boolean),has=order.concat(quiet);
+  const head=p=>{const far=(p.far||{}).words||'',st=(p.status||{}).title||'',n=mine.filter(m=>m.pid===p.id).length;
+    const h=kRow({lead:kMark('k_target',GOAL_TINTS[1],'sm'),title:p.title,sub:[far,n?'':p.next&&p.next.title?'Next: '+p.next.title:(p.status||{}).line||''].filter(Boolean).join(' \u00b7 '),
+      meta:[kChip(p.state==='paused'?'Paused':st||'Nothing out',(p.waiting||[]).length?'warn':'')],on:()=>pursuitOpen(p.id),acts:null});h.dataset.goalHead=p.id;h.setAttribute('aria-label','Open the goal '+p.title);return h};
+  const groups=has.map(p=>{const ms=mine.filter(m=>m.pid===p.id),c=kNest(head(p),ms.map(m=>missionRow(m,p,'list')),p.state==='paused'?'':'No mission is out for it this minute.');c.dataset.goalGroup=p.id;return c});
   // a paused goal is a goal, not a mission: said in a line with the way to it
-  const sec=rows.length||idle.length?kSec({title:'For your goals',sub:'Sent out by a goal, and changed by it.'},rows.length?kList(rows):kText('No mission is out for a goal right now.'),
+  const sec=groups.length||idle.length?kSec({title:'For your goals',sub:'Each goal, and the missions it has sent out. The goal decides what they do next.'},...(groups.length?groups:[kText('No mission is out for a goal right now.')]),
     idle.length?kLinks(idle.length===1?'Paused goal:':'Paused goals:',idle.map(p=>kInLink(p.title,()=>pursuitOpen(p.id),'Open this goal'))):null):null;if(sec)sec.dataset.missions='goals';
   jobPaint(body,jobListHead(),
     jobReady(),

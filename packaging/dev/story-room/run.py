@@ -1,6 +1,6 @@
 """An ordinary answer on the Stage, photographed from a real server on a throwaway home (agentos/storyroom.py).
 
-    python packaging/dev/story-room/run.py OUT [--port 8790] [--phone] [--day] [--only cafes,moon,chips,rain,week,loaf]
+    python packaging/dev/story-room/run.py OUT [--port 8790] [--phone] [--day] [--only cafes,moon,chips,rain,earn,week,loaf] [--size 1300x740] [--chat]
 
 Scenes are put on the Stage as show_scene puts them, with no AI, then the page is opened and each one is waited for. It
 prints how long each picture took, and any error the page had. The streets are the real open map's, so it needs that
@@ -29,6 +29,11 @@ SCENES = {
               series=[dict(name="Maker A", points=list(zip(range(2019, 2027), [.14, .32, .73, .36, 1.2, 3.3, 4.1, 4.6]))), dict(name="Maker B", points=list(zip(range(2019, 2027), [.05, .11, .17, .1, .24, .2, .35, .4])))])),
     "rain": ("Where does it rain most?", dict(kind="map", title="The wettest places on Earth", caption="All four stand where wet sea air meets a hill.", source="World Meteorological Organization", unit="mm", points=[
         dict(lat=25.27, lon=91.73, label="Mawsynram", value=11871), dict(lat=5.38, lon=-77.0, label="Tutunendo", value=11770), dict(lat=22.07, lon=-159.5, label="Mount Waialeale", value=9763), dict(lat=3.5, lon=8.7, label="Debundscha", value=10299)])),
+    # two series, one bar below nothing and one far above the rest: the picture that was cut off at the top beside the chat
+    "earn": ("What could a stall earn a month?", dict(kind="chart", chart_type="bar", title="What a small and a large stall could earn a month", illustrative=True,
+             caption="A usual month already earns a little. The best month is several times what even a busy fair brings in.",
+             series=[dict(name="Small stall", points=[["A wet month: about break-even", -3000], ["A usual month", 800], ["A busy month: two fairs", 2000], ["Festival month", 4000], ["The best month on record", 15000]]),
+                     dict(name="Large stall", points=[["A wet month: about break-even", -12000], ["A usual month", 3200], ["A busy month: two fairs", 8000], ["Festival month", 16000], ["The best month on record", 60000]])])),
     "week": ("How was our week?", dict(kind="numbers", title="A week at the counter", caption="More people came, and each spent about the same.", source="Your till", items=[
         dict(label="Cups a day", value="1,840", delta="+12%"), dict(label="Average bill", value="320", unit="₹"), dict(label="Busiest hour", value="17:00", note="Most of it on Fridays"), dict(label="New regulars", value="64", delta="-3 on last week")])),
     "loaf": ("How do I bake sourdough?", dict(kind="steps", title="Bread from a starter", caption="Two days, and about an hour of work.", items=[
@@ -41,7 +46,8 @@ async def look(a, port, at, out):
     from playwright.async_api import async_playwright
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        x = await b.new_context(viewport={"width": 390, "height": 844} if a.phone else {"width": 1440, "height": 900}, is_mobile=a.phone, has_touch=a.phone, device_scale_factor=2 if a.phone else 1)
+        w, h = (int(v) for v in a.size.split("x"))
+        x = await b.new_context(viewport={"width": 390, "height": 844} if a.phone else {"width": w, "height": h}, is_mobile=a.phone, has_touch=a.phone, device_scale_factor=2 if a.phone else 1)
         pg, bad = await x.new_page(), []
         pg.on("pageerror", lambda e: bad.append(str(e)[:300]))
         if a.day:
@@ -51,9 +57,30 @@ async def look(a, port, at, out):
         for n, cid, ans in at:
             t = time.time()
             await pg.evaluate("a=>stageOpen(a[0],a[1],0)", [cid, ans])
-            if n == at[0][0]:
+            if n == at[0][0] and a.grow:                      # asked for in a narrow window, which is then made wide
+                await pg.wait_for_timeout(900)
+                await pg.evaluate("()=>{const w=WM.wins.get('stage').el;w.style.left='40px';w.style.top='60px';w.style.width='430px';w.style.height='640px'}")
+                try:
+                    await pg.wait_for_function("()=>document.querySelector('.stg.on .sy-pic.in,.stg.on .sy-frame.in')", timeout=60000)
+                except Exception:                                 # noqa: BLE001
+                    print(f"{n}: no picture in the narrow window after 60 s")
+                await pg.wait_for_timeout(1200)
+                await pg.screenshot(path=str(out / f"{n}-narrow.png"))
+                await pg.evaluate("()=>{const w=WM.wins.get('stage');if(w&&!w.max)toggleMax(w)}")
+                if a.chat and await pg.locator(".st-chat-b:not(.on)").count():
+                    await pg.locator(".st-chat-b:not(.on)").first.click()
+                await pg.wait_for_timeout(1500)
+                await pg.screenshot(path=str(out / f"{n}-widened.png"))       # the moment after: what was there, in the new room
+                fit = await pg.evaluate("()=>{const t=document.querySelector('.stg'),i=[...document.querySelectorAll('.sy-pic')].pop();if(!t||!i)return null;const a=t.getBoundingClientRect(),b=i.getBoundingClientRect();"
+                                        "return {room:[Math.round(a.width),Math.round(a.height)],pic:[Math.round(b.left-a.left),Math.round(b.top-a.top),Math.round(b.width),Math.round(b.height)],natural:[i.naturalWidth,i.naturalHeight],whole:i.classList.contains('whole')}}")
+                print("  just after it was widened:", fit)
+            elif n == at[0][0]:
                 await pg.wait_for_timeout(900)
                 await pg.evaluate("()=>{const w=WM.wins.get('stage');if(w&&!w.max&&!document.body.classList.contains('phone'))toggleMax(w)}")
+                if a.chat:                                    # the chat beside it makes the picture's room nearly square
+                    if await pg.locator(".st-chat-b:not(.on)").count():
+                        await pg.locator(".st-chat-b:not(.on)").first.click()
+                    await pg.wait_for_timeout(900)
                 await pg.screenshot(path=str(out / f"{n}-first.png"))
             try:
                 await pg.wait_for_function("()=>document.querySelector('.stg.on .sy-pic.in,.stg.on .sy-frame.in')", timeout=45000)
@@ -84,6 +111,9 @@ def main():
     q.add_argument("--phone", action="store_true")
     q.add_argument("--day", action="store_true")
     q.add_argument("--only", default="")
+    q.add_argument("--size", default="1440x900", help="the window, as WIDTHxHEIGHT")
+    q.add_argument("--chat", action="store_true", help="with the Stage's chat open beside the picture")
+    q.add_argument("--grow", action="store_true", help="ask for the first scene in a narrow window, then make it wide")
     a = q.parse_args()
     out = Path(a.out).resolve()
     home = out / "home"

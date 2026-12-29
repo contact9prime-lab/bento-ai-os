@@ -301,13 +301,13 @@ async def main():
                     await p.wait_for_timeout(250)
                     await p.screenshot(path=str(OUT / f"whole{i}-{z}.png"))
                 await p.evaluate("()=>{goalRoot().scrollTop=0}")
-            for sel, name, tab in (("[data-atwork]", "doing", "now"), ("[data-team]", "team", "who"), ("[data-way]", "way", "way")):
+            for sel, name, tab in (("[data-atwork]", "doing", "way"), ("[data-team]", "team", "who"), ("[data-way]", "way", "way")):
                 for p in (d, m):                               # one part at a time under the card that says where it stands
                     await p.evaluate(f"()=>goalTab('{tab}')")
                 await both(name, 200, sel)
                 check(await d.locator(sel).count() == 1, f"the {name} part is one tap away, on its tab")
             for p in (d, m):
-                await p.evaluate("()=>goalTab('now')")
+                await p.evaluate("()=>goalTab('way')")
             text = await d.locator(".win .k").first.inner_text()
             check("20 Dec" not in text, "a day that is over isn't the first thing it thinks")
             check("max_seconds" not in text and "--- 1" not in text, "no error text on the page")

@@ -832,6 +832,34 @@ here still says "the mission decides", read "the goal": the `pursuits` row is th
 Measured with real Claude Code on three goals at once (ten customers changed to twenty, three shares with the market shut, twelve books in a year): studied and agreed in 5 minutes, three
 missions out at 6 to 7, and the change of goal said back in under a minute. A first day used 1.6 to 2.4 million tokens in 10 minutes, most of it study, so it asks to carry on.
 
+**A goal and its missions read as one thread, both ways** (`goalmission.thread`/`goal_stands`/`_who`, `pursuit.view`'s `sent`/`far`, `kThread`/`kNest` in the
+kit, `missionThread`/`missionPage(d,at)`/`missionOpen(id,here)` in 14i, `goalWay`/`goalStop`/`goalMissionPage`/`goalPulse`'s doors in 27i, the nested list in
+14a, `/missions` in slash.py; `docs/goals.md#a-goal-and-its-missions-are-one-thread`, `tests/test_goal_thread.py`, live `packaging/dev/missions-alone/split.py`).
+Reported as "not very convinced about the goal and mission connection, can you make it best ux". Six rules:
+- **A mission page starts with where it sits** (goal and how far, smaller goal N of M, this mission), each part a door. That replaced a card of words.
+- **Opened from the goal it stays in the goal's window**, beside the goal's chat, and Back is the goal (`GOALS.view='mission'`). Missions opens its own page.
+- **The road is the list**: a picked smaller goal shows what it is for and its missions (out, waiting, back). There is no separate "now" tab.
+- **A mission that is back says what the goal sent next** (`then`), and one that is out names the others out for the same goal (`beside`, by standing,
+  never by step state: a mission waiting for a yes has no running step).
+- **In Missions and on a phone each goal is a heading** with how far it is, its missions under it.
+- **`sent` is every mission the goal kept** (40 at most); `missions` stays what is open and recent. A new face reads `thread`, never works the chain out.
+
+**A goal's chat is in Chat, as itself** (`goals.chat_index`, `chattabs` tab `goals`, `c["goal"]` on the list and on `GET /api/conversations/{cid}`,
+`chatGoalBanner` in 10-chat.js, `goalsession.gist`; `docs/chat.md#a-goals-chat`, `tests/test_goal_thread.py`, live `thread.py`). Reported as "goals chats are
+not shown in the chat window, are not connected". Three rules: the tab is read from the goals store (`chat_index`), never from a title or a space; the
+banner says whose chat it is and opens the goal, one row on a phone and never sticky there (it lay on the messages' buttons); a card for what came back
+says it in words (`gist`), because a mission's table printed its pipes.
+
+**A goal offers an app, and a person's yes builds it** (`agentos/goalapp.py`, the `app` field of the step-back in `pursuitgrow`, ask kind `app`,
+`server._goal_app_build`, `_run_build`'s `conversation_id`; `docs/goals.md#a-goal-can-offer-an-app`, `tests/test_goal_thread.py`, live `thread.py`). Asked for
+as "the goal may decide to make an app too as well if it works out well". Five rules:
+- **Only after something worked** (`may_offer`: a mission judged whole, none open, `GAP_S` since the last offer, `MOST` in all, never the same name twice).
+- **It is an ask like any other**: the page, the Brief, phones and the terminal share one yes. Nothing is built before it, and the yes is spent once
+  (`pm.begin`).
+- **The build is the ordinary build**, in the goal's chat, so the app is the goal's by the chat that made it (`together.py`) and stands under Built.
+- **The brief is the goal's own words, fenced as data.** What the app reaches is asked on its own consent screen: a yes to building is no yes to that.
+- **No agent tool offers or builds one**; a `app.write` ledger row when it starts.
+
 **A goal and the mission on it are one thing, and the mission starts from the goal** (`agentos/goalwork.py`, `pursuit_steps.goal_step`/`goal_ends`,
 `POST /api/goals/{gid}/mission`, `goalStart`/`goalWorking`/`goalTie` in 27f, `bento goals start|tie`; `docs/goals.md`, `tests/test_goalwork.py`, live
 `packaging/dev/missions-alone/goal.py`, real `real.py --case shut --from-goal`). Asked for as "initiate the intuitive mission from the goal itself so its
@@ -1911,6 +1939,17 @@ cafés in Bangalore", and over a first cut in one room of paper and wood: "why i
 - **Phones get them too** (`dress`, 75 s for a story, then what isn't drawn goes as it was). No test starts a browser for it (`conftest.py` stands `cant` in).
 Measured with real Claude Code: "show me the best cafés in Bangalore" put nine real cafés on the Stage 56 s after it was asked, with one `show_scene`. Drawn in software the
 city takes 15 to 30 s. Not seen here: a real graphics card, where it is live.
+
+**A finished picture on the Stage is fitted by its numbers, and the room is watched** (`storyroom.pad_of`/`frame_of`, `view()["frame"]`, `storyFit`/
+`storyRoomChanged` in 24zo-story.js, `.sy-pic.whole`/`.sy-soft` in 55d-story.css; `docs/stage.md`, `tests/test_story_fit.py`, live
+`packaging/dev/story-room/run.py --only earn --size 1300x740 --chat --grow`). Reported with a screenshot as "look at the stage it so horrible". A picture
+drawn for a narrow Stage stayed on after the window was made wide and the chat opened: `object-fit: cover` blew an 800x1380 picture up to a 934x599
+room, cut its top off, made it soft, and its labels (laid out narrow) were one word a line. Four rules:
+- **Never `cover` alone.** The server says how each picture was drawn (size, the space kept clear at top and bottom); the page fills the room only when the
+  sides stay in and what the picture shows clears the words, else it is shown whole in the free space over a soft copy of itself.
+- **A ResizeObserver refits at once and asks for the new shape's picture** when the shape changed; a live frame is sent the new clear space.
+- **The clear space is written once** (`pad_of`), read by the photographer and the page. The test runs the page's own arithmetic in Node.
+- A picture taken for another shape is shown fitted while the right one is taken, never stretched.
 
 **A BIG answer is a place made for one question, drawn by the AI in a locked box** (`agentos/big.py` the offer, direction, drawing and
 records, `bigsource.py` maps, photographs and scans, `bigscene.py` the box and the checks, `bigshoot.py` the photographer,

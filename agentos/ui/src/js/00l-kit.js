@@ -187,6 +187,13 @@ function kRow(o){
   return r;
 }
 function kList(rows){const l=kEl('div','k-list');rows.forEach(r=>l.append(r instanceof Node?r:kRow(r)));return kCard({flush:true},l)}
+/* one thing and what belongs under it, in one card: `head` is the row that opens the whole, the rest hang from it on a rail.
+   For a goal and its missions, a company and its departments. `none` says so when nothing hangs from it */
+function kNest(head,rows,none){
+  const l=kEl('div','k-list k-nest'),u=kEl('div','k-nest-u');l.append(head instanceof Node?head:kRow(head));
+  rows.forEach(r=>u.append(r instanceof Node?r:kRow(r)));if(!rows.length&&none)u.append(kEl('div','k-nest-n',none));
+  if(rows.length||none)l.append(u);return kCard({flush:true},l);
+}
 
 function kField(label,control,hint){
   const f=kEl('label','k-field');
@@ -690,6 +697,11 @@ function kGallery(){
         {tone:'',words:'Two things it wanted to know couldn\u2019t be found out. It works without them.',btn:kBtn('See which',noop,{size:'sm',kind:'quiet'})}],{more:1})}),
     kHolds([],{clear:'Nothing is holding it up.'}),
     kRoad([{title:'Find out what fills a class',state:'done',on:noop},{title:'Fill the Tuesdays',sub:'2 missions out',state:'now',busy:'Being worked on now',on:noop},{title:'Open a second evening',on:noop}]),
+    kRoad([{title:'Find out what fills a class',state:'done',on:noop,picked:false,label:'Show this one'},{title:'Fill the Tuesdays',sub:'2 missions out',state:'now',on:noop,picked:true,label:'Show this one'},{title:'Open a second evening',on:noop,picked:false,label:'Show this one'}]),
+    kNest({lead:kMark('k_target','#0f766e','sm'),title:'Fill the pottery class',sub:'12 of 40 students',meta:[kChip('Working','ok')],on:noop},
+      [{lead:kMark('zap','#6d5bd0','sm'),title:'Write to people who came once',sub:'Fill the Tuesdays \u203a Growth \u00b7 Reading the class list',meta:[kChip('Working','ok')],on:noop},
+       {lead:kMark('check','#6d5bd0','sm'),title:'Find out what fills a class',sub:'Four of eleven visitors joined.',meta:[kChip('Done','ok')],on:noop}]),
+    kThread([{eyebrow:'Goal',title:'Fill the pottery class',sub:'12 of 40 students',frac:.3,on:noop},{eyebrow:'Smaller goal 2 of 3',title:'Fill the Tuesdays',sub:'4 of 10 seats',frac:.4,on:noop},{eyebrow:'This mission',title:'Write to people who came once',sub:'Working',here:true}]),
     kTrail([{who:'Growth',what:'Read a file',detail:'class-list.csv',came:'41 rows',took:'1 s'},{who:'Growth',what:'Ran a calculation',detail:'Who came once',state:'going',since:Date.now()/1000-9}]),
     kThoughts([{when:'2 min ago',title:'Write to people who came once',open:true,saw:true,parts:[['It saw','Four of eleven visitors joined.'],['Because','They know the room.'],['Expects','1 to 3 new students']],opts:[{title:'Write to people who came once',why:'They know the room',on:true},{title:'Another paid ad',why:'The last one brought nobody'}]}]),
     kTalk([{q:'Why not another ad?',a:'The last one ran three days and nobody joined.'}]),kHold(kText('A card from another part of Bento.')),
@@ -799,6 +811,7 @@ function kNow(o){
   m.append(kIc(o.icon||'k_info',26));m.setAttribute('aria-hidden','true');
   if(o.eyebrow)t.append(kEl('div','k-eyebrow',o.eyebrow));
   t.append(kEl(o.small?'h3':'h1','k-title',o.title));if(o.line)t.append(kEl('p','k-now-l',o.line));
+  if(o.links)t.append(o.links);                     // the things the line names, as doors to them
   if((o.facts||[]).length)t.append(kKids(kEl('div','k-now-f'),o.facts.map(f=>f instanceof Node?f:kEl('span','',f))));
   if(o.back){const bk=kBtn(o.back.label,o.back.on,{kind:'quiet',icon:'arrowLeft',size:'sm'});bk.classList.add('k-back');n.append(bk)}
   n.append(m,t);if((o.actions||[]).length)n.append(kKids(kEl('div','k-acts'),o.actions));
@@ -842,13 +855,27 @@ function kTrack(parts){
    on says what shows it is done; the ones after it only their name */
 function kRoad(stages){
   const l=kEl('ol','k-road');l.setAttribute('aria-label','The plan');
-  stages.forEach((s,i)=>{const li=kEl('li',(s.state||'')+(s.busy?' busy':'')),d=kEl('span','k-road-d'),t=kEl(s.on?'button':'div','k-road-t');
-    if(s.on){t.type='button';t.onclick=s.on;t.setAttribute('aria-label',s.label||'Change '+s.title)}
+  stages.forEach((s,i)=>{const li=kEl('li',(s.state||'')+(s.busy?' busy':'')+(s.picked?' picked':'')),d=kEl('span','k-road-d'),t=kEl(s.on?'button':'div','k-road-t');
+    if(s.on){t.type='button';t.onclick=s.on;t.setAttribute('aria-label',s.label||'Change '+s.title);if(s.picked!==undefined)t.setAttribute('aria-pressed',s.picked?'true':'false')}
     if(s.state==='done')d.append(kIc('check',14));else d.textContent=String(i+1);
     if(s.state==='now'){li.setAttribute('aria-current','step');t.append(kEl('span','k-eyebrow',s.busy||'Now'))}
     t.append(kEl('b','',s.title));if(s.sub)t.append(kEl('span','k-road-s',s.sub));
     li.append(d,t);l.append(li)});
   return l;
+}
+/* where one thing sits in something larger, top down, each part a door to itself: {eyebrow, title, sub, frac, on, label, here}.
+   The last is the page you are on and isn't a door. `frac` (0..1) draws how far that part is. On a narrow page they stack. */
+function kThread(parts){
+  const n=kEl('nav','k-thread'),l=kEl('ol');n.setAttribute('aria-label','Where this is');
+  parts.filter(Boolean).forEach(p=>{const li=kEl('li',p.here?'here':''),t=kEl(p.on&&!p.here?'button':'div','k-thread-t');
+    if(p.on&&!p.here){t.type='button';t.onclick=p.on;t.setAttribute('aria-label',p.label||'Open '+p.title)}
+    if(p.here)li.setAttribute('aria-current','page');
+    if(p.eyebrow)t.append(kEl('span','k-eyebrow',p.eyebrow));
+    t.append(kEl('b','',p.title));if(p.sub)t.append(kEl('span','k-thread-s',p.sub));
+    if(p.frac!==undefined&&p.frac!==null){const b=kEl('span','k-thread-b');b.setAttribute('role','progressbar');b.setAttribute('aria-valuemin',0);b.setAttribute('aria-valuemax',100);
+      const pc=Math.round(Math.max(0,Math.min(1,+p.frac||0))*100);b.setAttribute('aria-valuenow',pc);b.setAttribute('aria-label',p.sub||p.title);b.style.setProperty('--share',pc+'%');b.append(kEl('i'));t.append(b)}
+    li.append(t);l.append(li)});
+  n.append(l);return n;
 }
 /* the steps of a piece of work as it happens, oldest first (`newest` turns it round, for one being watched): {face, who, what, detail, came, state: going|ok|bad|wait|todo, since, took}.
    Only the last few show; the ones before are one tap away */
