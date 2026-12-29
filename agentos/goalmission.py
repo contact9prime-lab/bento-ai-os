@@ -135,7 +135,7 @@ def view(cfg: dict, store, sid: str, now: float | None = None, cards: list[dict]
             "goal": {**b["goal"], "target": p["target"], "due": p["due"], "tied": bool(p["goal_id"])},
             "who": next((x["who"] for x in rows[::-1] if x["who"] != "Bento"), ""), "order": {"what": pm.para(s["brief"], 2500), "why": s["why"], "expect": pm.expect_words(e), "changed": s["changed"]},
             "may": may, "asks_words": [pm.RISKS[r] for r in p["risks"]], "limits": [pm.limit_words("sends_day", lim["sends_day"])], "free": bool(pursuitfree.rows(store, p["flow"])),
-            "rows": rows, "waiting": [pm.ask_view(p, x, now) for x in pm.asks(store, p["id"]) + pm.asks(store, p["id"], "unsure") if x["step_id"] == s["id"]], "card": (mine.get(s["id"]) or {}).get("id") or "",
+            "rows": rows, "waiting": [pm.ask_view(p, x, now, store) for x in pm.asks(store, p["id"]) + pm.asks(store, p["id"], "unsure") if x["step_id"] == s["id"]], "card": (mine.get(s["id"]) or {}).get("id") or "",
             "result": pm.para(said, 8000) if s["state"] not in pm.WORKING else "", "missing": missing, "off": s["off"], "file": pm.file_of(cfg, s["file"]),
             "made_of_it": {"words": v.get("words") or "", "hit": v.get("hit") or "", "fair": v.get("fair") or "", "brought": a["came"] if a and s["state"] == "judged" else ""} if v else None, "at_now": now, "open": s["state"] in (*pm.WORKING, "planned")}
 

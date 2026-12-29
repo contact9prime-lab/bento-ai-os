@@ -58,8 +58,18 @@ async def shoot(pw, size, ids):
     await shot("goal-working", f"goalOpen('{ids['tied']}')", 2500)
     text = await p.inner_text("#gr")
     check("The way there" in text and "Paused" not in text, f"{size}: the goal's page has its thinking and its missions, and the goal is on")
+    see = p.locator("[data-pulse] [data-held=see]")                   # the card says it waits for a yes, and one button goes to it
+    check(await see.count() == 1, f"{size}: a yes that waits beside its mission is one press from the top of the page")
+    if await see.count():
+        await see.click()
+        row = None
+        for _ in range(12):                                           # marked for under two seconds, and a repaint may take the mark sooner
+            await p.wait_for_timeout(150)
+            row = await p.evaluate("()=>{const e=document.querySelector('[data-atwork] [data-mission].k-seek');if(!e)return null;const r=e.getBoundingClientRect();return {y:r.top,b:r.bottom,tall:innerHeight}}") or row
+        check(bool(row) and row["y"] >= 0 and row["b"] <= row["tall"], f"{size}: and it brings that mission on screen, marked for a moment {row or ''}")
+        await p.evaluate(f"()=>{{{root}.scrollTop=0}}")
     if size == "phone":
-        await shot("goal-way", f"{root}.querySelector('[data-way]').scrollIntoView();{root}.scrollTop-=14")
+        await shot("goal-way", f"goalTab('way');{root}.querySelector('[data-way]').scrollIntoView();{root}.scrollTop-=14")
     await shot("goal-offer", f"goalOpen('{ids['sat']}')", 2300)
     if size == "phone":
         await shot("goal-offer-2", f"[...{root}.querySelectorAll('button')].find(x=>x.textContent=='See what that means').click();setTimeout(()=>{{{root}.querySelector('[data-goal=start]').scrollIntoView({{block:'end'}});{root}.scrollTop+=70}},900)", 2000)

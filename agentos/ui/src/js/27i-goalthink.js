@@ -16,42 +16,49 @@ function goalMind(part){
 function goalThinkOpen(g){return g.mission||g.past||null}
 
 /* ---- the page ---- */
-function goalThought(main,g){
-  const m=g.mission,s=m.status,on=m.state==='active',talk=goalTalking(g),t0=talk&&ACT[g.conversation_id]?ACT[g.conversation_id].t0/1000:0;
+/* The top is one card that is always there and always the same: what it is doing, how far it is, and what holds it up.
+   Under it only what needs the person. Everything else is one tab at a time (goalParts): nothing is taken away, and
+   nothing has to be read past to find the rest. Measured before this: eleven blocks, 2.8 screens, 300 words in view. */
+function goalThought(main,g,shelf){
+  const m=g.mission,s=m.status,talk=goalTalking(g),t0=talk&&ACT[g.conversation_id]?ACT[g.conversation_id].t0/1000:0;
   pursuitTake(m);
-  // what they said last comes first, and only one card says it: being read by the chat, or where it is in the thinking
-  const said=talk&&!(m.asked&&t0&&m.asked.at>=t0)?goalTalkCard(g):goalAskedCard(m,{actions:on?[goalPause()]:[]}),asks=pursuitAsks(m);
+  // what it waits for is answered in the card that says it waits: the question isn't said twice, and the button is where the eye is
+  const asks=pursuitAsks(m),i=s.ask&&!s.card?asks.findIndex(n=>n.dataset&&n.dataset.ask===s.ask):-1,inside=i>=0?asks.splice(i,1)[0]:s.ask&&!s.card&&asks.length===1?asks.pop():null;
+  main.append(goalPulse(g,m,inside));
+  if(shelf)main.append(shelf);
+  // what they said last, and only one card says it: being read by the chat, or where it is in the thinking
+  const said=talk&&!(m.asked&&t0&&m.asked.at>=t0)?goalTalkCard(g):goalAskedCard(m,{});
   if(said)main.append(said);
-  const one=!!said&&said.dataset.asked!=='chat',held=s.card?goalPulse(g,m,one):null;      // `one`: the card above has Pause already
-  if(held)main.append(held);                                  // a permission a mission stands still for comes before a question that can wait
   asks.forEach(a=>main.append(a));
   // the person's own next step: one thing at a time, so it waits behind a question that changes the way there
   const f=g.now||{},yours=!asks.length&&['fit','question','step','checkpoint','empty'].includes(f.kind)&&!(f.step&&f.step.ask)?goalMine(g):null;
   if(yours)main.append(yours);
-  if(m.reach&&!(m.waiting||[]).some(a=>(a.sub||'').includes(m.reach.slice(0,80))))main.append(kNote('This looks out of reach. '+m.reach,'warn'));
-  if(m.paper)main.append(kBar({},kNote('On paper. Orders are written down and nothing is spent. '+m.paper_words),!m.ready?null:kBtn('Use real money',async()=>{if(await osConfirm('Use real money?','Each order asks you first, until you allow a kind. Practice results stay marked as practice.',{confirmText:'Use real money'}))pursuitDo('real','','\u2713 It uses real money from now on. Each order asks you.')},{size:'sm'})));
+  if(m.paper)main.append(kBar({},kNote('On paper. Orders are written down and nothing is spent. '+m.paper_words),!m.ready?null:kBtn('Use real money',async()=>{if(await osConfirm('Use real money?','Each order asks you first, until you allow a kind. Practice results stay marked as practice.',{confirmText:'Use real money'}))pursuitDo('real','','It asks you before each order.')},{size:'sm',kind:'quiet'})));
   if(m.twin&&!goalApart(m.id,m.twin.id))main.append(kAsk({title:'Is this the same as your goal \u201c'+m.twin.title+'\u201d?',sub:'They become one. It works from that plan and ticks its steps there.'},[kBtn('They\u2019re different',()=>{goalApart(m.id,m.twin.id,true);goalPaint()}),kBtn('Yes, make them one',()=>goalTie(m.twin.id,m.id),{kind:'primary'})]));
-  // a mission that waits for a yes comes before the banner that says so: the button is what they came for
-  // one card says what is going on: while it does what they just asked, that one
-  const theirs=said&&m.asked&&said.dataset.asked===m.asked.state&&(['reading','studying'].includes(s.state)||['working','starting'].includes(m.asked.state)&&['working','thinking'].includes(s.state));
-  const shown=s.state==='yes'&&!s.card&&(m.missions||[]).some(x=>x.standing.state==='yes'),told=asks.length&&s.ask&&(m.waiting||[]).some(a=>a.id===s.ask),pulse=theirs||held?null:shown||told?goalQuiet(m,one):goalPulse(g,m,one),   // `told`: the question itself is on the page
-    work=goalAtWork(g,m);
-  main.append(...(shown?[work,pulse]:s.state==='studying'?[pulse,goalStudying(m),work]:[pulse,work]).filter(Boolean),...[goalTeam(g)].filter(Boolean),goalWay(g,m));
 }
 function goalPause(){return kBtn('Pause',()=>pursuitDo('pause','','Paused. It does nothing until you say carry on.'),{size:'sm',kind:'quiet',icon:'k_pause'})}
-/* the mission above has the question and its buttons, so all that is left to say is what happens meanwhile */
-function goalQuiet(m,one){
-  const c=kBar({},kText(m.status.also||'Nothing else goes out until you\u2019ve said.'),m.state==='active'&&!one?goalPause():null);c.dataset.pulse=m.status.state;return c;
+/* a button on something that holds it up goes to the thing: the question on this page, its limits, the mission, the research */
+function goalHeldGo(g,m,h){
+  const a=h.go;if(!a)return null;
+  const find=()=>{const r=goalRoot();return r&&(r.querySelector('[data-ask="'+a.arg+'"]')||(a.at?r.querySelector('[data-atwork] [data-mission="'+a.at+'"]'):null))};
+  const on={resume:()=>pursuitDo('resume','','\u2713 Working again.'),limits:()=>goalMind('plan'),research:()=>goalMind('research'),mission:()=>missionOpen(a.arg),
+    ask:()=>{if(kSeek(find()))return;PURSUIT.asks=m.id;GOALS.tab='now';goalPaint();kSeek(find())}}[a.do];
+  return on?kBtn(a.label,on,{size:'sm',kind:h.tone==='warn'?'':'quiet'}):null;
 }
-/* what it is doing this minute, in a line, with what stops it and what wakes it */
-function goalPulse(g,m,one){
-  const s=m.status,[tone,icon]=PURSUIT_NOW[s.state]||PURSUIT_NOW.asleep,on=m.state==='active',nx=s.state==='asleep'?m.next:null;
+/* where it stands: what it is doing this minute, how far it is, and what holds it up, with the round it goes underneath */
+function goalPulse(g,m,inside){
+  const s=m.status,st=m.stands||{},[tone,icon]=PURSUIT_NOW[s.state]||PURSUIT_NOW.asleep,on=m.state==='active',nx=s.state==='asleep'?m.next:null;
+  // what the title already says isn't said again underneath: the question it waits on, the yes whose card is in this box
+  const mine=h=>h.go&&h.go.do==='ask'&&h.go.arg===s.ask,rows=(st.held||[]).filter(h=>!(h.id==='yes'&&s.card)&&!mine(h)&&!(h.id==='paused'&&s.state==='paused'));
+  // a yes that sits beside its mission further down keeps its way there: the title says it waits, and one button goes to it
+  const far=!s.card&&!(inside&&inside.dataset&&inside.dataset.ask===s.ask)?(st.held||[]).find(mine):null,see=far?goalHeldGo(g,m,far):null;if(see)see.dataset.held='see';
+  const held=kHolds(rows.map(h=>({id:h.id,tone:h.tone,words:h.words,when:h.since?kClock(h.since,'For '):null,btn:goalHeldGo(g,m,h)})),{clear:rows.length===(st.held||[]).length?st.clear:'',more:st.more});
   // a step a mission may only take with a yes has the approval card every face shows, here where it is said to wait
-  const c=kNow({small:true,tone,icon,title:s.title,line:s.line,box:s.card?pursuitCardBox(s.card):null,facts:[s.since&&on?kClock(s.since,s.state==='yes'||s.state==='question'?'Waiting ':'For '):'',s.also,PURSUIT.since&&s.state==='asleep'?'New since you looked: '+PURSUIT.since:''].filter(Boolean),
-    actions:[on&&s.state==='asleep'?kBtn('Wake it now',()=>pursuitDo('wake','','It\u2019s looking now.'),{size:'sm'}):null,
+  const c=kNow({small:true,tone,icon,title:s.title,line:inside?'':s.line,box:s.card?pursuitCardBox(s.card):inside||null,facts:[s.since&&on?kClock(s.since,s.state==='yes'||s.state==='question'?'Waiting ':'For '):'',s.also,PURSUIT.since&&s.state==='asleep'?'New since you looked: '+PURSUIT.since:''].filter(Boolean),
+    actions:[see,on&&s.state==='asleep'?kBtn('Wake it now',()=>pursuitDo('wake','','It\u2019s looking now.'),{size:'sm'}):null,
       nx&&nx.can&&nx.at?kBtn('Do it now',()=>pursuitDo(nx.yours?'wake':'next-now',nx.title,'It\u2019s on it.'),{size:'sm'}):null,
-      on?one?null:goalPause():kBtn('Carry on',()=>pursuitDo('resume','','\u2713 Working again.'),{size:'sm',kind:'primary'})].filter(Boolean),
-    track:pursuitTrack(m)});
+      on?goalPause():m.state==='paused'?kBtn('Carry on',()=>pursuitDo('resume','','\u2713 Working again.'),{size:'sm',kind:'primary'}):null].filter(Boolean),
+    gauges:st.meters||[],held,track:pursuitTrack(m)});
   c.dataset.pulse=s.state;return c;
 }
 /* the round it goes: study, think, send missions out, weigh what came back, sleep */

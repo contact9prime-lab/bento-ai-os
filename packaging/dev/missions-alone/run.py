@@ -219,6 +219,10 @@ async def shoot(pw, size, ids):
     await shot("belief", f"pursuitOpen('{ids['class']}');setTimeout(()=>pursuitTab('knows'),900);setTimeout(()=>[...goalRoot().querySelectorAll('[data-belief]')].find(x=>x.textContent.includes('trying')).click(),1800)", ".k-sheet", 2600)
     await shot("next", "pursuitNextSheet(PURSUIT.one)", ".k-sheet", 800)
     await shot("limits", "PURSUIT.show='';goalMind('plan')", wait=1800)
+    await shot("limits-setup", f"{root}.querySelector('[data-limit=setup]').scrollIntoView({{block:'center'}})", wait=1500)
+    box = await p.locator("[data-limit=setup]").bounding_box()
+    check(bool(box) and 60 < box["y"] < (await p.evaluate("()=>innerHeight")) - 60, f"{size}: the page stays where it was scrolled to while it reads again")
+    check(await p.locator("[data-limit=setup] input").is_checked(), f"{size}: setting up counts towards the first day unless they say otherwise")
     if size == "phone":
         await shot("limits-2", f"{root}.scrollTop=1500")
     d = call("POST", "/api/pursuits/draft", {"text": CLASS})
@@ -340,7 +344,7 @@ async def use(pw, home, start, stop):
     await p.screenshot(path=str(OUT / "back-phone.png"), full_page=True)
     await p.get_by_role("button", name="Pause", exact=True).click()
     await until("Pause stops it", lambda: one()["state"] == "paused")
-    await p.get_by_role("button", name="Carry on").click()
+    await p.get_by_role("button", name="Carry on", exact=True).click()
     await until("Carry on starts it again", lambda: one()["state"] == "active")
     # from chat
     d = await page(b, "desk")

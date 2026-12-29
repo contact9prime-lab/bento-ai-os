@@ -123,12 +123,18 @@ function goalFitCard(f,go,did){
 }
 
 /* ---- everything else about a goal, one part at a time ---- */
+function goalTab(t){GOALS.tab=t;goalPaint()}
 function goalParts(g,acts){
   // what it has is on the shelf under the title (27j): here is the plan and how it is going
   const m=g.mission||g.past,steps=acts.length>0||!m,shelf=!!goalShelf(g),box=kStack(),left=acts.filter(s=>['todo','doing'].includes(s.state)).length,work=acts.filter(s=>s.kind==='work'&&['todo','doing'].includes(s.state)).length;
-  const tabs=[steps?{id:'plan',label:m?'The steps':'The plan',n:left||null}:null,m?null:{id:'bento',label:'What Bento does',n:work||null},shelf?null:{id:'has',label:'What it has'},{id:'how',label:'How it’s going'}].filter(Boolean),tab=tabs.some(x=>x.id===GOALS.tab)?GOALS.tab:tabs[0].id;
-  if(tabs.length>1)box.append(kTabs(tabs,tab,t=>{GOALS.tab=t;goalPaint()}));
-  if(tab==='bento')goalDoing(box,g,acts);
+  // a goal Bento works on: what it does now, the way there and who is on it are parts too, one at a time under the card that says where it stands
+  const live=g.mission,team=live?goalTeam(g):null,out=live?(live.missions||[]).filter(x=>['yes','working','next'].includes(x.standing.state)).length:0;
+  const tabs=[live?{id:'now',label:'Now',n:out||null}:null,live?{id:'way',label:'The way there',n:(g.aims||[]).length||null}:null,team?{id:'who',label:'Who is on it',n:+team.dataset.team||null}:null,steps?{id:'plan',label:m?'The steps':'The plan',n:left||null}:null,m?null:{id:'bento',label:'What Bento does',n:work||null},shelf?null:{id:'has',label:'What it has'},{id:'how',label:'How it’s going'}].filter(Boolean),tab=tabs.some(x=>x.id===GOALS.tab)?GOALS.tab:tabs[0].id;
+  if(tabs.length>1)box.append(kTabs(tabs,tab,goalTab));
+  if(tab==='now')box.append(...[live.status.state==='studying'?goalStudying(live):null,goalAtWork(g,live)].filter(Boolean));
+  else if(tab==='way')box.append(goalWay(g,live));
+  else if(tab==='who')box.append(team);
+  else if(tab==='bento')goalDoing(box,g,acts);
   else if(tab==='has')goalHas(box,g);
   else if(tab==='how'){
     if(m&&(m.points||[]).length>1)box.append(pursuitCourse(m));

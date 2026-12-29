@@ -40,7 +40,9 @@ async def photos(pw, ids):
     for w in ("What it is trying to do now", "Fill two try-out evenings", "The way there", "What Bento thinks", "Change the goal"):
         check(w in text, f"{SIZE}: the goal's page says “{w}”")
     await shot(p, "weeks")
+    await p.evaluate("()=>goalTab('way')")
     await shot(p, "weeks-way", near="[data-way]")
+    await p.evaluate("()=>goalTab('now')")
     await shot(p, "weeks-end", top=99999)
     await p.locator("[data-mind=open]").first.click()
     await p.locator(".win .k-tab", has_text="What it thinks").wait_for()
@@ -145,10 +147,12 @@ async def life(pw):
     await p.wait_for_timeout(1500)
     await shot(p, "after")
     # the person's own smaller goal, and a belief that is wrong
+    await p.locator("[data-tab=way]").click()                         # the way there is one tap from the top of the page
     await p.locator("[data-aims=add]").click()
     await p.locator(".k-sheet").get_by_label("What to reach").fill("Tell the school next door")
     await p.locator(".k-sheet").get_by_role("button", name="Add it").click()
     await until("their own smaller goal is on the way there", lambda: any(a["title"] == "Tell the school next door" for a in one()["aims"]))
+    await p.locator("[data-tab=now]").click()
     await p.locator("[data-belief]").get_by_role("button", name="That\u2019s wrong").click()
     await until("a belief they say is wrong", lambda: any(x["mark"] == "wrong" for x in one()["mission"]["beliefs"]))
     # the yes beside its mission

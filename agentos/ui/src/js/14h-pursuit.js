@@ -55,6 +55,10 @@ async function pursuitDraft(){
 var PURSUIT_ASKS={money:'Spend or trade money',post:'Post in public',message:'Message people',device:'Switch things in the room',outside:'Change something in a connected service'};
 /* The draft lives in PURSUIT.draft and every field writes into it: the page is drawn again under
    whoever is filling it in. */
+/* Whether the first day's studying and planning count towards that day's AI: the person's choice, here and on the limit question. */
+function pursuitSetupCheck(on,used,set){
+  const c=kCheck('Count setting up in the first day\u2019s AI'+(used?' ('+Number(used).toLocaleString()+' used setting up, counted apart)':''),on,set);c.dataset.limit='setup';return c;
+}
 function pursuitForm(d){
   const set=k=>v=>{d[k]=v},n=k=>v=>{d[k]=v===''?null:+v},lim=k=>v=>{d.limits[k]=+v||0};
   const go=kBtn('Start',async()=>{
@@ -83,7 +87,9 @@ function pursuitForm(d){
     kCard({},kText('Limits, a day',true),kGrid(130,
       kField('Looks',kInput({type:'number',value:d.limits.looks_day,on:lim('looks_day')}),'How often it wakes up'),
       kField('Posts and messages',kInput({type:'number',value:d.limits.sends_day,on:lim('sends_day')}),'Each is still asked'),
-      kField('AI tokens',kInput({type:'number',value:d.limits.tokens_day,on:lim('tokens_day')}),'Then it sleeps until tomorrow'))));
+      kField('AI tokens',kInput({type:'number',value:d.limits.tokens_day,on:lim('tokens_day')}),'Then it sleeps until tomorrow')),
+      pursuitSetupCheck(d.limits.setup_day!==0,0,x=>{d.limits.setup_day=x?1:0}),
+      kText('Studying and planning can use most of a day\u2019s AI. Unticked, they get the same amount of their own.')));
   return kStack(kHead({back:{label:'Goals',on:()=>{PURSUIT.draft=null;goalBack()}},title:'Ready when you are',sub:d.first?'First it would: '+d.first:'It gets ready first, then picks its first step.',mark:{icon:'k_flag'},tint:GOAL_TINTS[1]}),
     kSplit('1fr',left,right),why,kBar({},go,kBtn('Not now',()=>{Object.assign(PURSUIT,{draft:null,said:'',extra:null});goalBack()},{kind:'quiet'})));
 }
@@ -307,8 +313,10 @@ function pursuitYes(a,small){
   const read=a.body?kBtn('Read it',()=>{const sh=kSheet({title:a.title,sub:/^You allowed/.test(a.sub||'')?a.sub:'Exactly what goes out if you say yes.',actions:[a.allow?kBtn('Allow this kind\u2026',()=>{sh.close();pursuitAllow(a)},{kind:'quiet'}):null,kBtn(w[1],()=>{sh.close();say(false)}),kBtn(w[0],()=>{sh.close();say(true)},{kind:'primary'})].filter(Boolean)},kWords(a.body,true))},size):null;
   if(small)return [read||kBtn(w[1],()=>say(false),size),yes];              // the rest is in Read it, and on the mission's own page
   // the limit itself can go up, so the same question isn't back tomorrow
-  const always=a.kind==='more'?kBtn('Stop asking me this',()=>say(true,(a.choices||[])[2]||'Yes, and stop asking me this'),{kind:'quiet'}):null;if(always)always.dataset.ask='always';
-  return [read,a.allow?kBtn('Allow this kind\u2026',()=>pursuitAllow(a),{kind:'quiet'}):null,always,kBtn(w[1],()=>say(false)),yes];
+  const always=a.kind==='more'?kBtn('Stop asking me this',()=>say(true,'Yes, and stop asking me this'),{kind:'quiet'}):null;if(always)always.dataset.ask='always';
+  // setting up used the day's AI: not counting it is theirs to choose, here where it bites
+  const apart=a.kind==='more'&&a.setup?kBtn('Don\u2019t count setting up',()=>say(true,a.setup),{kind:'quiet'}):null;if(apart)apart.dataset.ask='setup';
+  return [read,a.allow?kBtn('Allow this kind\u2026',()=>pursuitAllow(a),{kind:'quiet'}):null,always,apart,kBtn(w[1],()=>say(false)),yes];
 }
 function pursuitWaiting(a){
   const say=pursuitSay(a);let c;
@@ -414,6 +422,7 @@ function pursuitPlan(d){
       kField('Posts and messages',kInput({type:'number',value:lim.sends_day,on:num('sends_day')}),u.sends+' today'),
       kField('AI tokens',kInput({type:'number',value:lim.tokens_day,on:num('tokens_day')}),Number(u.tokens||0).toLocaleString()+' today'),
       kField('Minutes between looks',kInput({type:'number',value:lim.gap_min,on:num('gap_min')}))),
+      pursuitSetupCheck(lim.setup_day!==0,u.setup,x=>{lim.setup_day=x?1:0;v.limits=lim}),
       kField('Open hours of what it acts on',kInput({value:d.hours_words==='any time'?'':d.hours_words,max:80,placeholder:'mon-fri 09:15-15:30',on:x=>{v.hours=x}}),'A market or a shop. It studies and plans at any hour, and only does what needs it open then.')),
     (d.connected||[]).length?kCard({title:'Connected services it may use',sub:'It can look by itself. Changing something asks, or keeps to what you allowed above.'},
       ...d.connected.map(n=>kCheck(n,(v.services||d.services||[]).includes(n),x=>{v.services=(v.services||d.services||[]).filter(y=>y!==n).concat(x?[n]:[])}))):null,
