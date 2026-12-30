@@ -677,6 +677,8 @@ the Stage as "everything else is looking bland, we need to step up the game" and
 - **Three ways, same counts**: live in the Stage's locked frame, finished pictures (`bigshoot`, a phone, a remote browser, no graphics
   card), plain compartments. A picture belongs to one `sig` and is taken once; a stop half-way carries on from what was taken.
 - **Every button was there already** (`goalStep`, `briefAct`, `goalOpen`, `pursuitOpen`). No new action, no agent tool.
+- **The box is the open company's** (`goalbox.mine`, `away`; live `packaging/dev/goals-scene/company.py`), by the Goals app's own rule (`coHere`): its goals, then what is only the person's, and the letters the same. Reported with a
+  picture of another company's goal in it. What stands elsewhere is named under the box; never drop it silently. A new scene or list of things a company can own needs the same question.
 - **The pictures are never backed up** (`goalbox.PICTURES` in `backup.SKIP_NAMES`), or a standby copied megabytes at every tick.
 - **A page about one thing opens with that thing** (`kHead({pic: gbPic(ref)})`): the point is the title, its name the eyebrow. Titles and
   section names are Fraunces (`--k-face`); what you work with stays in the theme's type.
@@ -3125,6 +3127,7 @@ their logos" and "I should have an option of signing out". Nine rules:
 - **Saving the list keeps what the page never saw** (`auth`, `signed_out`…) and compares without empty fields. Before, adding one connector dropped `auth` from every other one, and each sign-in started over.
 - **It counts nothing of its own**: uses are the Ledger's `mcp.use` rows, who may use it is read off missions and agents.
 - A service offered both by sign-in and by key is shown once, as the sign-in.
+- **Every connector is a row of the one index** (`connPlaces` in `placesAll`), so Chat, the prompt bar, the app wall and `open_place` find it by name. Asked for as "when I type higgsfield it doesn't show me that".
 
 **How the person wants a kind of work done is asked once and kept** (`agentos/ways.py`, `remember_way`,
 `/api/ways`, `coWaysPaint` in 11k-companies.js, `bento ways`; `docs/integrations.md`, `tests/test_ways.py`).
