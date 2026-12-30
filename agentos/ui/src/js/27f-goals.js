@@ -19,7 +19,7 @@
    GUI: this. TUI: `bento goals` (the same store, with the server down). SUI: this page; nothing here
    touches the compositor. */
 
-var GOALS={view:'list',ask:null,ways:null,tab:'plan',d:null,one:null,id:'',busy:'',err:'',form:null,draft:null,seq:0,at:0,where:'',chatEl:null,chatCid:'',more:false,offer:'',mind:null,mid:'',md:null,stop:''};
+var GOALS={view:'list',ask:null,ways:null,tab:'plan',d:null,one:null,id:'',busy:'',err:'',form:null,draft:null,seq:0,at:0,where:'',chatEl:null,chatCid:'',more:false,offer:'',part:'',mind:null,mid:'',md:null,stop:''};
 var GOAL_TINTS=['#0f766e','#6d5bd0','#c2570c','#0369a1','#a21caf','#4d7c0f'];
 var GOAL_IDEAS=['Run a half marathon in March','Get ten paying customers by the end of March','Pass my driving test','Finish a first draft of my book by summer'];
 
@@ -118,7 +118,7 @@ function goalPaint(){
   else if(GOALS.view==='mission')goalMissionPage(page,GOALS.one);
   else if(GOALS.view==='set')goalSet(page);
   else goalList(page);
-  root.replaceChildren(page);back();cursor();root.scrollTop=sc;if(GOALS.view!=='one'||GOALS.one)GOALS.where=at;   // another goal opens at its top
+  kShow(root,page,at);back();cursor();root.scrollTop=sc;if(GOALS.view!=='one'||GOALS.one)GOALS.where=at;   // another goal opens at its top
 }
 async function goalDo(key,fn){
   if(GOALS.busy)return null;
@@ -311,13 +311,13 @@ function goalOne(page){
   main.append(kHead({strip:true,back:{label:'Goals',on:goalBack},eyebrow:how?g.title:'',title:how?how.charAt(0).toUpperCase()+how.slice(1)+(/[.!?]$/.test(how)?'':'.'):g.title,sub:how?'':g.target,tint:t,pic:roomPic('goal',g.id,'goal:'+g.id),
     facts:[g.mission&&st.words==='Just started'&&(g.mission.missions||[]).length>1?null:kChip(st.words,st.tone),g.left,g.due_words,g.company_name].filter(Boolean),
     actions:[kBtn('Show me',()=>lookOpen({kind:'goal',id:g.id}),{icon:'sparkles',size:'sm'}),kBtn('Change the goal',()=>goalEditSheet(g),{icon:'k_edit',size:'sm'}),phoneNewsBtn(g.tells,g.title,goalPaint),coSwitch(g.company_name||'')].filter(Boolean)}));
-  // what it has so far: the same place on every goal. On one Bento works on, straight under the card that says where it stands
-  const shelf=goalShelf(g);if(shelf&&!g.mission)main.append(shelf);
+  // what it has so far: under the title, or on a goal Bento works on the tab Files, always the same one
+  const shelf=g.mission?null:goalShelf(g);if(shelf)main.append(shelf);
   if(g.busy&&!g.mission&&(g.now||{}).kind!=='bento')main.append(kNote('Bento is working on this now: '+g.busy,'ok'));
-  if(g.state==='paused')main.append(kNote('Paused. Nothing comes to you until it is active again.',''),kBar({},kBtn('Carry on',()=>goalPut(g,{state:'active'}),{kind:'primary'})));
+  if(g.state==='paused'&&!g.mission)main.append(kNote('Paused. Nothing comes to you until it is active again.',''),kBar({},kBtn('Carry on',()=>goalPut(g,{state:'active'}),{kind:'primary'})));
   if(st.state==='date')main.append(kCard({title:'Did you get there?',sub:'The finish date has passed.'},kBar({},kBtn('Yes, reached',()=>goalPut(g,{state:'reached'}),{kind:'primary',icon:'check'}),
     kBtn('Not yet, move the date',()=>goalEditSheet(g)))));
-  if(g.mission)goalThought(main,g,shelf);
+  if(g.mission)pursuitTake(g.mission);
   else if(g.state==='active'){
     // with no step left and somebody to do the work, letting Bento work out the way is the next thing, so it takes that card's place
     const bare=(g.now||{}).kind==='empty'&&(g.offer||g.untied),now=bare?(goalTalking(g)||goalUses(g)?kStack(goalTalking(g)?goalTalkCard(g):null,goalUses(g)):null):goalNow(g);
@@ -330,8 +330,7 @@ function goalOne(page){
   if(!g.mission&&g.past){pursuitTake(g.past);const on=pursuitOnward(g.past);if(on)main.append(on)}
   if(!g.mission&&(g.aims||[]).length)main.append(goalWay(g));
   main.append(goalParts(g,acts));
-  const b=goalBelief(g);
-  page.append(kBeside(main,goalChatBox(g),goalPaint,{with:b}));
+  page.append(kBeside(main,goalChatBox(g),goalPaint));
 }
 /* ---- letting Bento work on it by itself ------------------------------------------------------ */
 function goalShare(o){

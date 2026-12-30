@@ -99,6 +99,7 @@ function kTabs(items,active,on){
     b.setAttribute('aria-selected',it.id===active?'true':'false');b.dataset.tab=it.id;
     b.append(document.createTextNode(it.label));
     if(it.n!==undefined&&it.n!==null)b.append(kEl('span','k-n',it.n));
+    if(it.live){const d=kEl('span','k-live');d.setAttribute('role','img');d.setAttribute('aria-label',it.live);d.title=it.live;b.append(d)}      // where it is this minute
     b.onclick=()=>on(it.id);t.append(b);
   });
   requestAnimationFrame(()=>{const b=t.querySelector('.on');if(b&&t.scrollWidth>t.clientWidth+2)t.scrollLeft=b.offsetLeft-t.offsetLeft-24});   // the open one is never cut off
@@ -429,12 +430,32 @@ function kLay(){try{return localStorage.getItem('page.lay')==='page'?'page':'cha
 function kBeside(main,chat,redo,o){
   const mid=kLay()==='chat',more=o&&o.with,swap=kBtn(mid?'Page in the middle':'Chat in the middle',()=>{try{localStorage.setItem('page.lay',mid?'page':'chat')}catch(e){}redo()},{size:'sm',kind:'quiet',icon:'k_layout'});
   swap.dataset.lay=mid?'chat':'page';
-  const page=kKids(kEl('div','k-stack k-beside'),mid?[main,more]:[main]),a=mid?kAside(chat,kStack(kBar({end:true},swap),page),440):kAside(page,kStack(kBar({end:true},swap),more,chat));
-  if(mid){a.classList.add('k-mid');kChatBack(chat)}
-  // the chat is as tall as the window lets it be: it is what the page is for now
-  if(mid&&chat.classList.contains('k-chat')){const fit=()=>{const r=a.closest('.k');if(r&&r.clientHeight>300)chat.style.setProperty('--h',Math.max(420,r.clientHeight-32)+'px')};requestAnimationFrame(fit);new ResizeObserver(fit).observe(a)}
-  else if(chat.classList.contains('k-chat'))chat.style.setProperty('--h','620px');
+  const a=kEl('div','k-duo'+(mid?' mid':'')),page=kKids(kEl('div','k-duo-p'),[kKids(kEl('div','k-stack k-beside'),[main,more])]),side=kKids(kEl('div','k-duo-c'),[kBar({end:true},swap)]);
+  a.append(page,side);a._chat=chat;
+  // the chat goes in when this page is really shown (kShow keeps the one that is there), so it is never lifted out from under a hand
+  a._fill=()=>{if(chat.parentNode!==side){side.append(chat);kChatBack(chat)}};
+  queueMicrotask(()=>{if(a.isConnected)a._fill()});
   return a;
+}
+/* Put a page on screen. When it has the same chat beside it as the one that is there, only the page's own column is written again:
+   the chat stays where it is, with its scroll, its cursor and whatever is half typed. Reported as "the chat on the right doesn't
+   allow me to scroll": a goal at work redrew its page every few seconds, and each time the chat was taken out and put back in the
+   middle of the movement. `key` names the page: another one opens at its top. */
+function kShow(root,page,key){
+  const now=page.querySelector('.k-duo'),was=root.querySelector('.k-duo');
+  if(now&&was&&now._chat===was._chat&&was.contains(was._chat)&&now.className===was.className){
+    const p=was.firstElementChild,at=was._key===key?p.scrollTop:0,wrap=was.parentNode,extra=[...page.children].filter(x=>x!==now&&!x.contains(now));
+    p.replaceChildren(...now.firstElementChild.childNodes);[...wrap.children].forEach(x=>{if(x!==was)x.remove()});extra.reverse().forEach(x=>wrap.prepend(x));
+    p.scrollTop=at;was._key=key;return true;
+  }
+  root.replaceChildren(page);
+  if(now){now._fill();now._key=key;kDuoFit(root,now)}
+  return false;
+}
+/* on a wide page the two columns are as tall as the window and scroll by themselves */
+function kDuoFit(root,duo){
+  const fit=()=>{if(root.clientHeight>200)duo.style.setProperty('--duo',(root.clientHeight-parseFloat(getComputedStyle(duo.parentNode).paddingTop)*2)+'px')};
+  requestAnimationFrame(fit);if(duo._fit)duo._fit.disconnect();duo._fit=new ResizeObserver(fit);duo._fit.observe(root);
 }
 
 /* something you can open to read more: one line, and what is under it. `open` starts it open */

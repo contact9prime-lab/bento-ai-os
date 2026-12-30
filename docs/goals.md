@@ -246,9 +246,9 @@ itself](goal-thinking.md) is the whole of it. Nothing is asked again, and your p
 A goal doesn't do the work. It sets smaller goals on the way and sends **missions** out for them, and each
 mission is done by your company's people. You can follow that both ways:
 
-- **On the goal**, the part called **Way and missions** shows the smaller goals as a road. Pick one and it
+- **On the goal**, the part called **Missions** shows the smaller goals as a road. Pick one and it
   says what it is for and lists the missions sent for it: out now, waiting for your yes, and what came back.
-  The card at the top that says missions are out has a link to each.
+  **Now** lists the ones that are out.
 - **A mission opens in the goal's own window**, beside the goal's chat, and Back is the goal. Its page starts
   with where it sits: the goal and how far it is, the smaller goal, this mission. Each of those opens.
 - **When a mission is back**, its page says what the goal made of it and what the goal sent next. While
@@ -256,7 +256,7 @@ mission is done by your company's people. You can follow that both ways:
 - **In Missions**, each goal is a heading with its missions under it, so two goals that sent out a mission
   with the same name are told apart.
 
-![A goal's page on the part called Way and missions: four smaller goals as a road, the second one picked, and under it the missions sent for it, one waiting for a yes](screenshots/goal-way-and-missions.png)
+![A goal's page on the part called Missions: four smaller goals as a road, the second one picked, and under it the missions sent for it](screenshots/goal-parts-missions.png)
 
 ![One mission opened from its goal: the chain of goal, smaller goal and this mission across the top, the yes it waits for, and the goal's chat beside it](screenshots/goal-mission-thread.png)
 
@@ -349,8 +349,8 @@ There are no streaks and no points. A missed step is a reason to change the plan
 
 ## What it has
 
-A goal's page has one shelf under its title, always in the same place: [Files, Built, Findings and
-Remembered](goal-thinking.md#what-it-has). **Built** lists its projects, and the apps, missions and schedules
+A goal's page keeps this in one place: [Files, Built, Findings and Remembered](goal-thinking.md#what-it-has),
+under its title, or under **Files** once Bento works on it. **Built** lists its projects, and the apps, missions and schedules
 made in its chat or in theirs. Tap one to open it. **Start a project for it** opens the project steps
 with this goal chosen, and **Link a project you have** ties an existing one to it.
 

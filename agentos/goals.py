@@ -1333,7 +1333,7 @@ def line(cfg: dict, store, message: str, conversation_id: str = "", space_id: st
                 "each with its date and one plain line of how; then checkpoints (kind \"checkpoint\") on the way that show whether "
                 "it's working; later steps in broad strokes, because you will plan them when they get near. Steps are what THEY "
                 "must do. What you or your team can do is a step of kind \"work\", with `by` naming the department or agent when "
-                "you know who. A date is BY when: Bento starts its work as soon as what it needs is done, several at once, so say in `needs` which "
+                "you know who. A date is BY when: Bento starts its work as soon as what it needs is done, several at once, so nothing you can do yourself waits for tomorrow: say in `needs` which "
                 "steps' results it can't do without, and in `only_on` why it must wait for its day, if it must. Something you need to know is kind \"question\": ask at most two, in the "
                 "goal, and don't wait for the answer to make the plan. Look things up first when the plan depends on facts. Then "
                 "answer in a few lines: the finish, what they do first and when, and what you will do. Don't repeat the whole plan: "
@@ -1388,7 +1388,8 @@ Answer with this JSON:
            {"kind": "checkpoint", "title": "Can you run 11 km comfortably?", "detail": "what to do if not", "due": "YYYY-MM-DD", "needs": ["Run 10 km, easy"], "only_on": ""},
            {"kind": "question", "title": "Any injury I should plan around?"}]}
 
-Rules. The first step is small and is today or tomorrow. The next two weeks are in detail, every step dated; after that only
+Rules. Something happens TODAY: the first of the person's steps is small and is today unless the thing itself needs another day, and at least one "work" step needs nothing and starts now. Never spread out what could
+be done sooner. The next two weeks are in detail, every step dated; after that only
 checkpoints and broad steps, because the plan is looked at every week. Between 6 and 20 steps, on days that suit the thing.
 "step" is only what needs the person: their hands, body, face, voice, sign-in, money or taste. "work" is what their AI agents can do for them (find out, compare,
 name, write, design, build, watch); give it to somebody above when one fits, and never put on the person what an agent could do. "due" is by when, not a start: agents begin their

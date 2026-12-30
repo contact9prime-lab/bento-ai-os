@@ -119,7 +119,7 @@ def test_a_follow_up_edits_the_app_this_chat_built(tmp_path):
 
 def test_the_chat_path_wires_all_of_it():
     i = SERVER.index("_cos = _chatapp.prepare(store, env, cid, text")
-    chat = SERVER[i - 3000:i + 9000]
+    chat = SERVER[i - 3000:i + 10500]
     # the desk and the phone set an app up through one function (chatapp.prepare)
     CHATAPP = (ROOT / "agentos/chatapp.py").read_text()
     assert "execmod.new_app_checkout(env.workspace, name_for(text))" in CHATAPP, \

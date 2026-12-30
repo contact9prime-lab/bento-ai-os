@@ -599,6 +599,9 @@ function handle(ev){
       WORK_MSG=ev.message||'';
       if(running)showWorking();       // keep a live indicator up between/after tool calls
       break;}
+    case 'making':            // an app or a reel was asked for: where it will be, said before it is there (making.py)
+      if(typeof makingLine==='function')makingLine(ev,_cid,_sk,_cur);
+      break;
     case 'conversation':{
       // omnibar/copilot threads announce themselves with an origin — they must
       // never steal the Chat window's current conversation

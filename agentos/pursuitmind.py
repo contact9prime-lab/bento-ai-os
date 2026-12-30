@@ -48,6 +48,12 @@ def out_words(store, pid: str) -> str:
     return rows[0] if len(rows) == 1 else f"{len(rows)} missions are out: " + "; ".join(rows) if rows else ""
 
 
+def ahead_words(store, pid: str) -> str:
+    """What it did while its questions waited, by name."""
+    rows = [s["title"].rstrip(".") for s in pm.steps(store, pid, 10) if s["state"] in ("judging", "judged") and s["whole"] >= 0]
+    return "Done meanwhile: " + "; ".join(rows[::-1]) + "." if rows else ""
+
+
 def status(store, p: dict, now: float, live: dict | None = None, cards: list[dict] | None = None) -> dict:
     """{state, title, line, since, ask, card, also}. `cards` are the approval cards open for this mission's runs.
     state: yes | question | working | thinking | studying | asleep | paused | reached | ended."""
@@ -70,7 +76,8 @@ def status(store, p: dict, now: float, live: dict | None = None, cards: list[dic
     if held and not live:
         first = [a for a in waits if a["args"].get("clear")]
         if first:
-            return {**out, "state": "question", "title": f"It needs {len(first)} answer{'s' if len(first) != 1 else ''} before it starts", "line": first[0]["title"], "since": first[0]["at"], "ask": first[0]["id"]}
+            return {**out, "state": "question", "title": f"It needs {len(first)} answer{'s' if len(first) != 1 else ''} before it starts", "line": first[0]["title"], "since": first[0]["at"], "ask": first[0]["id"],
+                    "also": f"Meanwhile it works on what doesn't need them: {out_words(store, p['id'])}." if s else ahead_words(store, p["id"])}
         b = next((a for a in waits if a["kind"] == "brief"), None)
         if b:
             return {**out, "state": "yes", "title": "It needs your yes to start", "line": "It has worked out how it would do this. Read it and say yes.", "since": b["at"], "ask": b["id"]}

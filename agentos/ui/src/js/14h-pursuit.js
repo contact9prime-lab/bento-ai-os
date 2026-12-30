@@ -271,7 +271,8 @@ function pursuitFirst(d,qs){
     catch(e){toast(e.message||String(e),{kind:'err'});pursuitPaint()}finally{PURSUIT.busy=false}};
   draw();
   const go=kBtn('That\u2019s it',send,{kind:'primary',icon:'check'});go.dataset.first='send';
-  const c=kCard({title:'Before it starts',sub:'It can go very different ways from here, so it asks first. Leave one empty and Bento chooses, and says what it chose.'},box,kBar({},go));
+  const you=kBtn('You choose, start now',()=>{Object.keys(had).forEach(k=>delete had[k]);send()},{kind:'quiet'});you.dataset.first='you';
+  const c=kCard({title:'Before it starts',sub:'What you say here decides which way it goes. Leave one empty and Bento chooses, and says what it chose. Meanwhile it works on what doesn\u2019t need your answer.'},box,kBar({},go,you));
   c.dataset.first=d.id;return c;
 }
 /* how it would be done, for a yes: the way, what was weighed, who and with what, what it keeps */

@@ -28,7 +28,7 @@ from pathlib import Path
 #: row keeps the gate's own answer ("ask"), so reading only "allow" missed what was approved on a card.
 RAN = "((effect='allow' AND COALESCE(outcome,'') NOT IN ('denied','error')) OR (effect='ask' AND outcome='ok'))"
 MAX = 8                       # things listed under one answer
-KINDS = ("project", "app", "mission", "goal", "file")
+KINDS = ("project", "app", "reel", "mission", "goal", "file")
 _NAME = re.compile(r'"name":\s*"((?:[^"\\]|\\.){1,120})"')
 
 
@@ -55,6 +55,13 @@ def made(store, cid: str, since: float, reply: str = "", roots: list | None = No
             first = store.db.execute("SELECT MIN(version) FROM app_versions WHERE app_id=?",
                                      (r["id"],)).fetchone()[0]
             add({"kind": "app", "id": r["id"], "name": r["name"], "new": first == r["first"]})
+    except Exception:                                         # noqa: BLE001
+        pass
+    try:                                                      # a reel made in this chat: it is on the Stage, and its card plays it from here
+        from . import reel
+        for r in reel.listing(store)[:12][::-1]:
+            if r.get("conversation_id") == cid and float(r.get("made") or 0) >= since:
+                add({"kind": "reel", "id": r["id"], "name": (r.get("reel") or {}).get("title") or r.get("from") or "A reel"})
     except Exception:                                         # noqa: BLE001
         pass
     rows = []
@@ -145,6 +152,8 @@ def clean(items) -> list[dict]:
             out.append({"kind": "app", "id": it["id"][:64]})
         elif it["kind"] == "goal" and isinstance(it.get("id"), str):
             out.append({"kind": "goal", "id": it["id"][:64]})
+        elif it["kind"] == "reel" and isinstance(it.get("id"), str):
+            out.append({"kind": "reel", "id": it["id"][:64]})
         elif it["kind"] == "project" and isinstance(it.get("name"), str):
             out.append({"kind": "project", "name": it["name"][:60]})
         elif it["kind"] == "mission" and isinstance(it.get("name"), str):
@@ -169,6 +178,18 @@ def state(store, items, roots: list, app_manifest=None) -> list[dict]:
             out.append({**it, "name": a.get("name") or "", "icon": a.get("icon") or "",
                         "status": status, "asks": len(perms),
                         "waiting": status == "proposed" and bool(perms)})
+        elif it["kind"] == "reel":
+            from . import reel, reelroom, users
+            try:
+                r = reel.load(store, it["id"])
+            except ValueError:
+                r = None
+            if not r:
+                out.append({**it, "gone": True})
+                continue
+            v = reelroom.show(store, users.current() or "", r)
+            out.append({**it, "name": v["reel"].get("title") or r.get("from") or "A reel", "shots": len(v["reel"].get("shots") or []),
+                        "seconds": r.get("seconds") or 0, "films": len(v.get("films") or []), "busy": bool(v.get("busy")), "waiting": False})
         elif it["kind"] == "project":
             from . import projects
             p = projects.get(it["name"])
@@ -228,6 +249,8 @@ def words(items: list[dict]) -> str:
             lines.append(f"app: {it.get('name')}" + (" (its permissions wait for your yes)" if it.get("waiting") else ""))
         elif it["kind"] == "project":
             lines.append(f"project: {it.get('title') or it.get('name')}")
+        elif it["kind"] == "reel":
+            lines.append(f"reel: {it.get('name')} (on the Stage)")
         elif it["kind"] == "goal":
             lines.append(f"goal: {it.get('name')}" + (f" (next: {it['next']})" if it.get("next") else ""))
         elif it["kind"] == "mission":

@@ -16,16 +16,13 @@ function goalMind(part){
 function goalThinkOpen(g){return g.mission||g.past||null}
 
 /* ---- the page ---- */
-/* The top is one card that is always there and always the same: what it is doing, how far it is, and what holds it up.
-   Under it only what needs the person. Everything else is one tab at a time (goalParts): nothing is taken away, and
-   nothing has to be read past to find the rest. Measured before this: eleven blocks, 2.8 screens, 300 words in view. */
-function goalThought(main,g,shelf){
+/* Now: what it is doing this minute, the one thing that waits for the person, and what is out. Everything else is a tab of its
+   own (27h goalParts). */
+function goalThought(main,g){
   const m=g.mission,s=m.status,talk=goalTalking(g),t0=talk&&ACT[g.conversation_id]?ACT[g.conversation_id].t0/1000:0;
-  pursuitTake(m);
   // what it waits for is answered in the card that says it waits: the question isn't said twice, and the button is where the eye is
   const asks=pursuitAsks(m),i=s.ask&&!s.card?asks.findIndex(n=>n.dataset&&n.dataset.ask===s.ask):-1,inside=i>=0?asks.splice(i,1)[0]:s.ask&&!s.card&&asks.length===1?asks.pop():null;
   main.append(goalPulse(g,m,inside));
-  if(shelf)main.append(shelf);
   // what they said last, and only one card says it: being read by the chat, or where it is in the thinking
   const said=talk&&!(m.asked&&t0&&m.asked.at>=t0)?goalTalkCard(g):goalAskedCard(m,{});
   if(said)main.append(said);
@@ -33,49 +30,55 @@ function goalThought(main,g,shelf){
   // the person's own next step: one thing at a time, so it waits behind a question that changes the way there
   const f=g.now||{},yours=!asks.length&&['fit','question','step','checkpoint','empty'].includes(f.kind)&&!(f.step&&f.step.ask)?goalMine(g):null;
   if(yours)main.append(yours);
-  if(m.paper)main.append(kBar({},kNote('On paper. Orders are written down and nothing is spent. '+m.paper_words),!m.ready?null:kBtn('Use real money',async()=>{if(await osConfirm('Use real money?','Each order asks you first, until you allow a kind. Practice results stay marked as practice.',{confirmText:'Use real money'}))pursuitDo('real','','It asks you before each order.')},{size:'sm',kind:'quiet'})));
+  const it=goalOnNow(g,m);if(it)main.append(it);
+  if(!inside&&!asks.length&&!s.card){const p=goalPaper(m);if(p)main.append(p)}
   if(m.twin&&!goalApart(m.id,m.twin.id))main.append(kAsk({title:'Is this the same as your goal \u201c'+m.twin.title+'\u201d?',sub:'They become one. It works from that plan and ticks its steps there.'},[kBtn('They\u2019re different',()=>{goalApart(m.id,m.twin.id,true);goalPaint()}),kBtn('Yes, make them one',()=>goalTie(m.twin.id,m.id),{kind:'primary'})]));
+}
+/* what is out this minute and what comes next, in one short list: the smaller goal it is for is the heading */
+function goalOnNow(g,m){
+  const a=(g.aims||[]).find(x=>x.state==='now'),here=goalYesHere(m),out=goalOut(m).filter(x=>!here||x.id!==here.x.id),nx=m.next,rows=out.slice(0,4).map(x=>missionRow(x,m));
+  if(!out.length&&nx&&nx.can&&nx.title)rows.push(kRow({lead:kMark('clock',GOAL_TINTS[1],'sm'),title:nx.title,sub:nx.sub,meta:[kChip(nx.yours?'Next, your pick':'Next')],acts:[kBtn('Change it',()=>pursuitNextSheet(m),{size:'sm'})]}));
+  if(!rows.length)return null;
+  const c=kSec({title:a?a.title:out.length?'Out now':'What comes next',sub:a?'What it is working towards now.':'',actions:[kBtn('The way there',()=>goalTab('way'),{size:'sm',kind:'quiet'})]},kList(rows));
+  c.dataset.onnow=out.length;return c;
+}
+function goalPaper(m){
+  return m.paper?kBar({},kNote('On paper. Orders are written down and nothing is spent. '+m.paper_words),!m.ready?null:kBtn('Use real money',async()=>{if(await osConfirm('Use real money?','Each order asks you first, until you allow a kind. Practice results stay marked as practice.',{confirmText:'Use real money'}))pursuitDo('real','','It asks you before each order.')},{size:'sm',kind:'quiet'})):null;
 }
 function goalLimitsBtn(m){const b=kBtn('Limits',()=>goalLimits(m),{size:'sm',kind:'quiet'});b.dataset.limit='open';return b}
 function goalPause(){return kBtn('Pause',()=>pursuitDo('pause','','Paused. It does nothing until you say carry on.'),{size:'sm',kind:'quiet',icon:'k_pause'})}
 /* a button on something that holds it up goes to the thing: the question on this page, its limits, the mission, the research */
 function goalHeldGo(g,m,h){
   const a=h.go;if(!a)return null;
-  const find=()=>{const r=goalRoot();return r&&(r.querySelector('[data-ask="'+a.arg+'"]')||(a.at?r.querySelector('[data-atwork] [data-mission="'+a.at+'"]'):null))};
-  const on={resume:()=>pursuitDo('resume','','\u2713 Working again.'),limits:()=>goalLimits(m),research:()=>goalMind('research'),mission:()=>missionOpen(a.arg,true),
-    ask:()=>{if(kSeek(find()))return;PURSUIT.asks=m.id;GOALS.tab='way';GOALS.stop='';goalPaint();kSeek(find())}}[a.do];
+  const find=()=>{const r=goalRoot();return r&&(r.querySelector('[data-ask="'+a.arg+'"]')||(a.at?r.querySelector('[data-onnow] [data-mission="'+a.at+'"],[data-atwork] [data-mission="'+a.at+'"]'):null))};
+  const on={resume:()=>pursuitDo('resume','','\u2713 Working again.'),limits:()=>goalLimits(m),research:()=>goalTab('study'),mission:()=>missionOpen(a.arg,true),
+    ask:()=>{if(kSeek(find()))return;PURSUIT.asks=m.id;GOALS.tab='now';goalPaint();if(kSeek(find()))return;GOALS.tab='way';GOALS.stop='';goalPaint();kSeek(find())}}[a.do];
   return on?kBtn(a.label,on,{size:'sm',kind:h.tone==='warn'?'':'quiet'}):null;
 }
-/* where it stands: what it is doing this minute, how far it is, and what holds it up, with the round it goes underneath */
+/* where it stands: what it is doing this minute, and what holds it up */
 function goalPulse(g,m,inside){
   const s=m.status,st=m.stands||{},[tone,icon]=PURSUIT_NOW[s.state]||PURSUIT_NOW.asleep,on=m.state==='active',nx=s.state==='asleep'?m.next:null;
   // what the title already says isn't said again underneath: the question it waits on, the yes whose card is in this box
   const mine=h=>h.go&&h.go.do==='ask'&&h.go.arg===s.ask,rows=(st.held||[]).filter(h=>!(h.id==='yes'&&s.card)&&!mine(h)&&!(h.id==='paused'&&s.state==='paused'));
-  // a yes that sits beside its mission further down keeps its way there: the title says it waits, and one button goes to it
-  const far=!s.card&&!(inside&&inside.dataset&&inside.dataset.ask===s.ask)?(st.held||[]).find(mine):null,see=far?goalHeldGo(g,m,far):null;if(see)see.dataset.held='see';
+  // a yes a mission waits for is given right here, beside the words that say it waits, with the mission it is for
+  const far=!s.card&&!(inside&&inside.dataset&&inside.dataset.ask===s.ask)?(st.held||[]).find(mine):null,yes=far?goalYesHere(m):null,see=far&&!yes?goalHeldGo(g,m,far):null;if(see)see.dataset.held='see';
   const held=kHolds(rows.map(h=>({id:h.id,tone:h.tone,words:h.words,when:h.since?kClock(h.since,'For '):null,btn:goalHeldGo(g,m,h)})),{clear:rows.length===(st.held||[]).length?st.clear:'',more:st.more});
-  // the missions the line names are doors to them, on the card that says they are out: nobody has to look for them further down
-  const outs=(m.missions||[]).filter(x=>['working','yes','next'].includes(x.standing.state)),many=/^\d+ missions are out: /.test(s.line||'');
-  const links=outs.length&&!inside&&!s.card?kLinks(outs.length===1?'Its mission:':'Open one:',outs.slice(0,4).map(x=>kInLink(x.title,()=>missionOpen(x.id,true),'Open this mission'))):null;if(links)links.dataset.outs=outs.length;
+  // the missions that are out are listed right under this card (goalOnNow): the line only counts them
+  const outs=goalOut(m),many=/^\d+ missions are out: /.test(s.line||'');
   // a step a mission may only take with a yes has the approval card every face shows, here where it is said to wait
-  const c=kNow({small:true,tone,icon,title:s.title,line:inside?'':many&&links?outs.length+' missions are out for this goal.':s.line,links,box:s.card?pursuitCardBox(s.card):inside||null,facts:[s.since&&on?kClock(s.since,s.state==='yes'||s.state==='question'?'Waiting ':'For '):'',s.also,PURSUIT.since&&s.state==='asleep'?'New since you looked: '+PURSUIT.since:''].filter(Boolean),
-    actions:[see,on&&s.state==='asleep'?kBtn('Wake it now',()=>pursuitDo('wake','','It\u2019s looking now.'),{size:'sm'}):null,
+  const c=kNow({small:true,tone,icon,title:s.title,line:yes?'\u201c'+yes.x.title+'\u201d: '+s.line:inside?'':many&&outs.length?outs.length+' missions are out for this goal.':s.line,links:yes?kLinks('',[kInLink('Open this mission',()=>missionOpen(yes.x.id,true),'What it was sent to do, and what it did')]):null,box:s.card?pursuitCardBox(s.card):inside||null,facts:[s.since&&on?kClock(s.since,s.state==='yes'||s.state==='question'?'Waiting ':'For '):'',s.also,PURSUIT.since&&s.state==='asleep'?'New since you looked: '+PURSUIT.since:''].filter(Boolean),
+    actions:[...(yes?pursuitYes(yes.ask,true):[]),see,on&&s.state==='asleep'?kBtn('Wake it now',()=>pursuitDo('wake','','It\u2019s looking now.'),{size:'sm'}):null,
       nx&&nx.can&&nx.at?kBtn('Do it now',()=>pursuitDo(nx.yours?'wake':'next-now',nx.title,'It\u2019s on it.'),{size:'sm'}):null,
-      on?goalPause():m.state==='paused'?kBtn('Carry on',()=>pursuitDo('resume','','\u2713 Working again.'),{size:'sm',kind:'primary'}):null,
-      (on||m.state==='paused')&&m.limits?goalLimitsBtn(m):null].filter(Boolean),
-    gauges:st.meters||[],held,track:pursuitTrack(m)});
-  c.dataset.pulse=s.state;return c;
+      on?goalPause():m.state==='paused'?kBtn('Carry on',()=>pursuitDo('resume','','\u2713 Working again.'),{size:'sm',kind:'primary'}):null].filter(Boolean),held});
+  c.dataset.pulse=s.state;if(yes)c.dataset.ask=yes.ask.id;return c;
 }
-/* the round it goes: study, think, send missions out, weigh what came back, sleep */
-function pursuitTrack(d){
-  const s=d.status,at=s.title==='Looking back'?3:s.state==='yes'||s.state==='question'?(d.ready?2:0):(PURSUIT_NOW[s.state]||[])[2];
-  return at>=0?['Study','Think','Send out','Look back','Sleep'].map((label,i)=>({label,state:i===at?'now':i<at?'done':''})):[];
+/* the yes the goal waits for, when it is one of its missions': {ask, x: the mission} */
+function goalYesHere(m){
+  const id=m.status.ask,ask=id&&(m.waiting||[]).find(a=>a.id===id&&a.kind!=='question'),x=ask&&goalOut(m).find(v=>(v.asks||[]).includes(id));
+  return x?{ask,x}:null;
 }
-function goalStudying(m){
-  const qs=(m.study||{}).questions||[];
-  return qs.length?kCard({eyebrow:'Before it starts',title:'What it\u2019s finding out'},kTrail(qs.map(q=>({what:q.q,who:q.where,detail:'',
-    came:q.state==='none'?'Not found, so it works without it.':q.short||'',state:q.state==='doing'?'going':q.state==='none'?'todo':q.state==='done'?'ok':'todo'})),{keep:8})):null;
-}
+/* where it is in the round it goes: 0 study, 1 think, 2 send missions out, 3 look back, 4 sleep, -1 at none */
+function pursuitAt(d){const s=d.status;return s.title==='Looking back'?3:s.state==='yes'||s.state==='question'?(d.ready?2:0):(PURSUIT_NOW[s.state]||[])[2]??-1}
 /* One smaller goal and what was sent for it: out now, waiting for a yes, and what came back. The one being worked on also
    shows whatever else is out, so nothing that is out is ever off the page. `a` is null before there are smaller goals */
 function goalStop(g,m,a){

@@ -65,7 +65,7 @@ function projPaint(){
   else if(PROJ.view==='new')projNew(page);
   else if(PROJ.view==='one')projOne(page);
   else projList(page);
-  root.replaceChildren(page);cursor();
+  kShow(root,page,PROJ.view+((PROJ.one||{}).name||''));cursor();
   root.scrollTop=sc;
   if(PROJ.view==='new')projPaintPlan();
 }
@@ -461,8 +461,8 @@ function projOne(page){
   const tabs=(wide?[]:[['chat','Chat']]).concat(PROJ_TABS);
   if(wide&&PROJ.tab==='chat')PROJ.tab='overview';
   const main=kStack();
-  // with the chat in the middle the heading is part of what stands beside it
-  (wide&&kLay()==='chat'?main:page).append(...[head,broken].filter(Boolean));
+  // beside a chat the heading is part of the page's own column, which scrolls by itself
+  (wide?main:page).append(...[head,broken].filter(Boolean));
   main.append(kTabs(tabs.map(([id,l])=>({id,label:l,n:n[id]})),PROJ.tab,id=>{PROJ.tab=id;PROJ.briefDirty=false;projPaint()}));
   if(PROJ.tab==='chat')main.append(projChatBox(p,560));
   else ({overview:projOverview,team:projTeam,knowledge:projKnowledge,extensions:projExtensions,missions:projMissions,code:projCode}[PROJ.tab]||projOverview)(main,p);

@@ -102,7 +102,8 @@ or dark, plain or immersive.
 | A number in a sentence | `kSpell` | "Two things", "14 things": words up to twelve. |
 | Stage | `kStage` | A picture (a preview) on one side and the words about it on the other, one under the other when it's narrow. |
 | Chat and aside | `kChat`, `kAside` | The person's own chat pinned to one conversation (the same thread as Chat), kept beside a page's content on a wide screen. The chat panel is the one part the kit doesn't draw itself. Moving it into a repaint would send it to its top, so `kAside` calls `kChatBack`; call it yourself when you place the panel another way. |
-| A page and its chat | `kBeside`, `kLay` | A page about one thing that has a chat (a goal, a mission, a project), with either one in the middle. The chat is in the middle unless they swapped it, the choice holds for every such page, and a narrow page puts the page first. |
+| A page and its chat | `kBeside`, `kShow`, `kDuoFit`, `kLay` | A page about one thing that has a chat (a goal, a mission, a project), with either one in the middle. Two columns as tall as the window, each scrolling by itself. Put the page on screen with `kShow(root, page, key)`: it writes only the page's own column again and never moves the chat, so the chat keeps its scroll and what is being typed. A narrow page puts the page first. |
+| Parts of a page | `kTabs` with `live` | One thing at a time. `n` counts what is in a part, and `live` puts a dot on the one something is happening in, with the words a screen reader says. |
 | Frame | `kFrame` | A page shown inside the app, always sandboxed, with its address on top. |
 | Code and steps | `kCode`, `kSteps` | Monospace text, and things that happen in order with where each one is. |
 | Meter | `kMeter` | How far along something counted is: the words above, the filled bar below. Only for a real number with an end. |

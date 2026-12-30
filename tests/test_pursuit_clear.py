@@ -56,6 +56,47 @@ def test_nobody_works_on_it_before_it_is_clear(w):
     assert len(w.runs) == 1 and [k for k, *_ in w.asked] == ["study", "clear"], "it waits, and spends nothing while it does"
 
 
+AHEAD = [{"title": "Compare what 200 did in ten funds", "brief": "Read the last three years of ten index funds and hand back a sheet.", "why": "Every answer needs it"},
+         {"title": "Draft the rules for a paper test", "brief": "Write the page, with the open parts marked.", "why": "Only the numbers in it change"}, {"title": "A third", "brief": "no"}]
+
+
+def test_while_it_waits_it_does_what_is_useful_whatever_they_answer(w):
+    """Reported as "it kind of delays the work till tomorrow or is not enough ready": two minutes after the goal was given everything stopped
+    until its questions were answered."""
+    p = blanket(w)
+    w.answers["clear"] = lambda: clear(blanket=True, settled=[], ask=ASK, meanwhile=AHEAD)
+    p = look(w, p)
+    ran = [b for b, *_ in w.runs[1:]]
+    assert len(ran) == pc.MEANWHILE and "ten index funds" in ran[0] and "How much of the 200 can you afford to lose?" in ran[0], "each knows what is still open"
+    assert not p["cleared_at"] and not p["prepared_at"] and pc.waiting(w.store, p["id"]), "the questions still wait"
+    assert not w.store.list_grants("*") or not [g for g in w.store.list_grants("*") if g["action"] == "code.sealed"], "and nothing was added or allowed for it"
+    v = pm.view(w.store, p, w.cfg, w.t, full=True)
+    assert {m["title"] for m in v["missions"]} == {x["title"] for x in AHEAD[:2]} and "tomorrow" not in v["next"]["sub"] + v["doing"]["sub"]
+    assert v["status"]["also"].startswith("Done meanwhile: ") and AHEAD[0]["title"] in v["status"]["also"]
+    w.go(30)
+    assert len(w.runs) == 1 + pc.MEANWHILE, "once for each time it asks, never a loop of its own"
+
+
+def test_it_works_while_the_brief_waits_too_with_who_is_here(w):
+    p = _ready(w, b={**BRIEF, "meanwhile": AHEAD})
+    ran = [b for b, *_ in w.runs if "ten index funds" in b]
+    assert len(ran) == 1 and "use none of those yet" in ran[0] and not p["brief_at"] and not w.store.get_subagent("backtester")
+    a = next(a for a in pm.asks(w.store, p["id"]) if a["kind"] == "brief")
+    n = len(w.runs)
+    w.go(3)
+    assert len(w.runs) == n, "and then it waits, without going round"
+    pm.answer(w.store, a["id"], True, "", w.t)
+    w.go(0.02)
+    assert pm.get(w.store, p["id"])["brief_at"] and w.store.get_subagent("backtester")
+
+
+def test_nothing_goes_ahead_when_nothing_is_asked(w):
+    p = blanket(w, services=["broker"])
+    w.answers["clear"] = lambda: clear(settled=[{"about": "loss", "is": "50", "from": "company"}, {"about": "time", "is": "a year", "from": "goal"}], ask=[], meanwhile=AHEAD)
+    p = look(w, p)
+    assert p["cleared_at"] and AHEAD[0]["title"] not in [s["title"] for s in pm.steps(w.store, p["id"], 10)]
+
+
 def test_what_a_money_goal_must_settle_is_asked_whatever_the_ai_forgot(w):
     p = blanket(w)
     w.answers["clear"] = lambda: clear(settled=[], ask=[])
@@ -96,6 +137,8 @@ def test_it_never_asks_more_than_twice(w):
         p = look(w, p)
         pc.answers(w.store, p["id"], {a["id"]: "yes" for a in pm.asks(w.store, p["id"]) if a["args"].get("clear")}, w.t)
     assert len(pc.asked(w.store, p["id"])) <= pc.MAX_ASK + 1 + pc.MAX_MORE and p["cleared_at"]
+    more = [a for a in pm.asks(w.store, p["id"]) if not a["args"].get("clear")]
+    assert more and p["prepared_at"], "what it asks the second time is asked beside the work, and doesn't hold it up"
 
 
 def test_writing_to_it_answers_too(w):

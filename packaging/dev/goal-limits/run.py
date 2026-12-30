@@ -73,13 +73,15 @@ async def page(ids):
             await pg.goto(f"http://127.0.0.1:{PORT}/", wait_until="domcontentloaded")
             await pg.wait_for_timeout(3500)
             await pg.evaluate(f"()=>{{openApp('goals');goalOpen('{ids['a']['goal']}')}}")
-            btn = pg.locator("[data-limit=open]").first
-            await btn.wait_for(timeout=20000)
+            await pg.locator("[data-pulse]").first.wait_for(timeout=20000)
             await pg.wait_for_timeout(1200)
             if tag == "desk":
                 said = await pg.locator("[data-pulse]").first.inner_text()
                 check("limit" in said.lower(), "the goal's page says it stopped at its limit: " + " ".join(said.split())[:110])
                 await pg.screenshot(path=str(OUT / "stopped-desk.png"))
+            await pg.evaluate("()=>{goalTab('more');GOALS.part='may';goalPaint()}")
+            btn = pg.locator("[data-limit=open]").first
+            await btn.wait_for(timeout=20000)
             await btn.click()
             ai, looks = pg.locator(".k-sheet select[data-limit=tokens_day]"), pg.locator(".k-sheet select[data-limit=looks_day]")
             await ai.wait_for(timeout=8000)

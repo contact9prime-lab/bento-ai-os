@@ -75,6 +75,7 @@ class World:
         """The server starts: a new process over the same file."""
         self.store = Store(self.path)
         self.engine = Engine(self.cfg, self.store, self.ask, self.run, now=lambda: self.t)
+        self.engine.restless = False                                    # what is tested here sleeps as long as it says; no_later has tests of its own
         return self
 
     async def ask(self, p, system, prompt):
@@ -706,3 +707,45 @@ def test_the_goal_keeps_what_the_person_said_so_no_rule_is_lost(w, tmp_path):
         assert "one or two of five shares" in text and "under its 50-day average" in text and "in their own words" in text
     q = pm.create(w.cfg, w.store, {"title": "Started from the page", "target": "Ten who pay", "measure": "rows"}, now=w.t)
     assert q["wanted"] == "" and "own words" not in pm.state_text(w.store, pm.get(w.store, q["id"]), w.t), "nothing is made up when nobody said it in a chat"
+
+
+@pytest.fixture()
+def restless(w):
+    w.engine.restless = True
+    return w
+
+
+def _wait(minutes=1440):
+    return nxt(pick="wait", go_on=False, wake_in_minutes=minutes, wake_why="Tomorrow is another day")
+
+
+def test_a_wait_with_nothing_behind_it_is_an_hour_and_not_tomorrow(restless):
+    """Reported as "when I am giving a goal it kind of delays the work till tomorrow"."""
+    w = restless
+    p = start(w)
+    w.answers["next"] = _wait()
+    asyncio.run(w.engine.look(p["id"]))
+    p = pm.get(w.store, p["id"])
+    assert p["prepared_at"] and p["next_look"] == pytest.approx(w.t + 3600, abs=60) and "Tomorrow" not in p["look_why"]
+    for _ in range(2):
+        w.t = p["next_look"] + 1
+        asyncio.run(w.engine.look(p["id"]))
+        p = pm.get(w.store, p["id"])
+    assert p["next_look"] == pytest.approx(w.t + 86400, abs=60), "looked three times and found nothing: then it may rest as long as it says"
+
+
+def test_a_wait_with_a_reason_is_kept(restless):
+    w = restless
+    p = start(w)
+    asyncio.run(w.engine.look(p["id"]))
+    at = lambda **kw: pm.no_later(w.store, {**pm.get(w.store, p["id"]), **kw}, 1440, "Tomorrow", w.t)[0]      # noqa: E731
+    w.store.db.execute("UPDATE pursuit_steps SET state='judged' WHERE pid=?", (p["id"],))
+    w.store.db.execute("DELETE FROM pursuit_log WHERE pid=? AND kind='decision'", (p["id"],))
+    for a in pm.asks(w.store, p["id"]):
+        pm.answer(w.store, a["id"], True, "yes", w.t)
+    assert at() == pm.IDLE_MIN
+    aid = pm.add_ask(w.store, p["id"], "question", "Which evening?", "", now=w.t)
+    assert at() == 1440
+    w.store.db.execute("UPDATE pursuit_asks SET state='answered' WHERE id=?", (aid,))
+    w.store.db.execute("UPDATE pursuit_steps SET state='judging', judge_at=? WHERE pid=?", (w.t + 9000, p["id"]))
+    assert at() == 1440, "a result it has to wait for"

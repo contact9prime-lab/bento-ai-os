@@ -5147,7 +5147,7 @@ class Toolbox(usersmod.Scoped):
         kind = None
         try:
             from . import needs as _needs
-            kind = _needs.decide(self.cfg, self.store, need, "", _needs.live_of(self))
+            kind = _needs.decide(self.cfg, self.store, need, "", _needs.live_of(self), searching=True)
             if kind:
                 out.append(_needs.tool_text(kind))
                 out.append("These are only the ones Bento already knows. find_services searches the "
@@ -6808,7 +6808,13 @@ class Toolbox(usersmod.Scoped):
         out = [f"Kept “{g['title']}” as a goal" + (f", in {got['company']}" if got["company"] else "") + ". It is in the Goals app, and "
                "each day's step is on their Home, their phone and their Brief on its day."]
         if mine:
-            out.append("On their day Bento starts: " + "; ".join(f"{s['title']} ({s['owner_words']}{', ' + s['when'] if s['when'] else ', now'})" for s in mine[:8]) + ".")
+            from . import goalorder
+            day, now_ = goals.today(), [s for s in mine if goalorder.wait(s, v["steps"], goals.today())["state"] in ("now", "sorting")]
+            say = lambda s: f"{s['title']} ({s['owner_words']})"                                  # noqa: E731
+            if now_:
+                out.append("Bento starts now, by itself: " + "; ".join(say(s) for s in now_[:4]) + ". Tell them that, never that it starts tomorrow.")
+            if later := [s for s in mine if s not in now_][:6]:
+                out.append("After that: " + "; ".join(f"{say(s)}: {goalorder.words(s, v['steps'], day, goals.day_words)[:1].lower() + goalorder.words(s, v['steps'], day, goals.day_words)[1:]}" for s in later) + ".")
         if v["next"]:
             out.append(f"Next: {v['next']['title']}{', ' + v['next']['when'] if v['next']['when'] else ''}.")
         out.append(v["look_words"] + ", so don't set a schedule for it.")

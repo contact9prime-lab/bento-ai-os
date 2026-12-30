@@ -206,7 +206,7 @@ async def shoot(pw, size, ids):
     await shot("list", "JOBS.view='list';JOBS.tab='run';winRoom(openApp('jobs'),1240);refreshApp('jobs')", wait=2500)
     await shot("one", f"pursuitOpen('{ids['class']}')", wait=2500)
     text = await p.evaluate("()=>goalRoot().innerText")
-    check(any(w in text for w in ("Waiting for your yes", "Asleep ", "It has a question")) and "40" in text and "The way there" in text and "What Bento thinks" in text.replace("WHAT BENTO THINKS", "What Bento thinks"),
+    check(any(w in text for w in ("Waiting for your yes", "Asleep ", "It has a question")) and "40" in text and all(t in text for t in ("Study", "Thinking", "Missions", "Results", "The way there")),
           f"{size}: the page says what it is doing now, how it stands, the way there and what it thinks")
     for k in (1, 2, 3) if size == "phone" else (1,):
         await shot(f"one-{k + 1}", f"{root}.scrollTop={700 * k}")
@@ -295,6 +295,7 @@ async def use(pw, home, start, stop):
     check(not m["hit"], f"use: the answers beside a question don't cover each other {m['hit'][:3] or ''}")
     await p.locator(".k").get_by_role("button", name="Answer", exact=True).click()
     await until("a question answered becomes something it knows from you", lambda: any(x["kind"] == "you" and "Ten is the most" in x["text"] for x in one()["log"]))
+    await p.evaluate("()=>goalTab('think')")
     await p.locator("[data-mind=open]").click()
     await p.get_by_label("Ask it, or tell it something").fill("Weekday evenings only")
     await p.get_by_role("button", name="Tell it", exact=True).click()
@@ -335,6 +336,7 @@ async def use(pw, home, start, stop):
     await big.screenshot(path=str(OUT / "turn-desk.png"))
     await p.locator(".k-card [data-ask=yes]").first.click()
     await until("Yes changes it", lambda: one()["approaches"][0]["approach"].startswith("Sell whole evenings"))
+    await p.evaluate("()=>goalTab('think')")
     await p.locator("[data-mind=open]").click()
     await p.locator(".win .k-tab", has_text="Ways and limits").click()
     await p.wait_for_timeout(1200)

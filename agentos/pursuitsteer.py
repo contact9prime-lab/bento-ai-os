@@ -246,8 +246,9 @@ def propose(store, p: dict, t: dict, by: str, now: float) -> str:
          "step_title": cur["title"] if cur else "", "beliefs": [held[n - 1]["id"] for n in t.get("wrong") or [] if 1 <= n <= len(held) and held[n - 1]["source"] != "you"],
          "back": int(t.get("back") or 0)}
     d["goal_words"] = goal_words(p, d["goal"]) if not moved else goal_words({**p, **was}, {k: p[k] for k in was})
-    if moved and goalmission.light(rows) and not new and p["confirms"] != "each":
-        # nothing that is going on stops or changes: it just happens, and they are told
+    if moved and goalmission.light(rows) and (not new or not p["brief_at"]) and p["confirms"] != "each":
+        # nothing that is going on stops or changes: it just happens, and they are told. Before the brief is agreed there is nothing to
+        # realign either, and the brief is the yes: measured, a goal reworded at that point was one more stop on the way to its first work
         pm._set(store, pid, turn_said="", turn_from="", turn_was={})
         apply(store, pid, {**d, "why": "The goal changed"}, now)
         pm.note(store, pid, "plan", "The goal changed, and nothing at work had to: " + plain(d["understood"], 300), now, data={"grew": True})

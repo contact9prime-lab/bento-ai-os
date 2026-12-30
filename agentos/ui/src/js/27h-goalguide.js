@@ -148,28 +148,77 @@ function goalFitCard(f,go,did){
 }
 
 /* ---- everything else about a goal, one part at a time ---- */
-function goalTab(t){GOALS.tab=t;goalPaint()}
+function goalTab(t){if(GOALS.tab!==t)GOALS.part='';GOALS.tab=t;goalPaint();const r=goalRoot(),p=r&&(r.querySelector('.k-duo-p')||r),bar=r&&r.querySelector('.k-duo-p .k-tabs');if(bar&&p.scrollHeight>p.clientHeight+2)p.scrollTop=Math.min(p.scrollTop,Math.max(0,bar.getBoundingClientRect().top-p.getBoundingClientRect().top+p.scrollTop-8))}
+/* One thing at a time. Reported three times as "there is too much happening here", and with it "I am not able to click on study
+   and see what has happened": the round it goes was a strip nobody could press, above everything else at once. So the round is
+   the way through the page: what it studied, what it thinks, its missions, what came back, each on its own, with a mark on the
+   one it is at this minute. Now holds only what is going on and what waits for you. Nothing was taken away. */
 function goalParts(g,acts){
-  // what it has is on the shelf under the title (27j): here is the plan and how it is going
-  const m=g.mission||g.past,steps=acts.length>0||!m,shelf=!!goalShelf(g),box=kStack(),left=acts.filter(s=>['todo','doing'].includes(s.state)).length,work=acts.filter(s=>s.kind==='work'&&['todo','doing'].includes(s.state)).length;
-  // a goal Bento works on: what it does now, the way there and who is on it are parts too, one at a time under the card that says where it stands
-  const live=g.mission,team=live?goalTeam(g):null,out=live?(live.missions||[]).filter(x=>['yes','working','next'].includes(x.standing.state)).length:0;
-  // the way there carries its missions (27i goalWay): one part, so a mission is always seen under the smaller goal it is for
-  const tabs=[live?{id:'way',label:'Way and missions',n:out||null}:null,team?{id:'who',label:'Who is on it',n:+team.dataset.team||null}:null,steps?{id:'plan',label:m?'The steps':'The plan',n:left||null}:null,m?null:{id:'bento',label:'What Bento does',n:work||null},shelf?null:{id:'has',label:'What it has'},{id:'how',label:'How it’s going'}].filter(Boolean),tab=tabs.some(x=>x.id===GOALS.tab)?GOALS.tab:tabs[0].id;
+  const m=g.mission||g.past,live=g.mission,box=kStack(),steps=acts.length>0||!m,left=acts.filter(s=>['todo','doing'].includes(s.state)).length,work=acts.filter(s=>s.kind==='work'&&['todo','doing'].includes(s.state)).length;
+  const h=(g.has||{}).counts||{},files=Object.values(h).reduce((a,b)=>a+b,0),out=live?goalOut(live).length:0,at=live?goalAtNow(live):'',back=live?goalCameBack(live).length:0;
+  const mark=id=>at===id?'It is here now':'';
+  const tabs=[live?{id:'now',label:'Now',n:goalWaits(live)||null}:null,
+    m?{id:'study',label:'Study',n:(m.study||{}).all||((m.study||{}).questions||[]).length||null,live:mark('study')}:null,
+    m?{id:'think',label:'Thinking',live:mark('think')}:null,
+    // the way there carries its missions (27i goalWay): one part, so a mission is always seen under the smaller goal it is for
+    live?{id:'way',label:'Missions',n:out||null,live:mark('way')}:null,live?{id:'came',label:'Results',n:back||null,live:mark('came')}:null,
+    live&&files?{id:'files',label:'Files',n:files}:null,steps&&!live?{id:'plan',label:m?'The steps':'The plan',n:left||null}:null,
+    m?null:{id:'bento',label:'What Bento does',n:work||null},live||goalHasAny(g)?null:{id:'has',label:'What it has'},live?{id:'more',label:'More'}:{id:'how',label:'How it’s going'}].filter(Boolean);
+  const tab=tabs.some(x=>x.id===GOALS.tab)?GOALS.tab:tabs[0].id;
   if(tabs.length>1)box.append(kTabs(tabs,tab,goalTab));
-  if(tab==='way')box.append(...[live.status.state==='studying'?goalStudying(live):null,goalWay(g,live)].filter(Boolean));
-  else if(tab==='who')box.append(team);
-  else if(tab==='bento')goalDoing(box,g,acts);
-  else if(tab==='has')goalHas(box,g);
+  const pane=kStack();pane.dataset.part=tab;box.append(pane);
+  if(tab==='now')goalThought(pane,g);
+  else if(tab==='study')pane.append(kText(live?'What it had to know before it acted, and what it found out. Press one to read it.':'What it found out.'),pursuitStudy(m));
+  else if(tab==='think'){const b=goalBelief(g);if(b)pane.append(b);pane.append(pursuitThinks(m))}
+  else if(tab==='way')pane.append(goalWay(g,live));
+  else if(tab==='came')goalCame(pane,g,live);
+  else if(tab==='files'){if(GOALS.shelf!==g.id+'/'+(GOALS.shelfAt||'')||!GOALS.shelfAt){GOALS.shelfAt=['files','built','findings','remembered'].find(k=>h[k]);GOALS.shelf=g.id+'/'+GOALS.shelfAt}pane.append(goalShelf(g))}
+  else if(tab==='more')goalRest(pane,g,live,acts,left);
+  else if(tab==='bento')goalDoing(pane,g,acts);
+  else if(tab==='has')goalHas(pane,g);
   else if(tab==='how'){
-    if(m&&(m.points||[]).length>1)box.append(pursuitCourse(m));
-    if(g.to_n!=null)box.append(goalProgress(g));
-    const t=g.thought;if(t)box.append(kSec({title:'Its picture'},kText(t.idea),kLines([t.one,t.now,t.change]),
-      kBar({},...t.others.map(k=>kBtn('Show it as '+GB_THINGS[k].toLowerCase(),()=>goalSeen(g,k),{size:'sm'})),kSelect(Object.keys(GB_THINGS).map(k=>({value:k,label:GB_THINGS[k]})),t.thing,k=>goalSeen(g,k)))));
-    if((g.log||[]).length)box.append(kSec({title:'What changed'},kList(g.log.slice(0,GOALS.more?40:8).map(l=>({title:l.text,sub:goalWhen(l.at)+(l.who&&l.who!=='you'?' · '+l.who:'')}))),
-      g.log.length>8&&!GOALS.more?kBar({},kBtn('Show more',()=>{GOALS.more=true;goalPaint()},{kind:'quiet',size:'sm'})):null));
-  }else goalRoad(box,g,acts);
+    if(m&&(m.points||[]).length>1)pane.append(pursuitCourse(m));
+    if(g.to_n!=null)pane.append(goalProgress(g));
+    pane.append(...[goalPicture(g),goalChanges(g)].filter(Boolean));
+  }else goalRoad(pane,g,acts);
   return box;
+}
+function goalOut(m){return (m.missions||[]).filter(x=>['yes','working','next'].includes(x.standing.state))}
+function goalCameBack(m){const out=goalOut(m).map(x=>x.id);return (m.sent||m.missions||[]).filter(x=>!out.includes(x.id))}
+/* the part of the round it is at this minute, as the tab that shows it; asleep or stopped it is at none */
+function goalAtNow(m){const i=pursuitAt(m);return m.state==='active'?['study','think','way','came',''][i]||'':''}
+/* how many things wait for the person, said on Now whatever tab is open */
+function goalWaits(m){return (m.waiting||[]).length||(m.status&&m.status.card?1:0)}
+/* what came back: how far it is, then each mission's answer with what the goal made of it, and what that taught it */
+function goalCame(pane,g,m){
+  const st=m.stands||{},back=goalCameBack(m).slice().reverse(),all=GOALS.part==='all',some=all?back:back.slice(0,6);
+  if((st.meters||[]).length)pane.append(kCard({},kGauges(st.meters)));
+  const seen=(m.points||[]).length>1?pursuitCourse(m):null;if(seen)pane.append(seen);
+  pane.append(kSec({title:'What its missions brought back'},some.length?kList(some.map(x=>missionRow(x,m,true))):kText('Nothing has come back yet. The first answer shows here.'),
+    back.length>some.length?kBar({},kBtn('Show all '+back.length,()=>{GOALS.part='all';goalPaint()},{size:'sm'})):null));
+  pane.append(pursuitWith('knows','',v=>(v.learned||[]).length?kSec({title:'What that taught it'},kList(v.learned.slice(0,6).map(x=>({title:x.words,sub:'From \u201c'+x.title+'\u201d',meta:(h=>h?[kChip(h[0],h[1])]:[])(PURSUIT_HIT[x.hit])})))):null)||'');
+  if(g.to_n!=null)pane.append(goalProgress(g));
+}
+/* the rest, one at a time as well: who is on it, the steps, what it may do, its picture and what changed */
+function goalRest(pane,g,m,acts,left){
+  const team=goalTeam(g),pic=goalPicture(g),log=goalChanges(g);
+  const parts=[team?['who','Who is on it']:null,acts.length?['plan','The steps'+(left?' ('+left+')':'')]:null,['may','What it may do'],pic?['pic','Its picture']:null,log?['log','What changed']:null].filter(Boolean);
+  const at=parts.some(x=>x[0]===GOALS.part)?GOALS.part:parts[0][0];
+  pane.append(kSeg(parts.map(([value,label])=>({value,label})),at,v=>{GOALS.part=v;goalPaint()}));
+  if(at==='who')pane.append(team);else if(at==='pic')pane.append(pic);else if(at==='log')pane.append(log);
+  else if(at==='plan')goalRoad(pane,g,acts);
+  else pane.append(kCard({title:'Limits',sub:'How much of your AI it may use in a day, and how often it looks. Only you change these.'},kBar({},m.limits?goalLimitsBtn(m):null)),
+    goalPaper(m)||'',kCard({title:'What it may do without asking',sub:'What leaves this computer asks you every time, unless you allowed that kind.'},kBar({},kBtn('See and change it',()=>goalMind('plan'),{size:'sm'}))));
+}
+function goalPicture(g){
+  const t=g.thought;if(!t)return null;
+  return kSec({title:'Its picture'},kText(t.idea),kLines([t.one,t.now,t.change]),
+    kBar({},...t.others.map(k=>kBtn('Show it as '+GB_THINGS[k].toLowerCase(),()=>goalSeen(g,k),{size:'sm'})),kSelect(Object.keys(GB_THINGS).map(k=>({value:k,label:GB_THINGS[k]})),t.thing,k=>goalSeen(g,k))));
+}
+function goalChanges(g){
+  if(!(g.log||[]).length)return null;
+  return kSec({title:'What changed'},kList(g.log.slice(0,GOALS.more?40:8).map(l=>({title:l.text,sub:goalWhen(l.at)+(l.who&&l.who!=='you'?' · '+l.who:'')}))),
+    g.log.length>8&&!GOALS.more?kBar({},kBtn('Show more',()=>{GOALS.more=true;goalPaint()},{kind:'quiet',size:'sm'})):null);
 }
 
 async function goalSeen(g,thing){const r=await goalDo('thing',()=>goalApi('/api/box/thing','PUT',{ref:'goal:'+g.id,thing}));if(r){toast('✓ '+GB_THINGS[thing]+' it is.');goalLoad()}}

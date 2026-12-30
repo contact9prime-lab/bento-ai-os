@@ -232,6 +232,7 @@ async function reelSend(r,f,btn){
 }
 /* written, filmed, or stopped: told by the server as it goes */
 async function reelEvent(ev){
+  if((ev.done||ev.error)&&ev.id&&typeof madeReels==='function')madeReels(ev.id);
   if(ev.styles){try{Object.assign(REELS,await apiJSON('/api/reels/kit'))}catch(e){}if(REELS.host&&REELS.host.isConnected&&REELS.host.classList.contains('rl')&&!REELS.P)reelPaint();return}
   if(ev.busy)REELS.busy[ev.id]=ev.busy;else delete REELS.busy[ev.id];if(ev.error)REELS.err[ev.id]=ev.error;else if(ev.done)REELS.err[ev.id]='';
   if(ev.open){REELS.cur=ev.id;REELS.tab='lines';if(stageAuto()&&(typeof stageMine!=='function'||stageMine(ev.conversation_id))){STAGE.tab='reels';if(!WM.wins.get('stage'))openApp('stage')}}

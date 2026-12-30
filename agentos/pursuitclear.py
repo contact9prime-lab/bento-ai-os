@@ -25,6 +25,8 @@ from .pursuit import para, plain
 MAX_ASK, MAX_MORE, ROUNDS = 3, 2, 2
 MAX_NEW, MAX_KEEPS, MAX_RULES, MAX_WAYS = 3, 4, 8, 5
 MAX_VOICES = 3
+#: While it waits for an answer it works on what is useful whatever the answer is: this many missions, once for each time it asks.
+MEANWHILE = 2
 
 #: What must be settled before a mission of this kind starts: (key, the question when nobody asked it better, answers to tap).
 MUSTS = {
@@ -76,7 +78,16 @@ Answer with:
  "ask": [{{"about": "what (the key above when it is one)", "q": "one plain question", "why": "what the answer changes", "choices": ["two to five short answers to tap, the one you'd advise first. Each is a whole answer, never 'I'll type it': leave them out when only their own words will do"]}}]}}
 Two to four learned, the most useful to them first. At most {n} questions, the ones that change the most first, and never one that is answered above or that looking could answer. Where the study found something that bears on a question, say it in
 "why" with its number, so they answer knowing what you know. Take what they said as said.
-Never ask whether to start, and never ask about Bento itself. An empty "ask" means it can start.""")
+Never ask whether to start, and never ask about Bento itself, or for a site to be allowed on this computer's network: work with what can be reached. An empty "ask" means it can start.
+THEY MAY NOT ANSWER FOR HOURS, and the work shouldn't stand still. "meanwhile": [{{"title": "a few words", "brief": "what to do and what to hand back, in full", "why": "why it helps whatever they answer"}}], up to """ + str(MEANWHILE) + """ pieces of real work to start
+now that are useful WHATEVER they answer: a first draft of the thing itself with the open parts marked, the list, the comparison, the numbers, the working parts of a tool. Each ends with something they can open. Done with who and what is here; nothing sent, posted,
+bought or signed up for. Leave it empty only when nothing at all can be done before an answer.""")
+
+
+def _ahead(d: dict) -> list[dict]:
+    """The work it would do while it waits, field by field."""
+    return [{"title": plain(x.get("title"), 100), "brief": para(x.get("brief"), 2500), "why": plain(x.get("why"), 240)}
+            for x in (d.get("meanwhile") if isinstance(d.get("meanwhile"), list) else []) if isinstance(x, dict) and plain(x.get("title"), 100) and para(x.get("brief"), 2500)][:MEANWHILE]
 
 
 def read_ask(reply: str) -> dict | None:
@@ -90,7 +101,7 @@ def read_ask(reply: str) -> dict | None:
             "choices": list(dict.fromkeys(plain(c, 60) for c in many(x.get("choices")) if isinstance(c, (str, int, float)) and plain(c, 60)))[:5]}
            for x in many(d.get("ask")) if isinstance(x, dict) and plain(x.get("q"), 240)]
     from . import pursuitgrow
-    return {"blanket": bool(d.get("blanket")), "settled": settled, "ask": ask, "learned": pursuitgrow.read_learned(d.get("learned"))}
+    return {"blanket": bool(d.get("blanket")), "settled": settled, "ask": ask, "meanwhile": _ahead(d), "learned": pursuitgrow.read_learned(d.get("learned"))}
 
 
 def put(store, p: dict, got: dict, now: float) -> int:
@@ -106,9 +117,14 @@ def put(store, p: dict, got: dict, now: float) -> int:
     if got.get("learned"):
         pm._set(store, p["id"], learned=got["learned"])
     pm._set(store, p["id"], settled=got["settled"], blanket=int(got["blanket"] or bool(before) or bool(ask)))
+    must, held = {m[0] for m in musts(p)}, 0
     for x in ask:
-        pm.add_ask(store, p["id"], "question", x["q"], x["why"], args=json.dumps({"clear": x["about"].lower() or "more", "round": n + 1, "choices": x["choices"]}), now=now)
-    return len(ask)
+        key = x["about"].lower() or "more"
+        # the second time it asks, only what must be settled holds it up: the rest is asked beside the work, which goes on with its own guess
+        blocks = not before or key in must
+        pm.add_ask(store, p["id"], "question", x["q"], x["why"], args=json.dumps({**({"clear": key, "round": n + 1} if blocks else {}), "choices": x["choices"]}), now=now)
+        held += blocks
+    return held
 
 
 def answers(store, pid: str, said: dict, now: float) -> int:
@@ -135,6 +151,21 @@ def told(store, pid: str, text: str, now: float) -> bool:
         store.db.commit()
         pm._unfile(store, a["id"])
     return bool(qs)
+
+
+def meanwhile(store, p: dict, got: dict, now: float) -> list[dict]:
+    """Its work while the questions, or the brief, wait: written down as the missions they are. Nothing in it can need the answers: each
+    is told what is still open. The right to add people, use a service or run code still comes only with the yes to the brief."""
+    left = [a["title"] for a in asked(store, p["id"]) if a["state"] == "waiting"]
+    if not left and any(a["kind"] == "brief" for a in pm.asks(store, p["id"])):
+        left = ["Whether it is done this way, with the new people, services and tools the brief asks for: use none of those yet"]
+    had, out = {s["title"].lower() for s in pm.steps(store, p["id"], 20)}, []
+    room = max(0, pm.OUT_AT_ONCE - len(pm.at_work(store, p["id"])))
+    for x in [x for x in got.get("meanwhile") or [] if x["title"].lower() not in had][:room] if left else []:
+        o = {"title": x["title"], "why": x["why"], "value": 3, "evidence": 3, "cost": 2, "risk": 1,
+             "brief": x["brief"] + "\n\nThe person hasn't answered these yet, so don't guess the answers into the work. Mark the places they will change:\n" + "\n".join(f"- {q}" for q in left)}
+        out.append(pm.start_step(store, p, {"pick": 0, "options": [o], "why": x["why"] or "It helps whatever you answer.", "expect": pm._expect(None), "going": ""}, now))
+    return out
 
 
 def waiting(store, pid: str) -> int:
@@ -197,7 +228,8 @@ HOW WILL THIS BE DONE? Write the brief they will read before saying yes:
  "keeps": [{"table": "short_name", "what": "what is written there", "columns": {"day": "date", "note": "text"}, "when": "when a row is added or changed", "who": "who does it"}],
  "rules": ["three to six short working rules it will hold itself to, with the numbers from what is settled"],
  "stops": "what makes it stop or ask, in one sentence",
- "odds": "how likely this is to reach the goal, honestly, with the reason"}
+ "odds": "how likely this is to reach the goal, honestly, with the reason",
+ "meanwhile": [{"title": "a few words", "brief": "what to do and what to hand back, in full", "why": "why it helps"}] one or two pieces of the way that the people who are here now can do at once with what they have, while the brief waits for a yes}
 Add a new person only when nobody there can do a job the way needs. Keep only what the next decision will need to read: one to three tables, with a date or a time in each. Column types: text, integer,
 number, date, bool. Nothing here may spend, post or send by itself: those ask as always.""")
 
@@ -223,7 +255,7 @@ def read_brief(reply: str) -> dict | None:
         cols = {c: kind.get(ty, ty) if kind.get(ty, ty) in appdb.TYPES else "text" for c, ty in cols.items() if c and c != "id" and not c[0].isdigit()}
         if t and not t[0].isdigit() and cols and t not in [k["table"] for k in keeps]:
             keeps.append({"table": t, "what": plain(x.get("what"), 160), "columns": dict(list(cols.items())[:12]), "when": plain(x.get("when"), 120), "who": plain(x.get("who"), 40)})
-    return {"way": plain(d["way"], 500), "ways": [{"title": plain(x.get("title"), 90), "for": plain(x.get("for"), 200), "against": plain(x.get("against"), 200), "chosen": bool(x.get("chosen"))}
+    return {"meanwhile": _ahead(d), "way": plain(d["way"], 500), "ways": [{"title": plain(x.get("title"), 90), "for": plain(x.get("for"), 200), "against": plain(x.get("against"), 200), "chosen": bool(x.get("chosen"))}
                                                   for x in rows("ways")[:MAX_WAYS] if plain(x.get("title"), 90)],
             "people": people, "code": d.get("code") is True, "services": [{"name": plain(x.get("name"), 40), "for": plain(x.get("for"), 120)} for x in rows("services")[:5] if plain(x.get("name"), 40)],
             "keeps": keeps[:MAX_KEEPS], "rules": [plain(r, 180) for r in many(d.get("rules")) if isinstance(r, str) and plain(r, 180)][:MAX_RULES],
