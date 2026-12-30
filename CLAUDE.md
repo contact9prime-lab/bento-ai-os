@@ -2005,6 +2005,28 @@ factory". Fifteen rules:
   forward a chat" test caught it. The bridge the question came through does it (`reelroom.follow`, by the time the turn began).
 - **Their own picture is redrawn by the page before it is sent**, which also drops where it was taken; the server keeps only JPEG, PNG and WebP bytes (`keep_pic`).
 
+**A reel has a band, things that act, services that make parts of it, and looks of the person's own** (`ui/assets/reel/{music,act,more,base}.js`, `band.mp3`/`band.json` built by
+`packaging/dev/reels/instruments.py`, `agentos/reelmake.py`, `agentos/reelstyle.py`, `reelroom.look_up`/`series`/`made`/`use`/`style`, `fabric` kind `make`, `24zq-reelkit.js`, `/api/reels/kit|styles`,
+`/api/reels/{rid}/media`, registry kind `reel`; `docs/stage.md`, `docs/registry.md#reel-styles`, `tests/test_reel_studio.py`, live `packaging/dev/reels/studio.py [--phone]` with `maker_mcp.py`). Asked for as "it needs more
+content more animations and more visuals and better music", "ask AI to use the higgsfield … or equivalent like runway etc, these will come from MCP" and "customize and create library of the
+reels that can be put to the registry". Fourteen rules:
+- **No service is named in the code.** `reelmake.can` reads what a connected server makes from its tools' own names and first sentences. A wrong match is a row with its control in the test.
+- **The price first, then a card, every time.** An agent with that server's tools and nothing else (kind `make`) asks the price, says it in the sentence the card shows, and makes one thing. The step that
+  spends is an MCP change, so the gate asks. Nothing here answers for the person. Their own Google key is spent on a yes with the price in the dialog (`yes: true`), a `media.generate` row.
+- **The file is the one the service's own answer gave** (`pick`), never an address only the AI wrote; fetched through netguard, kept by what its bytes are (`media_kind`).
+- **Music is worked out, never random** (`compose(track, seed, beats, turn, cuts)`), so the same reel has the same tune in the page, the film and after a restart. "Another tune" is the next seed.
+- **The clock counts beats**, and the shot where the story turns (`turn`) starts a bar: the tune lifts, the cut goes through the picture. A song of theirs gives its own beat (`pulse`), kept as `music.bpm`.
+- **Notes are handed over a little ahead** (`ahead`, `OfflineAudioContext.suspend`): with hundreds waiting at once one track took 17 s to make, now under 4, the same samples.
+- **An object moves by what it is** (`WAYS` in act.js; everything cut out is drawn by `put`), and what it does it sounds like (`foley`). All of it is a function of the time.
+- **The eye's movement is in the drawing, never a second copy of the picture**: resampling each frame cost more than drawing it. A soft shadow is worked out once per thing (`shadeOf`), a wide blur is made small.
+- **A `//` comment in the middle of these long lines comments out the rest of the line.** It did, and every mark threw while the suite passed; the Node test draws each mark, thing, frame, light and shot now.
+- **Facts first is the web and nothing else** (`WEB_ALLOW`), each kept with its address; one with no address is left out. A quote has to be in the material word for word.
+- **A style is choices off closed lists** (`reelstyle.clean`, the one reader for the AI, the page and a package), compared with the engine's by the test. What a style changes in a film is in `sig`.
+- **A package carries the style and one reel's lines**: never a picture, clip, song or signature. A goal's reel is never the example (`example_for`).
+- **A song or clip is a file with the reel** (`held`), named by its bytes; a script naming one that isn't there loses it. Songs and clips are backed up, films aren't.
+- `ENGINE` in reel.py goes up when the drawing or the band changes enough that an old film is no longer what would be made.
+Not run: a real paid service, and nobody has judged the tunes by ear here but the owner.
+
 **A BIG answer is a place made for one question, drawn by the AI in a locked box** (`agentos/big.py` the offer, direction, drawing and
 records, `bigsource.py` maps, photographs and scans, `bigscene.py` the box and the checks, `bigshoot.py` the photographer,
 `ui/assets/stage/{engine,surfaces,place,map}.js` + `GUIDE.md`, `stage_examples/`, `24zm-big.js`, `54-big.css`, `/api/stage/big*`, `show_big`, `bento
@@ -7462,6 +7484,8 @@ while it builds is not queuing". Five rules:
   alone (it made the change), a window with a focused field waits for `focusout`, and every scrolled
   element is put back (`liveKeepScroll`). A new app or topic needs a row in `LIVE_APPS`; the test
   checks every topic the server can send has one.
+- **A card somebody opened is never drawn away under them** (`data-hold`): the repaint waits until it is empty. The Store's card for
+  a registry item vanished while it was being read, because a publish somewhere else repainted the list.
 - **A conversation follows only while you're at its end** (`stickDown`, `STICK_PX`): a programmatic
   scroll only moves down, so a scroll UP is the person's (`_stickAt`). Your own message and opening a
   chat pass `force`. Chat's `scrollDown` and every agent panel's `miniFeed` use it.

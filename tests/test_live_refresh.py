@@ -247,11 +247,16 @@ var w = {el, app: {render(){ renders++ }}};
   await new Promise(r => setTimeout(r, 400));
   const after = renders;
   await new Promise(r => setTimeout(r, 400));
-  console.log(JSON.stringify({during, after, later: renders}));
+  const later = renders, card = {childElementCount: 1};               // a card somebody is reading holds the repaint until it is closed
+  LIVE_HOLD_MS = 40; body.querySelectorAll = s => s === '[data-hold]' ? [card] : [];
+  LIVE.seen.set(el, []); liveRepaint(w); await new Promise(r => setTimeout(r, 150));
+  const reading = renders; card.childElementCount = 0; await new Promise(r => setTimeout(r, 150));
+  console.log(JSON.stringify({during, after, later, reading: reading - later, closed: renders - later}));
 })();
 """)
     out = subprocess.run([node, str(script)], capture_output=True, text=True, timeout=30)
     got = __import__("json").loads(out.stdout.strip().splitlines()[-1])
     assert got["during"] == 6, got                 # LIVE_MAX, then it rests
     assert got["after"] == 7, "the news that arrived during the rest was never shown"
+    assert got["reading"] == 0 and got["closed"] == 1, got
     assert got["later"] == 7, "it went on repainting after the one it owed"

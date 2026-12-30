@@ -1421,7 +1421,7 @@ FILE_LINE = ("Asked for a story as a deck, slides, a presentation, a Word docume
              "hand the work to anybody first unless they asked for changes. That is only for a story already "
              "shown here: a deck or a document they ask for on its own is make_deck or make_document. Asked for a reel, a short "
              "video, a clip to post or something for Instagram or TikTok: stage_file with format reel, from the story shown here, "
-             "or from the facts you have (look them up first when they aren't known) in about. Never write a video with code.")
+             "or from the facts you have (look them up first when they aren't known) in about. A look of their own for reels is format reel_style. Never write a video with code.")
 
 
 def note(cfg: dict, tool: str = "show_scene", surface: str = "", offer: bool = True) -> str:

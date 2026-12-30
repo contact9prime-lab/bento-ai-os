@@ -1637,7 +1637,7 @@ class ControlPlane(usersmod.Scoped):
         # that mission's grants there), and never inside a huddle turn, which is already
         # a conversation.
         from .policy import team_talk
-        talks = team_talk(self.cfg) != "off" and kind not in ("lookup", "huddle", "vote", "audit", "review", "freetalk")
+        talks = team_talk(self.cfg) != "off" and kind not in ("lookup", "make", "huddle", "vote", "audit", "review", "freetalk")
         if talks and flow:
             # inside a mission only if the mission declared it — its consent screen said so
             try:
@@ -1658,6 +1658,9 @@ class ControlPlane(usersmod.Scoped):
             # can't write, send, file or ask for more
             from . import goaluses as _gu
             tools = [t for t in tools if t in _gu.LOOK_TOOLS or (t.startswith("mcp_") and self.toolbox.risk_of(t, {})[0] == "safe")]
+        if kind == "make":
+            # one thing for a reel, made with one connected service: its tools and nothing else (reelmake.py)
+            tools = [t for t in tools if t.startswith("mcp_")]
         if kind == "vote" or no_tools:
             # a ballot is an opinion, not work: no tools, so a vote can never act,
             # message a colleague or start another vote (free talk in talk mode too)

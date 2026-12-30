@@ -132,6 +132,15 @@ def seed():
                                            "look": {"house": "cottage", "mark": "lighthouse", "roof": "#4fb79a", "wall": "#fbf6ea"}},
                                  "licence": licences.stamp("MIT")},
         "Mint Harbour", "A look for your town: mint roofs and a lighthouse")
+    # a look for reels (reelstyle.py), with the lines of one to start from
+    from agentos import reel, reelstyle
+    st, _ = reelstyle.clean({"name": "Seaside Postcard", "line": "Sunny, a little faded, with a white border.", "base": "scrap", "accent": "#e4581b", "ground": "#fbeed3", "faces": {"key": "hand"},
+                             "cuts": ["up", "iris", "whip"], "grade": "fade", "frame": "white", "motion": "lively", "track": "acoustic"})
+    ex, _ = reel.clean({"title": "Three things to pack", "look": "scrap", "shots": [{"say": "You always forget one thing.", "key": "one thing", "thing": "suitcase"},
+                        {"say": "It is never the big stuff.", "key": "big stuff", "things": ["hat", "camera"]}, {"say": "Pack these three first.", "key": "these three", "list": ["A hat", "A book", "A charger"]}]})
+    put("reel", "seaside-postcard", {"format": hub.KINDS["reel"], "name": st["name"], "description": st["line"], "style": {k: v for k, v in st.items() if v not in ("", None, {}, [])},
+                                     "example": {k: ex[k] for k in ("title", "tag", "source", "shots")}, "licence": licences.stamp("MIT")},
+        "Seaside Postcard", "A sunny, faded look for reels with a white border")
     for e in mcp_catalog.CATALOG:
         if e["key"] in ("notion", "linear"):
             conf = {"transport": "http", "url": e["remote_url"]}
@@ -198,7 +207,7 @@ class H(BaseHTTPRequestHandler):
                                                      "publisher", "updated_at")}
                                 | {"latest": ls["versions"][0]["version"], "verdict": "pass",
                                    "version_count": len(ls["versions"])})
-                order = {"app": 0, "company": 1, "scene": 2, "town": 2, "skill": 3, "tool": 4, "soul": 5, "agent": 6}
+                order = {"app": 0, "company": 1, "scene": 2, "town": 2, "reel": 2, "skill": 3, "tool": 4, "soul": 5, "agent": 6}
                 rows.sort(key=lambda r: (-r["downloads"], order.get(r["kind"], 9)))
                 return self._send(rows[: int(q.get("limit") or 50)])
             if path == "/rest/v1/listings":

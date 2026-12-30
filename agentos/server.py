@@ -7380,6 +7380,8 @@ def _reel(rid: str) -> dict | None:
 
 
 _NO_REEL = {"error": "that reel isn't here any more"}
+_REEL_MEDIA = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp", "mp4": "video/mp4", "webm": "video/webm", "mov": "video/quicktime",
+               "mp3": "audio/mpeg", "m4a": "audio/mp4", "wav": "audio/wav", "ogg": "audio/ogg", "flac": "audio/flac"}
 
 
 def _reel_shown(r: dict) -> dict:
@@ -7397,15 +7399,54 @@ async def api_reels():
     rows = await asyncio.to_thread(reel.listing, state["store"])
     return {"reels": [_reel_shown(r) for r in rows[:60]], "looks": [{"id": k, "name": reel.LOOK_WORDS[k], "fits": reel.FITS[k]} for k in reel.LOOKS],
             "things": {k: {"w": t["w"], "h": t["h"]} for k, t in reel.things().items()}, "cant": reelfilm.cant(state["cfg"]), "smooth": reelfilm.smooth(),
-            "voice": speech.conf(state["cfg"]).get("engine") not in ("", "browser", None), "photos": bool((state["cfg"].get("stage") or {}).get("contact"))}
+            "voice": speech.conf(state["cfg"]).get("engine") not in ("", "browser", None), "photos": bool((state["cfg"].get("stage") or {}).get("contact")),
+            **_reel_kit()}
+
+
+def _reel_kit() -> dict:
+    """What a reel can be made with here: the person's styles, the band, the services connected and what each makes."""
+    from . import reel, reelmake, reelroom, reelstyle
+    cfg = state["cfg"]
+    return {"styles": [{**x, "words": reelstyle.words(x)} for x in reelstyle.listing(state["store"])], "tracks": [{"id": k, "name": v, "line": reelstyle.TRACK_WORDS[k]} for k, v in reelstyle.TRACKS.items()],
+            "lengths": list(reel.LENGTHS), "find": reelroom.can_look(cfg), "makers": reelmake.makers(_mcp_live()), "own": reelmake.own(cfg)}
+
+
+@app.get("/api/reels/kit")
+async def api_reel_kit():
+    return await asyncio.to_thread(_reel_kit)
+
+
+@app.post("/api/reels/styles")
+async def api_reel_style_new(body: dict):
+    """A style of the person's own: from their words (`ask`, `id` to change one), or the fields themselves."""
+    from . import reelroom, reelstyle
+    b, store = body or {}, state["store"]
+    try:
+        if b.get("ask"):
+            row, said = await reelroom.style(state["cfg"], state["toolbox"], store, str(b["ask"])[:700], str(b.get("id") or ""))
+        else:
+            row, said = await asyncio.to_thread(reelstyle.save, store, b.get("style") or {}, str(b.get("id") or ""))
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    return {"style": {**row, "words": reelstyle.words(row)}, "said": said}
+
+
+@app.delete("/api/reels/styles/{sid}")
+async def api_reel_style_drop(sid: str):
+    from . import reelstyle
+    ok = await asyncio.to_thread(reelstyle.drop, state["store"], sid)
+    return {"ok": True} if ok else JSONResponse({"error": "that style isn't here any more"}, status_code=404)
 
 
 @app.post("/api/reels")
 async def api_reel_new(body: dict):
-    """A reel of an answer that is on the Stage (there at once, no AI), of a goal, or of the person's own words (written by the AI)."""
-    from . import reel, reelroom
+    """A reel of an answer that is on the Stage (there at once, no AI), of a goal, or of the person's own words (written by the AI,
+    looked up first when they say so, as one or as a series)."""
+    from . import reel, reelroom, reelstyle
     b, store, cfg, uid = body or {}, state["store"], state["cfg"], usersmod.current()
-    look = str(b.get("look") or "") if str(b.get("look") or "") in reel.LOOKS else ""
+    look = reelstyle.of(store, str(b.get("look") or ""))[0]
+    secs = b.get("seconds") if b.get("seconds") in reel.LENGTHS else 30
+    parts = b.get("parts") if isinstance(b.get("parts"), int) and 2 <= b["parts"] <= 6 else 0
     try:
         if b.get("conversation"):
             r = await reelroom.from_story(store, cfg, str(b["conversation"]), str(b.get("answer_to") or ""), look)
@@ -7417,8 +7458,11 @@ async def api_reel_new(body: dict):
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
     r = reel.new(store, {"title": reel._s(title, 80), "tag": "", "look": look or "cutout", "accent": "", "source": "", "caption": "", "hashtags": [], "shots": []},
-                 material=material, basis="goal" if gid else "words", goal=gid, **{"from": reel._s(title, 80)})
-    reelroom.begin(uid, r["id"], "write", lambda: reelroom.write(cfg, state["toolbox"], store, r, material, words if gid else "", look), _big_tell(uid))
+                 material=material, basis="goal" if gid else "words", goal=gid, seconds=secs, **{"from": reel._s(title, 80)})
+    find, tell = b.get("find") is True and not gid and reelroom.can_look(cfg), _big_tell(uid)
+    work = ((lambda: reelroom.series(cfg, state["toolbox"], store, r, material, look, parts, find, tell, uid)) if parts else
+            (lambda: reelroom.write(cfg, state["toolbox"], store, r, material, words if gid else "", look, find=find, tell=tell, uid=uid)))
+    reelroom.begin(uid, r["id"], "find" if find else "write", work, tell)
     return {"reel": _reel_shown(r)}
 
 
@@ -7438,8 +7482,8 @@ async def api_reel_edit(rid: str, body: dict):
     if reelroom.busy(usersmod.current(), rid):
         return JSONResponse({"error": "it is being worked on. Stop that first, or wait for it."}, status_code=409)
     try:
-        have = {s["pic"] for s in r["reel"]["shots"] if s.get("pic")} | {p.name for p in reel.folder(state["store"], rid).glob("pic-*")}
-        x, said = reel.clean({**r["reel"], **{k: v for k, v in (body or {}).items() if k in ("title", "tag", "look", "accent", "source", "caption", "hashtags", "shots")}}, have)
+        fields = ("title", "tag", "look", "accent", "source", "caption", "hashtags", "shots", "music", "turn", "openings")
+        x, said = reel.clean({**r["reel"], **{k: v for k, v in (body or {}).items() if k in fields}}, reel.held(state["store"], rid))
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
     r = reel.save(state["store"], {**r, "reel": x, "said": said, "edited": True})
@@ -7456,10 +7500,26 @@ async def api_reel_drop(rid: str):
     return {"ok": True}
 
 
+@app.post("/api/reels/{rid}/media")
+async def api_reel_media(rid: str, request: Request):
+    """The person's own song or clip, sent as it is and kept with the reel. Read to its own ceiling, never past it."""
+    from . import reel
+    if not _reel(rid):
+        return JSONResponse(_NO_REEL, status_code=404)
+    body = bytearray()
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > reel.MEDIA_MAX:
+            return JSONResponse({"error": f"that is larger than {reel.MEDIA_MAX // 1_000_000} MB"}, status_code=413)
+    name = await asyncio.to_thread(reel.keep_media, state["store"], rid, bytes(body))
+    return {"name": name} if name else JSONResponse({"error": "that isn't a song or a video a reel can use (MP3, M4A, WAV, OGG, FLAC, MP4, WebM)"}, status_code=400)
+
+
 @app.post("/api/reels/{rid}/{act}")
 async def api_reel_act(rid: str, act: str, body: dict = None):
-    """`write` (or change it in words), `film` it in one look or several, `stop`, or `send` a film to a phone."""
-    from . import reel, reelfilm, reelroom
+    """`write` (or change it in words), `film` it in one look or several, `use` a file kept with it, have something `make`d for it,
+    `stop`, or `send` a film to a phone."""
+    from . import reel, reelfilm, reelmake, reelroom, reelstyle
     b, store, cfg, uid = body or {}, state["store"], state["cfg"], usersmod.current()
     r = _reel(rid)
     if not r:
@@ -7486,11 +7546,39 @@ async def api_reel_act(rid: str, act: str, body: dict = None):
             material = r.get("material") or (await asyncio.to_thread(reelroom.material_of_story, store, r["conversation_id"], r["answer_to"]))[2]
         except (ValueError, KeyError) as e:
             return JSONResponse({"error": str(e)}, status_code=400)
-        ask = str(b.get("ask") or "").strip()[:600]
-        ok = reelroom.begin(uid, rid, "write", lambda: reelroom.write(cfg, state["toolbox"], store, r, material, ask, str(b.get("look") or "") if b.get("look") in reel.LOOKS else r["reel"]["look"] if ask else "", bool(ask and r["reel"]["shots"])), _big_tell(uid))
+        ask, tell = str(b.get("ask") or "").strip()[:600], _big_tell(uid)
+        if b.get("seconds") in reel.LENGTHS and b["seconds"] != r.get("seconds"):
+            r = reel.save(store, {**r, "seconds": b["seconds"]})
+            ask = ask or f"Make it about {b['seconds']} seconds long, with as many lines as that needs."
+        look = reelstyle.of(store, str(b.get("look") or ""))[0] or (r["reel"]["look"] if ask or r["reel"]["look"] not in reel.LOOKS else "")
+        find = b.get("find") is True and reelroom.can_look(cfg)
+        ok = reelroom.begin(uid, rid, "write", lambda: reelroom.write(cfg, state["toolbox"], store, r, material, ask, look, bool(ask and r["reel"]["shots"]), find, tell, uid), tell)
+    elif act == "use":
+        shot = b.get("shot") if isinstance(b.get("shot"), int) else None
+        try:
+            if str(b.get("name") or "") not in reel.held(store, rid):
+                raise ValueError("that file isn't kept with this reel")
+            return {"reel": _reel_shown(await asyncio.to_thread(reelroom.use, store, r, str(b["name"]), shot, reel._s(b.get("credit"), 60)))}
+        except ValueError as e:
+            return JSONResponse({"error": str(e)}, status_code=400)
+    elif act == "make":
+        kind, by = str(b.get("kind") or ""), str(b.get("by") or "")
+        shot = b.get("shot") if isinstance(b.get("shot"), int) and 0 <= b["shot"] < len(r["reel"]["shots"]) else None
+        can = [m["server"] for m in reelmake.makers(_mcp_live()) if kind in m["makes"]] + ["own" for o in reelmake.own(cfg) if o["kind"] == kind]
+        if kind not in reelmake.KINDS or by not in can:
+            return JSONResponse({"error": "nothing connected here can make that"}, status_code=409)
+        if kind != "music" and shot is None:
+            return JSONResponse({"error": "say which line it is for"}, status_code=400)
+        if by == "own" and b.get("yes") is not True:                  # their own key is spent on their own yes, with the price in view
+            return JSONResponse({"error": "it uses your own key, so say yes to the price first", "confirm": True}, status_code=409)
+        if by == "own":
+            _ledger("media.generate", f"reel:{rid}", f"{reelmake.WORDS[kind]} with their own key, said yes on the reel's page")
+        beat = reelmake.beat_of({"bpm": b.get("bpm") or 100, "at": 0}) or (100.0, 0.0)
+        secs = min(120.0, max(8.0, float(b["seconds"]))) if isinstance(b.get("seconds"), (int, float)) else 30.0
+        ok = reelroom.begin(uid, rid, "make", lambda: reelroom.made(cfg, state["toolbox"], state["fabric"], store, uid, rid, kind, by, str(b.get("ask") or "")[:500], shot, secs, beat[0], _big_tell(uid)), _big_tell(uid))
     elif act == "film":
         why = reelfilm.cant(cfg)
-        looks = [x for x in dict.fromkeys(b.get("looks") or [r["reel"]["look"]]) if x in reel.LOOKS]
+        looks = [x for x in dict.fromkeys(b.get("looks") or [r["reel"]["look"]]) if x in reel.LOOKS or reelstyle.load(store, str(x))]
         if why or not looks or not r["reel"]["shots"]:
             return JSONResponse({"error": why or ("pick a look" if not looks else "it isn't written yet"), "component": "browser" if why else ""}, status_code=409)
         shape = str(b.get("shape") or "tall") if b.get("shape") in reel.SHAPES else "tall"
@@ -7509,7 +7597,7 @@ async def api_reel_pic(rid: str, name: str):
         p = reel.pic_path(state["store"], rid, name)
     except ValueError:
         p = None
-    return FileResponse(p, media_type={"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp"}[p.suffix[1:]]) if p else JSONResponse(_NO_REEL, status_code=404)
+    return FileResponse(p, media_type=_REEL_MEDIA[p.suffix[1:]]) if p else JSONResponse(_NO_REEL, status_code=404)
 
 
 @app.get("/api/reels/{rid}/film/{name}")
@@ -10673,6 +10761,7 @@ async def api_hub_publishables():
         "scene": _hub_scenes(),
         # the towns and looks this person kept (townkit.py)
         "town": _hub_towns(),
+        "reel": _hub_reels(),
     }
     for kind, rows in out.items():
         for r in rows:
@@ -10690,6 +10779,14 @@ async def api_hub_publishables():
     out["licence_default"] = {"id": licences.DEFAULT, "words": licences.DEFAULT_WORDS}
     out["licence_note"] = licences.NOT_ADVICE
     return out
+
+
+def _hub_reels() -> list[dict]:
+    from . import reelstyle
+    try:
+        return reelstyle.publishable(state["store"])
+    except Exception:                                             # noqa: BLE001
+        return []
 
 
 def _hub_towns() -> list[dict]:
@@ -11131,6 +11228,12 @@ async def api_hub_get(body: dict):
         from . import townkit
         try:
             out["preview"] = townkit.preview(state["store"], got["package"])
+        except ValueError as e:
+            return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
+    elif kind == "reel":
+        from . import reelstyle
+        try:
+            out["preview"] = reelstyle.preview(state["store"], got["package"])
         except ValueError as e:
             return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
     elif kind == "scene":

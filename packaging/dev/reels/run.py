@@ -213,14 +213,15 @@ async def main():
             await p.wait_for_timeout(1500)
             check(call("GET", f"/api/reels/{r['id']}")["reel"]["reel"]["shots"][0].get("thing") == "medical", "another object is picked by name")
             await p.locator(".rl-pic").nth(1).click()
-            await p.set_input_files(".rl-own input[type=file]", str(TREE / "agentos/ui/assets/reel/props/clock.webp"))
+            await p.set_input_files(".rl-drawer input[accept='image/*']", str(TREE / "agentos/ui/assets/reel/props/clock.webp"))
             await p.wait_for_function("()=>document.querySelectorAll('.rl-pic img.ph').length>0", timeout=15000)
             check(str(call("GET", f"/api/reels/{r['id']}")["reel"]["reel"]["shots"][1].get("pic")).endswith(".jpg"), "their own picture is in a line")
             # two looks, filmed
             want = r["reel"]["look"]
-            other = "loud" if want != "loud" else "cutout"
-            await p.evaluate("o=>{document.querySelector('.rl-main').scrollTop=0;const i=REELS.looks.findIndex(l=>l.id===o);document.querySelectorAll('.rl-tick input')[i].click()}", other)
-            await p.get_by_role("button", name="Make 2 videos").click()
+            other, both = "loud" if want != "loud" else "cutout", 2 if SIZE == "desk" else 1
+            if both == 2:
+                await p.evaluate("o=>{document.querySelector('.rl-main').scrollTop=0;const i=REELS.looks.findIndex(l=>l.id===o);document.querySelectorAll('.rl-tick input')[i].click()}", other)
+            await p.get_by_role("button", name="Make 2 videos" if both == 2 else "Make the video").click()
             t0 = time.time()
             await snap("filming", 5000, 0 if SIZE == "desk" else 620)
             for _ in range(240):
@@ -228,13 +229,13 @@ async def main():
                 if not r["busy"]:
                     break
                 await asyncio.sleep(1)
-            check(len(r["films"]) == 2 and not any(f["old"] for f in r["films"]), f"two videos in {time.time() - t0:.0f}s: {[(f['look'], f['mb']) for f in r['films']]}")
+            check(len(r["films"]) == both and not any(f["old"] for f in r["films"]), f"{both} made in {time.time() - t0:.0f}s: {[(f['look'], f['mb']) for f in r['films']]}")
             files = sorted((home / "work" / "stage").glob("*.mp4"))
             for f in files:
                 o = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_name,width,height,avg_frame_rate:format=duration", "-of", "json", str(f)], capture_output=True, text=True).stdout)
                 v = o["streams"][0]
                 check([v["codec_name"], v["width"], v["height"], v["avg_frame_rate"]] == ["h264", 1080, 1920, "30/1"] and o["streams"][1]["codec_name"] == "aac", f"{f.name}: 1080x1920, 30 a second, H.264 and AAC, {float(o['format']['duration']):.1f}s")
-            check(len(files) == 2, "both are in the workspace's stage folder")
+            check(len(files) == both, "they are in the workspace's stage folder")
             await p.wait_for_timeout(1500)
             await snap("videos", 900, 0 if SIZE == "desk" else 1000)
             await p.locator(".rl-tabs button", has_text="Post").click()

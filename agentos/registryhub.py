@@ -59,9 +59,10 @@ KINDS = {
     "company": "bento-company/1",       # companypack.py: departments, people, their looks and licences
     "scene": "bento-scene/1",           # scenepack.py: one World (setting, look, feelings), closed sets only
     "town": FORMAT_TOWN,                # townkit.py: a town, or only its look (a skin), closed sets only
+    "reel": "bento-reel/1",             # reelstyle.py: a look for reels, with the lines of one to start from, closed sets only
 }
 KIND_WORDS = {"app": "App", "agent": "Agent", "skill": "Skill", "soul": "Soul", "tool": "Tool", "dataset": "Dataset",
-              "company": "Company", "scene": "Scene", "town": "Town"}
+              "company": "Company", "scene": "Scene", "town": "Town", "reel": "Reel style"}
 MAX_BYTES = 2 * 1024 * 1024
 SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}[a-z0-9]$")
 HANDLE = re.compile(r"^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$")
@@ -485,6 +486,13 @@ def package(kind: str, store, cfg: dict, name: str = "", **kw) -> dict:
             return townkit.package(cfg, store, name or "")
         except ValueError as e:
             raise HubError(str(e)) from None
+    if kind == "reel":
+        from . import reelstyle
+        try:
+            row = reelstyle.find(store, name or "")
+            return reelstyle.export(store, name or "", reelstyle.example_for(store, row["id"]) if row and kw.get("example", True) else "")
+        except ValueError as e:
+            raise HubError(str(e)) from None
     if kind == "company":
         from . import companypack
         try:
@@ -659,6 +667,13 @@ def report(kind: str, text: str, pkg: dict | None = None) -> dict:
                 blocking.append({"what": "a town can't carry " + w, "line": 0, "excerpt": ""})
         except ValueError as e:
             blocking.append({"what": str(e), "line": 0, "excerpt": ""})
+    elif kind == "reel":
+        from . import reelstyle
+        try:
+            for w in reelstyle.read(pkg)[2][:8]:
+                blocking.append({"what": "it wouldn't arrive whole: " + w, "line": 0, "excerpt": ""})
+        except ValueError as e:
+            blocking.append({"what": str(e), "line": 0, "excerpt": ""})
     elif kind == "tool":
         mcp = pkg.get("mcp") or {}
         if mcp.get("command"):
@@ -688,9 +703,19 @@ def report(kind: str, text: str, pkg: dict | None = None) -> dict:
             # a scene, in sentences: the setting, the look, the feelings it names
             **(_scene_fields(pkg) if kind == "scene" else {}),
             **(_town_fields(pkg) if kind == "town" else {}),
+            **(_reel_fields(pkg) if kind == "reel" else {}),
             # Bento's own clause, beside the publisher's words on every kind, never inside them
             "bento_terms": _ap.BENTO_CLAUSE,
             "ok": not blocking}
+
+
+def _reel_fields(pkg: dict) -> dict:
+    from . import reelstyle
+    try:
+        s, ex, _left = reelstyle.read(pkg)
+        return {"reel_words": reelstyle.words(s) + ([f"Comes with a reel to start from: {ex['title']}."] if ex else [])}
+    except ValueError:
+        return {"reel_words": []}
 
 
 def _town_fields(pkg: dict) -> dict:
@@ -827,7 +852,8 @@ def publish(kind: str, slug: str, version: str, text: str, *, ack: str, name: st
                    **({k: rep.get(k) for k in ("people_licences", "departments", "look")}
                       if kind == "company" else {}),
                    **({k: rep.get(k) for k in ("scene_words", "scene_kit")} if kind == "scene" else {}),
-                   **({"town_words": rep.get("town_words")} if kind == "town" else {})},
+                   **({"town_words": rep.get("town_words")} if kind == "town" else {}),
+                   **({"reel_words": rep.get("reel_words")} if kind == "reel" else {})},
     }
     out = _call("POST", "/functions/v1/publish", body, token=_token())
     if isinstance(out, dict) and files and not out.get("media"):
@@ -985,7 +1011,7 @@ def own_address(kind: str, slug: str, handle: str) -> tuple[str, str]:
 def parse_ref(ref: str) -> tuple[str, str, str]:
     """`kind/slug[@version]` → (kind, slug, version)."""
     ref = (ref or "").strip()
-    m = re.fullmatch(r"(app|agent|skill|soul|tool|dataset|company|scene|town)/([a-z0-9][a-z0-9-]{0,62}[a-z0-9])(?:@([0-9.]+))?", ref)
+    m = re.fullmatch(r"(app|agent|skill|soul|tool|dataset|company|scene|town|reel)/([a-z0-9][a-z0-9-]{0,62}[a-z0-9])(?:@([0-9.]+))?", ref)
     if not m:
         raise HubError("name it as kind/name, like app/hello-notes or skill/pdf-tables@1.2")
     return m.group(1), m.group(2), m.group(3) or ""
@@ -1134,6 +1160,16 @@ def install_checked(got: dict, store, cfg: dict, update: bool = False, souls: Pa
         pin(cfg, got, local=row["id"])
         return {"ok": True, "installed": f"'{row['pkg']['name']}', on the Towns list", "updated": bool(update),
                 "town": townkit.card(row), "dropped": left}
+    elif kind == "reel":
+        # a style for reels (reelstyle.py): in the list of looks beside yours; an update keeps your name for it
+        from . import reelstyle
+        try:
+            made = reelstyle.install(store, {**p, "slug": got["slug"]}, mine if update else "")
+        except ValueError as e:
+            raise HubError(str(e), 409) from None
+        pin(cfg, got, local=made["style"]["id"])
+        return {"ok": True, "installed": f"'{made['style']['name']}', in the reel looks", "updated": bool(update),
+                "style": made["style"], "reel": (made.get("reel") or {}).get("id") or "", "dropped": made["dropped"]}
     else:
         raise HubError("apps, agents and companies install through their own screens", 400)
     pin(cfg, got, local=nm)

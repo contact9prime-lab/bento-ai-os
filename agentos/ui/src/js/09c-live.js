@@ -47,7 +47,7 @@ var LIVE_EVENTS = {
   office: ['company'], brief: ['brief'], assets_update: ['files'], spaces_update: ['spaces'],
   quarantine: ['permissions'], automations: ['missions'],
 };
-var LIVE_OWN_MS = 2500, LIVE_WAIT_MS = 250, LIVE_MAX = 6, LIVE_SPAN_MS = 20000, LIVE_REST_MS = 30000;
+var LIVE_OWN_MS = 2500, LIVE_WAIT_MS = 250, LIVE_MAX = 6, LIVE_SPAN_MS = 20000, LIVE_REST_MS = 30000, LIVE_HOLD_MS = 2000;
 var LIVE = LIVE || {timer: 0, apps: new Set(), touched: new WeakMap(), seen: new WeakMap(), rest: new WeakMap(), armed: false};
 
 function liveArm(){
@@ -109,6 +109,12 @@ function liveOwed(w, ms, redo){
 function liveRepaint(w){
   const el = w.el, body = el && el.querySelector('.wbody');
   if(!body || !w.app || typeof w.app.render !== 'function' || !el.isConnected) return;
+  // a card somebody opened and is reading (data-hold) is not drawn away under them: what is owed waits until it is closed
+  if([...body.querySelectorAll('[data-hold]')].some(n => n.childElementCount)){
+    LIVE.held = LIVE.held || new WeakMap();
+    if(!LIVE.held.get(w)) LIVE.held.set(w, setTimeout(() => { LIVE.held.delete(w); liveRepaint(w) }, LIVE_HOLD_MS));
+    return;
+  }
   const own = LIVE_OWN_MS - (Date.now() - (LIVE.touched.get(el) || 0));   // the window you're using: it made the change, and
   if(own > 0){                                                          // what somebody else made meanwhile is shown a moment later
     LIVE.later = LIVE.later || new WeakMap();

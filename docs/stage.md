@@ -28,32 +28,81 @@ seconds, and everything can be changed:
 |---|---|
 | Change a line | Type in it, or say it: "make the first line stronger" |
 | Make other words large | Tap them under the line |
-| Show something else | Tap its picture: 105 objects that come with Bento, or **your own picture** |
+| Open with another first line | Tap one of the two others Bento wrote |
+| Show something else | Tap its picture: 105 objects that come with Bento, **your own picture** or **your own clip** |
+| Have a picture or a clip made | **Have a moving picture made** under a line, by a service you connected |
 | Another shape | 9:16, 1:1 or 16:9 |
 | Several at once | Tick the looks you want and press Make |
 
-A video is 1080 across, 30 frames a second, H.264 with sound, ready for Instagram, TikTok, YouTube and WhatsApp. It has music made for it on this
-computer, a sound on each cut, and your agent's voice when you have one that speaks (Settings → Voice). The **Post** tab has a caption and hashtags to copy. The file
+Before it's written, choose how long (15, 30, 60 or 90 seconds), and whether it's one reel or a series of 3 or 5 that follow on from each other.
+**Look the facts up first** has your AI read about it on the web before it writes a word, and keeps each fact with who says it and a link.
+It's there when your AI is an agent app that can search (Claude Code, for one).
+
+A shot can be more than an object: a map that travels from place to place, a line that climbs, two sides compared, moments with their dates, a share of
+a hundred, a chat, a quote. And things move as they would. A clock rings, a ship sails, a bulb flickers on, a hammer comes down on the beat.
+
+A video is 1080 across, 30 frames a second, H.264 with sound, ready for Instagram, TikTok, YouTube and WhatsApp. It has music, sounds
+for what is seen, and your agent's voice when you have one that speaks (Settings → Voice). The **Post** tab has a caption and hashtags to copy. The file
 is kept in the `stage` folder of your workspace, and **Send to my phone** sends it to a chat of your own.
 
 ![The same shot of one reel in all nine looks, side by side](screenshots/reels-looks.png)
 
 ![Reels on a phone: the start, one reel, its looks and its lines](screenshots/reels-phone.png)
 
+### Its music
+
+![The music card of a reel with eight kinds of music, and the card that asks before a connected service makes a song: it says 12 credits](screenshots/reels-music.png)
+
+Bento plays it itself, from recorded instruments: lo-fi, uplift, house, cinematic, funk, acoustic, trap or jazz. The tune is written for that reel. It opens
+thin, builds, lifts on the line where the story turns, and ends on a last chord. The pictures change on its beat.
+
+- Tap another kind, or **Another tune** for a different one of the same kind.
+- **My own song** takes a file of yours, finds its beat and cuts the reel to it. A song you didn't make may need its owner's permission before you post.
+- **Have one made** asks a service you connected.
+
+### Made by a service you connected
+
+Connect Higgsfield, Runway, ElevenLabs, Replicate or another in **Store → Connectors**, and what it can make shows up on its own: music under the
+player, moving pictures and pictures under any line. Bento reads that from the service's own tools, so there is no list to be on.
+
+1. Say what it should be like, or leave it to follow the reel.
+2. Bento asks the service what it costs. Some don't say, and then you're told that.
+3. A card shows the price and what will be made. **Nothing is made until you say yes**, each time.
+4. The song or clip lands in the reel, cut to its beat.
+
+You can mix them: a song from one, a clip from another, everything else drawn here for nothing. With a Google key of your own (Settings → AI providers), a
+picture or a clip can be made with that too, and you're asked with its price first.
+
+### A look of your own
+
+![Eight looks made from a few words each: a warm film strip, a blue poster, pink on a stand, a yellow cut-out, black and white, an old gallery](screenshots/reels-styles.png)
+
+![The Reels room with a look made from a few words, the parts of its series, and the plus that makes another](screenshots/reels-room.png)
+
+Press **＋ Your own** beside the looks and say what it should feel like: "like a lazy Sunday in a seaside town, a bit faded, our green, with a guitar, signed
+Clay Room". Your AI picks from what Bento can draw: which look it builds on, colours, letters, how it cuts, what marks the big word, the light, a
+frame, how lively it is, the music, and your name in the corner. Change it the same way. It's then one of your looks for every reel, and you can ask for it by name in chat.
+
+**Publish to the registry** shares it, with the lines of one reel in it to start from. Your pictures, clips, songs and name stay with you. The ones other
+people made are in Store → Registry under **Reel styles**, and play on their own card before you take them.
+See [Reel styles in the registry](registry.md#reel-styles).
+
 - **Nothing is made up.** A line with a number that wasn't in what the reel was made from is left out, and you're told. The source is printed on the shots with numbers.
-- **It's drawn on your computer.** No video service, no upload and no cost past the one question to your own AI. A photograph is searched for on Wikimedia Commons (and NASA for space), only free ones, with its credit kept. Wikimedia asks for a contact address first: **Look up photographs** under any line's picture sets it.
-- **In chat**, say "make it a reel". From Telegram or WhatsApp the video comes back in the same chat.
+- **It's drawn on your computer.** No video service, no upload and no cost past the questions to your own AI, unless you have a service make something and say yes to its price. A photograph is searched for on Wikimedia Commons (and NASA for space), only free ones, with its credit kept. Wikimedia asks for a contact address first: **Look up photographs** under any line's picture sets it.
+- **In chat**, say "make it a reel", "make it 60 seconds, in Slow Tide", "with music from Higgsfield", or "make me a reel style like…". From Telegram or WhatsApp the video comes back in the same chat.
 - **It needs** Bento's own browser to draw and ffmpeg to join the sound. Without ffmpeg it is recorded as it plays.
 
 ```
 bento stage reel                          # the ones you have
 bento stage reel new                      # cut one from your newest answer
-bento stage reel new --say "Why octopuses have three hearts: …"
+bento stage reel new --say "How coffee took over the world" --find --seconds 60
+bento stage reel style --say "like a faded seaside postcard, teal, calm, with a guitar"
+bento stage reel styles                   # yours
 bento stage reel ID --look loud,studio --shape tall --make
 ```
 
 How it works: `agentos/reel.py` reads a script field by field (lines, the large words, an object by name, numbers), `ui/assets/reel` draws any moment
-of it, and `agentos/reelfilm.py` asks for every frame in turn in a browser of its own with no network. A script is only ever data: nothing in it runs.
+of it, `agentos/reelstyle.py` keeps your looks, `agentos/reelmake.py` has a service make one thing, and `agentos/reelfilm.py` asks for every frame in turn in a browser of its own with no network. A script is only ever data: nothing in it runs.
 
 ## Each answer stands in a world of its own
 
