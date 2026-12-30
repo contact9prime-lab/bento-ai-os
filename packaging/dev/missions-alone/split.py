@@ -51,6 +51,7 @@ async def photos(pw, ids):
         await shot(p, "weeks-reached", near="[data-way]")
     await p.evaluate("()=>{GOALS.stop='';goalTab('way')}")
     await shot(p, "weeks-end", top=99999)
+    await p.evaluate("()=>goalTab('think')")
     await p.locator("[data-mind=open]").first.click()
     await p.locator(".win .k-tab", has_text="What it thinks").wait_for()
     await p.wait_for_timeout(700)
@@ -61,12 +62,12 @@ async def photos(pw, ids):
         await shot(p, "mind-" + part)
     # a mission opens from its goal in the goal's own window, says where it sits, and leads back
     sid = next(m["id"] for m in call("GET", f"/api/pursuits/{ids['class']}")["missions"])
-    await p.evaluate("()=>goalMindBack()")
+    await p.evaluate("()=>{goalMindBack();goalTab('way')}")
     await p.locator(f"[data-atwork] [data-mission='{sid}'] .k-row, [data-atwork] .k-row[data-mission='{sid}']").first.click()
     await p.locator("[data-thread]").wait_for()
     await p.wait_for_timeout(1500)
     here = await p.evaluate("()=>({inGoal:!!document.querySelector('[data-in-goal]'),jobs:winsOf('jobs').length,parts:[...document.querySelectorAll('[data-thread] li')].map(l=>l.innerText.replace(/\\s+/g,' ').trim()),"
-                            "doors:document.querySelectorAll('[data-thread] button').length,chat:!!document.querySelector('[data-in-goal]').parentElement.querySelector('.cp-feed,.k-chat')})")
+                            "doors:document.querySelectorAll('[data-thread] button').length,chat:!!document.querySelector('[data-in-goal]').closest('.k-duo').querySelector('.cp-feed,.k-chat')})")
     check(here["inGoal"] and not here["jobs"], f"{SIZE}: a mission opened from its goal stays in the goal's window {here}")
     check(len(here["parts"]) == 3 and here["parts"][0].startswith("Goal") and "Smaller goal" in here["parts"][1] and here["parts"][2].startswith("This mission") and here["doors"] == 2, f"{SIZE}: it says where it sits, top down, and two parts are doors {here['parts']}")
     check(here["chat"], f"{SIZE}: the goal's chat is beside it")
@@ -137,6 +138,7 @@ async def life(pw):
     ms = lambda: one()["mission"]["missions"]                          # noqa: E731
     cmp_ = next(m for m in ms() if m["title"].startswith("Compare"))
     inv = next(m for m in ms() if m["title"].startswith("Invite"))
+    await p.evaluate("()=>goalTab('way')")                              # it may be back by now, and then it isn't on Now any more
     await p.locator(f"[data-mission='{cmp_['id']}'] .k-row, .k-row[data-mission='{cmp_['id']}']").first.click()
     await see(".k-head", "Compare who came")
     await p.wait_for_timeout(1200)

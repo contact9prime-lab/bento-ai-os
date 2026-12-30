@@ -284,6 +284,7 @@ async def main():
             say("Why did the Thursday mission do that?")
             a = await until("asked on Telegram, it answers from its own record", lambda: next((x for x in SENT if not x.get("me") and "It chose" in x["text"]), None), 60)
             print("       on Telegram:", a.get("text", "")[:160])
+            await d.evaluate("()=>goalTab('think')")
             await d.locator("[data-mind=open]").first.click()
             await d.get_by_label("Ask it, or tell it something").fill("Why not 26?")
             await d.locator("[data-talk=ask]").click()

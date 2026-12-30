@@ -66,7 +66,7 @@ function goalPulse(g,m,inside){
   // the missions that are out are listed right under this card (goalOnNow): the line only counts them
   const outs=goalOut(m),many=/^\d+ missions are out: /.test(s.line||'');
   // a step a mission may only take with a yes has the approval card every face shows, here where it is said to wait
-  const c=kNow({small:true,tone,icon,title:s.title,line:yes?'\u201c'+yes.x.title+'\u201d: '+s.line:inside?'':many&&outs.length?outs.length+' missions are out for this goal.':s.line,box:s.card?pursuitCardBox(s.card):inside||null,facts:[s.since&&on?kClock(s.since,s.state==='yes'||s.state==='question'?'Waiting ':'For '):'',s.also,PURSUIT.since&&s.state==='asleep'?'New since you looked: '+PURSUIT.since:''].filter(Boolean),
+  const c=kNow({small:true,tone,icon,title:s.title,line:yes?'\u201c'+yes.x.title+'\u201d: '+s.line:inside?'':many&&outs.length?outs.length+' missions are out for this goal.':s.line,links:yes?kLinks('',[kInLink('Open this mission',()=>missionOpen(yes.x.id,true),'What it was sent to do, and what it did')]):null,box:s.card?pursuitCardBox(s.card):inside||null,facts:[s.since&&on?kClock(s.since,s.state==='yes'||s.state==='question'?'Waiting ':'For '):'',s.also,PURSUIT.since&&s.state==='asleep'?'New since you looked: '+PURSUIT.since:''].filter(Boolean),
     actions:[...(yes?pursuitYes(yes.ask,true):[]),see,on&&s.state==='asleep'?kBtn('Wake it now',()=>pursuitDo('wake','','It\u2019s looking now.'),{size:'sm'}):null,
       nx&&nx.can&&nx.at?kBtn('Do it now',()=>pursuitDo(nx.yours?'wake':'next-now',nx.title,'It\u2019s on it.'),{size:'sm'}):null,
       on?goalPause():m.state==='paused'?kBtn('Carry on',()=>pursuitDo('resume','','\u2713 Working again.'),{size:'sm',kind:'primary'}):null].filter(Boolean),held});
