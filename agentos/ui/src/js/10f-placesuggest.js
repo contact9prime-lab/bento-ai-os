@@ -75,6 +75,7 @@ function pgoPaint(){
     const r=pgoRow('',i+1);
     const ic=document.createElement('span');ic.className='ats-dot pgo-ic';
     if(typeof appIcon==='function')ic.innerHTML=appIcon(p.app,22);     // our own drawing, never typed text
+    if(p.logo&&KLOGO[p.logo]!=='none'){const g=new Image();g.alt='';g.onload=()=>{KLOGO[p.logo]='here';ic.replaceChildren(g)};g.onerror=()=>{KLOGO[p.logo]='none'};g.src='/api/connectors/logo/'+encodeURIComponent(p.logo)}
     const n=document.createElement('span');n.className='ats-name';n.textContent=p.label;
     const s=document.createElement('span');s.className='ats-sub';s.textContent=p.hint;
     r.append(ic,n,s);PGO.box.appendChild(r);

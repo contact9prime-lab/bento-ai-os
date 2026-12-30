@@ -202,6 +202,20 @@ async def main():
             await p.evaluate("()=>connOpen('stockroom')")
             await p.wait_for_timeout(800)
             await snap("trouble", 400, 0)
+            # typed in Chat: yours, and one you could connect
+            await p.evaluate("()=>{CONNIDX.at=0;connPlaces();openApp('chat')}")
+            await p.wait_for_timeout(1500)
+            for word, want in (("higgsfield", "Yours, signed out"), ("open zerodha", "Connect it")):
+                await p.fill("#input", "")
+                await p.locator("#input").press_sequentially(word, delay=15)
+                await p.wait_for_selector(".pgo", timeout=6000)
+                said = await p.locator(".pgo").inner_text()
+                check(want in said, f"typing {word!r} in Chat shows it: {' / '.join(said.split(chr(10)))[:120]}")
+                await p.wait_for_timeout(700)
+                await p.screenshot(path=str(OUT / f"typed-{word.split()[-1]}-{SIZE}.png"))
+            await p.keyboard.press("Tab")
+            await p.wait_for_function("()=>/Zerodha Kite/.test((document.querySelector('[data-store] .k-title')||{}).textContent||'')", timeout=8000)
+            check(True, "and picking it opens its page")
             check(not errs, f"nothing went wrong in the page {errs[:3] or ''}")
             await b.close()
         for a, want in ((["list"], "Higgsfield"), (["signout", "stockroom"], "its key is gone"), (["list"], "Signed out")):

@@ -17,13 +17,30 @@ function connAll(){
     ...MCP_CATALOG.filter(e=>!own.has(e.k)).map(e=>({key:e.k,title:e.n,by:'',about:e.d+'.',cat:['here','web','dev','work'][e.g]||'work',how:storeNeeds(e)||'Free, no account',have:names.has(e.k),icon:CONN_OWN[e.k]||'',asks:[],
       go:async()=>{await mcpPreset(e.k);refreshApp('store')},word:'Connect'}))];
 }
+/* ---------- found by typing ----------
+   Asked for as "when I type higgsfield it doesn't show me that". Every connector is a row of the one index (placesAll), so Chat's
+   list, the prompt bar, the app wall and the agent's open_place all find it: yours with how it stands, the rest as something to connect. */
+var CONNIDX={rows:[],at:0,busy:false};
+function connPlaces(){
+  if(!CONNIDX.busy&&Date.now()-CONNIDX.at>60000&&!(typeof zeroScreen==='function'&&zeroScreen())){
+    CONNIDX.busy=true;fetch('/api/connectors').then(r=>r.ok?r.json():null).then(d=>{if(d)connIndex(d)}).catch(()=>{}).finally(()=>{CONNIDX.busy=false;CONNIDX.at=Date.now()});
+  }
+  return CONNIDX.rows;
+}
+function connIndex(d){
+  const was=CONN.d;CONN.d=d;const say={finance:'bank broker stocks shares trading portfolio',media:'video image picture design audio',work:'notes documents tickets',marketing:'ads campaigns social analytics',web:'search',dev:'code',here:''};
+  const row=(id,title,hint,words)=>({label:title,app:'store',hint,logo:id,tab:'',adm:false,words:['connect '+title.toLowerCase(),...words.map(w=>String(w||'').toLowerCase()).filter(Boolean)],go:()=>{STORE_TAB='extensions';CONN.open=id;openApp('store');refreshApp('store')}});
+  const mine=d.yours.map(y=>row(y.name,y.title,y.words==='Sign in'?'Yours, sign in to use it':'Yours, '+y.words.charAt(0).toLowerCase()+y.words.slice(1),[y.name,y.key,y.by,'connector'])),had=new Set(d.yours.map(y=>y.key||y.name));
+  CONNIDX.rows=[...mine,...connAll().filter(x=>!x.have&&!had.has(x.key)).map(x=>row(x.key,x.title,'Connect it',[x.key,x.by,...(say[x.cat]||'').split(' ')]))];
+  if(was)CONN.d=was;
+}
 function connLogo(y,size){return kLogo(y.key||y.name,y.title,size,y.icon||(!y.site&&CONN_OWN[y.name])||'')}
 function connAsk(text){homeSay('',text)}
 function connOpen(id){CONN.open=id;CONN.all=false;refreshApp('store')}
 
 async function storeConnectors(){
   const [d,md,reg]=await Promise.all([apiJSON('/api/connectors'),apiJSON('/api/mcp'),apiJSON('/api/mcp/registry').catch(()=>({}))]);
-  CONN.d=d;CONN.live={};MCPCFG={};md.servers.forEach(s=>{MCPCFG[s.name]=mcpSnap(s);CONN.live[s.name]=s});CONN.doc={};(reg.registry||[]).forEach(x=>{CONN.doc[x.name]=x.doc_file});
+  connIndex(d);CONN.d=d;CONN.live={};MCPCFG={};md.servers.forEach(s=>{MCPCFG[s.name]=mcpSnap(s);CONN.live[s.name]=s});CONN.doc={};(reg.registry||[]).forEach(x=>{CONN.doc[x.name]=x.doc_file});
   const all=connAll();
   if(CONN.open){const y=d.yours.find(x=>x.name===CONN.open||x.key&&x.key===CONN.open),c=all.find(x=>x.key===CONN.open);if(y)return connPage(y);if(c)return connOffer(c);CONN.open=''}
   const find=kSearch('Search for more: a calendar, a bank…',STORE_DISC.q,storeDiscoverSoon);find.querySelector('input').id='disc-q';

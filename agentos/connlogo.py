@@ -101,7 +101,7 @@ def picture(raw: bytes) -> str:
         n = min(struct.unpack("<H", raw[4:6])[0], 40)
         return "ico" if any((raw[6 + 16 * i] or 256) >= LEAST for i in range(n) if 22 + 16 * i <= len(raw)) else ""
     head = raw[:400].lstrip(b"\xef\xbb\xbf \r\n\t")
-    if head[:5] in (b"<?xml", b"<svg ", b"<!DOC") or head[:4] == b"<!--":
+    if head[:4] in (b"<?xm", b"<svg", b"<!DO", b"<!--"):
         t = raw.decode("utf-8", "replace")
         if "<svg" in t and not re.search(r"<\s*(script|foreignObject|iframe|image|use\s[^>]*href\s*=\s*[\"'](?!#))|\son\w+\s*=|<!ENTITY|javascript:|@import|url\(\s*[\"']?(?!#)", t, re.I):
             return "svg"

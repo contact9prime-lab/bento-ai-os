@@ -224,3 +224,23 @@ def test_the_page_keeps_every_way_in_and_out():
     assert own <= keys and all(k in connlogo.SITES or k in own for k in keys), keys - own - set(connlogo.SITES)
     assert set(connectors.ASKS) <= keys | {e["key"] for e in mcp_catalog.CATALOG}
     assert {e["key"] for e in mcp_catalog.CATALOG} <= set(connectors.ASKS)
+
+
+def test_typing_its_name_finds_it():
+    """Asked for as "when I type higgsfield it doesn't show me that"."""
+    j = (JS / "25h-connectors.js").read_text(encoding="utf-8")
+    assert "connPlaces()" in (JS / "05c-placeindex.js").read_text(encoding="utf-8") and "Date.now()-CONNIDX.at>60000" in j
+    assert "p.logo" in (JS / "10f-placesuggest.js").read_text(encoding="utf-8")
+    import shutil
+    import subprocess
+    if not shutil.which("node"):
+        pytest.skip("node runs the index")
+    part = j[j.index("var CONN={"):j.index("function connLogo(")]
+    d = {"yours": [{"name": "higgsfield", "key": "higgsfield", "title": "Higgsfield", "by": "Higgsfield AI", "words": "Signed out"}, {"name": "rain", "key": "", "title": "rain", "by": "", "words": "Sign in"}],
+         "signin": [{"key": e["key"], "title": e["title"], "by": e["vendor"], "about": "x", "cat": e["category"], "page": "", "registry_name": e["registry_name"], "asks": [], "have": e["key"] == "higgsfield"} for e in mcp_catalog.CATALOG]}
+    js = "var MCP_CATALOG=[{k:'notion',n:'Notion',d:'x',g:3},{k:'github',n:'GitHub',d:'x',g:2}],STORE_TAB='';const storeNeeds=()=>'';" + part + "connIndex(" + json.dumps(d) + ");console.log(JSON.stringify(CONNIDX.rows.map(r=>[r.label,r.hint,r.words])))"
+    p = subprocess.run(["node", "-e", js], capture_output=True, text=True)
+    assert p.returncode == 0, p.stderr[-600:]
+    rows = {r[0]: r for r in json.loads(p.stdout)}
+    assert rows["Higgsfield"][1] == "Yours, signed out" and rows["rain"][1] == "Yours, sign in to use it" and rows["Zerodha Kite"][1] == "Connect it" and "stocks" in rows["Zerodha Kite"][2]
+    assert len(rows) == len(json.loads(p.stdout)), "once each"

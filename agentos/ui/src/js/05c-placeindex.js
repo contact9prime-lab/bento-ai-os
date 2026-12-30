@@ -37,7 +37,7 @@ function placeIsAdmin(tab,card,section){
 function placesAll(){
   placesIndexSoon();
   const ok=placeAdmin();
-  return PLACES.concat(PLACEIDX.rows).filter(p=>ok||!p.adm);
+  return PLACES.concat(PLACEIDX.rows,typeof connPlaces==='function'?connPlaces():[]).filter(p=>ok||!p.adm);
 }
 function placesIndexSoon(){
   if(PLACEIDX.busy||Date.now()-PLACEIDX.at<PLACEIDX_TTL)return;
