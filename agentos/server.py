@@ -27718,19 +27718,23 @@ def _goal_full(g: dict) -> dict:
 # Home: what waits, what is being worked on, what was finished, and the next thing
 # ---------------------------------------------------------------------------
 
-def _home_view() -> dict:
-    from . import home as homemod, offsite
-    cfg, store, me = state["cfg"], state["store"], usersmod.current() or ""
-    mine = [{"id": aid, "at": e.get("asked_at", 0), "title": (e.get("card") or {}).get("title") or (e.get("card") or {}).get("goal") or e.get("name", ""),
+def _home_asks(me: str) -> list[dict]:
+    """The steps that stop until this person answers."""
+    return [{"id": aid, "at": e.get("asked_at", 0), "title": (e.get("card") or {}).get("title") or (e.get("card") or {}).get("goal") or e.get("name", ""),
              "sub": (e.get("card") or {}).get("who") or ""}
             for aid, e in (state.get("pending_approvals") or {}).items()
             if not e["fut"].done() and _approval_mine(e, me)]
+
+
+def _home_view() -> dict:
+    from . import home as homemod, offsite
+    cfg, store, me = state["cfg"], state["store"], usersmod.current() or ""
     admin = not usersmod.enabled() or usersmod.is_admin(me)
     extra = {"brain": execmod.has_brain(cfg), "phone": bool(onboardmod._live_channels(cfg))}
     if admin:
         with contextlib.suppress(Exception):
             extra["offsite"] = offsite.done(cfg=state.machine_cfg())[0]
-    return homemod.view(cfg, store, me, mine, admin, extra)
+    return homemod.view(cfg, store, me, _home_asks(me), admin, extra)
 
 
 @app.get("/api/home")
@@ -27742,9 +27746,9 @@ async def api_home():
 # ---- The Goals scene: each thing the person is after, in a compartment of its own (goalbox.py) ----
 
 def _box_view() -> dict:
-    from . import goalbox
-    h = _home_view()
-    return goalbox.view(state["store"], state["cfg"], h["waiting"] + [{}] * h["waiting_more"], h["working"])
+    from . import goalbox, home as homemod, works
+    cfg, store, me = state["cfg"], state["store"], usersmod.current() or ""
+    return goalbox.view(store, cfg, homemod.waiting(store, _home_asks(me), cfg), works.live(store, me))
 
 
 def _box_shape(shape: str) -> str:
