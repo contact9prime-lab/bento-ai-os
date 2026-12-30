@@ -112,7 +112,8 @@ def test_moving_between_rooms_of_one_company_moves_the_desk_too(two):
 def test_a_new_department_is_made_and_a_wrong_name_is_a_sentence(two):
     cfg, store, bright, forge = two
     got = company.add_person(cfg, store, forge, "nia", "Writing")
-    assert got["department"] == "Writing" and got["desk"] == "" and not got["on_desk"]
+    assert got["department"] == "Writing" and got["desk"] == "forgeline-writing-desk" and got["on_desk"], "a department without a desk can't be given work"
+    assert not store.get_flow("forgeline-writing-desk")["enabled"]
     with pytest.raises(ValueError) as e:
         company.add_person(cfg, store, forge, "nobody-here", "Writing")
     assert "no agent called" in str(e.value)

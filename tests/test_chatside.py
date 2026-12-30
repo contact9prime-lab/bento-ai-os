@@ -73,7 +73,7 @@ def test_every_function_it_calls_is_there():
     have = set(re.findall(r"(?:^|\n)\s*(?:async )?function (\w+)\(", every))
     code = re.sub(r"'(?:[^'\\]|\\.)*'|/\*.*?\*/|//[^\n]*", "''", SIDE, flags=re.S)
     local = {"open", "chat", "big", "row", "then"}
-    known = {"if", "for", "while", "catch", "return", "switch", "setTimeout", "encodeURIComponent", "function", "async", "keep"}
+    known = {"if", "for", "while", "catch", "return", "switch", "setTimeout", "encodeURIComponent", "function", "async", "keep", "to"}
     missing = {n for n in re.findall(r"(?<![.\w])([a-zA-Z_]\w*)\(", code)} - have - local - known
     assert not {m for m in missing if m[0].islower()}, missing
 

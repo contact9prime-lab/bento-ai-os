@@ -335,3 +335,55 @@ def test_a_goal_is_understood_from_telegram(w):
     assert s["title"] in go("/goals 1")["text"]
     for f in ("telegram.py", "whatsapp.py"):
         assert 'r.get("file")' in (SRC / f).read_text()
+
+
+# ---- a question in the chat says how it stands ----
+
+def _asked(x):
+    return [m["meta"]["goal_work"] for m in gs.stand(x.store, x.chat()) if m["meta"]["goal_work"]["kind"] in ("ask", "said")]
+
+
+def test_a_question_you_answered_stops_waiting_in_the_chat(w):
+    """Reported with a picture: "the ones that are already answered are still shown there"."""
+    a = pm.add_ask(w.store, w.p["id"], "question", "How should it get the prices?", "Only daily bars are here.", args=json.dumps({"choices": ["Daily bars only", "Wait"]}))
+    b = pm.add_ask(w.store, w.p["id"], "question", "What would you rather aim for?", "")
+    ids = [a if isinstance(a, str) else a["id"], b if isinstance(b, str) else b["id"]]
+    one, two = _asked(w)
+    assert one["now"]["over"] is False and one["now"]["view"]["choices"] == ["Daily bars only", "Wait"], "while it waits it carries what answers it"
+    pm.answer(w.store, ids[1], True, "Half of it")
+    rows = _asked(w)
+    assert [r["kind"] for r in rows] == ["ask", "ask", "said"]
+    assert rows[1]["now"] == {"over": True, "words": "You said: Half of it"} and rows[0]["now"]["over"] is False
+    assert rows[2]["twin"] is True and rows[2]["ask"] == ids[1], "the line right under it says the same thing, so it isn't said twice"
+    pm.answer(w.store, ids[0], True, "Daily bars only")
+    rows = _asked(w)
+    assert rows[0]["now"]["words"] == "You said: Daily bars only" and "twin" not in rows[3], "an answer given later keeps its own line"
+    assert all("now" not in m["meta"]["goal_work"] for m in w.chat()), "what is kept never changes"
+
+
+def test_every_way_a_question_ends_is_in_words(w):
+    say = lambda st, kind="action", text="", **args: gs.ended({"state": st, "kind": kind, "answer": text, "args": args})      # noqa: E731
+    assert say("waiting") == "" == say("unsure") and gs.ended(None) == "No longer needed." == say("dropped")
+    assert say("expired") == "Nobody answered in time." and say("answered", "brief") == "You said yes." and say("refused", text="Too soon") == "You said no. Too soon"
+    assert say("done") == "You said yes. It's done." and say("failed") == "You said yes. It didn't work."
+    assert say("refused", "question") == "You'd rather not say." and say("refused", "question", clear=1) == "You left that to Bento."
+    assert gs.standing(w.store, ["gone"]) == {"gone": {"over": True, "words": "No longer needed."}}
+
+
+def test_the_cards_on_screen_hear_of_it_and_a_picture_stays_where_it_is():
+    j = (SRC / "ui/src/js/14j-goalran.js").read_text(encoding="utf-8")
+    assert "/api/goal-asks?ids=" in j and "pursuitAnswer(a)" in j and "now.over" in j
+    assert "goalRanAsks(ms)" in (SRC / "ui/src/js/01j-home.js").read_text(encoding="utf-8")
+    assert "had.b.isConnected&&!e.contains(had.b)" in (SRC / "ui/src/js/24zn-workroom.js").read_text(encoding="utf-8"), "one picture in two places left one of them empty"
+
+
+def test_the_address_the_cards_ask_is_its_own(w, monkeypatch):
+    """The first one was /api/goals/asked, which the goal page's own route took as a goal called "asked": no card ever turned."""
+    from fastapi.testclient import TestClient
+    from agentos import server
+    a = pm.add_ask(w.store, w.p["id"], "question", "Which hours?", "")
+    with TestClient(server.app) as c:
+        monkeypatch.setitem(server.state, "store", w.store)
+        got = c.get("/api/goal-asks?ids=" + a).json()["asked"]
+        monkeypatch.undo()
+    assert got[a]["over"] is False and got[a]["view"]["id"] == a

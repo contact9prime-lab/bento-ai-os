@@ -32,15 +32,18 @@ function atsMatch(d,q){
   const k=q.toLowerCase().replace(/[\s_-]+/g,'');
   const has=s=>String(s||'').toLowerCase().replace(/[\s_&-]+/g,'').startsWith(k)
     ||String(s||'').toLowerCase().split(/[\s_&-]+/).some(w=>w.startsWith(q.toLowerCase().trim()));
-  const out=[];
-  (d.departments||[]).forEach(x=>{if(!k||has(x.name))out.push({kind:'dept',name:x.name,
-    sub:(x.head?'head '+x.head+' · ':'')+x.people+' '+(x.people===1?'person':'people'),hex:x.hex,head:x.head,desk:x.desk})});
-  (d.agents||[]).forEach(x=>{if(!k||has(x.name)||has(x.title))out.push({kind:'agent',name:x.name,
-    sub:[x.title,x.dept].filter(Boolean).join(' · ')||'specialist'})});
+  // whose they are: the open company's departments and people, then everybody who works in none, then your other companies
+  const mine=d.company||'Your team',out=[],put=(sec,x)=>out.push({sec,...x});
+  (d.departments||[]).forEach(x=>{if(!k||has(x.name))put(mine,{kind:'dept',name:x.name,
+    sub:(x.head?'led by '+x.head+' · ':'')+x.people+' '+(x.people===1?'person':'people'),hex:x.hex,head:x.head})});
+  const man=x=>({kind:'agent',name:x.name,sub:[x.title,x.dept].filter(Boolean).join(' · ')||'specialist'}),fit=x=>!k||has(x.name)||has(x.title)||(x.own&&has(x.dept));
+  (d.agents||[]).filter(x=>x.own&&fit(x)).forEach(x=>put(mine,man(x)));
+  const any=out.length>0||(d.departments||[]).length>0;
+  (d.agents||[]).filter(x=>!x.own&&fit(x)).forEach(x=>put(any?'In no company':'Your agents',man(x)));
   // another of your companies: '@Acme' asks whether to open it (company.parse_company)
-  (d.companies||[]).forEach(x=>{if(!k||has(x.name))out.push({kind:'co',name:x.name,
-    sub:'company · asks to open it'+(x.about?' · '+x.about:'')})});
-  return out.slice(0,8);
+  (d.companies||[]).forEach(x=>{if(!k||has(x.name))put('Your other companies',{kind:'co',name:x.name,
+    sub:'asks to open it'+(x.about?' · '+x.about:'')})});
+  return out.slice(0,40);
 }
 function atsClose(){if(ATS.box){ATS.box.remove();ATS.box=null}ATS.items=[];ATS.el=null}
 function atsPaint(){
@@ -50,13 +53,15 @@ function atsPaint(){
     // a tap chooses; pointerdown so the field keeps its focus and caret
     ATS.box.addEventListener('pointerdown',e=>{const r=e.target.closest('[data-i]');if(!r)return;
       e.preventDefault();atsPick(+r.dataset.i)})}
-  ATS.box.innerHTML=ATS.items.map((x,i)=>`<div class="ats-row${i===ATS.sel?' on':''}" data-i="${i}" role="option" aria-selected="${i===ATS.sel}">
+  const many=new Set(ATS.items.map(x=>x.sec)).size>1||!!(ATS.data||{}).company;
+  ATS.box.innerHTML=ATS.items.map((x,i)=>(many&&(!i||ATS.items[i-1].sec!==x.sec)?`<div class="ats-sec" role="presentation">${esc(x.sec)}</div>`:'')+`<div class="ats-row${i===ATS.sel?' on':''}" data-i="${i}" role="option" aria-selected="${i===ATS.sel}">
     ${x.kind==='dept'?`<span class="ats-dot" style="background:${esc(x.hex||'#64748b')}">▦</span>`
       :x.kind==='co'?'<span class="ats-dot">⌂</span>'
       :(typeof avatarImg==='function'&&avatarImg(x.name,'ats-av'))||'<span class="ats-dot">@</span>'}
     <span class="ats-name">${x.kind==='agent'?'@'+esc(x.name):esc(x.name)}</span>
-    <span class="ats-sub">${x.kind==='dept'?(x.desk?'department · ':'department, no desk · '):''}${esc(x.sub)}</span></div>`).join('');
-  const r=el.getBoundingClientRect(),w=Math.min(360,innerWidth-32);
+    <span class="ats-sub">${x.kind==='dept'?'department · ':''}${esc(x.sub)}</span></div>`).join('');
+  const at=ATS.box.querySelector('.on');if(at&&ATS.sel)at.scrollIntoView({block:'nearest'});else ATS.box.scrollTop=0;
+  const r=el.getBoundingClientRect(),w=Math.min(400,innerWidth-32);
   ATS.box.style.width=w+'px';
   ATS.box.style.left=Math.max(16,Math.min(r.left,innerWidth-w-16))+'px';
   // above the field when there is room (composers sit at the bottom), else below it

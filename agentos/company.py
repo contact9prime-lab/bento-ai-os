@@ -42,6 +42,7 @@ plans and applies the same thing with the server down.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -1396,19 +1397,41 @@ def brain(store) -> dict:
             "facts": n("SELECT COUNT(*) FROM kg_edges")}
 
 
+def give_desk(cfg: dict, store, d: dict) -> dict:
+    """The desk a department was never given, made from the people in it, as set-up makes one: switched off, so it holds
+    nothing and every step it takes is still asked. A department somebody filled by hand (add_person, the Office) had
+    people and no desk: `@Research` was offered in every chat and refused when it was sent. One that is there under the
+    department's own name is used, never written over."""
+    from . import config as cfgmod, flows as flowsmod
+    co = profile(cfg)
+    name = desk_name(d["name"], _prefix(cfg, co))
+    if not store.get_flow(name):
+        people = []
+        for m in d["members"]:
+            s = store.get_subagent(m) or {}
+            people.append({"name": m, "title": (d.get("titles") or {}).get(m) or "specialist",
+                           "tools": [t for t in s.get("tools") or [] if t in ALLOWED_TOOLS], "lead": m == d["lead"]})
+        flowsmod.save(store, _desk_def({"name": d["name"], "about": d.get("about") or "", "desk": name, "people": people},
+                                       co, co.get("space_id") or ""))
+    rooms = [{**x, "desk": name} if x["name"] == d["name"] else x for x in officemod.current(cfg)["departments"]]
+    officemod.save(cfg, store, {"departments": rooms})
+    if not cfg.get("_parked"):                    # a parked company's settings are a copy here: its desk is found again by its name
+        with contextlib.suppress(Exception):
+            cfgmod.save_config(cfg)
+    return store.get_flow(name)
+
+
 def desk_for(cfg: dict, store, department: str) -> dict:
     """The flow a task for this department runs on, or a sentence saying why not."""
     want = str(department or "").strip().lower()
     for d in departments(cfg, store):
         if d["name"].lower() == want or (d.get("desk") or "").lower() == want:
-            if not d.get("desk"):
-                raise ValueError(f"{d['name']} has no desk yet. Set it up again from the "
-                                 f"company panel, or give the task to {d.get('lead') or 'one of its people'} in chat.")
-            flow = store.get_flow(d["desk"])
-            if not flow:
-                raise ValueError(f"{d['name']}'s desk ({d['desk']}) was deleted. Set the "
-                                 f"company up again to make a new one.")
-            return flow
+            flow = store.get_flow(d["desk"]) if d.get("desk") else None
+            if flow:
+                return flow
+            if not d["members"]:
+                raise ValueError(f"nobody works in {d['name']} yet. Add somebody in Settings, Companies.")
+            return give_desk(cfg, store, d)
     names = ", ".join(d["name"] for d in departments(cfg, store)) or "none yet"
     raise ValueError(f"no department called '{department}'. Departments: {names}")
 
@@ -1805,9 +1828,12 @@ def addresses(cfg: dict, store) -> dict:
     the open company with their heads. One list for every composer's suggestions."""
     mem = membership(cfg, store)
     away = elsewhere(cfg, mem)
+    # the open company's people first, department by department with its head in front: alphabetical, they came after
+    # everybody who works in no company, and past the end of the list
+    order = {m: (i, m != d["head"], m) for i, d in enumerate(mem["departments"]) for m in d["members"]}
     agents = [{"name": s["name"], "title": (mem["of"].get(s["name"]) or {}).get("title", ""),
-               "dept": (mem["of"].get(s["name"]) or {}).get("dept", "")}
-              for s in store.list_subagents()
+               "dept": (mem["of"].get(s["name"]) or {}).get("dept", ""), "own": s["name"] in order}
+              for s in sorted(store.list_subagents(), key=lambda s: order.get(s["name"], (len(order) + 1, True, s["name"])))
               if s["name"] != AUDITOR and s["name"].lower() not in away]
     depts = [{"name": d["name"], "head": d["head"], "hex": d["hex"],
               "people": len(d["members"]), "desk": bool(d["desk"])}
@@ -1817,9 +1843,9 @@ def addresses(cfg: dict, store) -> dict:
             "people": c["people"]} for c in companies(cfg) if not c["active"] and c.get("id")]
     from . import twin as twinmod
     for s in reversed(twinmod.selves(cfg)):      # the lead's other selves are addressed by name too
-        agents.insert(0, {"name": s["name"], "title": f"your agent on {twinmod.title(cfg, s['engine'])}",
+        agents.insert(sum(1 for a in agents if a.get("own")), {"name": s["name"], "title": f"your agent on {twinmod.title(cfg, s['engine'])}",
                           "dept": "", "twin": True})
-    return {"agents": agents, "departments": depts, "companies": cos}
+    return {"agents": agents, "departments": depts, "companies": cos, "company": profile(cfg).get("name") or ""}
 
 
 # ---------------------------------------------------------------------------
@@ -3081,10 +3107,16 @@ def add_person(cfg: dict, store, cid: str, agent: str, department: str, move: bo
         office, _ = officemod.save(scratch, store, {"departments": [
             {**d, "titles": titles} if d["name"] == room["name"] else d for d in office["departments"]]})
         room = next(d for d in office["departments"] if d["name"] == room["name"])
+    made = not (room.get("desk") and store.get_flow(room["desk"]))
+    if made:       # its first person, or a room nobody gave a desk
+        view = {**scratch, "office": office, "_parked": True}         # written back below, with the company it belongs to
+        give_desk(view, store, next(d for d in departments(view, store) if d["name"] == room["name"]))
+        office = view["office"]
+        room = next(d for d in office["departments"] if d["name"] == room["name"])
     _put_company(cfg, cid, dict(c.get("company") or {}), office)
     desk = _desk_roster(store, room.get("desk") or "", add=real, why=title)
     return {"agent": real, "department": room["name"], "company": profile({"company": c.get("company") or {}}).get("name") or "",
-            "desk": room.get("desk") or "", "on_desk": desk == "joined", "moved": said}
+            "desk": room.get("desk") or "", "on_desk": made or desk == "joined", "moved": said}
 
 
 def remove_person(cfg: dict, store, cid: str, agent: str) -> dict:
@@ -3368,7 +3400,7 @@ def _cfg_for_listed(cfg: dict, flow_name: str) -> dict | None:
         return cfg
     for rec in _parked(cfg).values():
         if flow_name in _company_flows(rec["company"], rec.get("office") or {}):
-            return {**cfg, "company": rec["company"], "office": rec.get("office") or {}}
+            return {**cfg, "company": rec["company"], "office": rec.get("office") or {}, "_parked": True}
     return None
 
 
@@ -3383,7 +3415,7 @@ def cfg_of(cfg: dict, cid: str) -> dict | None:
     rec = _parked(cfg).get(cid)
     if not rec:
         return None
-    return {**cfg, "company": rec["company"], "office": rec.get("office") or {}}
+    return {**cfg, "company": rec["company"], "office": rec.get("office") or {}, "_parked": True}
 
 
 def departments_of(cfg: dict, store, cid: str) -> list[dict]:

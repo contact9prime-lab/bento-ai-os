@@ -318,12 +318,13 @@ function pursuitYes(a,small){
   const apart=a.kind==='more'&&a.setup?kBtn('Don\u2019t count setting up',()=>say(true,a.setup),{kind:'quiet'}):null;if(apart)apart.dataset.ask='setup';
   return [read,a.allow?kBtn('Allow this kind\u2026',()=>pursuitAllow(a),{kind:'quiet'}):null,always,apart,kBtn(w[1],()=>say(false)),yes];
 }
+function pursuitAnswer(a){
+  if(a.kind!=='question'&&a.kind!=='onward')return kBar({},...pursuitYes(a));
+  const say=pursuitSay(a),i=kInput({label:'Your answer',placeholder:'Your answer',enter:v=>{if(v.trim()){kUsed(i);say(true,v.trim())}}});
+  return kBar({},...(a.choices||[]).map(x=>kBtn(x,()=>say(true,x),{size:'sm'})),i,kBtn('Answer',()=>{if(!i.value.trim())return i.focus();const v=i.value.trim();kUsed(i);say(true,v)},{kind:'primary'}),a.kind==='onward'?null:kBtn('I\u2019d rather not say',()=>say(false),{kind:'quiet'}));
+}
 function pursuitWaiting(a){
-  const say=pursuitSay(a);let c;
-  if(a.kind==='question'||a.kind==='onward'){
-    const i=kInput({label:'Your answer',placeholder:'Your answer',enter:v=>{if(v.trim()){kUsed(i);say(true,v.trim())}}});
-    c=kAsk({title:a.title,sub:a.sub,tall:true},[...(a.choices||[]).map(x=>kBtn(x,()=>say(true,x),{size:'sm'})),i,kBtn('Answer',()=>{if(!i.value.trim())return i.focus();const v=i.value.trim();kUsed(i);say(true,v)},{kind:'primary'}),a.kind==='onward'?null:kBtn('I\u2019d rather not say',()=>say(false),{kind:'quiet'})]);
-  }else c=kAsk({title:a.title,sub:a.sub},pursuitYes(a));
+  const ask=a.kind==='question'||a.kind==='onward',c=kAsk({title:a.title,sub:a.sub,...(ask?{tall:true}:{})},[...pursuitAnswer(a).childNodes]);
   c.dataset.ask=a.id;return c;
 }
 /* a yes in advance: made from one exact step, so the person sees which parts stay, which may change and what it costs */

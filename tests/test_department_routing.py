@@ -475,3 +475,41 @@ def test_a_department_run_says_which_chat_and_head_it_is_for(tmp_path, monkeypat
     assert "e==='thinking'" in office and "ev.detail" in office
     hand = (ROOT / "agentos/ui/src/js/10a-handoff.js").read_text()
     assert "function deptCardLive(ev)" in hand and "deptCardLive(ev)" in (ROOT / "agentos/ui/src/js/09-websocket.js").read_text()
+
+
+# ---- the @ list and the open company -------------------------------------------------------------
+
+def _hand_filled(tmp_path):
+    """A company whose departments somebody filled by hand: people, and never a desk."""
+    from agentos import office
+    store = Store(str(tmp_path / "hand.db"))
+    cfg = {"workspace": str(tmp_path), "autonomy": "balanced", "company": {"name": "Tradebook"}}
+    for n in ("asha", "aaron", "maya", "omar", "zoe"):
+        store.save_subagent({"name": n, "soul": "Works.", "tools": ["web_search", "run_command"], "builtin": 0, "model": ""})
+    office.save(cfg, store, {"departments": [{"name": "Research", "members": ["zoe", "maya"], "lead": "zoe"}, {"name": "Trading", "members": ["omar"], "lead": "omar"}]})
+    return cfg, store
+
+
+def test_the_open_companys_people_come_first_in_the_at_list(tmp_path):
+    """Reported with a picture: with a company open, @ showed people of no company and its own were past the end of the list."""
+    cfg, store = _hand_filled(tmp_path)
+    a = company.addresses(cfg, store)
+    assert [(x["name"], x["own"]) for x in a["agents"]] == [("zoe", True), ("maya", True), ("omar", True), ("aaron", False), ("asha", False)]
+    assert a["company"] == "Tradebook" and [d["name"] for d in a["departments"]] == ["Research", "Trading"]
+
+
+def test_a_department_that_never_got_a_desk_is_given_one(tmp_path, monkeypatch):
+    """`@Research` was offered in every chat and refused when it was sent: "has no desk yet"."""
+    from agentos import config
+    saved = []
+    monkeypatch.setattr(config, "save_config", lambda c: saved.append(1))
+    cfg, store = _hand_filled(tmp_path)
+    flow = company.desk_for(cfg, store, "Research")
+    assert flow["name"] == "research-desk" and not flow["enabled"] and [r["subagent"] for r in flow["roster"]] == ["zoe", "maya"]
+    assert not [g for g in store.list_grants() if g.get("source_ref") == "flow:research-desk"], "switched off, so it holds nothing"
+    assert "run_command" not in (flow["permissions"].get("tools") or []), "a desk declares only what a department may have"
+    assert next(d for d in company.departments(cfg, store) if d["name"] == "Research")["desk"] == "research-desk" and saved
+    assert company.desk_for(cfg, store, "research")["name"] == "research-desk" and len(saved) == 1, "made once"
+    # a parked company's settings are a copy: they are never written over the open one's
+    company.desk_for({**cfg, "_parked": True}, store, "Trading")
+    assert len(saved) == 1

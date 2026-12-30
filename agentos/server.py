@@ -6311,7 +6311,9 @@ async def api_conversation(cid: str):
         from . import goals as goalsmod
         g = goalsmod.chat_index(store).get(cid)
         if g:
+            from . import goalsession
             out["goal"] = g
+            goalsession.stand(store, out["messages"])
     return out
 
 
@@ -29426,6 +29428,13 @@ async def api_pursuit_clear(pid: str, body: dict):
     if not isinstance(said, dict) or not pursuitclear.answers(state["store"], p["id"], {str(k): str(v or "") for k, v in said.items()}, time.time()):
         return JSONResponse({"error": "those questions were answered already"}, status_code=409)
     return _pursuit_changed(p, "answered what it needed to know before it started")
+
+
+@app.get("/api/goal-asks")
+async def api_goals_asked(ids: str = ""):
+    """How what a goal asked in its chat stands now (goalsession.standing): the cards on screen ask when something changed."""
+    from . import goalsession
+    return {"asked": goalsession.standing(state["store"], ids.split(",")[:40])}
 
 
 @app.post("/api/pursuits/asks/{aid}")

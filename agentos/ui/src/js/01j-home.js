@@ -36,7 +36,7 @@ function homeSeen(){return !document.body.classList.contains('has-win')}
 /* something Home shows changed: read it again, once for a burst of news */
 function homeNews(ms){
   if(typeof gbNews==='function')gbNews(ms);
-  if(typeof csdNews==='function')csdNews(ms);       // the right side of Chat (10m-chatside.js)
+  if(typeof csdNews==='function')csdNews(ms);if(typeof goalRanAsks==='function')goalRanAsks(ms);       // the right side of Chat (10m-chatside.js)
   if(HOME.t)return;
   HOME.t=setTimeout(()=>{HOME.t=0;homeLoad(true)},ms||500);
 }
