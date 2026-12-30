@@ -197,6 +197,8 @@ function gbFoot(){
   if(w)kids.push(gbEl('span','',(w.ok===false?'Stopped: ':'Ready: ')+w.title),gbBtn(w.ok===false?'See why':'Open it',()=>{workSeen(w);if(w.ok!==false&&w.app_id)openApp('ua_'+w.app_id);else workOpen(w.id)},'quiet line'));
   else if(n)kids.push(gbEl('span','','Next: '+n.title),gbBtn(n.button||'Start',()=>nextGo(n),'quiet line'),gbBtn('Not now',()=>nextAway(n,'later'),'quiet'));
   const more=GB.d.more,r=gbEl('div','gb-r');if(more)r.append(gbBtn('and '+more+' more',()=>{openApp('goals');goalBack()},'quiet line'));
+  // the box is the open company's: what stands in the others is named, and one press goes there
+  (GB.d.elsewhere||[]).slice(0,2).forEach(o=>r.append(gbBtn(o.n+' in '+o.name,()=>coOpenNamed(o.name),'quiet line')));
   if(GB.d.cells.some(c=>c.kind==='goal'||c.kind==='mission'))r.append(gbBtn('New goal',()=>goalStartNew(),'quiet line'));
   f.replaceChildren(gbEl('div','gb-l','',...kids),r);
 }

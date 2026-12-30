@@ -5649,7 +5649,7 @@ def _goals_cli(args):
                     goalbox.pick(store, "goal:" + goal(" ".join(rest[:-1]))["id"], rest[-1])
                 except goalbox.BoxError as e:
                     fail(str(e))
-            print(goalbox.words(goalbox.view(store, cfg, homemod.waiting(store, []))))
+            print(goalbox.words(goalbox.view(store, cfg, homemod.waiting(store, [], cfg))))
             return
         if act == "plan":
             from . import executors as execmod
