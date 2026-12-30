@@ -3101,6 +3101,9 @@ server that wanted a sign-in was saved as keyless, and errors read "ExceptionGro
 - **The return address is the page's https origin, else loopback on the real port** (Railway's `https_origin` rule);
   a stored client registered for another address is registered again. A browser that can't come back pastes the
   address it landed on, and only a callback path of that server with a code or an error is taken.
+- **A sign-in that lands with no session is sent on to the address it was started from** (`_signin_from`/`_signin_back`, `/login?back=`; live `packaging/dev/ways-mcp/comes_back.py`). Reported with a picture of
+  `{"error":"sign in required"}` at 127.0.0.1: the page was at `localhost`, and a cookie belongs to one address. Kept by the sign-in's own `state`, used once, only an address the machine answers to. The callback is NOT
+  in REMOTE_OPEN_PATHS: finished for a browser with no session, a link somebody sent you would put your account in theirs. A new service callback goes in `_SIGNIN_BACK` and in login.html's `BACK`.
 - **The tab is opened at the tap**, before any fetch, and given its address after.
 - **A failed connect is diagnosed in words** (unreachable, not MCP, refused, wants a key, wants a sign-in), and a
   server that answers 401 with a registration endpoint is switched to `auth: oauth` and saved.

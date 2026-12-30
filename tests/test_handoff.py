@@ -20,6 +20,8 @@ Pinned here, each one a way this could go wrong:
   is switched off;
 - the link is never written to the diary, and goes to Telegram as plain text.
 """
+import subprocess
+import shutil
 import asyncio
 import contextlib
 import json
@@ -460,9 +462,12 @@ def test_the_server_keeps_it_behind_the_remote_gate():
 
 def test_the_sign_in_page_comes_back_to_the_link():
     login = (Path(handoff.__file__).parent / "ui" / "login.html").read_text(encoding="utf-8")
-    # the hand-off's link, and the one a phone chat sends to open your secrets (unlock.py)
-    assert "const LINK=location.pathname.indexOf('/handoff/')===0||UNLOCK;" in login
-    assert "location.replace(LINK?location.pathname:'/')" in login           # back to the link, same origin
+    # the hand-off's link, and the one a phone chat sends to open your secrets (unlock.py): back to it, same origin
+    lines = [x for x in login.splitlines() if x.startswith(("const UNLOCK=", "const BACK=", "const LINK=", "function onward()"))]
+    assert len(lines) == 4 and login.count("location.replace(BACK||(LINK?location.pathname:'/'))") == 2
+    if shutil.which("node"):
+        js = "const at=p=>{let went='';const location={pathname:p,search:'',replace:u=>{went=u}};" + ";".join(lines) + ";onward();return went};console.log(['/handoff/abc','/unlock','/login','/'].map(at).join(' '))"
+        assert subprocess.run(["node", "-e", js], capture_output=True, text=True).stdout.split() == ["/handoff/abc", "/unlock", "/", "/"]
     assert "Sign in to open the page your agent is waiting on." in login
 
 

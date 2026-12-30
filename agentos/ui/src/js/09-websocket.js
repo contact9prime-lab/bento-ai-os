@@ -873,7 +873,7 @@ function handle(ev){
     case 'wallpaper': loadWallpaper(); toast('wallpaper updated'); break;
     case 'skills': refreshApp('skills'); break;      // the agent installed one (install_skill), with your yes
     case 'mcp_oauth': if(typeof mcpOAuthEvent==='function')mcpOAuthEvent(ev); break;
-    case 'mcp_oauth_done': if(typeof refreshApp==='function')refreshApp('mcp'); break;
+    case 'mcp_oauth_done': if(typeof mcpSignInDone==='function')mcpSignInDone(ev); break;
     case 'shell_cmd': shellCmd(ev); break;   // the agent's hands on this desktop (contract: server shell_command())
     case 'briefing': showBriefing(ev); break;        // "while you were away" — OS-initiated
     case 'update': showUpdate(ev);if(typeof kioskUpdate==='function')kioskUpdate(ev); break;   // a newer version exists; installing still asks

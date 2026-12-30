@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.148.1 — 2026-12-30
+
+- **Signing in to a service works whichever address you opened Bento at.** Reported with Higgsfield: after allowing it, the browser ended on `{"error":"sign in required"}`. The service comes back to
+  `127.0.0.1`, and a page opened at `localhost` or this machine's network address isn't signed in there. The browser is now sent on to the address you started from, and the sign-in finishes.
+- Signed out in between? Bento's own sign-in page comes up, says why, and finishes the service's sign-in afterwards.
+- The box asking you to paste an address closes by itself when it isn't needed.
+- The same fix covers signing in to Railway.
+
 ## 0.148.0 — 2026-12-30
 
 Asked for as "it doesn't have an option to have speaker narration, which is missing" and "it should have different voices".
