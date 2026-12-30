@@ -2474,19 +2474,28 @@ class Toolbox(usersmod.Scoped):
         return (f"[{'added' if res['created'] else 'updated'} in the Brief · {res['kind']} · "
                 f"{res['title']}]")
 
-    async def _stage_reel(self, about: str, look: str, conv: str) -> str:
+    async def _stage_reel(self, about: str, look: str, conv: str, seconds: int = 0, music_by: str = "") -> str:
         """`stage_file` as a reel: written here, filmed in the background, sent to the phone when the chat is one."""
-        from . import reel, reelfilm, reelroom, stagedoc
+        from . import reel, reelfilm, reelmake, reelroom, reelstyle, stagedoc
         from . import users as _um
         uid, cfg, store = _um.current() or "", self.cfg, self.store
-        look = look if look in reel.LOOKS else ""
+        look = reelstyle.of(store, look)[0]
+        seconds = seconds if seconds in reel.LENGTHS else 30
+        maker = None
+        if music_by.strip():
+            here = reelmake.makers(self.mcp.status() if getattr(self, "mcp", None) else None)
+            low = music_by.strip().lower()
+            maker = next((m for m in here if "music" in m["makes"] and low in (m["server"].lower(), m["name"].lower())), None)
+            if not maker:
+                can = ", ".join(m["name"] for m in here if "music" in m["makes"])
+                return f"[error] {reel._s(music_by, 40)} isn't connected here, or can't make music. " + (f"These can: {can}." if can else "Leave music_by out and Bento's own band plays, or offer to connect it.")
 
         async def tell(ev):
             if getattr(self, "broadcast_user", None):
                 await self.broadcast_user(ev, uid)
         if about.strip():
             r = reel.new(store, {"title": reel._s(about, 80), "tag": "", "look": look or "cutout", "accent": "", "source": "", "caption": "", "hashtags": [], "shots": []},
-                         material=about[:12000], basis="words", conversation_id=conv, **{"from": reel._s(about, 80)})
+                         material=about[:12000], basis="words", conversation_id=conv, seconds=seconds, **{"from": reel._s(about, 80)})
             material = about
         else:
             ans = stagedoc.newest(store, conv)
@@ -2508,18 +2517,40 @@ class Toolbox(usersmod.Scoped):
         ws = os.path.expanduser(cfg["workspace"])
         # nothing is sent from here: the phone the question came from picks it up (reelroom.follow), and only that one
         r = reel.save(store, {**r, "asked": time.time()})
-        reelroom.begin(uid, r["id"], "film", lambda: reelroom.film(cfg, store, uid, r["id"], [r["reel"]["look"]], "tall", True, tell, ws), tell)
-        path = os.path.join(ws, "stage", reelroom.file_name(r, r["reel"]["look"], "tall"))
-        return (reel.words(r) + f"\n\n[the reel plays in the Stage's Reels tab now, in nine looks. The video is being made and will be at {path} in about a minute. "
+
+        async def film():
+            if maker:
+                await reelroom.made(cfg, self, self.fabric, store, uid, r["id"], "music", maker["server"], "", None, seconds, 100, tell)
+            await reelroom.film(cfg, store, uid, r["id"], [r["reel"]["look"]], "tall", True, tell, ws)
+        reelroom.begin(uid, r["id"], "film", film, tell)
+        path = os.path.join(ws, "stage", reelroom.file_name({**r, "style_name": reelstyle.name_of(store, r["reel"]["look"])}, r["reel"]["look"], "tall"))
+        wait = f"{maker['name']} is asked for its music first, and they say yes to the price on a card. Then the video is made, and will be" if maker else "The video is being made and will be"
+        return (reel.words(r) + f"\n\n[the reel plays in the Stage's Reels tab now, in nine looks. {wait} at {path} in a minute or two. "
                 "If they asked on their phone, it arrives in that chat by itself. Say that in a sentence with the path, and don't repeat the lines.]")
 
-    async def stage_file(self, format: str = "pptx", about: str = "", look: str = "", _conv: str = "") -> str:
+    async def _reel_style(self, about: str, look: str) -> str:
+        """`stage_file` as a style of the person's own for reels: made from their words, or the named one changed."""
+        from . import reelroom, reelstyle
+        had = reelstyle.find(self.store, look) if look.strip() else None
+        row, said = await reelroom.style(self.cfg, self, self.store, about[:700], had["id"] if had else "")
+        if getattr(self, "broadcast_user", None):
+            from . import users as _um
+            await self.broadcast_user({"type": "reel", "id": "", "styles": True}, _um.current() or "")
+        return (f"[{'changed' if had else 'made'} the reel style “{row['name']}”] " + " ".join(reelstyle.words(row)) + (" Left out: " + "; ".join(said) + "." if said else "")
+                + " It is with the looks in the Stage's Reels tab, where they can see it move, change it or publish it to the registry. Make a reel in it with look set to its name.")
+
+    async def stage_file(self, format: str = "pptx", about: str = "", look: str = "", seconds: int = 0, music_by: str = "", _conv: str = "") -> str:
         """The newest story of this chat as a file in the workspace's stage folder (stagedoc.py): a
         PowerPoint, a Word document or a PDF, or a reel (reel.py). The chat is the agent's (`_conv`), never the model's."""
         from . import stagedoc
+        if str(format or "").lower().strip() in ("reel_style", "reelstyle", "style"):
+            try:
+                return await self._reel_style(str(about or ""), str(look or ""))
+            except ValueError as e:
+                return f"[error] {e}"
         if str(format or "").lower().strip() in ("reel", "video", "short", "mp4"):
             try:
-                return await self._stage_reel(str(about or ""), str(look or "").lower().strip(), _conv)
+                return await self._stage_reel(str(about or ""), str(look or "").strip(), _conv, seconds if isinstance(seconds, int) else 0, str(music_by or ""))
             except KeyError:
                 return "[error] nothing has been shown in this chat yet. Pass what the reel is about, with its facts, in `about`."
             except (ValueError, RuntimeError) as e:
@@ -8801,7 +8832,7 @@ TOOL_SCHEMAS = [
                        "datasets, scenes and whole companies other people published, or a registry the person added (source). Lists only.",
         "parameters": {"type": "object", "properties": {
             "query": {"type": "string", "description": "words to look for; empty lists the most downloaded"},
-            "kind": {"type": "string", "description": "app, agent, skill, soul, tool, dataset, company, scene, town"},
+            "kind": {"type": "string", "description": "app, agent, skill, soul, tool, dataset, company, scene, town, reel"},
             "source": {"type": "string", "description": "a registry the person added, by its id; empty is Bento's"}}},
     },
     {
@@ -8826,7 +8857,7 @@ TOOL_SCHEMAS = [
                        "would be published as, and check it: credentials refused, personal details listed, an app "
                        "also reviewed by the AI, its licence. Sends nothing. Then registry_publish with its ack.",
         "parameters": {"type": "object", "properties": {
-            "kind": {"type": "string", "description": "app, agent, skill, soul, tool, dataset, company, scene, town"},
+            "kind": {"type": "string", "description": "app, agent, skill, soul, tool, dataset, company, scene, town, reel"},
             "item": {"type": "string", "description": "the app's name, the skill's name, the tool's name, the "
                                                       "dataset's id, the company's id or the world's id or name; empty for this agent, its "
                                                       "soul or the open company"},
@@ -10224,16 +10255,17 @@ _PT = {"type": "array", "items": {}, "description": "[x, y]: x a number, a date 
 STAGE_TOOL_SCHEMAS = [
     {
         "name": "stage_file",
-        "description": "Save the story you showed on the Stage in this chat as a file the person can keep, "
-                       "send or post: pptx (a PowerPoint deck), docx (Word), pdf, or reel (a short vertical video "
-                       "with sound, for Instagram, TikTok or a phone). It uses the newest story on the Stage "
-                       "here, so when there is one call this straight away: no research, no redrawing, no "
-                       "hand-over. With no story: show the scenes with show_scene first, or for a reel pass "
-                       "`about`, the facts it may use in full sentences. Name the path it answers with.",
+        "description": "Save the newest story on the Stage in this chat as a file: pptx, docx, pdf, or reel (a "
+                       "short vertical video). When there is one call this at once: no research, no "
+                       "redrawing, no hand-over. With no story: show_scene first, or for a reel pass `about`, the facts "
+                       "it may use in full sentences. reel_style: a look of their own for reels, `about` says what it "
+                       "is like. Name the path it answers with.",
         "parameters": {"type": "object", "properties": {
-            "format": {"type": "string", "enum": ["pptx", "docx", "pdf", "reel"]},
+            "format": {"type": "string", "enum": ["pptx", "docx", "pdf", "reel", "reel_style"]},
             "about": {"type": "string"},
-            "look": {"type": "string", "description": "reel: poster, cutout, studio, popup, gallery, podium, scrap, screen or loud"}},
+            "look": {"type": "string", "description": "poster, cutout, studio, popup, gallery, podium, scrap, screen, loud, or their own style by name"},
+            "seconds": {"type": "integer", "description": "reel: 15, 30, 60 or 90"},
+            "music_by": {"type": "string", "description": "reel: a connected service to make its music, at a price they approve"}},
             "required": ["format"]},
     },
     {

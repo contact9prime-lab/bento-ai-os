@@ -321,3 +321,8 @@
 .reg-scene-w{margin:0;padding-left:20px;display:grid;gap:3px;font-size:var(--fs-sm,13px)}
 .reg-scene-e{display:flex;flex-wrap:wrap;gap:6px}
 .reg-scene-e span{padding:3px 9px;border-radius:999px;border:1px solid var(--line,rgba(127,127,127,.25));font-size:var(--fs-sm,13px);white-space:nowrap}
+.reg-reel{width:150px;aspect-ratio:9/16;border-radius:12px;display:block;background:#1a181d}
+.reg-reelcard{grid-template-columns:150px minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:18px;align-items:start}
+.reg-reelcard .reg-reel{grid-row:1/3}
+body.phone .reg-reelcard,body.dev-mobile .reg-reelcard{grid-template-columns:minmax(0,1fr);grid-template-rows:none}
+body.phone .reg-reelcard .reg-reel,body.dev-mobile .reg-reelcard .reg-reel{grid-row:auto}

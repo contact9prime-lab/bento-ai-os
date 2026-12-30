@@ -1,0 +1,9 @@
+{"title":"Why your best ideas come late","tag":"Ideas","source":"Lacaux et al., Science Advances, 2021","turn":4,"shots":[
+{"say":"Your best idea won’t come at your desk.","key":"best idea","thing":"bulb"},
+{"say":"It comes when you stop trying.","key":"stop trying.","things":["clock","tea"]},
+{"say":"It happened to these three.","key":"these three.","times":[{"when":"1816","label":"Frankenstein, in a waking dream"},{"when":"1921","label":"A Nobel experiment, in a dream"},{"when":"1965","label":"The tune of Yesterday"}]},
+{"say":"So scientists put it to the test.","key":"the test.","thing":"microscope"},
+{"say":"Fifteen seconds of dozing off was enough.","key":"Fifteen seconds","share":{"value":83,"label":"found the hidden trick"}},
+{"say":"Nearly three times better than staying awake.","key":"three times","versus":[{"label":"Stayed awake","value":"30%"},{"label":"Dozed off","value":"83%"}]},
+{"say":"You know this chat.","key":"this chat.","chat":[{"text":"Still working?"},{"text":"No. Sleeping on it.","me":true},{"text":"Genius."}]},
+{"say":"Write the question down, then go to bed.","key":"go to bed.","things":["bed","clipboard"]}]}

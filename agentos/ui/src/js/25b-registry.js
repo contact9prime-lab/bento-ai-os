@@ -10,10 +10,10 @@
    this same page. State lives in REG (var: the bundle loads this file after 25). */
 var REG = REG || {kind:'', q:'', st:null, items:[], pub:null, rep:null, got:null, step:'', email:'', err:'', open:false,
                   src:'', sources:[], warning:'', adding:false};
-var REG_KINDS = [['','All'],['app','Apps'],['agent','Agents'],['skill','Skills'],['soul','Souls'],['tool','Tools'],['dataset','Datasets'],['company','Companies'],['scene','Scenes'],['town','Towns']];
-var REG_ICON = {app:'▦', agent:'◈', skill:'✎', soul:'☼', tool:'⚙', dataset:'▤', company:'⌂', scene:'◐', town:'⌂'};
+var REG_KINDS = [['','All'],['app','Apps'],['agent','Agents'],['skill','Skills'],['soul','Souls'],['tool','Tools'],['dataset','Datasets'],['company','Companies'],['scene','Scenes'],['town','Towns'],['reel','Reel styles']];
+var REG_ICON = {app:'▦', agent:'◈', skill:'✎', soul:'☼', tool:'⚙', dataset:'▤', company:'⌂', scene:'◐', town:'⌂', reel:'▶'};
 
-var REG_KIND_ONE = {app:'App', agent:'Agent', skill:'Skill', soul:'Soul', tool:'Tool', dataset:'Dataset', company:'Company', scene:'Scene', town:'Town'};
+var REG_KIND_ONE = {app:'App', agent:'Agent', skill:'Skill', soul:'Soul', tool:'Tool', dataset:'Dataset', company:'Company', scene:'Scene', town:'Town', reel:'Reel style'};
 
 async function renderStoreRegistry(box){
   box.innerHTML = `<div class="reg">
@@ -26,12 +26,12 @@ async function renderStoreRegistry(box){
     <div id="reg-srcs" class="reg-srcs"></div>
     <div id="reg-upd" class="reg-upd"></div>
     <div id="reg-list" class="reg-grid"><p class="mut">Loading the registry…</p></div>
-    <div id="reg-get"></div>
+    <div id="reg-get" data-hold></div>
     <div id="ags-fork"></div>
     <div id="reg-acct" class="reg-acct"><p class="mut">Checking your registry sign-in…</p></div>
     <div class="reg-pub" id="reg-pub">
       <button class="reg-pub-open" id="reg-pub-open"><span class="reg-pub-ico" aria-hidden="true">⇪</span>
-        <span class="reg-pub-t"><b>Publish to the registry</b><span>Share an app, an agent, a company, a scene, a town, a skill, a soul or a tool. It's checked for secrets first.</span></span>
+        <span class="reg-pub-t"><b>Publish to the registry</b><span>Share an app, an agent, a company, a scene, a town, a reel style, a skill, a soul or a tool. It's checked for secrets first.</span></span>
         <span class="reg-chev" aria-hidden="true">›</span></button>
     </div>
   </div>`;
@@ -430,6 +430,7 @@ async function regGet(it, version, into, opts){
   }
   if(d.kind==='company'){ regCompanyGet(d, it, out, head); return }
   if(d.kind==='town'){ regTownGet(d, it, out, head); return }
+  if(d.kind==='reel'){ regReelGet(d, it, out, head); return }
   if(d.kind==='scene'){ regSceneGet(d, it, out, head); return }
   const p = d.preview||{};
   const body = d.kind==='tool'
@@ -518,7 +519,7 @@ async function regPubPaint(){
   // what to show: a request from elsewhere, taken now and only now; else what you had chosen
   const want = REG.want; REG.want = null;
   if(want){ REG.form = {kind: want.kind, item: want.item, lic: ''}; REG.rep = null }
-  const kinds = ['app','agent','skill','soul','tool','dataset','company','scene','town'];
+  const kinds = ['app','agent','skill','soul','tool','dataset','company','scene','town','reel'];
   el.innerHTML = `<div class="reg-pubwin-in">
     <div class="reg-pubwin-head"><span class="reg-pub-ico" aria-hidden="true">⇪</span>
       <div><b>Publish to the Bento Registry</b><span class="sub mut">You publish as ${esc(st.handle||'you')}. Nothing is sent until you press Publish.</span></div></div>
@@ -824,6 +825,11 @@ async function regPublish(){
     summary:document.getElementById('rp-sum').value.trim(), notes:document.getElementById('rp-notes').value.trim(),
     understood:!!(document.getElementById('rp-ok')||{}).checked});
   if(d.error){ go.disabled=false; go.textContent='Publish '+(REG.repFor&&REG.repFor.kind||''); return toast(d.error,{kind:'err'}) }
+  const rep_el = document.getElementById('rp-rep');
+  if(!rep_el){                       // the window was closed while it was being sent
+    REG.rep = null; regSearch();
+    return toast(d.held?`Sent ${d.kind}/${d.slug}. The registry is holding it for review`:`Published ${d.kind}/${d.slug} ${d.version}`,{kind:d.held?'warn':'ok'});
+  }
   const page = `https://bentoboxos.com/registry/${encodeURIComponent(d.kind)}/${encodeURIComponent(d.slug)}/`;
   const badge = `<a href="${page}"><img src="https://bentoboxos.com/assets/img/get-it-on-bento.svg" alt="Get ${rep.name||d.slug} on Bento" height="40"></a>`;
   // the registry reviews every push itself, an update by what it changes; a serious finding holds it
@@ -831,7 +837,7 @@ async function regPublish(){
   const finds = (rv.findings||[]).map(f=>`<div class="reg-f ${f.severity==='high'?'bad':'warn'}"><b aria-hidden="true">${f.severity==='high'?'✗':'!'}</b>
       <span>${f.line?`line ${esc(f.line)}: `:''}${esc(f.note)}</span></div>`).join('');
   if(d.held){
-    document.getElementById('rp-rep').innerHTML = `<div class="ghint reg-held"><b>⏸ Sent ${esc(d.kind)}/${esc(d.slug)} ${esc(d.version)}, held for review</b>
+    rep_el.innerHTML = `<div class="ghint reg-held"><b>⏸ Sent ${esc(d.kind)}/${esc(d.slug)} ${esc(d.version)}, held for review</b>
       <p class="sub">${esc(d.held_why||rv.summary||'')}</p>${finds}
       <p class="sub mut">It isn't listed or downloadable until the registry's admins release it, and its page keeps
       showing the version before. Reviewed by ${esc(rv.model||'the registry')}${rv.delta&&rv.delta.against?`, by what changed since ${esc(rv.delta.against)}`:''}.</p></div>`;
@@ -840,7 +846,7 @@ async function regPublish(){
   const said = rv.verdict==='pass' ? `The registry's review (${esc(rv.model||'')}) checked ${rv.delta&&rv.delta.against?'the changes since '+esc(rv.delta.against):'it'} and found nothing to hold.`
     : rv.verdict==='concerns' ? `The registry's review (${esc(rv.model||'')}) has notes, shown on its page:`
     : rv.verdict==='unchecked' ? `The registry couldn't review it this time (${esc(rv.why||'')}), so it is listed as not reviewed.` : '';
-  document.getElementById('rp-rep').innerHTML = `<div class="ghint reg-done">✓ Published <b>${esc(d.kind)}/${esc(d.slug)} ${esc(d.version)}</b> as ${esc(d.publisher)}.
+  rep_el.innerHTML = `<div class="ghint reg-done">✓ Published <b>${esc(d.kind)}/${esc(d.slug)} ${esc(d.version)}</b> as ${esc(d.publisher)}.
     ${said?`<p class="sub">${said}</p>${rv.verdict==='concerns'?finds:''}`:''}
     <a href="${esc(page)}" target="_blank" rel="noopener">See its page on bentoboxos.com</a>
     ${d.media_note?`<p class="sub reg-hint">${esc(d.media_note)}</p>`:''}
@@ -1043,6 +1049,8 @@ function regSceneStripHTML(pv){
 function regSceneShownHTML(rep){
   if(rep.kind==='town' && (rep.town_words||[]).length) return `<div class="reg-needs"><b>What its page will say</b>
     <ul>${rep.town_words.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>`;
+  if(rep.kind==='reel' && (rep.reel_words||[]).length) return `<div class="reg-needs"><b>What its page will say</b>
+    <ul>${rep.reel_words.map(w=>`<li>${esc(w)}</li>`).join('')}</ul><p class="sub mut">Your pictures, clips, songs and name stay here.</p></div>`;
   if(rep.kind!=='scene' || !(rep.scene_words||[]).length) return '';
   return `<div class="reg-needs"><b>What its page will say</b>
     <ul>${rep.scene_words.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>
@@ -1104,6 +1112,37 @@ function regTownGet(d, it, out, head){
       <div class="prow"><span class="grow"></span><button class="pact" id="reg-town-open">${t.skin?'Wear it':'Open it'}</button></div></div>`;
     const o = out.querySelector('#reg-town-open');
     if(o) o.onclick = async()=>{ await twOpen('towns'); const row = TW.shelf&&TW.shelf.towns.find(x=>x.id===t.id); if(TW.el&&row) twUse(row) };
+  };
+}
+/* ---- looks for reels (reelstyle.py) ----
+   A style somebody made for reels, playing here on its own lines before it is taken. It joins the looks in the Reels room. */
+function regReelGet(d, it, out, head){
+  const pv = d.preview||{}, can = it.update || pv.fits;
+  out.innerHTML = `<div class="ghint">${head}${regReportHTML(d.local,'Checked again here')}
+    <div class="reg-scene reg-reelcard"><canvas class="reg-reel" aria-hidden="true"></canvas>
+      <div class="reg-scene-t"><b>${esc(pv.name||d.name||'')}</b>${pv.style&&pv.style.line?`<span>${esc(pv.style.line)}</span>`:''}</div>
+      <ul class="reg-scene-w">${(pv.words||[]).map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>
+    ${pv.renamed&&!it.update?`<p class="sub">You have a style by that name already, so it arrives as ${esc(pv.name)}.</p>`:''}
+    ${(pv.dropped||[]).length?`<p class="sub">Left out, because this Bento can’t draw it: ${esc(pv.dropped.join('; '))}.</p>`:''}
+    <p class="sub mut">${it.update?'This replaces the one you got from this listing. Your name for it stays.':'It joins the looks in the Reels room. Yours are kept.'}${pv.example?' It brings a reel to start from.':''}</p>
+    <div class="prow">${can?`<button class="save" id="reg-inst">${it.update?'Update it':'Add it to my looks'}</button>`:`<span class="mut">${esc(pv.why_not||'It can’t be added here.')}</span>`}</div></div>`;
+  const cv = out.querySelector('.reg-reel');
+  if(cv && pv.style){
+    const row = {id:'demo', reel:{...REEL_DEMO.reel, ...(pv.example||{}), look:'preview', accent:''}};
+    REELS.styles = [...(REELS.styles||[]).filter(x=>x.id!=='preview'), {...pv.style, id:'preview'}];
+    const P = reelPlayer(cv, row, {look:'preview', small:true, loop:true});
+    P.load().then(()=>{ if(P.R){ P.t = P.R.still(0); P.draw(); if(!stageReduced()) P.play() } }).catch(()=>{}).finally(()=>{ REELS.styles = (REELS.styles||[]).filter(x=>x.id!=='preview') });
+  }
+  const b = out.querySelector('#reg-inst');
+  if(b) b.onclick = async()=>{
+    b.disabled = true;
+    const r = await regCall('install',{sha256:d.sha256, update:!!it.update});
+    if(r.error){ b.disabled = false; return toast(r.error,{kind:'err'}) }
+    regUpdDone(it); REELS.list = null;
+    out.innerHTML = `<div class="ghint"><b>${r.updated?'Updated':'Added'} ${esc((r.style||{}).name||'the style')}</b><p class="sub">It’s with the looks in the Reels room now.</p>
+      <div class="prow"><span class="grow"></span><button class="pact" id="reg-reel-open">${r.reel?'Open its reel':'Open the Reels room'}</button></div></div>`;
+    const o = out.querySelector('#reg-reel-open');
+    if(o) o.onclick = async()=>{ if(r.reel) return reelOpen(r.reel, (r.style||{}).id); REELS.cur = null; STAGE.tab = 'reels'; openApp('stage'); if(typeof stagePaint==='function') stagePaint() };
   };
 }
 /* The registry's towns, from the Towns sheet. */

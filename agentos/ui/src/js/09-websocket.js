@@ -762,6 +762,7 @@ function handle(ev){
         if(t)t.lastChild.textContent=' Ethics check · type the words exactly'}
       toast(ev.error||'Type the words to confirm',{kind:'warn'});break;}
     case 'approval_request':{
+      if(typeof reelAsked==='function')reelAsked(ev,true);      // a reel that waits for this yes says so
       if(typeof homeNews==='function')homeNews();
       // a reconnect is sent every question still waiting: one already drawn is only re-homed
       if(APPROVALS[ev.id]){approvalHome(ev.id);break;}
@@ -987,6 +988,7 @@ function handle(ev){
       if(typeof secCardPaint==='function')secCardPaint();
       break;}
     case 'approval_resolved':{
+      if(typeof reelAsked==='function')reelAsked(ev,false);
       if(typeof homeNews==='function')homeNews();
       delete APPROVALS[ev.id];
       if(typeof pursuitSoon==='function')pursuitSoon();

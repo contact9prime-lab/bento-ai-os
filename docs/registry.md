@@ -578,6 +578,20 @@ claims again on its side.
 Getting a dataset shows the claims as the publisher's words, a few rows, the disclaimer and
 Bento's terms, and asks you to accept its licence before it is added to Train.
 
+## Reel styles
+
+A look you made for reels can be published and installed like anything else. Press **Publish to the registry** on it (Stage → Reels), or
+`bento registry push reel "Slow Tide" --licence MIT`. The package is choices from the lists Bento draws with, plus the lines of the newest reel you made in it,
+as something to start from. Your pictures, clips, songs, and the name it's signed with don't go. The check says so in words before anything is sent.
+
+![Getting a reel style: it plays on its own card, with what it is like in words](screenshots/registry-reel-style.png)
+
+Getting one puts it with your looks in the Reels room under its own name (with a number if you have one by that name), and gives you its reel to open. An
+update replaces only the one that listing gave you, and keeps what you called it. `bento registry get reel/seaside-postcard` does the same at a terminal.
+
+The registry itself needs its update for this kind (`reel` in its listings, and `bento-reel/1` in its publish function's format check) before it can take one.
+Until then a style travels through a registry you add, and the stand-in registry in `packaging/dev/registry-reel/hub.py` lists Seaside Postcard.
+
 ## Towns and looks
 
 A town, or only its look, can be published and installed like anything else. In the Town press **Towns**, then

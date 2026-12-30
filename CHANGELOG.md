@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.147.0 — 2026-12-30
+
+Asked for as "it needs more content more animations and more visuals and better music", then "use the higgsfield if available or generate locally" and
+"create library of the reels that can be put to the registry".
+
+- **Music from recorded instruments**, written for each reel: lo-fi, uplift, house, cinematic, funk, acoustic, trap or jazz. It builds, lifts where the story turns and
+  ends on a last chord, and the picture changes on its beat. **Another tune** makes a new one. **My own song** finds your song's beat and cuts to it.
+- **Things move as they would**: a clock rings, a ship sails, a bulb flickers on, a hammer comes down. The camera is always going somewhere, and the cuts are new.
+- **More to look at**: maps that travel, a line that climbs, two sides, moments with dates, a share of a hundred, a chat, a quote, several objects together, and your own clips.
+- **Look the facts up first**: your AI reads about it on the web before it writes, and every fact is kept with who says it and a link.
+- **15, 30, 60 or 90 seconds, two other first lines to choose from, and a series** of 3 or 5 that follow on from each other.
+- **Have it made by a service you connected**: a song, a clip or a picture from Higgsfield, Runway, ElevenLabs or any other whose tools can. The price comes first and nothing is made until you say yes.
+- **A look of your own from a few words**, with your colours, letters, music and name in the corner. Publish it, or take one somebody else made: Store → Registry → Reel styles.
+- A card you opened in the Store stays open while something else changes. A publish elsewhere used to redraw the list and close it.
+- `bento stage reel new --find --seconds 60`, `bento stage reel style --say "…"`, `bento registry push reel NAME`.
+
 ## 0.146.0 — 2026-12-29
 
 Asked for as "the stage has to be built like a reel factory".

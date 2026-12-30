@@ -3118,6 +3118,12 @@ def _hub_cli(args):
             raise hub.HubError("name the town to publish: bento registry push town NAME"
                                + ("\n  yours: " + ", ".join(w["name"] for w in mine) if mine else
                                   "\n  you have kept none yet: bento office towns keep NAME, or keeplook NAME for a skin"))
+        if kind == "reel" and not item:
+            from . import reelstyle
+            mine = reelstyle.publishable(store)
+            raise hub.HubError("name the style to publish: bento registry push reel STYLE"
+                               + ("\n  yours: " + ", ".join(w["name"] for w in mine) if mine else
+                                  "\n  you have none yet: bento stage reel style \"warm, like an old travel film\""))
         pkg = hub.package(kind, store, cfg, name=item)
         return pkg, pkg.get("name") or item or kind
 
@@ -3207,7 +3213,7 @@ def _hub_cli(args):
                     "soul": "Profile → Soul in the desktop, read it before you adopt it",
                     "tool": "Store → Connectors on the desktop (it arrives switched off)",
                     "dataset": "Store → Registry in the desktop (read its claims and licence, then Add it to Train)",
-                    "company": "", "scene": "", "town": ""}[kind]
+                    "company": "", "scene": "", "town": "", "reel": ""}[kind]
             if kind == "company":
                 _company_get_cli(hub, got, cfg, args)
                 return
@@ -3216,6 +3222,9 @@ def _hub_cli(args):
                 return
             if kind == "town":
                 _town_get_cli(hub, got, cfg, args)
+                return
+            if kind == "reel":
+                _reel_get_cli(hub, got, cfg, args)
                 return
             print(f"  to install it: {door}")
         elif act in ("outdated", "updates", "dismiss", "update"):
@@ -3316,6 +3325,35 @@ def _town_get_cli(hub, got: dict, cfg: dict, args) -> None:
         sys.exit(1)
     cfgmod.save_config(cfg)
     print(f"✓ added {out['town']['name']} · bento office towns {'look' if out['town']['skin'] else 'use'} {out['town']['name']}")
+
+
+def _reel_get_cli(hub, got: dict, cfg: dict, args) -> None:
+    """After `bento registry get reel/…`: what the style is like, then added to the reel looks on a typed yes."""
+    from . import config as cfgmod, memory, reelstyle
+    store = memory.Store()
+    try:
+        pv = reelstyle.preview(store, got["package"])
+    except ValueError as e:
+        print(f"✗ {e}")
+        sys.exit(1)
+    print("\n" + reelstyle.text(pv))
+    if not pv["fits"]:
+        sys.exit(1)
+    if getattr(args, "yes", False) is not True:
+        try:
+            ok = input("\ntype add to put this style in your reel looks (yours are kept): ").strip() == "add"
+        except EOFError:
+            ok = False
+        if not ok:
+            print("nothing was added. The file is saved above.")
+            return
+    try:
+        out = hub.install_checked(got, store, cfg)
+    except hub.HubError as e:
+        print(f"✗ {e}")
+        sys.exit(1)
+    cfgmod.save_config(cfg)
+    print(f"✓ added {out['style']['name']} · bento stage reel new --look \"{out['style']['name']}\" --say \"…\"")
 
 
 def _scene_get_cli(hub, got: dict, cfg: dict, args) -> None:
@@ -12267,27 +12305,76 @@ def _mind_cli(args):
             print(f"    {k['a'].split(':', 1)[1]} ↔ {k['b'].split(':', 1)[1]}  ×{k['n']}")
 
 
+def _reel_style_cli(args, cfg, store, what: str, say: str) -> int:
+    """`bento stage reel styles` lists the person's own; `reel style --say "…"` makes one, with --look NAME changes it, `--drop` deletes it."""
+    import asyncio as _aio
+
+    from . import reelroom, reelstyle
+    from .tools import Toolbox
+    rows = reelstyle.listing(store)
+    name = getattr(args, "look", "") or ""
+    had = reelstyle.find(store, name) if name else None
+    if name and not had:
+        print(f"✗ you have no style called '{name}'" + (": " + ", ".join(r["name"] for r in rows) if rows else ""))
+        return 2
+    if what == "style" and getattr(args, "drop", False) is True:
+        if not had:
+            print("✗ name the style to delete: bento stage reel style --look NAME --drop")
+            return 2
+        reelstyle.drop(store, had["id"])
+        print(f"✓ deleted {had['name']}")
+        return 0
+    if what == "style" and say:
+        try:
+            row, said = _aio.run(reelroom.style(cfg, Toolbox(cfg, store), store, say, had["id"] if had else ""))
+        except ValueError as e:
+            print(f"✗ {e}")
+            return 1
+        print(f"✓ {row['name']}: {row['line']}")
+        for w in [*reelstyle.words(row), *["Left out: " + s + "." for s in said]]:
+            print("  " + w)
+        print(f"  use it: bento stage reel new --look \"{row['name']}\" --say \"…\" · publish it: bento registry push reel \"{row['name']}\"")
+        return 0
+    for r in [had] if had else rows:
+        print(f"  {r['name']}  {r['line']}")
+        for w in reelstyle.words(r) if had else []:
+            print("    " + w)
+    if not rows:
+        print("No style of your own yet. bento stage reel style --say \"warm, like an old travel film, in green, calm, with jazz\"")
+    return 0
+
+
 def _reel_cli(args, cfg, store, what: str) -> int:
     """`bento stage reel`: the reels here; one in words; `new` cuts one from the newest answer or writes one from your words
     (--say); `make` films it (--look, --shape). Works with the server down."""
     import asyncio as _aio
 
-    from . import executors as _ex, reel as rm, reelfilm, reelroom, stage as stagemod
-    looks = [x.strip().lower() for x in (getattr(args, "look", "") or "").split(",") if x.strip()]
-    bad = [x for x in looks if x not in rm.LOOKS]
-    if bad:
-        print(f"✗ there is no look called '{bad[0]}'. They are: {', '.join(rm.LOOKS)}")
-        return 2
+    from . import executors as _ex, reel as rm, reelroom, reelstyle, stage as stagemod
     say = getattr(args, "say", "") or ""
+    if what in ("styles", "style"):
+        return _reel_style_cli(args, cfg, store, what, say)
+    looks = []
+    for x in (getattr(args, "look", "") or "").split(","):
+        if x.strip():
+            got = reelstyle.of(store, x)[0]
+            if not got:
+                own = [s["name"] for s in reelstyle.listing(store)]
+                print(f"✗ there is no look called '{x.strip()}'. They are: {', '.join([*rm.LOOKS, *own])}")
+                return 2
+            looks.append(got)
+    secs = getattr(args, "seconds", 30) or 30
+    find = getattr(args, "find", False) is True
     rows = rm.listing(store)
     r = next((x for x in rows if x["id"] == what), None)
     if what == "new" or (say and not r):
         async def go():
             if say:
                 from .tools import Toolbox
-                x = rm.new(store, {"title": rm._s(say, 80), "tag": "", "look": (looks or ["cutout"])[0], "accent": "", "source": "", "caption": "", "hashtags": [], "shots": []}, material=say, basis="words", **{"from": rm._s(say, 80)})
+                x = rm.new(store, {"title": rm._s(say, 80), "tag": "", "look": (looks or ["cutout"])[0], "accent": "", "source": "", "caption": "", "hashtags": [], "shots": []}, material=say, basis="words", seconds=secs, **{"from": rm._s(say, 80)})
+                if find and not reelroom.can_look(cfg):
+                    print("  (your AI can't search the web by itself, so it is written from your own words)")
                 try:
-                    return await reelroom.write(cfg, Toolbox(cfg, store), store, x, say, "", (looks or [""])[0])
+                    return await reelroom.write(cfg, Toolbox(cfg, store), store, x, say, "", (looks or [""])[0], find=find and reelroom.can_look(cfg))
                 except Exception:
                     rm.drop(store, x["id"])
                     raise
@@ -12300,9 +12387,11 @@ def _reel_cli(args, cfg, store, what: str) -> int:
         except (ValueError, RuntimeError) as e:
             print(f"✗ {e}")
             return 1
-        print(f"{r['id']}  {rm.words(r)}\n")
+        print(f"{r['id']}  {rm.words(r, reelstyle.name_of(store, r['reel']['look']))}\n")
+        for f in r.get("facts") or []:
+            print(f"  · {f['say']}  ({f['from'] or f['url']})")
         if not getattr(args, "make", False):
-            print(f"Make the video: bento stage reel {r['id']} --look {','.join(looks) or r['reel']['look']} --make")
+            print(f"Make the video: bento stage reel {r['id']} --look \"{','.join(reelstyle.name_of(store, k) for k in looks or [r['reel']['look']])}\" --make")
             return 0
     if not r:
         if what:
@@ -12313,14 +12402,14 @@ def _reel_cli(args, cfg, store, what: str) -> int:
             print(f"  {x['id']}  {x['reel']['title'] or x.get('from') or 'A reel'}  ({len(x['reel']['shots'])} shots, {len(rm.films(store, x['id']))} videos)")
         return 2 if what else 0
     if not getattr(args, "make", False):
-        print(rm.words(r))
+        print(rm.words(r, reelstyle.name_of(store, r['reel']['look'])))
         for f in rm.films(store, r["id"]):
             print(f"  ▶ {rm.film_path(store, r['id'], f['name'])}")
         return 0
 
     async def step(ev):
         b = ev.get("busy") or {}
-        print(f"\r  {b.get('look', '')} {round((b.get('p') or 0) * 100)}%   ", end="", flush=True)
+        print(f"\r  {reelstyle.name_of(store, b.get('look') or r['reel']['look'])} {round((b.get('p') or 0) * 100)}%   ", end="", flush=True)
     try:
         reelroom.BUSY[("", r["id"])] = {"what": "film", "t0": __import__("time").time(), "p": 0.0}
         got = _aio.run(reelroom.film(cfg, store, "", r["id"], looks or [r["reel"]["look"]], getattr(args, "shape", "") or "tall", True, step, _ex.default_workspace(cfg)))
@@ -15602,7 +15691,10 @@ def main():
     p_st.add_argument("action", nargs="?", default="show",
                       choices=["show", "list", "boards", "big", "keep", "drop", "xray", "live", "pictures", "contact", "export", "reel"])
     p_st.add_argument("--say", default="", help="reel new: write one from these words (the facts it may use)")
-    p_st.add_argument("--look", default="", help="reel: poster, cutout, studio, popup, gallery, podium, scrap, screen or loud; several with commas")
+    p_st.add_argument("--look", default="", help="reel: poster, cutout, studio, popup, gallery, podium, scrap, screen, loud or a style of yours; several with commas")
+    p_st.add_argument("--seconds", type=int, default=30, choices=[15, 30, 60, 90], help="reel new: about how long")
+    p_st.add_argument("--find", action="store_true", help="reel new: look the facts up on the web first")
+    p_st.add_argument("--drop", action="store_true", help="reel style: delete the one named with --look")
     p_st.add_argument("--shape", default="tall", choices=["tall", "square", "wide"], help="reel: 9:16, 1:1 or 16:9")
     p_st.add_argument("--make", action="store_true", help="reel: make the video")
     p_st.add_argument("what", nargs="?", default="",

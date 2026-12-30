@@ -122,7 +122,7 @@ async def page_for(pw, phone=False):
     ctx = await b.new_context(device_scale_factor=2, reduced_motion="reduce", **kw)
     p = await ctx.new_page()
     errs = []
-    p.on("pageerror", lambda e: errs.append(str(e)))
+    p.on("pageerror", lambda e: errs.append((e.stack or str(e))[:700]))
     await p.goto(BASE + "/")
     await p.wait_for_function("()=>typeof openApp === 'function' && typeof regPublishFrom === 'function'", timeout=30000)
     await p.wait_for_timeout(2500)

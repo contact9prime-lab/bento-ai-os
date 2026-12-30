@@ -220,7 +220,7 @@ def test_written_by_the_brain_with_no_tools(tmp_path, monkeypatch):
 def test_the_film_page_needs_nothing_from_anywhere():
     r, _ = rm.clean({"title": "</script><script>alert(1)</script>", "shots": [{"say": "One </script> thing.", "thing": "clock"}, {"say": "Two things."}]})
     html = reelfilm.page(r, {}, None, "tall", 720)
-    head = html[:html.index("import(mod(")]
+    head = html[:html.index("await import(U.film)")]
     assert "</script><script>alert" not in html and "http://" not in re.sub(r"http://www\.w3\.org\S*", "", head) and "data:image/webp;base64" in html
     assert "default-src 'none'" in reelfilm.CSP and "http" not in reelfilm.CSP and reelfilm.PAGE.startswith("https://") and ".invalid/" in reelfilm.PAGE
     src = (ROOT / "agentos/reelfilm.py").read_text(encoding="utf-8")
@@ -231,7 +231,7 @@ def test_the_film_page_needs_nothing_from_anywhere():
 
 
 def test_the_page_draws_with_text_nodes_and_knows_the_event():
-    js = (ROOT / "agentos/ui/src/js/24zp-reels.js").read_text(encoding="utf-8")
+    js = (ROOT / "agentos/ui/src/js/24zp-reels.js").read_text(encoding="utf-8") + (ROOT / "agentos/ui/src/js/24zq-reelkit.js").read_text(encoding="utf-8")
     assert "innerHTML" not in js and "insertAdjacentHTML" not in js
     ws = (ROOT / "agentos/ui/src/js/09-websocket.js").read_text(encoding="utf-8")
     assert "case 'reel'" in ws
@@ -306,12 +306,9 @@ def test_only_the_bridge_that_was_asked_sends_it():
 
 
 NODE = r"""
-import { readFileSync } from 'node:fs';
-const src = p => 'data:text/javascript;base64,' + Buffer.from(p).toString('base64');
 const el = () => new Proxy({ width: 8, height: 8, canvas: { width: 8, height: 8 } }, { get: (t, k) => k in t ? t[k] : k === 'measureText' ? s => ({ width: String(s).length * 9 }) : () => el(), set: (t, k, v) => (t[k] = v, true) });
 globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => el() }) };
-const reel = src(readFileSync(process.argv[2] + '/reel.js', 'utf8'));
-const R = await import(reel);
+const R = await import('./reel.js');
 const S = { shots: [{ say: 'Your best idea comes at night.', key: 'best idea' }, { say: 'Sleep, then look again.', key: 'again' }] };
 const C = R.clock(S, [], 100), beat = .6, out = {};
 out.beats = C.every(s => Math.abs(s.d / beat - Math.round(s.d / beat)) < 1e-6 && s.d >= 4 * beat);
@@ -328,8 +325,11 @@ console.log(JSON.stringify(out));
 
 @pytest.mark.skipif(not shutil.which("node"), reason="node draws the check")
 def test_the_clock_keeps_to_the_beat_and_words_stay_in_their_box(tmp_path):
+    for f in UI.glob("*.js"):
+        shutil.copy(f, tmp_path)
+    (tmp_path / "package.json").write_text('{"type":"module"}')
     (tmp_path / "t.mjs").write_text(NODE, encoding="utf-8")
-    p = subprocess.run(["node", str(tmp_path / "t.mjs"), str(UI)], capture_output=True, text=True, timeout=60)
+    p = subprocess.run(["node", str(tmp_path / "t.mjs")], capture_output=True, text=True, timeout=60)
     assert p.returncode == 0, p.stderr[-800:]
     out = json.loads(p.stdout)
     assert out["beats"] and out["order"] and out["voice"] and out["inside"], out

@@ -3,32 +3,28 @@
    same t, so it plays live, stands still as a cover and films exactly even where a frame takes half a second to draw.
    What it looks like is a LOOK (looks.js); this file is the clock, the words, the cuts and what every look shares.
    The script is data (agentos/reel.py read it field by field). Nothing in it runs. */
+import { clamp, lerp, seg, out3, out5, in3, io, spring, rnd, mix, rgba, light, cv, TYPE, face } from './base.js';
+import { TRACKS } from './music.js';
+import { ON, act, aura, front, mark, foley } from './act.js';
+import { more, land } from './more.js';
+export * from './base.js';
 export const SIZES = { tall: [1080, 1920], wide: [1920, 1080], square: [1080, 1080] };
 /* a room of any shape: the same measures as the nearest of the three, so the type is the size it was designed at */
 export const fitted = k => k > 1.2 ? [Math.round(1080 * Math.min(k, 2.4)), 1080] : k < .84 ? [1080, Math.round(1080 / Math.max(k, .46))] : k > 1 ? [Math.round(1080 * k), 1080] : [1080, Math.round(1080 / k)];
-export const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, lerp = (a, b, u) => a + (b - a) * u;
-export const seg = (t, a, b) => clamp((t - a) / (b - a || 1e-6));
-export const out3 = u => 1 - Math.pow(1 - u, 3), out5 = u => 1 - Math.pow(1 - u, 5), in3 = u => u * u * u, io = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
-export const spring = (t, f = 2.6, d = 7.5) => t <= 0 ? 0 : 1 - Math.exp(-d * t) * Math.cos(f * 2 * Math.PI * t * .5);
-export const rnd = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x) };
-export const mix = (a, b, u) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), x = p(a), y = p(b); return '#' + x.map((v, i) => Math.round(lerp(v, y[i], u)).toString(16).padStart(2, '0')).join('') };
-export const rgba = (h, a) => `rgba(${[1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(',')},${a})`;
-export const light = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); return .2126 * r + .7152 * g + .0722 * b };
-export function cv(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c }
-export const TYPE = { plain: 'ReelInter, Inter, system-ui, sans-serif', tall: 'ReelAnton, Anton, Impact, sans-serif', italic: 'ReelFraunces, Georgia, serif', hand: 'ReelBrush, cursive' };
-export const face = (g, k, size, w = 600) => { g.font = `${k === 'italic' ? 'italic ' : ''}${k === 'tall' || k === 'hand' ? 400 : w} ${size}px ${TYPE[k]}`; try { g.letterSpacing = (k === 'plain' ? -size * .028 : k === 'italic' ? -size * .02 : 0) + 'px' } catch (e) { } };
-
 /* ---- the clock: when each shot starts and when each word lands ---- */
 const syl = w => Math.max(1, (w.toLowerCase().match(/[aeiouy\u0900-\u097f\u4e00-\u9fff]+/g) || [1]).length) + (/[.,!?;:…]$/.test(w) ? 1.1 : 0) + (/\d/.test(w) ? 1.2 : 0);
 export function clock(script, voices = [], bpm = 100) {
-  const beat = 60 / bpm; let t = 0; const n = script.shots.length;
-  return script.shots.map((s, i) => {
+  const beat = 60 / bpm, n = script.shots.length, turn = clamp(Number.isInteger(script.turn) ? script.turn : Math.floor(n * .55), Math.min(2, n - 1), n - 1);
+  const D = script.shots.map((s, i) => {
     const words = String(s.say || '').split(/\s+/).filter(Boolean), v = voices[i], lead = i ? .22 : .3, w = words.map(syl), sum = w.reduce((a, b) => a + b, 0) || 1;
     const talk = v && v.dur ? v.dur : sum * .165 + .1, from = v && v.at || 0, till = v && v.end || talk; let c = 0;
     const at = w.map(x => { const p = lead + from + c / sum * (till - from); c += x; return p });
-    const extra = (s.bars || s.list ? .9 : s.num ? .5 : 0) + (i === n - 1 ? 1.1 : 0), raw = lead + talk + .55 + extra, d = Math.max(4, Math.ceil(raw / beat - .15)) * beat;
-    const o = { ...s, i, n, t0: t, d, words, at, lead, talk, voice: v || null }; t += d; return o;
+    const extra = (s.bars || s.list || s.points || s.share || s.versus ? .9 : s.num ? .5 : 0) + (i === n - 1 ? 1.1 : 0), see = s.chat ? .9 + s.chat.length * .62 : s.quote ? 1.6 + s.quote.text.split(' ').length * .17 : s.map ? 2.2 + (s.map.route ? s.map.places.length * .55 : 0) : s.times ? 1 + s.times.length * .45 : s.clip ? 2.6 : 0, raw = Math.max(lead + talk + .55 + extra, see + .4), b = Math.max(bpm > 128 ? 6 : 4, Math.ceil(raw / beat - .15));
+    return { ...s, i, n, b, words, at, lead, talk, voice: v || null };
   });
+  // the story turns on the first beat of a bar: the shots before it give a beat each until it does
+  for (let k = turn - 1, need = (4 - D.slice(0, turn).reduce((a, s) => a + s.b, 0) % 4) % 4; need > 0 && turn > 0; need--) { D[k].b++; k = k > 0 ? k - 1 : turn - 1 }
+  let t = 0; for (const s of D) { s.t0 = t; s.d = s.b * beat; t += s.d } D.turn = turn; return D;
 }
 
 /* ---- the words: quiet ones small, the ones that matter large and in a second face ---- */
@@ -79,7 +75,7 @@ export function say(g, L, u, o) {
 /* ---- the things: a cut-out photograph, and what may be done to it once ---- */
 export function treat(img, how, o = {}) {                       // -> canvas, the thing as this look wants it
   const max = o.size || 900, k = max / Math.max(img.width, img.height), pad = o.pad || 0, w = Math.round(img.width * k), h = Math.round(img.height * k), c = cv(w + pad * 2, h + pad * 2), g = c.getContext('2d', { willReadFrequently: true });
-  g.imageSmoothingQuality = 'high'; g.drawImage(img, pad, pad, w, h); if (how === 'full') return c;
+  g.imageSmoothingQuality = 'high'; g.drawImage(img, pad, pad, w, h); c.name = img.name; if (img.parts) { c.show = [img.show[0] * k, img.show[1] * k]; c.parts = img.parts.map(p => ({ ...p, x: pad + p.x * k, y: pad + p.y * k, w: p.w * k, h: p.h * k, X: p.X * k, Y: p.Y * k })) } if (how === 'full') return c;
   const D = g.getImageData(0, 0, c.width, c.height), d = D.data; let lo = 1, hi = 0; const L = new Float32Array(c.width * c.height), hist = new Uint32Array(256); let n = 0;
   for (let i = 0; i < L.length; i++) if (d[i * 4 + 3] > 40) { L[i] = (d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11) / 255; hist[L[i] * 255 | 0]++; n++ }
   let acc = 0; for (let i = 0; i < 256; i++) { acc += hist[i]; if (acc > n * .02 && lo === 1) lo = i / 255; if (acc < n * .985) hi = i / 255 } hi = Math.max(hi, lo + .15);
@@ -93,14 +89,29 @@ export function treat(img, how, o = {}) {                       // -> canvas, th
 }
 /* the shape of it, grown outwards: a sticker's white edge, a crayon line round it */
 export function grown(c, r, color) {
-  const o = cv(c.width + r * 2, c.height + r * 2), g = o.getContext('2d'), n = Math.max(16, Math.min(56, r * 1.6 | 0)); for (let i = 0; i < n; i++) { const a = i / n * 6.2832; g.drawImage(c, r + Math.cos(a) * r, r + Math.sin(a) * r) } g.drawImage(c, r, r);
+  const o = cv(c.width + r * 2, c.height + r * 2), g = o.getContext('2d'); o.name = c.name; if (c.parts) { o.show = [c.show[0] + r * 2, c.show[1] + r * 2]; o.parts = c.parts.map(p => ({ ...p, w: p.w + r * 2, h: p.h + r * 2 })) } const n = Math.max(16, Math.min(56, r * 1.6 | 0)); for (let i = 0; i < n; i++) { const a = i / n * 6.2832; g.drawImage(c, r + Math.cos(a) * r, r + Math.sin(a) * r) } g.drawImage(c, r, r);
   g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, o.width, o.height); return o;
 }
 export function sticker(c, r = 14, color = '#fffdf6') { const o = grown(c, r, color), g = o.getContext('2d'); g.drawImage(c, r, r); return o }
+/* a soft shadow is worked out once, small, and laid under the thing each frame: blurring it anew was most of a frame's cost */
+function shadeOf(c, i, p, b, col) { const id = i + ':' + b.toFixed(2) + col, S = c.shades = c.shades || {}; if (S[id]) return S[id]; const q = Math.min(1, 220 / Math.max(p.w, p.h)), m = Math.ceil(b * q * 1.6) + 3, t = cv(p.w * q + m * 2, p.h * q + m * 2), g = t.getContext('2d'); g.filter = `blur(${(b * q / 2).toFixed(2)}px)`; g.drawImage(c, p.x, p.y, p.w, p.h, m, m, p.w * q, p.h * q); g.filter = 'none'; g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, t.width, t.height); return S[id] = { t, m: m / q, q } }
 export function put(g, c, x, y, w, o = {}) {                     // centre x, foot y (or middle), as wide or as tall as it may be
-  const k = o.fit ? Math.min(w / c.width, o.fit / c.height) : w / c.width, W = c.width * k, H = c.height * k; g.save(); g.translate(x, y); if (o.turn) g.rotate(o.turn); if (o.scale != null) g.scale(o.scale, o.scale);
-  if (o.shadow) { g.shadowColor = o.shadow; g.shadowBlur = o.blur || 40; g.shadowOffsetY = o.drop == null ? 26 : o.drop; g.shadowOffsetX = o.side || 0 } g.drawImage(c, -W / 2, o.mid ? -H / 2 : -H, W, H); g.restore(); return [W, H];
+  const [cw, ch] = c.show || [c.width, c.height], k = o.fit ? Math.min(w / cw, o.fit / ch) : w / cw, W = cw * k, H = ch * k, P = c.name && !o.still ? c.parts || [{ x: 0, y: 0, w: c.width, h: c.height, name: c.name }] : null;
+  const shade = (i, p, X, Y, pw, ph) => { if (!o.shadow) return; const f = pw / p.w, z = shadeOf(c, i, p, (o.blur || 40) / k, o.shadow), M = z.m * f; g.drawImage(z.t, X - M + (o.side || 0), Y - M + (o.drop == null ? 26 : o.drop), z.t.width / z.q * f, z.t.height / z.q * f) }; g.save(); g.translate(x, y); if (o.turn) g.rotate(o.turn); if (o.scale != null) g.scale(o.scale, o.scale);
+  if (!P) { shade(0, { x: 0, y: 0, w: c.width, h: c.height }, -W / 2, o.mid ? -H / 2 : -H, W, H); g.drawImage(c, -W / 2, o.mid ? -H / 2 : -H, W, H) } else P.forEach((p, i) => {         // each thing moves in its own way (act.js), the others a moment after the first
+    const d = ON.u - i * .16, e = P.length > 1 && i ? clamp(spring(d - .1, 2.4, 8), 0, 1.3) : 1; if (e <= 0) return; const m = act(p.name, d, i), pw = p.w * k, ph = p.h * k, cx = -W / 2 + ((p.X == null ? p.x : p.X) + p.w / 2) * k, foot = (o.mid ? -H / 2 : -H) + ((p.Y == null ? p.y : p.Y) + p.h) * k, my = foot - ph / 2;
+    g.save(); g.translate(cx, my); g.scale(e, e); aura(g, m, d, 0, 0, pw, ph, true); g.restore();
+    g.save(); g.translate(cx + m.dx * pw, foot + m.dy * ph); if (m.way === 'roll' || m.way === 'float') { g.translate(0, -ph / 2); g.rotate(m.turn); g.translate(0, ph / 2) } else if (m.way === 'pour') { g.translate(-pw * .1, -ph * .5); g.rotate(m.turn); g.translate(pw * .1, ph * .5) } else g.rotate(m.turn); g.scale(m.sx * e, m.sy * e); shade(i, p, -pw / 2, -ph, pw, ph); g.drawImage(c, p.x, p.y, p.w, p.h, -pw / 2, -ph, pw, ph); g.restore();
+    g.save(); g.translate(cx + (m.way === 'sail' ? 0 : m.dx * pw), my + m.dy * ph); g.scale(e, e); aura(g, m, d, 0, 0, pw, ph, false); g.restore() });
+  g.restore(); return [W, H];
 }
+/* several things as one: the first behind and largest, the others in front of its sides, each keeping its name and its place */
+export function together(L) {
+  const top = 760, G = 30, S = L.map((im, i) => { const k = (i ? .60 : 1) * top / Math.max(im.width, im.height); return [im.width * k, im.height * k] }), c = cv(S.reduce((a, s) => a + s[0] + G, 0), Math.max(...S.map(s => s[1]))), g = c.getContext('2d'); let x = 0; g.imageSmoothingQuality = 'high'; const [w0, h0] = S[0], r = S[1], l = S[2], left = l ? l[0] * .55 : 0, W = left + w0 + r[0] * .55, H = Math.max(h0, r[1], l ? l[1] : 0) + top * .06;
+  c.show = [W, H]; c.name = L[0].name; c.parts = S.map(([w, h], i) => { g.drawImage(L[i], x, 0, w, h); const p = { x, y: 0, w, h, name: L[i].name, X: i === 0 ? left : i === 1 ? W - w : 0, Y: H - h - (i ? 0 : top * .06) }; x += w + G; return p }); return c;
+}
+/* the same, as one picture, for a look that cuts round the whole of it */
+export function flat(c) { if (!c.parts) return c; const o = cv(c.show[0], c.show[1]), g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; for (const p of c.parts) g.drawImage(c, p.x, p.y, p.w, p.h, p.X, p.Y, p.w, p.h); return o }
 /* a picture treated as a photograph: filled into a shape */
 export function cover(g, img, x, y, w, h, z = 1, px = .5, py = .4) { const k = Math.max(w / img.width, h / img.height) * z, W = img.width * k, H = img.height * k; g.drawImage(img, x + (w - W) * px, y + (h - H) * py, W, H) }
 
@@ -125,6 +136,7 @@ export function torn(g, x, y, w, h, seed, amp = 9, step = 15) {   // a path with
 export const fmt = v => { const a = Math.abs(v); return a >= 1000 ? Math.round(v).toLocaleString('en-US') : Number.isInteger(v) ? String(v) : (Math.round(v * 100) / 100).toString() };
 export function counted(num, u) { const m = String(num.value).match(/^([^\d-]*)(-?[\d,]*\.?\d+)(.*)$/s); if (!m) return String(num.value); const v = parseFloat(m[2].replace(/,/g, '')), dec = (m[2].split('.')[1] || '').length, now = v * out3(clamp(u)); return m[1] + (u >= 1 ? m[2] : dec ? now.toFixed(dec) : /,/.test(m[2]) || Math.abs(v) < 1000 ? fmt(Math.round(now)) : String(Math.round(now))) + m[3] }
 export function bars(g, B, box, u, o) {                           // horizontal, the largest one in the colour
+  if (!B) return more(g, ON.s, box, u, o);                       // or whatever else this shot shows (more.js)
   const m = Math.max(...B.map(b => Math.abs(b.value))) || 1, n = B.length, rh = Math.min(box.h / n, 250), top = B.findIndex(b => Math.abs(b.value) === m), y0 = box.y + (box.h - rh * n) / 2, fs = Math.min(rh * .26, 58);
   B.forEach((b, i) => { const p = out5(seg(u, .25 + i * .13, .95 + i * .13)); if (p <= 0) return; const y = y0 + i * rh, bw = Math.max(6, box.w * .74 * Math.abs(b.value) / m * p), bh = rh * .36; g.save(); g.globalAlpha *= clamp(p * 2); face(g, 'plain', fs, 600); g.fillStyle = o.color; g.textBaseline = 'alphabetic'; let L = b.label; while (g.measureText(L).width > box.w * .98 && L.length > 4) L = L.slice(0, -2).trimEnd() + '…'; g.fillText(L, box.x, y + fs);
     g.fillStyle = i === top ? o.accent : o.soft; if (o.bar) o.bar(g, box.x, y + fs * 1.42, bw, bh, i, i === top); else { g.beginPath(); g.roundRect(box.x, y + fs * 1.42, bw, bh, o.round == null ? 6 : o.round); g.fill() }
@@ -136,34 +148,74 @@ export function list(g, L, box, u, o) { const n = L.length, rh = Math.min(box.h 
 const MOVE = {
   zoom: (p, W, H, i) => p < .5 ? { z: 1 + in3(p * 2) * 2.6, x: W * .5, y: H * (.36 + .1 * rnd(i)) } : { z: .72 + .28 * out3(p * 2 - 1), x: W / 2, y: H / 2 },
   out: (p, W, H) => p < .5 ? { z: 1 - .35 * in3(p * 2), x: W / 2, y: H / 2 } : { z: 1 + 1.4 * Math.pow(2 - p * 2, 3), x: W / 2, y: H * .5 },
-  left: (p, W) => p < .5 ? { dx: -W * 1.02 * in3(p * 2) } : { dx: W * 1.02 * Math.pow(2 - p * 2, 3) },
-  right: (p, W) => p < .5 ? { dx: W * 1.02 * in3(p * 2) } : { dx: -W * 1.02 * Math.pow(2 - p * 2, 3) },
-  up: (p, W, H) => p < .5 ? { dy: -H * 1.02 * in3(p * 2) } : { dy: H * 1.02 * Math.pow(2 - p * 2, 3) },
   focus: (p, W, H) => p < .5 ? { z: 1 + .12 * p, blur: 46 * in3(p * 2), x: W / 2, y: H / 2 } : { z: 1.14 - .14 * out3(p * 2 - 1), blur: 46 * Math.pow(2 - p * 2, 2), x: W / 2, y: H / 2 },
+  spin: (p, W, H) => p < .5 ? { z: 1 + in3(p * 2) * .9, rot: in3(p * 2) * .9, x: W / 2, y: H / 2, blur: 14 * in3(p * 2) } : { z: 1.9 - .9 * out3(p * 2 - 1), rot: -.9 * Math.pow(2 - p * 2, 3), x: W / 2, y: H / 2, blur: 14 * Math.pow(2 - p * 2, 3) },
   cut: () => ({}),
 };
-const TR = .30;                                                  // seconds, centred on the cut
-export function place(g, src, m, W, H) { g.save(); if (m.blur > .4) g.filter = `blur(${m.blur.toFixed(1)}px)`; g.translate((m.dx || 0) + (m.x || 0), (m.dy || 0) + (m.y || 0)); if (m.z) g.scale(m.z, m.z); g.translate(-(m.x || 0), -(m.y || 0)); g.drawImage(src, 0, 0, W, H); g.restore() }
+/* cuts where both pictures are there at once: the next one opens inside the last */
+const PUSH = { left: [1, 0], right: [-1, 0], up: [0, 1], down: [0, -1], whip: [1, .12] };
+const OPEN = {
+  iris: (g, p, W, H) => { g.arc(W / 2, H * .52, Math.hypot(W, H) * .56 * io(p), 0, 7) },
+  blinds: (g, p, W, H) => { const n = 7; for (let i = 0; i < n; i++) { const q = out3(clamp(p * 1.7 - i * .10)); g.rect(0, H * i / n, W * q, H / n + 1) } },
+  slash: (g, p, W, H) => { const x = lerp(-H * .5, W + H * .5, io(p)); g.moveTo(-H, 0); g.lineTo(x + H * .25, 0); g.lineTo(x - H * .25, H); g.lineTo(-H, H); g.closePath() },
+  drop: (g, p, W, H) => { const q = io(p), y = H * q; g.moveTo(0, 0); g.lineTo(W, 0); for (let i = 0; i <= 8; i++) g.lineTo(W * (1 - i / 8), y + Math.sin(i * 1.7 + p * 5) * H * .05 * Math.sin(q * 3.14)); g.closePath() },
+};
+const TR = .34;                                                  // seconds, centred on the cut
+let SOFT = null;
+export function place(g, src, m, W, H) {
+  if (m.blur > 5) { const q = 1 / Math.min(6, m.blur / 2.5); SOFT = SOFT || cv(8, 8); const w = Math.round(W * q), h = Math.round(H * q); if (SOFT.width !== w || SOFT.height !== h) { SOFT.width = w; SOFT.height = h } const s = SOFT.getContext('2d'); s.imageSmoothingQuality = 'medium'; s.filter = `blur(${(m.blur * q).toFixed(1)}px)`; s.globalCompositeOperation = 'copy'; s.drawImage(src, -1, -1, w + 2, h + 2); src = SOFT }      // a blur that wide is the same made small
+  g.save(); if (m.blur > .4 && src !== SOFT) g.filter = `blur(${m.blur.toFixed(1)}px)`; g.translate((m.dx || 0) + (m.x || 0), (m.dy || 0) + (m.y || 0)); if (m.rot) g.rotate(m.rot); if (m.z) g.scale(m.z, m.z); g.translate(-(m.x || 0), -(m.y || 0)); g.drawImage(src, 0, 0, W, H); g.restore();
+}
 
 /* ---- the whole thing ---- */
+/* a style of somebody's own (agentos/reelstyle.py): one of the looks with its own colours, letters, cuts, mark, light and frame */
+const styled = (Y, LOOKS) => { const b = LOOKS[Y.base] || LOOKS.poster; return { ...b, accents: [Y.accent || b.accents[0]], track: Y.track || b.track, cuts: Y.cuts && Y.cuts.length ? Y.cuts : b.cuts, mark: Y.mark == null ? b.mark : Y.mark, grain: Y.grain == null ? b.grain : Y.grain } };
+const wash = (g, W, H, c, how, a) => { g.save(); g.globalCompositeOperation = how; g.globalAlpha = a; g.fillStyle = c; g.fillRect(-50, -50, W + 100, H + 100); g.restore() };
+export const GRADE = {
+  warm: (g, W, H) => { wash(g, W, H, '#ff9a3c', 'soft-light', .55); wash(g, W, H, '#3a1408', 'lighten', .5) }, cool: (g, W, H) => { wash(g, W, H, '#2f7bff', 'soft-light', .5); wash(g, W, H, '#08162e', 'lighten', .6) },
+  mono: (g, W, H) => wash(g, W, H, '#808080', 'saturation', 1), sepia: (g, W, H) => { wash(g, W, H, '#808080', 'saturation', 1); wash(g, W, H, '#c98a3a', 'color', .42) }, duo: (g, W, H, c) => wash(g, W, H, c, 'color', .86),
+  fade: (g, W, H) => { wash(g, W, H, '#808080', 'saturation', .32); wash(g, W, H, '#3b3440', 'lighten', .8) }, vivid: (g, W, H, c, A) => { g.save(); g.globalCompositeOperation = 'overlay'; g.globalAlpha = .42; g.drawImage(A, 0, 0, W, H); g.restore() } };
+export const FRAME = {
+  white: (g, W, H) => { const b = Math.min(W, H) * .032; g.strokeStyle = '#fffdf7'; g.lineWidth = b * 2; g.strokeRect(0, 0, W, H) },
+  round: (g, W, H, c) => { const b = Math.min(W, H) * .034; g.fillStyle = c; g.beginPath(); g.rect(0, 0, W, H); g.roundRect(b, b, W - b * 2, H - b * 2, b * 1.7); g.fill('evenodd') },
+  film: (g, W, H) => { const b = Math.min(W, H) * .052, n = Math.round(H / (b * 1.7)); g.fillStyle = '#0b0a09'; g.fillRect(0, 0, b, H); g.fillRect(W - b, 0, b, H); g.fillStyle = '#efe8d8'; for (let i = 0; i < n; i++) for (const x of [b * .27, W - b * .73]) { g.beginPath(); g.roundRect(x, (i + .27) * H / n, b * .46, H / n * .46, b * .09); g.fill() } },
+  corners: (g, W, H, c) => { const m = Math.min(W, H) * .04, l = m * 1.6; g.strokeStyle = c; g.lineWidth = Math.max(4, m * .12); g.beginPath(); for (const [x, y, i, j] of [[m, m, 1, 1], [W - m, m, -1, 1], [m, H - m, 1, -1], [W - m, H - m, -1, -1]]) { g.moveTo(x + l * i, y); g.lineTo(x, y); g.lineTo(x, y + l * j) } g.stroke() } };
+/* the name it is signed with, small, where the apps leave room for it */
+const signed = (g, t, W, H) => { const z = Math.min(W, H) * .030; g.save(); face(g, 'plain', z, 660); const w = g.measureText(t).width + z * 1.5, x = W / 2 - w / 2, y = H * .935; g.globalAlpha = .92; g.fillStyle = 'rgba(12,10,9,.62)'; g.beginPath(); g.roundRect(x, y - z * .95, w, z * 1.9, z); g.fill(); g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText(t, x + z * .75, y + z * .04); g.restore() };
 export async function make(script, opt = {}) {
-  const { LOOKS } = opt.looks || await import('./looks.js'), look = LOOKS[script.look] || LOOKS.poster, [W, H] = opt.fit ? fitted(opt.fit) : SIZES[opt.shape || 'tall'];
-  const S = clock(script, opt.voices, look.bpm), dur = S.reduce((n, s) => n + s.d, 0), V = { W, H, wide: W > H * 1.2, tall: H > W * 1.2, script, accent: script.accent || look.accents[0], n: S.length, low: !!opt.low };
-  for (const s of S) { s.img = s.thing && opt.thing ? await opt.thing(s.thing).catch(() => null) : null; s.photo = s.pic && opt.pic ? await opt.pic(s.pic).catch(() => null) : null }
+  const { LOOKS } = opt.looks || await import('./looks.js'), Y = script.style || null, look = Y ? styled(Y, LOOKS) : LOOKS[script.look] || LOOKS.poster, M = script.music || {}, track = TRACKS[M.track] ? M.track : look.track, bpm = M.song && M.bpm || TRACKS[track].bpm, [W, H] = opt.fit ? fitted(opt.fit) : SIZES[opt.shape || 'tall'];
+  const S = clock(script, opt.voices, bpm), dur = S.reduce((n, s) => n + s.d, 0), V = { W, H, wide: W > H * 1.2, tall: H > W * 1.2, script, accent: script.accent || look.accents[0], n: S.length, low: !!opt.low, faces: Y && Y.faces || {}, ground: Y && Y.ground || '', wild: { calm: .45, lively: 1, wild: 1.7 }[Y && Y.motion] || 1 };
+  if (S.some(s => s.map) && opt.world) land(await opt.world().catch(() => null));
+  const one = async n => { const i = await opt.thing(n).catch(() => null); if (i) i.name = n; return i };
+  for (const s of S) { const L = opt.thing ? (await Promise.all((s.things || (s.thing ? [s.thing] : [])).map(one))).filter(Boolean) : []; if (L.length && !s.thing) s.thing = L[0].name; s.img = L.length > 1 ? together(L) : L[0] || null; s.photo = s.pic && opt.pic ? await opt.pic(s.pic).catch(() => null) : null; if (s.clip && opt.clip) s.photo = await opt.clip(s.clip).catch(() => null) || s.photo;
+    if (s.many && L.length) s.soft = [11, 6].map(b => { const I = L[L.length - 1], k = 260 / Math.max(I.width, I.height), c = cv(I.width * k + 80, I.height * k + 80), q = c.getContext('2d'); q.filter = `blur(${b}px)`; q.drawImage(I, 40, 40, I.width * k, I.height * k); return c }); s.beside = s.photo && s.img ? sticker(treat(s.img, 'full', { size: 520 }), 10, '#ffffff') : null; const K = split(s)[1]; s.land = K.length ? s.at[K[0]] : s.d * .5; s.foley = foley(s, 60 / bpm) }
   const st = look.set ? look.set(V, S) : {}; for (const s of S) { s.kit = look.prep(s, V, st) || {}; if (opt.breathe) await opt.breathe() }
   // drawn at the size it is shown, so nine of them can play at once on a small one
-  const Z = clamp(opt.scale || 1, .1, 1), A = cv(W * Z, H * Z), a = A.getContext('2d');
-  const scene = (i, t) => { const s = S[i], u = t - s.t0; a.setTransform(Z, 0, 0, Z, 0, 0); a.globalAlpha = 1; a.filter = 'none'; a.globalCompositeOperation = 'source-over'; a.save(); look.draw(a, s, u, V, st, t); a.restore() };
+  const Z = clamp(opt.scale || 1, .1, 1), A = cv(W * Z, H * Z), a = A.getContext('2d'); let P2 = null;
+  const scene = (i, t) => { const s = S[i], u = t - s.t0; if (s.photo && s.photo.live) s.photo.at(clamp(u, 0, s.d)); a.setTransform(Z, 0, 0, Z, 0, 0); a.globalAlpha = 1; a.filter = 'none'; a.globalCompositeOperation = 'source-over'; a.save(); const e = eye(i, t); a.translate(W / 2 + e.dx, H / 2 + e.dy); if (e.rot) a.rotate(e.rot); a.scale(e.z, e.z); a.translate(-W / 2, -H / 2); a.save(); const k = s.kit; Object.assign(ON, { s, u, t, beat: 60 / bpm, V, full: i >= S.turn, ink: k.dark ? '#fbf8f1' : k.ink || k.fg || (look.night ? '#fbf8f1' : '#15120f') }); look.draw(a, s, u, V, st, t); a.restore();
+    if (s.beside) { a.save(); const e = spring(u - .45, 2.2, 7); if (e > 0) put(a, s.beside, W * (V.wide ? .90 : i % 2 ? .24 : .76), H * (V.wide ? .93 : .875), W * (V.wide ? .17 : .40), { fit: H * (V.wide ? .42 : .24), scale: e, turn: i % 2 ? -.06 : .06, shadow: 'rgba(0,0,0,.4)', blur: 24, drop: 14 }); a.restore() }
+    a.save(); if (look.mark) mark(a, k.L, u, look.mark, k); a.restore(); front(a, s, u, W, H); a.restore(); if (Y && Y.grade) GRADE[Y.grade](a, W, H, V.accent, A) };
+  // the eye: always going somewhere slowly, closer on the word that matters, and a jolt when something lands
+  const CAM = [[1.0, 1.05, 0, 0, 0], [1.055, 1.0, 0, 0, 0], [1.045, 1.045, -.018, 0, 0], [1.03, 1.05, 0, -.012, .010], [1.045, 1.045, .018, 0, 0], [1.05, 1.02, 0, .012, -.010]], eye = (i, t) => { const s = S[i], u = t - s.t0, p = u / s.d, c = CAM[(i * 5 + (script.look || '').length) % 6], d = u - s.land, hit = d > 0 ? Math.exp(-d * 7) * (1 - Math.exp(-d * 60)) : 0, big = i === S.turn && u >= 0 ? Math.exp(-u * 6) : 0, sh = big + (hit * .25), z = lerp(c[0], c[1], p) + hit * .035 + big * .05; const q = V.wild; return { z: 1 + (z - 1) * q, dx: W * (c[2] * (p * 2 - 1) + sh * .006 * Math.sin(t * 91)), dy: H * (c[3] * (p * 2 - 1) + sh * .005 * Math.sin(t * 77)), rot: c[4] * (p * 2 - 1), flash: big } };
+  const show = (g, i, t) => { g.drawImage(A, 0, 0, W, H); const f = eye(i, t).flash; if (f > .02) { g.fillStyle = `rgba(255,255,255,${.55 * f})`; g.fillRect(0, 0, W, H) } };
   const draw = (g, t) => {
     t = clamp(t, 0, dur - 1e-3); let i = S.findIndex(s => t < s.t0 + s.d); if (i < 0) i = S.length - 1; const k = g.canvas.width / W; g.save(); g.setTransform(k, 0, 0, g.canvas.height / H, 0, 0); g.imageSmoothingQuality = 'high';
     let cut = -1; if (i < S.length - 1 && t > S[i + 1].t0 - TR / 2) cut = i + 1; else if (i > 0 && t < S[i].t0 + TR / 2) cut = i;
-    if (cut < 0) { scene(i, t); g.drawImage(A, 0, 0, W, H) } else {
-      const kind = look.cuts[(cut - 1) % look.cuts.length], f = MOVE[kind], at = q => f(clamp((q - S[cut].t0 + TR / 2) / TR), W, H, cut), late = t >= S[cut].t0; scene(late ? cut : cut - 1, t); g.fillStyle = look.under ? look.under(V, st, S[late ? cut : cut - 1]) : '#000'; g.fillRect(0, 0, W, H);
+    const kind = cut < 0 ? '' : cut === S.turn ? 'zoom' : look.cuts[(cut - 1) % look.cuts.length];
+    if (cut < 0) { scene(i, t); show(g, i, t) } else if (OPEN[kind]) {
+      const p = clamp((t - S[cut].t0 + TR / 2) / TR); scene(cut - 1, Math.min(t, S[cut].t0 - 1e-4)); show(g, cut - 1, Math.min(t, S[cut].t0 - 1e-4)); if (p > 0) { scene(cut, Math.max(t, S[cut].t0)); g.save(); g.beginPath(); OPEN[kind](g, p, W, H); g.clip(); show(g, cut, Math.max(t, S[cut].t0)); g.restore() }
+    } else if (PUSH[kind]) {                                      // one picture shoves the other out, both smeared by their own speed
+      const [px, py] = PUSH[kind], hard = q => { const p = clamp((q - S[cut].t0 + TR / 2) / TR); return p < .5 ? 8 * p * p * p * p : 1 - Math.pow(-2 * p + 2, 4) / 2 }; P2 = P2 || cv(A.width, A.height); scene(cut - 1, Math.min(t, S[cut].t0 - 1e-4)); const q2 = P2.getContext('2d'); q2.globalCompositeOperation = 'copy'; q2.drawImage(A, 0, 0); scene(cut, Math.max(t, S[cut].t0)); const n = V.low || Z < .5 ? 4 : 6;
+      for (let j = 0; j < n; j++) { const e = hard(t + (j / n - .5) / 40); g.globalAlpha = 1 / (j + 1); for (const [src, d] of [[P2, -e], [A, 1 - e]]) if (Math.abs(d) < 1) g.drawImage(src, W * px * d - 1, H * py * d - 1, W + 2, H + 2) } g.globalAlpha = 1;
+    } else {
+      const f = MOVE[kind], at = q => f(clamp((q - S[cut].t0 + TR / 2) / TR), W, H, cut), late = t >= S[cut].t0; scene(late ? cut : cut - 1, t); g.fillStyle = look.under ? look.under(V, st, S[late ? cut : cut - 1]) : '#000'; g.fillRect(0, 0, W, H);
       if (/zoom|out/.test(kind)) g.drawImage(A, -W * .12, -H * .12, W * 1.24, H * 1.24);   // no empty edge round a picture still arriving
-      const n = kind === 'cut' || kind === 'focus' ? 1 : V.low || Z < .5 ? 4 : 8; for (let j = 0; j < n; j++) { let q = t + (j / n - .5) / 42; q = late ? Math.max(q, S[cut].t0) : Math.min(q, S[cut].t0 - 1e-4); g.globalAlpha = 1 / (j + 1); place(g, A, at(q), W, H) } g.globalAlpha = 1 }
+      const n = kind === 'cut' || kind === 'focus' ? 1 : V.low || Z < .5 ? 4 : 6; for (let j = 0; j < n; j++) { let q = t + (j / n - .5) / 42; q = late ? Math.max(q, S[cut].t0) : Math.min(q, S[cut].t0 - 1e-4); g.globalAlpha = 1 / (j + 1); place(g, A, at(q), W, H) } g.globalAlpha = 1 }
     // a number says where it came from, on the picture itself
-    const q = S[i]; if (script.source && (q.num || q.bars)) { const u = t - q.t0, f = V.wide ? 20 : 22, T = 'Source: ' + script.source; g.save(); g.globalAlpha = .75 * clamp((u - .6) * 3) * clamp((q.d - .2 - u) * 6); face(g, 'plain', f, 520); g.textAlign = 'center'; const w = Math.min(W * .8, g.measureText(T).width) + 36, y = H * (V.wide ? .955 : V.tall ? .905 : .965); g.fillStyle = 'rgba(12,10,8,.62)'; g.beginPath(); g.roundRect(W / 2 - w / 2, y - f * .95, w, f * 1.7, f); g.fill(); g.fillStyle = '#fff'; g.fillText(T, W / 2, y + f * .28, W * .8); g.restore() }
-    if (look.over) look.over(g, t, V, st, S[i]); film(g, W, H, t, look.grain == null ? .10 : look.grain); g.restore();
+    const q = S[i]; const by = q.src || (S.some(s => s.src) ? '' : script.source); if (by && (q.num || q.bars || q.share || q.versus || q.points)) { const u = t - q.t0, f = V.wide ? 20 : 22, T = 'Source: ' + by; g.save(); g.globalAlpha = .75 * clamp((u - .6) * 3) * clamp((q.d - .2 - u) * 6); face(g, 'plain', f, 520); g.textAlign = 'center'; const w = Math.min(W * .8, g.measureText(T).width) + 36, y = H * (V.wide ? .955 : V.tall ? .905 : .965); g.fillStyle = 'rgba(12,10,8,.62)'; g.beginPath(); g.roundRect(W / 2 - w / 2, y - f * .95, w, f * 1.7, f); g.fill(); g.fillStyle = '#fff'; g.fillText(T, W / 2, y + f * .28, W * .8); g.restore() }
+    if (look.over) look.over(g, t, V, st, S[i]); if (Y && Y.frame) FRAME[Y.frame](g, W, H, V.accent); if (Y && Y.sign) signed(g, Y.sign, W, H); film(g, W, H, t, look.grain == null ? .10 : look.grain); g.restore();
   };
-  return { W, H, dur, shots: S, look, draw, accent: V.accent, still: j => S[j].t0 + S[j].d - TR * .7 };
+  // moving pictures brought to the moment about to be drawn, for a film that waits for each frame
+  const ready = t => Promise.all(S.filter(s => s.photo && s.photo.at && t > s.t0 - TR && t < s.t0 + s.d + TR).map(s => s.photo.at(clamp(t - s.t0, 0, s.d))));
+  return { W, H, dur, bpm, track, ready, seed: M.seed || 0, turn: S[S.turn].t0, shots: S, look, draw, accent: V.accent, still: j => S[j].t0 + S[j].d - TR * .7 };
 }

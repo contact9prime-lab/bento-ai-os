@@ -46,23 +46,51 @@ def smooth() -> bool:
     return bool(shutil.which("ffmpeg"))
 
 
-def page(reel: dict, pics: dict[str, bytes], voices: list | None = None, shape: str = "tall", w: int = 1080, exact: bool = True) -> str:
+#: the engine's files, each after the ones it stands on
+MODULES = ("base", "music", "act", "more", "reel", "looks", "sound", "film")
+
+
+def page(reel: dict, pics: dict[str, bytes], voices: list | None = None, shape: str = "tall", w: int = 1080, exact: bool = True, song: bytes = b"", clips: dict | None = None) -> str:
     """The film's page: the engine, the script and every picture, in one document that needs nothing from anywhere."""
     ui = rm.UI
     b64 = lambda b: base64.b64encode(b).decode()  # noqa: E731
     fonts = "".join(f"@font-face{{font-family:{n};font-weight:{wt};font-style:{st};src:url(data:font/woff2;base64,{b64((ui.parent / f).read_bytes())})}}" for n, f, wt, st in FONTS)
-    names = {s["thing"] for s in reel["shots"] if s.get("thing") in rm.things()}
-    d = {"js": {n: (ui / f"{n}.js").read_text(encoding="utf-8") for n in ("reel", "looks", "sound", "film")}, "reel": reel, "exact": exact, "o": {"shape": shape, "w": w, "voices": [b64(v) if v else "" for v in voices or []]},
+    names = {t for s in reel["shots"] for t in [s.get("thing"), *(s.get("things") or [])] if t in rm.things()}
+    d = {"js": {n: (ui / f"{n}.js").read_text(encoding="utf-8") for n in MODULES}, "reel": reel, "exact": exact, "o": {"shape": shape, "w": w, "voices": [b64(v) if v else "" for v in voices or []], **({"song": b64(song)} if song else {}),
+                                                         "band": [b64((ui / "band.mp3").read_bytes()), json.loads((ui / "band.json").read_text(encoding="utf-8"))]},
          "things": {n: "data:image/webp;base64," + b64((ui / f"props/{n}.webp").read_bytes()) for n in sorted(names)},
-         "pics": {n: f"data:image/{'jpeg' if n.endswith('jpg') else n.rsplit('.', 1)[1]};base64," + b64(b) for n, b in pics.items()}}
+         "pics": {n: f"data:image/{'jpeg' if n.endswith('jpg') else n.rsplit('.', 1)[1]};base64," + b64(b) for n, b in pics.items()},
+         "clips": {n: ["data:image/jpeg;base64," + b64(f) for f in F] for n, F in (clips or {}).items()},
+         "world": json.loads((ui.parent / "world-110m.json").read_text(encoding="utf-8")) if any("map" in s for s in reel["shots"]) else None}
     boot = """
 const J=JSON.parse(document.getElementById('d').textContent),U={},mod=n=>URL.createObjectURL(new Blob([J.js[n].replace(/'\\.\\/(\\w+)\\.js'/g,(m,k)=>"'"+(U[k]||m.slice(1,-1))+"'")],{type:'text/javascript'}));
-window.REEL={p:0};try{U.reel=mod('reel');U.looks=mod('looks');U.sound=mod('sound');const F=await import(mod('film')),{LOOKS}=await import(U.looks);
+window.REEL={p:0};try{for(const n of Object.keys(J.js))U[n]=mod(n);const F=await import(U.film),{LOOKS}=await import(U.looks);
 await Promise.all(['400 20px ReelAnton','italic 600 20px ReelFraunces','400 20px ReelBrush','600 20px ReelInter'].map(f=>document.fonts.load(f,'Ag')));
-const im=u=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src=u}),load={looks:{LOOKS},thing:n=>im(J.things[n]),pic:n=>im(J.pics[n])};
+const im=u=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src=u}),load={looks:{LOOKS},thing:n=>im(J.things[n]),pic:n=>im(J.pics[n]),world:async()=>J.world,
+clip:async n=>{const L=J.clips[n]||[];if(!L.length)return null;const a=await im(L[0]),c=document.createElement('canvas');c.width=a.width;c.height=a.height;const g=c.getContext('2d');g.drawImage(a,0,0);let was=0;c.at=async u=>{const i=Math.min(L.length-1,Math.max(0,Math.round(u*24)));if(i!==was){was=i;g.drawImage(await im(L[i]),0,0)}};return c}};
 window.REEL.done=await(J.exact?F.shoot:F.record)(J.reel,J.o,load,p=>{window.REEL.p=p})}catch(e){window.REEL.bad=String(e&&e.message||e)}"""
     return (f"<!doctype html><meta charset=utf-8><style>{fonts}body{{margin:0;background:#000}}</style><body><script type=\"application/json\" id=\"d\">"
             + json.dumps(d, ensure_ascii=False).replace("<", "\\u003c") + f"</script><script type=\"module\">{boot}</script>")
+
+
+async def clip_frames(p: Path, w: int = 960, secs: float = 6.5) -> list[bytes]:
+    """A clip as the pictures it is made of, 24 a second, so a film can stop on each one. [] when ffmpeg isn't here."""
+    ff = shutil.which("ffmpeg")
+    if not ff:
+        return []
+    tmp = Path(tempfile.mkdtemp(prefix="bento-clip-"))
+    try:
+        proc = await asyncio.create_subprocess_exec(ff, "-nostdin", "-loglevel", "error", "-protocol_whitelist", "file", "-t", str(secs), "-i", str(p), "-an", "-sn", "-dn",
+                                                    "-vf", f"fps=24,scale='min({w},iw)':-2", "-q:v", "4", str(tmp / "%04d.jpg"),
+                                                    stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
+        try:
+            await asyncio.wait_for(proc.wait(), 90)
+        except asyncio.TimeoutError:
+            proc.kill()
+            await proc.wait()
+        return await asyncio.to_thread(lambda: [f.read_bytes() for f in sorted(tmp.glob("*.jpg"))])
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 async def voices_for(cfg: dict, reel: dict, log=None) -> list | None:
@@ -87,18 +115,31 @@ async def film(cfg: dict, store, r: dict, look: str, shape: str = "tall", voice:
     why = cant(cfg)
     if why:
         raise RuntimeError(why)
-    if look not in rm.LOOKS or shape not in rm.SHAPES:
+    from . import reelstyle
+    style = reelstyle.load(store, look)
+    if look not in rm.LOOKS and not style or shape not in rm.SHAPES:
         raise RuntimeError("there is no such look")
-    script = {**r["reel"], "look": look, "accent": r["reel"]["accent"] if look == r["reel"]["look"] else ""}
+    script = {**json.loads(json.dumps(r["reel"])), "look": look, "accent": r["reel"]["accent"] if look == r["reel"]["look"] else "", **({"style": style} if style else {})}
     async with _lock():
         said = await voices_for(cfg, script, lambda m: store.log("reel", m)) if voice else None
-        name = f"{look}-{shape}-{rm.sig(r['reel'], look, shape, bool(said))}"
+        name = f"{look}-{shape}-{rm.sig(r['reel'], look, shape, bool(said), style)}"
         at = rm.folder(store, r["id"]) / rm.FILMS
         have = next((f for f in rm.films(store, r["id"]) if f["name"].startswith(name + ".")), None)
         if have:
             return have
-        pics = {}
+        pics, clips, song = {}, {}, b""
+        p = rm.pic_path(store, r["id"], (script.get("music") or {}).get("song") or "")
+        if p:
+            song = await asyncio.to_thread(p.read_bytes)
+        elif script.get("music"):
+            script["music"].pop("song", None)
         for s in script["shots"]:
+            p = rm.pic_path(store, r["id"], s.get("clip") or "")
+            F = await clip_frames(p, w=720 if (size or 1080) < 900 else 960) if p else []
+            if F:
+                clips[s["clip"]] = F
+            else:
+                s.pop("clip", None)
             p = rm.pic_path(store, r["id"], s.get("pic") or "")
             if p:
                 pics[s["pic"]] = await asyncio.to_thread(p.read_bytes)
@@ -106,7 +147,7 @@ async def film(cfg: dict, store, r: dict, look: str, shape: str = "tall", voice:
                 s = s.pop("pic", None)
         ff = shutil.which("ffmpeg")
         w = size or {"tall": 1080, "wide": 1920, "square": 1080}[shape]
-        html = await asyncio.to_thread(page, script, pics, said, shape, w if ff else min(w, 720), bool(ff))
+        html = await asyncio.to_thread(page, script, pics, said, shape, w if ff else min(w, 720), bool(ff), song, clips)
         got = await _run(cfg, html, tell)
         at.mkdir(mode=0o700, parents=True, exist_ok=True)
         tmp = Path(tempfile.mkdtemp(prefix="bento-reel-"))
