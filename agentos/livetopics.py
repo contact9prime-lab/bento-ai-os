@@ -30,6 +30,7 @@ ROUTES: dict[str, tuple[str, ...]] = {
     "/api/store": ("apps",),
     "/api/skills": ("skills",),
     "/api/mcp": ("mcp",),
+    "/api/connectors": ("mcp",),
     "/api/subagents": ("agents",), "/api/agents": ("agents",), "/api/avatars": ("agents",),
     "/api/hands": ("agents",), "/api/team": ("agents",), "/api/ways": ("agents",),
     "/api/flows": ("missions",), "/api/jobs": ("missions",), "/api/tasks": ("missions",),

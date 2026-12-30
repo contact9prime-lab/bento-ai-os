@@ -6468,6 +6468,12 @@ async def api_put_mcp(body: dict):
         before = state["cfg"].get("mcp_servers") or {}
         for name, conf in servers.items():
             old = before.get(name) or {}
+            # the page sends back the settings it can show. What it never saw (that this one signs in, that you
+            # signed out of it) stays, or saving anything at all made every sign-in start over
+            if isinstance(conf, dict) and conf.get("url") == old.get("url") and conf.get("command") == old.get("command"):
+                for k in ("auth", "scope", "signed_out", "title", "description"):
+                    if k in old and k not in conf:
+                        conf[k] = old[k]
             if mcp_oauth.needs_probe(conf) and conf.get("url") != old.get("url") \
                     and await mcp_oauth.asks_sign_in(conf["url"]):
                 conf["auth"] = "oauth"
@@ -9083,6 +9089,9 @@ async def api_mcp_oauth_connect(name: str, request: Request):
     if not mcp_oauth.HAVE_OAUTH:
         return JSONResponse({"error": "the installed 'mcp' package is too old for OAuth"},
                             status_code=501)
+    if conf.pop("signed_out", None) or conf.get("enabled") is False:
+        conf["enabled"] = True
+        cfgmod.save_config(state["cfg"])
     mcp_oauth.use_origin(name, _railway_origin(request))
     await state["mcp"].reload(restart=(name,))
     # The consent URL is produced by the connection attempt, a moment later.
@@ -9115,12 +9124,66 @@ async def api_mcp_oauth_disconnect(name: str):
     """Sign out: forget the tokens and the registered client, then reconnect so the
     server's state on screen matches reality immediately."""
     from . import mcp_oauth
+    conf = (state["cfg"].get("mcp_servers") or {}).get(name)
     mcp_oauth.cancel(name)
+    told = await mcp_oauth.revoke(name, str(conf.get("url") or "")) if isinstance(conf, dict) else False
     existed = mcp_oauth.forget(name)
+    if isinstance(conf, dict):
+        conf["signed_out"] = True          # it rests: a reload would have asked them to sign in again at once
+        cfgmod.save_config(state["cfg"])
     state["store"].log("system", f"mcp: signed out of '{name}'")
+    _ledger("connector.signout", f"mcp:{name}", "signed out" + ("; the service ended it too" if told else ""))
     await state["mcp"].reload(restart=(name,))
     await state["broadcast"]({"type": "config"})
-    return {"ok": True, "had_tokens": existed}
+    return {"ok": True, "had_tokens": existed, "told": told}
+
+
+@app.get("/api/connectors")
+async def api_connectors():
+    """What is connected, how each stands and what it was used for (connectors.py)."""
+    from . import connectors
+    v = await asyncio.to_thread(connectors.view, state["cfg"], state["store"], state["mcp"].status())
+    return {**v, "available": MCP_AVAILABLE}
+
+
+@app.get("/api/connectors/logo/{key}")
+async def api_connector_logo(key: str):
+    """The service's own icon. `key` names a connector; which site is asked is worked out here, never sent by a page."""
+    from . import connlogo
+    f = await connlogo.get(cfgmod.AGENTOS_HOME, connlogo.site_of(key, (state["cfg"].get("mcp_servers") or {}).get(key)))
+    if not f:
+        return Response(status_code=404, headers={"Cache-Control": "private, max-age=600"})
+    return FileResponse(f, media_type=connlogo.KINDS[f.suffix[1:]], headers={"Cache-Control": "private, max-age=86400"})
+
+
+@app.put("/api/connectors/{name}")
+async def api_connector_switch(name: str, body: dict):
+    """Switch one on or off, and only that one."""
+    conf = (state["cfg"].get("mcp_servers") or {}).get(name)
+    if not isinstance(conf, dict) or not isinstance(body.get("enabled"), bool):
+        return JSONResponse({"error": "there is no connector by that name"}, status_code=404)
+    conf["enabled"] = body["enabled"]
+    cfgmod.save_config(state["cfg"])
+    _ledger("connector.switch", f"mcp:{name}", "switched " + ("on" if body["enabled"] else "off"))
+    await state["mcp"].reload(restart=(name,))
+    return {"ok": True}
+
+
+@app.delete("/api/connectors/{name}/key")
+async def api_connector_drop_key(name: str):
+    """Signing out of one that is let in by a key: the key leaves the vault, and the connector rests."""
+    from . import connectors
+    all_ = state["cfg"].get("mcp_servers") or {}
+    if not isinstance(all_.get(name), dict):
+        return JSONResponse({"error": "there is no connector by that name"}, status_code=404)
+    all_[name], gone = connectors.drop_key(all_[name])
+    for ref in gone:
+        with contextlib.suppress(Exception):
+            await asyncio.to_thread(vaultmod.forget, ref)
+    cfgmod.save_config(state["cfg"])
+    _ledger("connector.signout", f"mcp:{name}", "its key was forgotten")
+    await state["mcp"].reload(restart=(name,))
+    return {"ok": True, "forgot": len(gone)}
 
 
 @app.post("/api/mcp/registry/{name}/docs")

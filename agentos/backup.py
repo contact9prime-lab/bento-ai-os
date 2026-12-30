@@ -77,7 +77,7 @@ MAX_HEADER = 4096
 
 #: Regenerated, cached or diagnostic: nothing a person would miss, and some of it large
 #: (the MCP catalogue is 12 MB, the speech cache is capped at hundreds of files).
-SKIP_TOP = {"snapshots", "speech-cache", "mcp_index.json", "logs", "boot.html",
+SKIP_TOP = {"snapshots", "speech-cache", "connector-logos", "mcp_index.json", "logs", "boot.html",
             "layer-shell-failed", "git-askpass.sh", "agentos-autologin.conf", "appwindow",
             # the kiosk browser's profile (screen.PROFILE_NAME): Chromium's own databases, held
             # locked while the screen shows. Walked, every start of a Pi with its screen on
