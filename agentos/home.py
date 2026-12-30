@@ -12,17 +12,20 @@ import time
 WAIT_MAX = 5
 
 
-def waiting(store, approvals: list[dict]) -> list[dict]:
+def waiting(store, approvals: list[dict], cfg: dict | None = None) -> list[dict]:
     """Steps that stop until you answer, then what the Brief asks of you. A goal's own step is
     Today's card, so it isn't listed a second time."""
-    from . import brief
+    from . import brief, company as companymod
+    ids = {c["name"]: c["id"] for c in companymod.companies(cfg)} if cfg else {}
+    whose = companymod.of_mission(cfg, store) if ids else None        # which company each item is, for a scene that shows one
     rows = [{"kind": "approval", "id": a["id"], "title": a["title"], "sub": a.get("sub") or "", "at": a.get("at") or 0}
             for a in approvals]
     with contextlib.suppress(Exception):
         for i in brief.page(store)["items"]:
             if i["state"] == "open" and i["kind"] in ("needs_you", "decide") and (i.get("source") or {}).get("type") != "goal":
                 rows.append({"kind": "decide" if i["kind"] == "decide" else "brief", "id": i["id"], "title": i["title"],
-                             "sub": i.get("mission") or "", "at": i.get("updated_at") or 0})
+                             "sub": i.get("mission") or "", "at": i.get("updated_at") or 0,
+                             "company": ids.get(whose(i.get("mission") or ""), "") if whose else ""})
     return rows
 
 

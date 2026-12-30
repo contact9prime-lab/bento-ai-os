@@ -2364,8 +2364,17 @@ def _mcp_cli(args):
     cfg = cfgmod.load_config()
     base = f"http://127.0.0.1:{cfg.get('port', 8321)}"
 
+    hdrs = {}
+    if args.action in ("list", "add", "connect", "disconnect", "signout") and (args.name or args.action == "list"):
+        # on a machine with accounts these are somebody's own connectors: signed in, as the other verbs are
+        from . import termcli
+        hdrs = termcli._login(termcli._base(cfg))
+        if "error" in hdrs:
+            print(hdrs["error"])
+            sys.exit(1)
+
     def api(path, method="GET"):
-        req = urllib.request.Request(base + path, method=method)
+        req = urllib.request.Request(base + path, method=method, headers=hdrs)
         with urllib.request.urlopen(req, timeout=90) as r:
             return _json.loads(r.read() or b"{}")
 
@@ -2401,24 +2410,28 @@ def _mcp_cli(args):
         print("\n  bento mcp add <key>   add one from the catalogue and sign in")
         return
 
-    if args.action in ("add", "connect", "disconnect") and not args.name:
+    if args.action in ("add", "connect", "disconnect", "signout") and not args.name:
         print(f"which server? try: bento mcp {args.action} canva")
         sys.exit(2)
 
     try:
         if args.action == "list":
-            for s in api("/api/mcp").get("servers", []):
-                mark = {"connected": "✓", "authorizing": "…"}.get(s["status"], "✗")
-                extra = ""
-                if s.get("auth") == "oauth" and not s.get("authorized"):
-                    extra = "  — not signed in: bento mcp connect " + s["name"]
-                print(f"  {mark} {s['name']:<18} {s['status']:<12}"
-                      f"{len(s.get('tools') or [])} tools{extra}")
+            from . import connectors
+            print(connectors.text(api("/api/connectors")))
             return
 
-        if args.action == "disconnect":
-            api(f"/api/mcp/oauth/{args.name}", method="DELETE")
-            print(f"✓ signed out of {args.name}")
+        if args.action in ("disconnect", "signout"):
+            mine = {y["name"]: y for y in api("/api/connectors")["yours"]}
+            y = mine.get(args.name) or next((y for y in mine.values() if args.name.lower() in (y["title"].lower(), y["key"])), None)
+            if not y:
+                print(f"nothing here is called '{args.name}'. See: bento mcp list")
+                sys.exit(2)
+            if y["how"] == "key":
+                api(f"/api/connectors/{y['name']}/key", method="DELETE")
+                print(f"✓ signed out of {y['title']}: its key is gone from the vault")
+            else:
+                told = api(f"/api/mcp/oauth/{y['name']}", method="DELETE").get("told")
+                print(f"✓ signed out of {y['title']}" + (", and it ended the sign-in too" if told else f". It may still list Bento in {y['title']}'s own settings"))
             return
 
         name = args.name
@@ -2431,7 +2444,7 @@ def _mcp_cli(args):
             req = urllib.request.Request(
                 base + "/api/store/mcp/install", method="POST",
                 data=_json.dumps({"registry_name": cand["registry_name"]}).encode(),
-                headers={"Content-Type": "application/json"})
+                headers={"Content-Type": "application/json", **hdrs})
             with urllib.request.urlopen(req, timeout=90) as r:
                 name = _json.loads(r.read()).get("name", args.name)
             print(f"✓ added {name}")
@@ -5649,7 +5662,7 @@ def _goals_cli(args):
                     goalbox.pick(store, "goal:" + goal(" ".join(rest[:-1]))["id"], rest[-1])
                 except goalbox.BoxError as e:
                     fail(str(e))
-            print(goalbox.words(goalbox.view(store, cfg, homemod.waiting(store, []))))
+            print(goalbox.words(goalbox.view(store, cfg, homemod.waiting(store, [], cfg))))
             return
         if act == "plan":
             from . import executors as execmod
@@ -16257,7 +16270,7 @@ def main():
     p_mcp = verb("mcp", help="MCP servers — what is connected, and add the "
                                        "first-party ones (Canva, Higgsfield, Notion…)")
     p_mcp.add_argument("action", nargs="?", default="list",
-                       choices=["list", "catalog", "find", "add", "connect", "disconnect", "claude", "key", "keys", "drop", "stdio"])
+                       choices=["list", "catalog", "find", "add", "connect", "signout", "disconnect", "claude", "key", "keys", "drop", "stdio"])
     p_mcp.add_argument("--parts", default="", help="with key: goals,projects,companies,missions,agents,apps (all when left out)")
     p_mcp.add_argument("--read-only", action="store_true", help="with key: it can't ask for changes")
     p_mcp.add_argument("--days", type=float, default=0, help="with key: when it ends by itself")

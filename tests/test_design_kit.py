@@ -45,6 +45,7 @@ KIT_APPS = {
     "25g-scripts.js": "scr-",
     "18b-themes.js": "gq",
     "25f-store-mine.js": "mreads",
+    "25h-connectors.js": "conn-",
     "11s-localmodels.js": "mdl",
     # Profile's own tabs, Logs, the Timeline and Token Analytics
     "12-memory-profile.js": "mem-",
@@ -70,7 +71,7 @@ def kit_classes():
     return set(re.findall(r"\.(k(?:-[a-z0-9]+)*)\b", css)) | {
         # states and variants the kit's own selectors combine with a kit class
         "on", "primary", "quiet", "danger", "sm", "lg", "tinted", "flush", "sunk", "wide", "end", "big",
-        "ok", "warn", "err", "acc", "dot", "done", "now", "fail",
+        "ok", "warn", "err", "acc", "dot", "done", "now", "fail", "own", "pic", "short",
     }
 
 

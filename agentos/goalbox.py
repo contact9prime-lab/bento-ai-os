@@ -342,18 +342,37 @@ def _day(iso: str) -> str:
     return gm.day_words(iso) if iso else ""
 
 
+def mine(cfg: dict | None) -> tuple[str, dict[str, str]]:
+    """(the open company's id, {id: name} of the others) when there are several, else ('', {}).
+
+    Reported with a picture: a company was open and the box held another company's goals. The scene is the company's, so what
+    stands in it is the company's and what is only the person's, as everywhere (coHere in 01m-companyscope.js); the rest is
+    said beside it, with a way there."""
+    from . import company as companymod
+    with contextlib.suppress(Exception):
+        rows = companymod.companies(cfg or {})
+        here = next((r["id"] for r in rows if r["active"]), "")
+        if here and len(rows) > 1:
+            return here, {r["id"]: r["name"] for r in rows if r["id"] != here}
+    return "", {}
+
+
 def cells(store, cfg: dict | None, waiting: list[dict] | None = None, working: list[dict] | None = None, now: float | None = None) -> tuple[list[dict], int]:
     """(what stands in the box, how many more there are), the one that matters now first."""
     from . import goals as gm, pursuit as pm
     now = time.time() if now is None else now
     had, out = picked(store), []
-    goals = [gm.view(store, g, cfg, now) for g in gm.listing(store)]
+    here, others = mine(cfg)
+    ours = lambda c: str(c or "") not in others                                          # noqa: E731
+    goals = [gm.view(store, g, cfg, now) for g in gm.listing(store) if ours(g.get("company"))]
+    home = {"goal:" + g["id"]: str(g.get("company") or "") == here for g in goals} if here else {}
     on = [_goal_cell(v, had) for v in goals if v["state"] == "active"]
-    out += sorted(on, key=lambda c: (0 if c["step"] else 1 if c["waiting"] else 2))       # listing() has them soonest finish first
+    out += sorted(on, key=lambda c: (not home.get(c["ref"], True), 0 if c["step"] else 1 if c["waiting"] else 2))       # the open company's before what is only yours; listing() has them soonest finish first
     tied = {v["working"]["id"] for v in goals if v.get("working")}
-    out += [_mission_cell(store, p, had, now) for p in pm.listing(store) if p["state"] in ("active", "paused") and p["id"] not in tied and not p["goal_id"]]
+    out += [_mission_cell(store, p, had, now) for p in pm.listing(store) if p["state"] in ("active", "paused") and p["id"] not in tied and not p["goal_id"] and ours(p.get("company"))]
     fresh = [_goal_cell(v, had) for v in goals if v["state"] == "reached" and now - (v.get("ended_at") or 0) < 7 * 86400]
-    wait, work = list(waiting or []), next((w for w in working or [] if w.get("total")), None)
+    # what waits is the company's, and whatever is nobody's: a step that needs a yes, a sign-in
+    wait, work = [w for w in waiting or [] if ours(w.get("company"))], next((w for w in working or [] if w.get("total")), None)
     extra = []
     if work:
         extra.append(_cell("work:" + work["id"], "work", "Being made now", work["title"], f"{of_words(work['done'], work['total'], 'parts')}. {_cap(work['now'] or '')}".strip(),
@@ -416,7 +435,23 @@ def view(store, cfg: dict | None, waiting: list[dict] | None = None, working: li
         r["thought"] = thought(r)
         for k in [k for k in r if k.startswith("_")]:
             r.pop(k)
-    return {"cells": out, "more": more, "sig": sig_of(rows), "things": THINGS}
+    return {"cells": out, "more": more, "sig": sig_of(rows), "things": THINGS, "elsewhere": away(store, cfg)}
+
+
+def away(store, cfg: dict | None) -> list[dict]:
+    """What you are after in your other companies: [{id, name, n}], the most first."""
+    from . import goals as gm, pursuit as pm
+    _, others = mine(cfg)
+    if not others:
+        return []
+    ids = [str(g.get("company") or "") for g in gm.listing(store) if g["state"] == "active"] + [str(p.get("company") or "") for p in pm.listing(store) if p["state"] in ("active", "paused") and not p["goal_id"]]
+    return sorted(({"id": k, "name": v, "n": ids.count(k)} for k, v in others.items() if k in ids), key=lambda r: -r["n"])
+
+
+def away_words(rows: list[dict]) -> str:
+    """'2 in Clay Room and 1 in Open Air', or ''."""
+    parts = [f"{r['n']} in {r['name']}" for r in rows]
+    return (", ".join(parts[:-1]) + " and " + parts[-1] if len(parts) > 1 else parts[0]) if parts else ""
 
 
 def words(v: dict) -> str:
@@ -429,6 +464,8 @@ def words(v: dict) -> str:
         out.append(f"{c['name']}\n  {c['point']}" + (f"  {c['sub']}" if c["sub"] else "") + (f"\n  {bar}" if bar else "") + (f"  {c['each']}" if c["each"] else ""))
     if v["more"]:
         out.append(f"and {v['more']} more: bento goals")
+    if v.get("elsewhere"):
+        out.append("In your other companies: " + away_words(v["elsewhere"]) + ". See them all: bento goals")
     return "\n\n".join(out)
 
 

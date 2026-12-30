@@ -631,7 +631,7 @@ class MCPManager(usersmod.Scoped):
             if name in keep:
                 self.servers[name] = keep[name]
                 continue
-            if not conf.get("enabled", True):
+            if not conf.get("enabled", True) or conf.get("signed_out"):     # signed out rests until a person signs in
                 srv = MCPServer(name, conf)
                 srv.status = "disabled"
                 self.servers[name] = srv
@@ -806,6 +806,7 @@ class MCPManager(usersmod.Scoped):
                 "env": srv.conf.get("env") or {},
                 "headers": srv.conf.get("headers") or {},
                 "enabled": srv.conf.get("enabled", True),
+                "signed_out": bool(srv.conf.get("signed_out")),
                 # An OAuth server has three states a key-based one does not: never
                 # signed in, waiting for the human, and signed in. The UI needs all
                 # three to avoid calling "waiting for you" an error.

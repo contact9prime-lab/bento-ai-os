@@ -983,7 +983,7 @@ select.modelchip option{background:var(--bg2);color:var(--txt)}
 /* places named in a chat, offered as doors (10f-placesuggest.js) */
 .pgo-head{font-size:var(--fs-sm,12px);color:var(--dim);padding:4px 10px 2px}
 .pgo .pgo-ic{background:none;border-radius:6px}
-.pgo .pgo-ic svg,.pgo .pgo-ic img{width:22px;height:22px}
+.pgo .pgo-ic svg,.pgo .pgo-ic img{width:22px;height:22px}.pgo .pgo-ic>img{border-radius:24%;background:#fff;object-fit:contain}
 /* your own line, first: Enter sends it */
 .pgo .pgo-me .pgo-text{overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;font-weight:500}
 .pgo .pgo-me .ats-sub{flex:none}
@@ -9888,6 +9888,7 @@ body.dev-touch #madeview .mpv-top button{min-height:44px;min-width:44px}
 .k .k-head-w{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:22px 30px 26px var(--k-page-pad);min-width:0;justify-content:center}
 .k .k-head-w>.k-back{margin:0 0 auto -8px}.k .k-head-w .k-title{font-size:44px;line-height:1.04}.k .k-head-w .k-title.say{font-size:34px}.k .k-head-w .k-acts{margin-top:8px}.k .k-head-w .k-eyebrow{color:var(--k-mute);font-weight:500;font-size:var(--fs-md)}
 .k .k-card>.k-pic{height:132px;margin:calc(-1*var(--k-pad)) calc(-1*var(--k-pad)) 2px;border-radius:calc(var(--k-r-card) - 1px) calc(var(--k-r-card) - 1px) 0 0}
+.k .k-head.k-hero.short{min-height:190px}@container k (max-width:760px){.k .k-head.k-hero.short>.k-pic{height:104px}}
 :is(.k .k-aside,.k.k-inline) .k-head.k-hero{margin:0!important;border:1px solid var(--k-line);border-radius:var(--k-r-hero);overflow:hidden}:is(.k .k-aside,.k.k-inline) .k-head-w{padding-left:24px}
 @container k (max-width:760px){.k .k-head.k-hero{grid-template-columns:minmax(0,1fr)}.k .k-head.k-hero>.k-pic{height:200px;order:-1}.k .k-head-w{padding:16px var(--k-page-pad) 22px}.k .k-head-w .k-title{font-size:34px}.k .k-head-w .k-title.say{font-size:28px}.k .k-head-w>.k-back{margin-bottom:0}}
 @container k (min-width:761px) and (max-width:1240px){.k .k-aside .k-head-w .k-title{font-size:34px}}
@@ -9900,6 +9901,26 @@ body.dev-touch #madeview .mpv-top button{min-height:44px;min-width:44px}
 .k .k-mark.sm{width:32px;height:32px;border-radius:9px}
 .k .k-mark .k-ic{width:52%;height:52%}
 .k .k-mark .k-ic svg{width:100%;height:100%}
+
+/* ---- a service's own icon, or its letter on a colour of its own ---- */
+.k .k-logo{position:relative;flex:none;width:44px;height:44px;border-radius:24%;display:inline-grid;place-items:center;overflow:hidden;color:#fff;font-size:20px;
+  background:linear-gradient(150deg,hsl(var(--hue) 62% 58%),hsl(var(--hue) 64% 40%));box-shadow:0 1px 2px color-mix(in srgb,#000 14%,transparent),inset 0 0 0 1px color-mix(in srgb,#fff 18%,transparent)}
+.k .k-logo b{font-weight:680;letter-spacing:-.02em;line-height:1}
+.k .k-logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .18s}
+.k .k-logo.pic{background:#fff;box-shadow:0 1px 2px color-mix(in srgb,#000 14%,transparent),inset 0 0 0 1px var(--k-line)}.k .k-logo.pic b{visibility:hidden}.k .k-logo.pic img{opacity:1}
+.k .k-logo.pic:after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px color-mix(in srgb,#000 10%,transparent)}
+.k .k-logo.own{background:var(--k-tone);color:var(--k-ink);box-shadow:inset 0 0 0 1px var(--k-line)}.k .k-logo.own .k-ic svg{width:22px;height:22px}
+.k .k-logo.sm{width:32px;height:32px;font-size:15px}.k .k-logo.lg{width:76px;height:76px;font-size:34px;box-shadow:var(--el-2)}.k .k-logo.lg.pic{box-shadow:var(--el-2)}.k .k-logo.xl{width:100%;height:auto;aspect-ratio:1;font-size:26px;box-shadow:var(--el-2)}.k .k-logo.xl.pic{box-shadow:var(--el-2)}
+.k .k-logos{position:absolute;inset:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,84px));gap:18px;place-content:center;padding:26px;
+  background:radial-gradient(90% 120% at 85% 10%,color-mix(in srgb,var(--acc) 16%,transparent),transparent 60%),radial-gradient(80% 110% at 5% 100%,color-mix(in srgb,var(--acc) 10%,transparent),transparent 60%)}
+@container k (max-width:760px){.k .k-logos{gap:12px;padding:18px;grid-template-columns:repeat(auto-fit,minmax(48px,58px))}}
+.k .k-conn{display:flex;flex-direction:column;gap:10px;min-width:0;padding:16px;border-radius:var(--k-r-card);background:var(--k-surface);border:1px solid var(--k-line);box-shadow:var(--el-1);transition:border-color var(--d-fast),box-shadow var(--d-fast),transform var(--d-fast)}
+.k .k-conn:hover{border-color:var(--k-line-strong);box-shadow:var(--el-2);transform:translateY(-1px)}.k .k-conn.warn{border-color:color-mix(in srgb,var(--warn) 55%,var(--k-line))}.k .k-conn.err{border-color:color-mix(in srgb,var(--err) 45%,var(--k-line))}
+.k .k-conn-o{display:flex;align-items:center;gap:12px;min-width:0;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.k .k-conn-t{display:flex;flex-direction:column;min-width:0;gap:1px}.k .k-conn-t b{font-size:var(--fs-base);font-weight:650;color:var(--k-ink);overflow-wrap:anywhere}.k .k-conn-t small{font-size:var(--fs-sm);color:var(--k-mute)}
+.k .k-conn-b{margin:0;font-size:var(--fs-md);line-height:1.45;color:var(--k-mute);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.k .k-conn-f{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:auto;padding-top:2px}.k .k-conn-f>.k-btn{margin-left:auto}
+@media (prefers-reduced-motion:reduce){.k .k-conn:hover{transform:none}}
 
 /* ---- icon ---- */
 .k .k-ic{display:inline-grid;place-items:center;flex-shrink:0}
@@ -13702,7 +13723,7 @@ function kHead(o){
   const h=kEl('header','k-head'+(o.tint?' tinted':''));kTint(h,o.tint);
   if(o.back){const bk=kBtn(o.back.label,o.back.on,{kind:'quiet',icon:'arrowLeft',size:'sm'});bk.classList.add('k-back');h.append(bk)}
   const top=kEl('div','k-head-top');
-  if(o.mark)top.append(kMark(o.mark.icon,o.mark.tint||o.tint,o.mark.size||'lg'));
+  if(o.mark)top.append(o.mark instanceof Node?o.mark:kMark(o.mark.icon,o.mark.tint||o.tint,o.mark.size||'lg'));
   const txt=kEl('div','k-head-txt');
   if(o.eyebrow)txt.append(kEl('div','k-eyebrow',o.eyebrow));
   txt.append(kEl('h1','k-title'+(o.say?' say':''),o.title));
@@ -13715,7 +13736,7 @@ function kHead(o){
 }
 
 function kHeadPic(o){
-  const h=kEl('header','k-head '+(o.strip?'k-strip':'k-hero')),w=kEl('div','k-head-w'),p=kEl('div','k-pic');
+  const h=kEl('header','k-head '+(o.strip?'k-strip':'k-hero')+(o.short?' short':'')),w=kEl('div','k-head-w'),p=kEl('div','k-pic');
   if(o.back){const bk=kBtn(o.back.label,o.back.on,{kind:'quiet',icon:'arrowLeft',size:'sm'});bk.classList.add('k-back');w.append(bk)}
   if(o.eyebrow)w.append(kEl('div','k-eyebrow',o.eyebrow));
   w.append(kEl('h1','k-title'+(o.say?' say':''),o.title));
@@ -13736,6 +13757,29 @@ function kTabs(items,active,on){
   });
   requestAnimationFrame(()=>{const b=t.querySelector('.on');if(b&&t.scrollWidth>t.clientWidth+2)t.scrollLeft=b.offsetLeft-t.offsetLeft-24});   // the open one is never cut off
   return t;
+}
+
+/* A service's own icon on a tile, taken from its own site by the machine (connlogo.py). Until it is here, and for a service
+   with none, its first letter on a colour that is always the same for that name. `icon`: one of ours, for a thing that runs here. */
+var KLOGO={};
+function kLogo(key,name,size,icon){
+  const t=kEl('span','k-logo'+(size?' '+size:'')),n=String(name||key||'?').trim();t.setAttribute('aria-hidden','true');let h=0;for(const c of n.toLowerCase())h=(h*31+c.charCodeAt(0))>>>0;
+  t.style.setProperty('--hue',[232,262,292,328,352,18,32,152,172,190,205,218][h%12]);
+  if(icon){t.classList.add('own');t.append(kIc(icon));return t}
+  t.append(kEl('b','',(n.match(/[\p{L}\p{N}]/u)||['?'])[0].toUpperCase()));
+  if(!key||KLOGO[key]==='none')return t;
+  const i=kEl('img');i.alt='';i.decoding='async';if(KLOGO[key]==='here')t.classList.add('pic');
+  i.onload=()=>{KLOGO[key]='here';t.classList.add('pic')};i.onerror=()=>{KLOGO[key]='none';t.classList.remove('pic');i.remove()};
+  i.src='/api/connectors/logo/'+encodeURIComponent(key);t.append(i);return t;
+}
+/* several of them, laid out as things on a table: the picture beside a page about what is connected */
+function kLogos(list){const w=kEl('div','k-logos');list.slice(0,9).forEach(x=>w.append(kLogo(x.key,x.name,'xl',x.icon)));return w}
+/* one service in a list of them: all of it opens its page, and the one thing to do next has a button of its own */
+function kConn(o){
+  const c=kEl('article','k-conn'+(o.tone?' '+o.tone:'')),b=kEl('button','k-conn-o'),t=kEl('span','k-conn-t');b.type='button';b.onclick=o.on;
+  t.append(kEl('b','',o.title),kEl('small','',o.by||''));b.append(o.logo,t);c.append(b);
+  if(o.body)c.append(kEl('p','k-conn-b',o.body));
+  c.append(kKids(kEl('div','k-conn-f'),o.foot||[]));return c;
 }
 
 /* A shelf: a few compartments that are always there, in the same order, each saying how many it holds and the newest.
@@ -14320,6 +14364,8 @@ function kGallery(){
     kHead({eyebrow:'Design kit',title:'Every component',sub:'What an app on the kit is built from. One primary action per view, colour that means something, short words.',
       mark:{icon:'k_layout'},tint:'#6d5bd0',actions:[kBtn('Primary',noop,{kind:'primary',icon:'plus'}),kBtn('Secondary',noop)],
       facts:['A fact','Another fact',kChip('Working','ok'),kChip('Needs you','warn')]}),
+    kSec({title:'Services'},kGrid(240,kConn({logo:kLogo('','Harbour'),title:'Harbour',by:'By Harbour Ltd',body:'Boats, moorings and tides.',on:noop,foot:[kChip('Connected','ok'),kBtn('Open',noop,{size:'sm'})]}),
+      kConn({tone:'warn',logo:kLogo('','','','folder'),title:'Files',by:'On this computer',body:'Reads and writes in one folder.',on:noop,foot:[kChip('Sign in','warn')]})),kLogos([{name:'Ada'},{name:'Bo'},{name:'Nora'}])),
     kHead({eyebrow:'With who it is about',title:'I know '+kSpell(6)+' things about you.',sub:'Whole characters from the one painter.',
       pic:kFigures([{src:avatarSrc('@me',{crop:''}),name:'You'},{src:avatarSrc('@agent',{crop:''}),name:'Bento'}])}),
     kNow({tone:'busy',icon:'refresh',eyebrow:'Fill the pottery class \u00b7 Clay Room',title:'Working',line:'Write to people who came once',facts:[kClock(Date.now()/1000-130,'For '),'12 of 40 students'],actions:[kBtn('Pause',noop)],
@@ -19708,6 +19754,8 @@ function gbFoot(){
   if(w)kids.push(gbEl('span','',(w.ok===false?'Stopped: ':'Ready: ')+w.title),gbBtn(w.ok===false?'See why':'Open it',()=>{workSeen(w);if(w.ok!==false&&w.app_id)openApp('ua_'+w.app_id);else workOpen(w.id)},'quiet line'));
   else if(n)kids.push(gbEl('span','','Next: '+n.title),gbBtn(n.button||'Start',()=>nextGo(n),'quiet line'),gbBtn('Not now',()=>nextAway(n,'later'),'quiet'));
   const more=GB.d.more,r=gbEl('div','gb-r');if(more)r.append(gbBtn('and '+more+' more',()=>{openApp('goals');goalBack()},'quiet line'));
+  // the box is the open company's: what stands in the others is named, and one press goes there
+  (GB.d.elsewhere||[]).slice(0,2).forEach(o=>r.append(gbBtn(o.n+' in '+o.name,()=>coOpenNamed(o.name),'quiet line')));
   if(GB.d.cells.some(c=>c.kind==='goal'||c.kind==='mission'))r.append(gbBtn('New goal',()=>goalStartNew(),'quiet line'));
   f.replaceChildren(gbEl('div','gb-l','',...kids),r);
 }
@@ -20094,7 +20142,7 @@ async function coOpenNamed(name){
 }
 /* Another company came to the front (01l, under its lid). */
 function companyWindows(){
-  COSEE={};
+  COSEE={};if(typeof gbNews==='function')gbNews(60);      // the Goals scene holds the open company's goals
   // a card that offered this company needn't offer it any more, and offers it again when you leave
   document.querySelectorAll('.approval .aother').forEach(x=>x.hidden=coHere(x.dataset.co));
   const typing=v=>{const a=document.activeElement;return !!(a&&/^(TEXTAREA|INPUT)$/.test(a.tagName)&&a.value&&v&&v.contains(a))};
@@ -24053,7 +24101,7 @@ function placeIsAdmin(tab,card,section){
 function placesAll(){
   placesIndexSoon();
   const ok=placeAdmin();
-  return PLACES.concat(PLACEIDX.rows).filter(p=>ok||!p.adm);
+  return PLACES.concat(PLACEIDX.rows,typeof connPlaces==='function'?connPlaces():[]).filter(p=>ok||!p.adm);
 }
 function placesIndexSoon(){
   if(PLACEIDX.busy||Date.now()-PLACEIDX.at<PLACEIDX_TTL)return;
@@ -30376,6 +30424,7 @@ function pgoPaint(){
     const r=pgoRow('',i+1);
     const ic=document.createElement('span');ic.className='ats-dot pgo-ic';
     if(typeof appIcon==='function')ic.innerHTML=appIcon(p.app,22);     // our own drawing, never typed text
+    if(p.logo&&KLOGO[p.logo]!=='none'){const g=new Image();g.alt='';g.onload=()=>{KLOGO[p.logo]='here';ic.replaceChildren(g)};g.onerror=()=>{KLOGO[p.logo]='none'};g.src='/api/connectors/logo/'+encodeURIComponent(p.logo)}
     const n=document.createElement('span');n.className='ats-name';n.textContent=p.label;
     const s=document.createElement('span');s.className='ats-sub';s.textContent=p.hint;
     r.append(ic,n,s);PGO.box.appendChild(r);
@@ -66741,25 +66790,6 @@ async function storeInstall(id){
 }
 
 /* ---- Connectors: the ones Bento knows, and a search over everything published ---- */
-var STORE_GROUP=['Work right away','Web and search','For developers','Apps you already use'];
-async function storeConnectors(){
-  const [md,cur,reg]=await Promise.all([apiJSON('/api/mcp'),apiJSON('/api/mcp/catalog').catch(()=>({})),apiJSON('/api/mcp/registry').catch(()=>({}))]);
-  MCPCFG={};   // keep the full current config so adding one doesn't wipe the rest
-  md.servers.forEach(s=>{MCPCFG[s.name]=mcpSnap(s)});
-  const manual={};(reg.registry||[]).forEach(x=>{manual[x.name]=x.doc_file});
-  const have=new Set(md.servers.map(s=>s.name)),find=kSearch('What do you want to connect? Weather, GitHub, a calendar…',STORE_DISC.q,storeDiscoverSoon);
-  find.querySelector('input').id='disc-q';
-  const box=kStack();box.dataset.found='1';box.hidden=!STORE_DISC.q;
-  const signin=cur.catalog||[],known=kStack(
-    storeYours(md,manual),
-    signin.length?kSec({title:'Sign in and it works',sub:'Nothing to copy or paste. Each opens its own sign-in page.'},kGrid(240,signin.map(e=>storeCard({title:e.title,body:e.description,
-      have:e.installed,haveWord:'Added',button:'Sign in',on:()=>mcpConnectCurated(e.registry_name)})))):null,
-    ...[3,0,1,2].filter(gi=>MCP_GROUPS[gi]).map(gi=>kSec({title:STORE_GROUP[gi]||MCP_GROUPS[gi]},kGrid(240,MCP_CATALOG.filter(e=>e.g===gi).map(e=>storeCard({
-      title:e.n,body:e.d,needs:storeNeeds(e),have:have.has(e.k),haveWord:'Connected',button:'Connect',on:async()=>{await mcpPreset(e.k);refreshApp('store')}}))))),
-    storeClaude(),storeByHand());
-  known.dataset.known='1';known.hidden=!!STORE_DISC.q;
-  return [storeConnHead(md),find,box,known];
-}
 /* what a catalogue entry wants before it works, in plain words (its own note is developer shorthand) */
 function storeNeeds(e){return e.oauth?'Asks you to sign in':e.opt?'A key helps':e.env||e.bearer?'Needs a key':''}
 function storeDiscoverSoon(v){clearTimeout(STORE_DISC.wait);STORE_DISC.wait=setTimeout(()=>storeDiscover(v.trim()),350)}
@@ -66972,39 +67002,9 @@ function galOpen(a){
 /* ================= What you have connected and what your agent knows =================
    MCP Servers and Skills were apps of their own, each a second catalogue of what the Store already showed. They are the
    Store's Connectors and Skills tabs now (APP_FOLD in 04-wm.js), so openApp('mcp') and openApp('skills') still land
-   there. Everything they managed is here: a server's tools, sign-in, on and off, its manual and removing it; the
-   connectors you set up in Claude; one added by hand; a skill read, changed and written. The actions are 16's and the
+   there. A connector and its page are 25h-connectors.js; here are the ones you set up in Claude, one added by hand, and a
+   skill read, changed and written. The actions are 16's and the
    routes'. TUI: `bento mcp`, `bento skills`. */
-function storeConnHead(md){
-  const s=md.servers||[],on=s.filter(x=>x.status==='connected'),ask=s.filter(x=>x.status==='asking'||(x.auth==='oauth'&&!x.authorized&&x.enabled)),bad=s.filter(x=>x.enabled&&!on.includes(x)&&!ask.includes(x)&&!['connecting','authorizing'].includes(x.status));
-  const say=ask.length?ask[0].name+(ask[0].status==='asking'?' is waiting for your answer.':' wants you to sign in.'):bad.length?bad[0].name+' isn\u2019t answering.'
-    :on.length?kNumWord(on.length)+(on.length===1?' service is':' services are')+' connected.':'Connect what you already use';
-  return kHead({say:true,title:say,sub:'Once it\u2019s connected, '+agentName()+' can use it in every chat.'});
-}
-function storeYours(md,manual){
-  const list=md.servers||[],off=md.available===false?kNote('Connectors need one more part of Bento: run uv add mcp, then restart.','err'):null;
-  if(!list.length)return off;
-  return kSec({title:'Yours'},off,kList(list.map(s=>{
-    const [w,tone]=mcpState(s),n=(s.tools||[]).length,wants=s.auth==='oauth'&&!s.authorized&&s.enabled,held=s.held||s.status==='asking';
-    const r=kRow({lead:kMark('k_puzzle',tone==='err'?'#b91c1c':'','sm'),title:s.name,sub:s.error||(n?kCount(n,'thing it can do','things it can do'):s.enabled?'':'Switched off'),
-      meta:[kChip(w.charAt(0).toUpperCase()+w.slice(1),tone),wants?kBtn('Sign in',()=>mcpSignIn(s.name),{size:'sm',kind:'primary'}):held?kBtn('Review',()=>ovGo('oversight:connections'),{size:'sm',kind:'primary'}):null,
-        kBtn('Open',()=>storeServer(s,manual[s.name]),{size:'sm'})].filter(Boolean)});
-    r.dataset.mcp=s.name;return r})));
-}
-/* one service: what each tool does, whether it only reads, and everything you can do to it */
-function storeServer(s,doc){
-  const tools=(s.tools||[]).map(t=>typeof t==='string'?{name:t}:t),shut=fn=>()=>{sh.close();fn()};
-  const acts=[kBtn('Remove',shut(()=>mcpDel(s.name)),{kind:'quiet',icon:'k_trash'}),
-    s.auth==='oauth'&&s.authorized?kBtn('Sign out',shut(()=>mcpSignOut(s.name))):null,
-    doc?kBtn('Read its manual',shut(()=>{docsCur=doc;openApp('docs');refreshApp('docs')})):null,
-    kBtn(s.enabled?'Switch off':'Switch on',shut(()=>mcpToggle(s.name)),{kind:s.enabled?'':'primary'})].filter(Boolean);
-  const sh=kSheet({title:s.name,sub:s.transport==='http'?'Online, at '+s.url:'Runs here: '+(s.command+' '+(s.args||'')).trim(),actions:acts},
-    s.error?kNote(s.error,s.status==='asking'?'warn':'err'):null,
-    s.instructions?kText(s.instructions.slice(0,600)+(s.instructions.length>600?'\u2026':'')):null,
-    tools.length?kSec({title:kCount(tools.length,'thing it can do','things it can do'),sub:'One that only reads isn\u2019t stopped for a yes after your agent has read something from outside.'},
-      kList(tools.map(t=>({title:t.name,sub:String(t.description||'Its server didn\u2019t say what this does.').split('\n')[0].slice(0,180),meta:[mcpReadsPick(s.name,t)].filter(Boolean)})))):kText('Its tools show here once it\u2019s connected.'));
-  sh.el.dataset.server=s.name;
-}
 /* the connectors set up in Claude: names and addresses only, each signed in to again here (claudeconn.py) */
 function storeClaude(box){
   const C=MCPCLAUDE,b=box||kStack(),ready=(C.items||[]).filter(i=>i.state==='ready');b.dataset.claude='1';
@@ -67076,6 +67076,142 @@ async function scriptOpen(name){
     s.changed?kField('What changed since your yes',kCode(s.changed)):null,
     (s.inputs||[]).length?kField('What it takes',kList(s.inputs.map(i=>({title:i.name,sub:[i.about,i.kind,i.default?'normally '+i.default:''].filter(Boolean).join(' \u00b7 ')})))):null,
     gone?null:s.changed||yes?kFold('The code, '+kCount(s.lines,'line','lines'),{},kCode(s.text)):kField('The code',kCode(s.text)));
+}
+/* ================= Connectors: the services your agent can use =================
+   Asked for as "the connectors look very simple, it needs to look professional with their logos, superb in looks and what it does",
+   and "I should have an option of signing out". The tab opens with what you have, each with its own icon and how it stands, then
+   everything there is, by what it is for. Pressing one opens its page: what to ask it, what it can look up and what it can change,
+   what it was used for, and the ways out (sign out, switch off, remove) in plain view. Which services there are and how each stands
+   is connectors.py's one answer; adding one by a key or a program is still mcpPreset (16). Text nodes and the kit only.
+   TUI: bento mcp list, connect, signout. */
+var CONN={open:'',cat:'all',d:null,all:false};
+var CONN_CATS=[['all','All'],['finance','Money'],['media','Pictures and video'],['work','Work'],['marketing','Marketing'],['web','Web and search'],['dev','For developers'],['here','On this computer']];
+var CONN_OWN={filesystem:'folder',fetch:'globe',memory:'k_book',"sequential-thinking":'k_list',git:'k_git',time:'clock',sqlite:'k_server',everything:'k_puzzle'};
+var CONN_TONE={connected:'ok',signin:'warn',waiting:'warn',asking:'warn',connecting:'acc',trouble:'err',ended:'err'};
+
+/* everything that can be connected, once each: a service you sign in to is better than its key or its program */
+function connAll(){
+  const D=CONN.d,own=new Set(D.signin.map(e=>e.key)),names=new Set(D.yours.map(y=>y.name)),cat=c=>({productivity:'work'}[c]||c);
+  return [...D.signin.map(e=>({key:e.key,title:e.title,by:e.by,about:e.about,cat:cat(e.cat),how:'You sign in',have:e.have,checked:true,page:e.page,asks:e.asks,go:()=>mcpConnectCurated(e.registry_name),word:'Connect'})),
+    ...MCP_CATALOG.filter(e=>!own.has(e.k)).map(e=>({key:e.k,title:e.n,by:'',about:e.d+'.',cat:['here','web','dev','work'][e.g]||'work',how:storeNeeds(e)||'Free, no account',have:names.has(e.k),icon:CONN_OWN[e.k]||'',asks:[],
+      go:async()=>{await mcpPreset(e.k);refreshApp('store')},word:'Connect'}))];
+}
+/* ---------- found by typing ----------
+   Asked for as "when I type higgsfield it doesn't show me that". Every connector is a row of the one index (placesAll), so Chat's
+   list, the prompt bar, the app wall and the agent's open_place all find it: yours with how it stands, the rest as something to connect. */
+var CONNIDX={rows:[],at:0,busy:false};
+function connPlaces(){
+  if(!CONNIDX.busy&&Date.now()-CONNIDX.at>60000&&!(typeof zeroScreen==='function'&&zeroScreen())){
+    CONNIDX.busy=true;fetch('/api/connectors').then(r=>r.ok?r.json():null).then(d=>{if(d)connIndex(d)}).catch(()=>{}).finally(()=>{CONNIDX.busy=false;CONNIDX.at=Date.now()});
+  }
+  return CONNIDX.rows;
+}
+function connIndex(d){
+  const was=CONN.d;CONN.d=d;const say={finance:'bank broker stocks shares trading portfolio',media:'video image picture design audio',work:'notes documents tickets',marketing:'ads campaigns social analytics',web:'search',dev:'code',here:''};
+  const row=(id,title,hint,words)=>({label:title,app:'store',hint,logo:id,tab:'',adm:false,words:['connect '+title.toLowerCase(),...words.map(w=>String(w||'').toLowerCase()).filter(Boolean)],go:()=>{STORE_TAB='extensions';CONN.open=id;openApp('store');refreshApp('store')}});
+  const mine=d.yours.map(y=>row(y.name,y.title,y.words==='Sign in'?'Yours, sign in to use it':'Yours, '+y.words.charAt(0).toLowerCase()+y.words.slice(1),[y.name,y.key,y.by,'connector'])),had=new Set(d.yours.map(y=>y.key||y.name));
+  CONNIDX.rows=[...mine,...connAll().filter(x=>!x.have&&!had.has(x.key)).map(x=>row(x.key,x.title,'Connect it',[x.key,x.by,...(say[x.cat]||'').split(' ')]))];
+  if(was)CONN.d=was;
+}
+function connLogo(y,size){return kLogo(y.key||y.name,y.title,size,y.icon||(!y.site&&CONN_OWN[y.name])||'')}
+function connAsk(text){homeSay('',text)}
+function connOpen(id){CONN.open=id;CONN.all=false;refreshApp('store')}
+
+async function storeConnectors(){
+  const [d,md,reg]=await Promise.all([apiJSON('/api/connectors'),apiJSON('/api/mcp'),apiJSON('/api/mcp/registry').catch(()=>({}))]);
+  connIndex(d);CONN.d=d;CONN.live={};MCPCFG={};md.servers.forEach(s=>{MCPCFG[s.name]=mcpSnap(s);CONN.live[s.name]=s});CONN.doc={};(reg.registry||[]).forEach(x=>{CONN.doc[x.name]=x.doc_file});
+  const all=connAll();
+  if(CONN.open){const y=d.yours.find(x=>x.name===CONN.open||x.key&&x.key===CONN.open),c=all.find(x=>x.key===CONN.open);if(y)return connPage(y);if(c)return connOffer(c);CONN.open=''}
+  const find=kSearch('Search for more: a calendar, a bank…',STORE_DISC.q,storeDiscoverSoon);find.querySelector('input').id='disc-q';
+  const box=kStack();box.dataset.found='1';box.hidden=!STORE_DISC.q;
+  const known=kStack(connYours(d),connList(all),storeClaude(),storeByHand());known.dataset.known='1';known.hidden=!!STORE_DISC.q;
+  return [connHead(d,all),d.available===false?kNote('Connectors need one more part of Bento: run uv add mcp, then restart.','err'):null,find,box,known].filter(Boolean);
+}
+function connHead(d,all){
+  const on=d.yours.filter(y=>y.stands==='connected'),ask=d.yours.find(y=>['signin','waiting','asking'].includes(y.stands)),bad=d.yours.find(y=>['trouble','ended'].includes(y.stands));
+  const say=ask?ask.title+(ask.stands==='asking'?' is waiting for your answer.':' wants you to sign in.'):bad?bad.title+' isn\u2019t answering.':on.length?kNumWord(on.length)+(on.length===1?' service is':' services are')+' connected.':'Connect what you already use.';
+  const show=d.yours.length?d.yours:all.filter(x=>x.checked);
+  return kHead({say:true,short:true,title:say,sub:agentName()+' can use what you connect in every chat. You stay signed in with the service, and you can sign out here.',pic:kLogos(show.map(x=>({key:x.site||x.checked||!x.name?x.key||x.name:'',name:x.title,icon:!x.site&&CONN_OWN[x.name]||''})))});
+}
+function connYours(d){
+  if(!d.yours.length)return null;
+  return kSec({title:'Yours'},kGrid(260,d.yours.map(y=>{
+    const go=['signin','signed_out','waiting'].includes(y.stands)?kBtn('Sign in',()=>mcpSignIn(y.name),{size:'sm',kind:'primary'}):y.stands==='asking'||y.stands==='ended'?kBtn('Review',()=>ovGo('oversight:connections'),{size:'sm',kind:'primary'})
+      :y.stands==='off'?kBtn('Switch on',()=>connSwitch(y,true),{size:'sm'}):null;
+    const c=kConn({logo:connLogo(y),title:y.title,by:y.by?'By '+y.by:y.online?'Added by you':'Runs on this computer',tone:CONN_TONE[y.stands]==='err'?'err':CONN_TONE[y.stands]==='warn'?'warn':'',
+      body:y.why||(y.used.n?`Used ${kCount(y.used.n,'time','times')} in the last ${d.days} days, last ${connWhen(y.used.last)}.`:y.stands==='connected'?'Ready, and not used yet.':y.stands==='off'?'It rests until you switch it on.':y.stands==='signed_out'?'Bento has forgotten its sign-in.':'')||y.about,
+      on:()=>connOpen(y.name),foot:[kChip(y.words,CONN_TONE[y.stands]||'',true),go].filter(Boolean)});
+    c.dataset.mcp=y.name;return c})));
+}
+function connWhen(at){const s=Date.now()/1000-at;return s<90?'just now':s<5400?kCount(Math.round(s/60),'minute','minutes')+' ago':s<129600?kCount(Math.round(s/3600),'hour','hours')+' ago':kCount(Math.round(s/86400),'day','days')+' ago'}
+function connList(all){
+  const cats=CONN_CATS.filter(([id])=>id==='all'||all.some(x=>x.cat===id)),L=all.filter(x=>!x.have&&(CONN.cat==='all'||x.cat===CONN.cat));
+  const seg=kSeg(cats.map(([value,label])=>({value,label})),CONN.cat,v=>{CONN.cat=v;refreshApp('store')});seg.setAttribute('aria-label','What it is for');
+  return kSec({title:'Everything you can connect',sub:'Each one asks you first. Nothing is connected until you say so.'},seg,L.length?kGrid(260,L.map(x=>{
+    const c=kConn({logo:connLogo(x),title:x.title,by:x.by?'By '+x.by:x.cat==='here'?'Runs on this computer':x.how==='Free, no account'?'':'Runs on this computer',body:x.about,on:()=>connOpen(x.key),foot:[kChip(x.how),connGo(x,'sm')]});
+    c.dataset.conn=x.key;return c})):kText('You have all of these.'));
+}
+function connGo(x,size){const b=kBtn(x.word,async()=>{b.disabled=true;try{await x.go()}finally{b.disabled=false}},{size,kind:size?'':'primary'});return b}
+function connBack(){return {label:'All connectors',on:()=>connOpen('')}}
+
+/* ---------- one you could connect ---------- */
+function connOffer(x){
+  return [kHead({back:connBack(),mark:connLogo(x,'lg'),title:x.title,sub:x.about,facts:[x.by?'By '+x.by:null,x.checked?kChip('Checked by Bento','ok'):null,x.how].filter(Boolean),actions:[connGo(x,''),x.page?kLink('Its own page',x.page):null].filter(Boolean)}),
+    x.asks.length?connAsks(x.asks,'What you could ask'):null,
+    kSec({title:'What happens when you connect it'},kList([
+      x.checked?{lead:kMark('lock','','sm'),title:'You sign in on '+x.title+'\u2019s own page',sub:'Bento never sees your password.'}:x.how==='Free, no account'?{lead:kMark('power','','sm'),title:'It starts',sub:'There is no account to make.'}:{lead:kMark('keys','','sm'),title:'You give it a key',sub:'It is kept in your vault, and nobody can read it back.'},
+      {lead:kMark('shield','','sm'),title:agentName()+' sees what it can do',sub:'Looking things up just happens. Anything that changes something asks you first.'},
+      {lead:kMark('k_out','','sm'),title:'You can sign out any time',sub:'On this page, in one press.'}]))].filter(Boolean);
+}
+function connAsks(asks,title){return kSec({title},kList(asks.map(a=>({lead:kMark('k_chat','','sm'),title:a,on:()=>connAsk(a)}))))}
+
+/* ---------- one of yours ---------- */
+function connPage(y){
+  const s=CONN.live[y.name]||{},signin=['signin','signed_out','waiting'].includes(y.stands),can=y.how!=='open'&&y.stands!=='signed_out'&&!(y.how==='signin'&&!s.authorized);
+  const acts=[signin?kBtn('Sign in',()=>mcpSignIn(y.name),{kind:'primary'}):y.stands==='off'?kBtn('Switch on',()=>connSwitch(y,true),{kind:'primary'}):['asking','ended'].includes(y.stands)?kBtn('Review',()=>ovGo('oversight:connections'),{kind:'primary'})
+      :y.stands==='trouble'?kBtn('Try again',()=>connSwitch(y,true),{kind:'primary'}):kBtn('Ask '+agentName()+' about it',()=>connAsk(y.asks[0]||'What can you do for me with '+y.title+'?'),{kind:'primary',icon:'k_chat'}),
+    can?kBtn('Sign out',()=>connSignOut(y)):null].filter(Boolean);
+  const tools=(s.tools||[]).map(t=>typeof t==='string'?{name:t}:t),out=[
+    kHead({back:connBack(),mark:connLogo(y,'lg'),title:y.title,sub:y.about||'',facts:[kChip(y.words,CONN_TONE[y.stands]||'',true),y.by?'By '+y.by:null,y.checked?'Checked by Bento':null].filter(Boolean),actions:acts}),
+    y.why?kNote(y.why,y.stands==='asking'?'warn':'err'):null,
+    y.stands==='connected'?kGrid(138,kStat(y.used.n,`times used, ${CONN.d.days} days`),kStat(y.used.n?connWhen(y.used.last):'Not yet','last used'),kStat(y.reads,'things it can look up'),kStat(y.acts,'things it can change')):null,
+    y.asks.length&&y.stands==='connected'?connAsks(y.asks,'Try asking'):null,
+    connTools(y,tools),connWho(y),connAccount(y,s,can)].filter(Boolean);
+  out[0].dataset.server=y.name;return out;
+}
+/* a tool's own name in words, what its service says it does, how often it was used, and whether it asks */
+function connTools(y,tools){
+  if(!tools.length)return y.stands==='connected'?kText('It hasn\u2019t said what it can do.'):null;
+  const say=n=>{const w=n.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/[_-]+/g,' ').trim();return w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()},n=t=>y.used.tools[t.name]||0;
+  const part=(title,sub,L)=>{if(!L.length)return null;L.sort((a,b)=>n(b)-n(a));const few=CONN.all?L:L.slice(0,6);
+    return kSec({title,sub},kList(few.map(t=>({title:say(t.name),sub:connFirst(t.description)+(n(t)?' Used '+kCount(n(t),'time','times')+'.':''),meta:[mcpReadsPick(y.name,t)].filter(Boolean)}))),L.length>few.length?kBar({},kBtn('Show all '+L.length,()=>{CONN.all=true;refreshApp('store')})):null)};
+  return kStack(part('What it can look up','These don\u2019t change anything, so they just happen.',tools.filter(t=>t.reads)),part('What it can change',agentName()+' asks you before any of these.',tools.filter(t=>!t.reads)));
+}
+function connFirst(d){const t=String(d||'').split('\n')[0].trim(),m=t.match(/^.{20,170}?[.!?](?=\s|$)/);return m?m[0]:t.length>170?t.slice(0,167).replace(/\s+\S*$/,'')+'\u2026':t||'Its service didn\u2019t say what this does.'}
+function connWho(y){
+  const rows=[...y.needed.map(w=>({lead:kMark(w.kind==='mission'?'k_flag':'agent','','sm'),title:w.name,sub:w.kind==='mission'?'A mission that may use it':'An agent that was given it',on:w.kind==='mission'?()=>{openApp('jobs');if(typeof msOpen==='function')setTimeout(()=>msOpen(w.name),300)}:()=>placeSettings('agent')()})),
+    ...y.used.who.filter(([n])=>!y.needed.some(w=>w.name===n)).map(([n,c])=>({lead:kMark(n?'agent':'user','','sm'),title:n||agentName(),sub:'Used it '+kCount(c,'time','times')+' in the last '+CONN.d.days+' days'}))];
+  return rows.length?kSec({title:'Who uses it'},kList(rows)):null;
+}
+function connAccount(y,s,can){
+  const doc=CONN.doc[y.name],row=(title,sub,b)=>({title,sub,meta:[b]});
+  return kSec({title:'Your connection'},kList([
+    y.how==='signin'?row(can?'Signed in':'Not signed in',can?(y.signed_at?'Last renewed '+connWhen(y.signed_at)+'. ':'')+'Signing out makes Bento forget it, and asks '+y.title+' to end it too.':'You sign in on '+y.title+'\u2019s own page.',can?kBtn('Sign out',()=>connSignOut(y),{size:'sm'}):kBtn('Sign in',()=>mcpSignIn(y.name),{size:'sm'}))
+      :y.how==='key'?row('Let in by a key','It is in your vault. Signing out forgets it.',kBtn('Sign out',()=>connSignOut(y),{size:'sm'})):null,
+    s.enabled!==false&&y.stands!=='signed_out'?row('Switched on','Off, it rests and keeps its sign-in.',kBtn('Switch off',()=>connSwitch(y,false),{size:'sm'})):null,
+    doc?row('Its manual','What Bento wrote down about using it.',kBtn('Read it',()=>{docsCur=doc;openApp('docs');refreshApp('docs')},{size:'sm'})):null,
+    row('Where it is',s.transport==='http'?s.url||'':'Runs here: '+((s.command||'')+' '+(s.args||'')).trim(),y.page?kLink('Its own page',y.page):null),
+    row('Take it off','It leaves your list. Nothing is deleted at '+y.title+'.',kBtn('Remove',async()=>{CONN.open='';await mcpDel(y.name)},{size:'sm',kind:'danger'}))].filter(Boolean).map(r=>({...r,meta:r.meta.filter(Boolean)}))));
+}
+async function connSwitch(y,on){
+  try{await apiJSON('/api/connectors/'+encodeURIComponent(y.name),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:on})});toast(y.title+(on?' is starting':' is switched off'));refreshApp('store');if(on)setTimeout(()=>refreshApp('store'),2500)}catch(e){toast(e.message,{kind:'err'})}
+}
+async function connSignOut(y){
+  if(!await osConfirm('Sign out of '+y.title+'?',agentName()+' stops using it'+(y.needed.length?', and so do '+y.needed.map(w=>w.name).slice(0,3).join(', '):'')+'. You can sign in again any time.',{confirmText:'Sign out'}))return;
+  try{
+    const key=y.how==='key',d=await apiJSON(key?'/api/connectors/'+encodeURIComponent(y.name)+'/key':'/api/mcp/oauth/'+encodeURIComponent(y.name),{method:'DELETE'});
+    toast(key?'Signed out of '+y.title+'. Its key is gone.':d.told?'Signed out. '+y.title+' ended it too.':'Signed out. '+y.title+' may still list Bento in its own settings.',{ms:6500});refreshApp('store');
+  }catch(e){toast(e.message,{kind:'err'})}
 }
 /* ================= app studio (agentic builder) =================
 

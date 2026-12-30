@@ -308,6 +308,8 @@ of them walked. The Town shows your agents at work. This shows what the work is 
 
 ![The Goals scene by day: a red lacquer box with six compartments. Stepping stones for a half marathon with today's step and an I did it button, two of ten parcels for customers, coins for a kiln, two sealed letters waiting, three empty places for swimming lessons and nineteen of forty bowls](screenshots/goals-scene-desk.jpg)
 
+**With several companies, the box is the open one's**: its goals, then any that are only yours. Under the box it says how many stand in your other companies; press one to go there.
+
 - **Read it, or press it.** Each compartment says the one thing to know, and today's step has its
   buttons right there. Press a compartment and you go inside: how far you are, today's step, what
   Bento needs to know and what comes next. Esc comes back out.

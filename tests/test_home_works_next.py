@@ -165,7 +165,7 @@ def test_home_is_one_answer_for_the_page_the_phone_and_the_terminal(store):
 
 def test_an_approval_on_home_is_in_words_and_everything_on_it_can_be_pressed():
     srv = (ROOT / "agentos" / "server.py").read_text()
-    hv = srv[srv.index("def _home_view("):][:900]
+    hv = srv[srv.index("def _home_asks("):][:900]
     assert '.get("goal") or e.get("name"' in hv, "the tool's own name is the last resort"
     js = (JS / "01j-home.js").read_text()
     assert "innerHTML" not in js and "kBtn(" in js

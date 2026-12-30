@@ -52,25 +52,6 @@ async function storeInstall(id){
 }
 
 /* ---- Connectors: the ones Bento knows, and a search over everything published ---- */
-var STORE_GROUP=['Work right away','Web and search','For developers','Apps you already use'];
-async function storeConnectors(){
-  const [md,cur,reg]=await Promise.all([apiJSON('/api/mcp'),apiJSON('/api/mcp/catalog').catch(()=>({})),apiJSON('/api/mcp/registry').catch(()=>({}))]);
-  MCPCFG={};   // keep the full current config so adding one doesn't wipe the rest
-  md.servers.forEach(s=>{MCPCFG[s.name]=mcpSnap(s)});
-  const manual={};(reg.registry||[]).forEach(x=>{manual[x.name]=x.doc_file});
-  const have=new Set(md.servers.map(s=>s.name)),find=kSearch('What do you want to connect? Weather, GitHub, a calendar…',STORE_DISC.q,storeDiscoverSoon);
-  find.querySelector('input').id='disc-q';
-  const box=kStack();box.dataset.found='1';box.hidden=!STORE_DISC.q;
-  const signin=cur.catalog||[],known=kStack(
-    storeYours(md,manual),
-    signin.length?kSec({title:'Sign in and it works',sub:'Nothing to copy or paste. Each opens its own sign-in page.'},kGrid(240,signin.map(e=>storeCard({title:e.title,body:e.description,
-      have:e.installed,haveWord:'Added',button:'Sign in',on:()=>mcpConnectCurated(e.registry_name)})))):null,
-    ...[3,0,1,2].filter(gi=>MCP_GROUPS[gi]).map(gi=>kSec({title:STORE_GROUP[gi]||MCP_GROUPS[gi]},kGrid(240,MCP_CATALOG.filter(e=>e.g===gi).map(e=>storeCard({
-      title:e.n,body:e.d,needs:storeNeeds(e),have:have.has(e.k),haveWord:'Connected',button:'Connect',on:async()=>{await mcpPreset(e.k);refreshApp('store')}}))))),
-    storeClaude(),storeByHand());
-  known.dataset.known='1';known.hidden=!!STORE_DISC.q;
-  return [storeConnHead(md),find,box,known];
-}
 /* what a catalogue entry wants before it works, in plain words (its own note is developer shorthand) */
 function storeNeeds(e){return e.oauth?'Asks you to sign in':e.opt?'A key helps':e.env||e.bearer?'Needs a key':''}
 function storeDiscoverSoon(v){clearTimeout(STORE_DISC.wait);STORE_DISC.wait=setTimeout(()=>storeDiscover(v.trim()),350)}

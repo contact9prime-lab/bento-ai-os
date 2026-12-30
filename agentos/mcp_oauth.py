@@ -300,6 +300,44 @@ def has_tokens(name: str, url: str) -> bool:
     return True
 
 
+def signed_at(name: str, url: str) -> float:
+    """When this sign-in was last renewed or made, or 0. The marker says it; the vault isn't opened."""
+    try:
+        raw = json.loads(_token_path(name, url).read_text())
+        return float(raw.get("updated_at") or 0) if raw.get("has_tokens") else 0
+    except Exception:                                                 # noqa: BLE001
+        return 0
+
+
+async def revoke(name: str, url: str) -> bool:
+    """Tell the service to end this sign-in (RFC 7009), before it is forgotten here. True when the service said it did;
+    many have no such door, and then its own settings page is where Bento is taken off."""
+    try:
+        raw = await asyncio.to_thread(_read, name, url)
+    except Locked:
+        return False
+    tok, cl = raw.get("tokens") or {}, raw.get("client") or {}
+    if not (tok.get("access_token") or tok.get("refresh_token")):
+        return False
+    try:
+        asm = ((raw.get("documents") or {}).get("server") or (await _find_documents(url)).get("server") or {})
+        door = str(asm.get("revocation_endpoint") or "")
+        if not door:
+            return False
+        from . import mcp_client, netguard
+        done = False
+        async with netguard.client(timeout=8.0, local_ok=mcp_client._local_ok()) as c:
+            for kind in ("refresh_token", "access_token"):
+                if tok.get(kind):
+                    form = {"token": tok[kind], "token_type_hint": kind, "client_id": str(cl.get("client_id") or "")}
+                    if cl.get("client_secret"):
+                        form["client_secret"] = cl["client_secret"]
+                    done = (await c.post(door, data=form)).status_code == 200 or done
+        return done
+    except Exception:                                                 # noqa: BLE001
+        return False
+
+
 def forget(name: str) -> bool:
     """Disconnect: drop tokens AND the registered client.
 

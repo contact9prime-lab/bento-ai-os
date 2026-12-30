@@ -281,6 +281,33 @@ abilities. Add them in the **Store**, under **Connectors** — the
 catalog covers the most renowned servers, one click each, and prompts for whatever credential the
 service needs. You can also add a custom `stdio` (command) or `http` (URL) server.
 
+### The Connectors page
+
+![Connectors: what is yours with each service's own icon and how it stands, and everything else you can connect](screenshots/connectors.png)
+
+**Store → Connectors** shows what you have connected first, each with its own icon and how it stands, then everything else, by what it is for: money, pictures
+and video, work, marketing, the web, developers, and tools that run on this computer. Press one to open its page.
+
+![Higgsfield's own page: ask about it, sign out, how often it was used, and things to ask](screenshots/connectors-page.png)
+
+![The same page on a phone, with Sign out beside Ask about it](screenshots/connectors-phone.png)
+
+| On its page | What it tells you or does |
+|---|---|
+| **Ask about it**, Try asking | Opens a chat with the question already in it |
+| What it can look up | Reading. It just happens |
+| What it can change | Your agent asks you first. The menu beside each one changes that |
+| Who uses it | The missions and agents that may, and who did in the last 30 days, read from the Ledger |
+| **Sign out** | Bento forgets the sign-in and asks the service to end it too. It stays signed out until you press Sign in |
+| **Switch off** | It rests and keeps its sign-in |
+| **Remove** | It leaves your list. Nothing is deleted at the service |
+
+A connector that is let in by a key signs out by forgetting the key. When a service has no way to be told, Bento says so, and you can take Bento off in that service's own settings.
+
+**Where the icons come from.** Bento asks each service's own website for the icon it shows on a phone's home screen and keeps it for a month. None of them ship with Bento. For services in
+the catalogue whose site only answers a person's browser, it asks DuckDuckGo's icon service; that list is the same for everybody, so it says nothing about you. A connector you added
+yourself is asked of its own site only. No icon means a tile with its first letter.
+
 ### Tools that only read
 
 Each tool in Store → Connectors says whether it only reads or changes things. The server's own mark is
@@ -365,7 +392,7 @@ Add one from anywhere:
 bento mcp catalog              # what is on offer
 bento mcp add canva            # add it and start sign-in
 bento mcp list                 # what is connected, and what is waiting for you
-bento mcp disconnect canva     # forget the tokens and the registration
+bento mcp signout canva        # forget the sign-in, and tell Canva to end it
 ```
 
 ### Catalog & authentication

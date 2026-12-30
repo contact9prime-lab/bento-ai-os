@@ -372,4 +372,31 @@ def test_the_terminal_has_it(w, capsys):
     out = gb.words(gb.view(store, cfg, home.waiting(store, [])))
     assert "Ten paying customers\n  Two of ten customers." in out and "●●○○○○○○○○" in out
     main = (ROOT / "agentos/__main__.py").read_text()
-    assert '"box"])' in main and "goalbox.words(goalbox.view(store, cfg, homemod.waiting(store, [])))" in main
+    assert '"box"])' in main and "goalbox.words(goalbox.view(store, cfg, homemod.waiting(store, [], cfg)))" in main
+
+
+def test_the_box_is_the_open_companys_and_the_rest_is_named(w, monkeypatch):
+    """Reported with a picture: one company was open and the box held another company's goals."""
+    from agentos import company, home
+    cfg, store = w
+    a = company.create(cfg, store, "Clay Room")["id"]
+    b = company.create(cfg, store, "Open Air")["id"]
+    for title, co in (("Fill the pottery class", a), ("Sell fifty kites", b), ("Read twelve books", "none"), ("Find two shops", a)):
+        g = goals.create(cfg, store, title, unit="things", from_n=0, to_n=10, plan=[], company="none")["goal"]
+        store.db.execute("UPDATE goals SET company=? WHERE id=?", ("" if co == "none" else co, g["id"]))
+    names = lambda v: [c["name"] for c in v["cells"] if c["kind"] == "goal"]     # noqa: E731
+    v = gb.view(store, cfg)
+    assert names(v) == ["Sell fifty kites", "Read twelve books"] and v["elsewhere"] == [{"id": a, "name": "Clay Room", "n": 2}]
+    assert "In your other companies: 2 in Clay Room" in gb.words(v)
+    company.switch(cfg, store, a)
+    v2 = gb.view(store, cfg)
+    assert names(v2)[-1] == "Read twelve books" and set(names(v2)) == {"Fill the pottery class", "Find two shops", "Read twelve books"} and v2["sig"] != v["sig"]
+    # the letters too: another company's wait in that company, nobody's wait everywhere
+    wait = [{"title": "x", "company": b}, {"title": "y", "company": a}, {"title": "z"}]
+    mail = next(c for c in gb.view(store, cfg, wait)["cells"] if c["kind"] == "mail")
+    assert mail["waiting"] == 2 and "Two need you" in mail["point"]
+    # one company, or none: there is nobody to mix it up with
+    monkeypatch.setattr(company, "companies", lambda c: [{"id": a, "name": "Clay Room", "active": True}])
+    v3 = gb.view(store, cfg, wait)
+    assert v3["elsewhere"] == [] and len(names(v3)) == 4
+    assert home.waiting(store, []) == home.waiting(store, [], cfg)

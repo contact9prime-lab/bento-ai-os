@@ -179,7 +179,7 @@ CATALOG: list[dict] = [
         "vendor": "fal.ai",
         "homepage": "https://fal.ai",
         "remote_url": "https://mcp.fal.ai/mcp",
-        "description": "Fast hosted generative media — image, video and audio "
+        "description": "Fast hosted generative media: image, video and audio "
                        "models behind one endpoint.",
     },
     {

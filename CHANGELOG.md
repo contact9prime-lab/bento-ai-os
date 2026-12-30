@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.149.0 — 2026-12-30
+
+Asked for as "the connectors look very simple, it needs to look professional with their logos" and "I should have an option of signing out".
+
+- **Connectors, redesigned** (Store → Connectors): what you have comes first, each with its own logo and how it stands, then everything you can connect, by what it is for.
+- **Every connector has its own page**: questions to ask it, what it can look up, what it can change, how often it was used, and which missions and agents use it.
+- **Sign out**, at the top of its page. Bento forgets the sign-in and tells the service to end it. It stays signed out until you sign in again.
+- Switch off keeps the sign-in; Remove takes it off your list.
+- Type a service's name in Chat and it's offered above the box: yours with how it stands, or Connect it.
+- Fixed: adding or changing one connector could make the others ask you to sign in again.
+- **Fixed: the Goals scene showed other companies' goals.** With several companies it now holds the open one's, then what is only yours, and its letters count the same way. The others are named under the
+  box, one press away.
+- In the terminal: `bento mcp list` says how each stands and how much it was used, `bento mcp signout NAME`, and both work on a machine with accounts.
+
 ## 0.148.1 — 2026-12-30
 
 - **Signing in to a service works whichever address you opened Bento at.** Reported with Higgsfield: after allowing it, the browser ended on `{"error":"sign in required"}`. The service comes back to

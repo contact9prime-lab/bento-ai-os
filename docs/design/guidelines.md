@@ -58,6 +58,9 @@ or dark, plain or immersive.
 | Header with a picture | `kHeadPic` (through `kHead` with `pic`) | A page about one thing that has a picture: the picture runs to the edge, the words stand beside it at 44px, above it on a phone. The title says what somebody wants to know first ("5 of 21.1 km."), the name goes in the eyebrow. |
 | Tabs | `kTabs` | The parts of one thing. Words with a line under the one you're on, scrolling on a phone. |
 | Stepper | `kStepper` | Where a wizard is: numbered steps, the one you're on lit, done ones can be gone back to. On a phone only the current step keeps its name. |
+| Logo | `kLogo` | A service's own icon, from its own site, or its letter on a colour that is always the same. Only beside the thing it belongs to. |
+| Logos | `kLogos` | Several of them as the picture of a page about what is connected. |
+| Service | `kConn` | One service in a list: its logo, who makes it, one line, how it stands, and the one thing to do next. |
 | Shelf | `kShelf` | A few compartments that are always in the same place and the same order, with how many each holds and the newest. For things somebody comes back to find. |
 | Section | `kSec` | A titled group with one line under the title and its own actions on the right. |
 | Card | `kCard` | A thing or a group of fields. With `on` it's pressable and lifts on hover; `selected` rings it; `tint` washes it. |
