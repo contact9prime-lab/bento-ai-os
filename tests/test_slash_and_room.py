@@ -287,5 +287,6 @@ def test_the_moon_gets_the_earth_and_nobody_else_carries_it(box):
 
 def test_the_same_picture_moves_over_when_the_page_is_drawn_again():
     js = (UI / "src/js/24zn-workroom.js").read_text()
-    assert "had&&had.src===src)return put(had.b)" in js
+    # moved when it stands nowhere else, else a copy that paints in the same frame: moved always, it left the other place empty
+    assert "return put(e,roomPicOpen(key,src));return put(e,had.b)" in js and "i.decoding='sync'" in js
     assert "roomPic('goal',g.id" in (UI / "src/js/27f-goals.js").read_text()

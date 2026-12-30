@@ -94,6 +94,13 @@ name is said to it: `/missions 1 try the Monday people first`. `/goals new run 1
 
 ![Typing a slash lists the chat's commands above the box](screenshots/chat/chat-slash-desk.png)
 
+## Say who should answer
+
+Type **@** at the start of a message. The open company's departments come first, then its people. After them come people who work in no company, and your other companies by name (picking one asks to open it).
+
+- `@Research find three suppliers` gives the task to that department. Its head leads it.
+- `@price-watcher what changed today?` is answered by that one agent.
+
 ## The right side: what a chat is about
 
 Beside a chat stands what it is about, with its controls. You can run it all from here, and each thing opens its own window.
@@ -105,7 +112,9 @@ Beside a chat stands what it is about, with its controls. You can run it all fro
 - **An app's chat**: the app, what it may do and its saved versions.
 - **Any chat**: what waits for your yes, what is being done (with Stop), what it made, and the services it used.
 - **An ordinary chat** can go further: make it a goal, do it regularly, make an app of it, connect a service, or carry on from your phone.
-- **No chat open**: what waits for you, what is being done, your goals and your projects. Press one and its chat opens in the middle.
+- **No chat open**: what waits for you, what is being done, your goals and your projects. Press one and its chat opens in the middle. It also lists who works in the open company: press a department or a person and a message to them is started.
+
+With several companies it shows the open one's things. What waits for you in another is one line with that company's name.
 
 The button at the top right of the chat puts the side away and brings it back. In a narrow window, and on a phone, it opens over the chat.
 
@@ -178,6 +187,8 @@ leads back. It is the same thread in both places, so what you say in either is h
 the goal sends out and gets back shows in both.
 
 ![Chat with the Goals tab open: a goal's own chat, with how far the goal is and the way back to it](screenshots/chat-goals-tab.png)
+
+What a goal asks you waits here as a card, and you answer it on the card. Once it is answered, here or anywhere else, the card says what you said.
 
 ## When you've already said it
 

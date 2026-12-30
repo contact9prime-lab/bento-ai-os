@@ -1524,7 +1524,7 @@ def answer(store, aid: str, yes: bool | None, text: str = "", now: float | None 
     _unfile(store, aid)
     note(store, a["pid"], "you", line_, now, a["step_id"], {"ask": aid})
     from . import goalsession
-    goalsession.said(store, get(store, a["pid"]) or {}, line_)
+    goalsession.said(store, get(store, a["pid"]) or {}, line_, aid)
     if a["kind"] == "action" and st != "approved":
         _answered(store, a["step_id"], st == "done", "You said no, so it didn't go out." if a["state"] == "waiting" else "It didn't go out.", now)
     if a["kind"] == "step" and not yes:

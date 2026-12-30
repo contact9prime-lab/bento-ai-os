@@ -935,6 +935,7 @@ select.modelchip option{background:var(--bg2);color:var(--txt)}
 .ats{position:fixed;z-index:9600;max-height:min(340px,50vh);overflow:auto;padding:4px;border-radius:var(--r-md,12px);
   background:var(--bg2);border:1px solid var(--line);box-shadow:var(--el-4,0 10px 30px rgba(0,0,0,.35))}
 .ats-row{display:flex;align-items:center;gap:10px;min-height:var(--tap,40px);padding:4px 10px;border-radius:var(--r-sm,8px);cursor:pointer}
+.ats-sec{padding:9px 10px 3px;font-size:var(--fs-sm,12px);font-weight:600;color:var(--dim)}
 .ats-row.on,.ats-row:hover{background:color-mix(in srgb,var(--acc) 18%,transparent)}
 .ats-row .av,.ats-dot{width:26px;height:26px;flex:none;border-radius:50%;image-rendering:pixelated}
 .ats-dot{display:inline-grid;place-items:center;color:#fff;font-size:13px;background:var(--bg3)}
@@ -19446,7 +19447,7 @@ function homeSeen(){return !document.body.classList.contains('has-win')}
 /* something Home shows changed: read it again, once for a burst of news */
 function homeNews(ms){
   if(typeof gbNews==='function')gbNews(ms);
-  if(typeof csdNews==='function')csdNews(ms);       // the right side of Chat (10m-chatside.js)
+  if(typeof csdNews==='function')csdNews(ms);if(typeof goalRanAsks==='function')goalRanAsks(ms);       // the right side of Chat (10m-chatside.js)
   if(HOME.t)return;
   HOME.t=setTimeout(()=>{HOME.t=0;homeLoad(true)},ms||500);
 }
@@ -20186,7 +20187,8 @@ async function coOpenNamed(name){
 }
 /* Another company came to the front (01l, under its lid). */
 function companyWindows(){
-  COSEE={};if(typeof gbNews==='function')gbNews(60);      // the Goals scene holds the open company's goals
+  COSEE={};if(typeof atsForget==='function')atsForget();if(typeof csdNews==='function')csdNews(80);       // who @ reaches, and the right side of Chat
+  if(typeof gbNews==='function')gbNews(60);      // the Goals scene holds the open company's goals
   // a card that offered this company needn't offer it any more, and offers it again when you leave
   document.querySelectorAll('.approval .aother').forEach(x=>x.hidden=coHere(x.dataset.co));
   const typing=v=>{const a=document.activeElement;return !!(a&&/^(TEXTAREA|INPUT)$/.test(a.tagName)&&a.value&&v&&v.contains(a))};
@@ -30265,15 +30267,18 @@ function atsMatch(d,q){
   const k=q.toLowerCase().replace(/[\s_-]+/g,'');
   const has=s=>String(s||'').toLowerCase().replace(/[\s_&-]+/g,'').startsWith(k)
     ||String(s||'').toLowerCase().split(/[\s_&-]+/).some(w=>w.startsWith(q.toLowerCase().trim()));
-  const out=[];
-  (d.departments||[]).forEach(x=>{if(!k||has(x.name))out.push({kind:'dept',name:x.name,
-    sub:(x.head?'head '+x.head+' · ':'')+x.people+' '+(x.people===1?'person':'people'),hex:x.hex,head:x.head,desk:x.desk})});
-  (d.agents||[]).forEach(x=>{if(!k||has(x.name)||has(x.title))out.push({kind:'agent',name:x.name,
-    sub:[x.title,x.dept].filter(Boolean).join(' · ')||'specialist'})});
+  // whose they are: the open company's departments and people, then everybody who works in none, then your other companies
+  const mine=d.company||'Your team',out=[],put=(sec,x)=>out.push({sec,...x});
+  (d.departments||[]).forEach(x=>{if(!k||has(x.name))put(mine,{kind:'dept',name:x.name,
+    sub:(x.head?'led by '+x.head+' · ':'')+x.people+' '+(x.people===1?'person':'people'),hex:x.hex,head:x.head})});
+  const man=x=>({kind:'agent',name:x.name,sub:[x.title,x.dept].filter(Boolean).join(' · ')||'specialist'}),fit=x=>!k||has(x.name)||has(x.title)||(x.own&&has(x.dept));
+  (d.agents||[]).filter(x=>x.own&&fit(x)).forEach(x=>put(mine,man(x)));
+  const any=out.length>0||(d.departments||[]).length>0;
+  (d.agents||[]).filter(x=>!x.own&&fit(x)).forEach(x=>put(any?'In no company':'Your agents',man(x)));
   // another of your companies: '@Acme' asks whether to open it (company.parse_company)
-  (d.companies||[]).forEach(x=>{if(!k||has(x.name))out.push({kind:'co',name:x.name,
-    sub:'company · asks to open it'+(x.about?' · '+x.about:'')})});
-  return out.slice(0,8);
+  (d.companies||[]).forEach(x=>{if(!k||has(x.name))put('Your other companies',{kind:'co',name:x.name,
+    sub:'asks to open it'+(x.about?' · '+x.about:'')})});
+  return out.slice(0,40);
 }
 function atsClose(){if(ATS.box){ATS.box.remove();ATS.box=null}ATS.items=[];ATS.el=null}
 function atsPaint(){
@@ -30283,13 +30288,15 @@ function atsPaint(){
     // a tap chooses; pointerdown so the field keeps its focus and caret
     ATS.box.addEventListener('pointerdown',e=>{const r=e.target.closest('[data-i]');if(!r)return;
       e.preventDefault();atsPick(+r.dataset.i)})}
-  ATS.box.innerHTML=ATS.items.map((x,i)=>`<div class="ats-row${i===ATS.sel?' on':''}" data-i="${i}" role="option" aria-selected="${i===ATS.sel}">
+  const many=new Set(ATS.items.map(x=>x.sec)).size>1||!!(ATS.data||{}).company;
+  ATS.box.innerHTML=ATS.items.map((x,i)=>(many&&(!i||ATS.items[i-1].sec!==x.sec)?`<div class="ats-sec" role="presentation">${esc(x.sec)}</div>`:'')+`<div class="ats-row${i===ATS.sel?' on':''}" data-i="${i}" role="option" aria-selected="${i===ATS.sel}">
     ${x.kind==='dept'?`<span class="ats-dot" style="background:${esc(x.hex||'#64748b')}">▦</span>`
       :x.kind==='co'?'<span class="ats-dot">⌂</span>'
       :(typeof avatarImg==='function'&&avatarImg(x.name,'ats-av'))||'<span class="ats-dot">@</span>'}
     <span class="ats-name">${x.kind==='agent'?'@'+esc(x.name):esc(x.name)}</span>
-    <span class="ats-sub">${x.kind==='dept'?(x.desk?'department · ':'department, no desk · '):''}${esc(x.sub)}</span></div>`).join('');
-  const r=el.getBoundingClientRect(),w=Math.min(360,innerWidth-32);
+    <span class="ats-sub">${x.kind==='dept'?'department · ':''}${esc(x.sub)}</span></div>`).join('');
+  const at=ATS.box.querySelector('.on');if(at&&ATS.sel)at.scrollIntoView({block:'nearest'});else ATS.box.scrollTop=0;
+  const r=el.getBoundingClientRect(),w=Math.min(400,innerWidth-32);
   ATS.box.style.width=w+'px';
   ATS.box.style.left=Math.max(16,Math.min(r.left,innerWidth-w-16))+'px';
   // above the field when there is room (composers sit at the bottom), else below it
@@ -31447,13 +31454,13 @@ function madeChange(name){
 
    Faces: GUI and SUI. A phone opens it as a sheet over the chat (the same drawing). TUI: `bento home`, `bento goals`,
    `bento job` and `bento project` have the same controls. */
-var CSIDE={cid:undefined,d:null,goal:null,proj:null,app:null,seq:0,t:0,el:null,more:{}};
+var CSIDE={cid:undefined,d:null,goal:null,proj:null,app:null,team:null,seq:0,t:0,el:null,more:{}};
 function csdOpenIn(app,then){openApp(app);if(then)setTimeout(then,90)}
 async function csdLoad(cid){
   const seq=++CSIDE.seq;if(CSIDE.cid!==cid)Object.assign(CSIDE,{cid,d:null,goal:null,proj:null,app:null,more:{}});
-  let d=null,goal=null,proj=null,app=null;
+  let d=null,goal=null,proj=null,app=null,team=null;
   try{
-    if(!cid){await Promise.all([homeLoad(true),typeof goalsList==='function'?goalsList(true):null]);proj=await apiJSON('/api/projects').catch(()=>null)}
+    if(!cid){await Promise.all([homeLoad(true),typeof goalsList==='function'?goalsList(true):null]);proj=await apiJSON('/api/projects').catch(()=>null);team=await atsLoad()}
     else{
       d=await apiJSON('/api/chat/side/'+encodeURIComponent(cid));
       const a=d.about||{};
@@ -31463,7 +31470,7 @@ async function csdLoad(cid){
     }
   }catch(e){d=CSIDE.d||{err:true}}
   if(seq!==CSIDE.seq)return;
-  Object.assign(CSIDE,{d,goal,proj,app});csdPaint();
+  Object.assign(CSIDE,{d,goal,proj,app,team});csdPaint();
 }
 /* something changed: read it again in a moment, once however many said so, and only while somebody can see it */
 function csdNews(ms){if(!CSIDE.el||!CSIDE.el.isConnected||CSIDE.t)return;CSIDE.t=setTimeout(()=>{CSIDE.t=0;if(chatRightShown()&&!document.hidden)csdLoad(currentConv||null)},ms||350)}
@@ -31484,16 +31491,17 @@ function csdGoal(g){
     kBar({},kChip(st.words,st.tone),g.left?kChip(g.left):null),
     kBar({},kBtn('Open the goal',open,{size:'sm',icon:'k_flag'}),kBtn('Show me',()=>lookOpen({kind:'goal',id:g.id}),{size:'sm',icon:'sparkles'})));
   top.dataset.side='goal';
-  const say=m?kNow({small:true,tone:(PURSUIT_NOW[s.state]||PURSUIT_NOW.asleep)[0],icon:(PURSUIT_NOW[s.state]||PURSUIT_NOW.asleep)[1],eyebrow:'Right now',title:s.title,line:s.line||'',
-    actions:[on?kBtn('Pause',()=>csdGo(pursuitDo('pause','','Paused. It does nothing until you say carry on.',{},m.id)),{size:'sm',icon:'k_pause'}):m.state==='paused'?kBtn('Carry on',()=>csdGo(pursuitDo('resume','','\u2713 Working again.',{},m.id)),{size:'sm',kind:'primary'}):null,
-      m.limits?kBtn('Limits',()=>goalLimits(m),{size:'sm',kind:'quiet'}):null].filter(Boolean)}):null;
-  if(say)say.dataset.side='now';
   // what it asks: a plain question or a yes is answered here; what needs its whole card (before it starts, a change of way) is one press away
   const asks=m?(m.waiting||[]):[],beside=new Set((m&&m.missions||[]).flatMap(x=>x.asks||[])),big=a=>a.first||a.kind==='brief'||a.kind==='turn';
   const here=asks.filter(a=>!big(a)&&!(beside.has(a.id)&&a.kind!=='question')),far2=asks.some(big);
-  const ask=[far2?kAsk({title:'It needs your answer before it goes on'},[kBtn('Answer it',open,{kind:'primary',size:'sm'})]):null,...here.slice(0,2).map(pursuitWaiting),here.length>2?kBar({},kBtn('And '+(here.length-2)+' more',open,{size:'sm',kind:'quiet'})):null].filter(Boolean);
+  const held=far2&&s&&s.ask&&asks.some(a=>big(a)&&a.id===s.ask);            // the card that says it waits has the button: never asked twice
+  const ask=[far2&&!held?kAsk({title:'It needs your answer before it goes on'},[kBtn('Answer it',open,{kind:'primary',size:'sm'})]):null,...here.slice(0,1).map(pursuitWaiting),here.length>1?kBar({},kBtn('And '+(here.length-1)+' more',open,{size:'sm',kind:'quiet'})):null].filter(Boolean);
   if(!m&&g.next)ask.push(goalStepCard(g));
   if(!m)(g.questions||[]).slice(0,1).forEach(q=>ask.push(goalQuestionCard(g,q)));
+  const say=m?kNow({small:true,tone:(PURSUIT_NOW[s.state]||PURSUIT_NOW.asleep)[0],icon:(PURSUIT_NOW[s.state]||PURSUIT_NOW.asleep)[1],eyebrow:'Right now',title:s.title,line:s.line||'',
+    actions:[held?kBtn('Read it and answer',open,{size:'sm',kind:'primary'}):null,on?kBtn('Pause',()=>csdGo(pursuitDo('pause','','Paused. It does nothing until you say carry on.',{},m.id)),{size:'sm',icon:'k_pause'}):m.state==='paused'?kBtn('Carry on',()=>csdGo(pursuitDo('resume','','\u2713 Working again.',{},m.id)),{size:'sm',kind:'primary'}):null,
+      m.limits?kBtn('Limits',()=>goalLimits(m),{size:'sm',kind:'quiet'}):null].filter(Boolean)}):null;
+  if(say)say.dataset.side='now';
   const sent=m?[...new Map([...(m.missions||[]),...(m.sent||[])].map(x=>[x.id,x])).values()]:[],aims=(g.aims||[]).filter(a=>a.state!=='done'),done=(g.aims||[]).length-aims.length,has=g.has&&g.has.counts;
   return kStack(top,ask.filter(Boolean).length?csdPart('asks','Needs you',...ask):null,say,
     sent.length?csdPart('missions','Missions',csdMore('missions',sent.map(x=>missionRow(x,m,true)),3)):null,
@@ -31569,13 +31577,25 @@ function csdFurther(d){
 }
 function csdSay(t){const i=$('#input');if(!i)return;i.value=t;i.dispatchEvent(new Event('input'));i.focus();i.setSelectionRange(t.length,t.length)}
 
+/* who works in the open company: a department takes a task, a person answers. Pressing one writes its address, and you say the rest */
+function csdTeam(d){
+  const own=((d||{}).agents||[]).filter(a=>a.own),ds=(d||{}).departments||[];if(!ds.length)return null;
+  const to=n=>()=>csdSay('@'+n+' ');
+  const rows=[...ds.map(x=>{const r=kRow({lead:kMark('team',x.hex,'sm'),title:x.name,sub:'Department'+(x.head?', led by '+x.head:''),on:to(x.name)});r.dataset.to=x.name;return r}),
+    ...own.map(a=>{const r=kRow({lead:kFace(avatarSrc(a.name)),title:a.name,sub:[a.title,a.dept].filter(Boolean).join(' \u00b7 '),on:to(a.name)});r.dataset.to=a.name;return r})];
+  return csdPart('team',d.company||'Your team',csdMore('team',rows,5));
+}
+
 /* ---- no chat open: everything, one press from its chat ---- */
 function csdDesk(){
-  const h=(typeof HOME!=='undefined'&&HOME.d)||{},goals=(((typeof GOALS!=='undefined'&&GOALS&&GOALS.d)||{}).goals||[]).filter(g=>g.state==='active'&&coHere(g.company_name||'')),ps=((CSIDE.proj||{}).projects||[]).slice(0,4);
+  const h=(typeof HOME!=='undefined'&&HOME.d)||{},goals=(((typeof GOALS!=='undefined'&&GOALS&&GOALS.d)||{}).goals||[]).filter(g=>g.state==='active'&&coHere(g.company_name||'')),ps=((CSIDE.proj||{}).projects||[]).filter(p=>coHere((p.company||{}).name||'')).slice(0,4);
   const chat=cid=>()=>{if(typeof convTab==='function')convTab('goals');openConv(cid)};
-  return [(h.waiting||[]).length?csdPart('waiting','Waiting for you',csdMore('waiting',h.waiting.map(w=>kRow(homeWait(w))),4)):null,
+  const wait=(h.waiting||[]).filter(w=>coHere(w.company_name)),away={};(h.waiting||[]).forEach(w=>{if(!coHere(w.company_name))away[w.company_name]=(away[w.company_name]||0)+1});
+  const rest=Object.entries(away).map(([n,k])=>{const r=kRow({lead:kMark('bell','var(--warn)','sm'),title:n,sub:k===1?'One thing waits for you there':k+' things wait for you there',on:()=>coOpenNamed(n)});r.dataset.away=n;return r});
+  return [wait.length||rest.length?csdPart('waiting','Waiting for you',wait.length?csdMore('waiting',wait.map(w=>kRow(homeWait(w))),4):null,rest.length?kList(rest):null):null,
     (h.working||[]).length?csdPart('work','Being done now',kStack(...h.working.slice(0,3).map(homeWork))):null,
     goals.length?csdPart('goals','Your goals',csdMore('goals',goals.map(g=>{const t=goalTint(g),r=kRow({lead:kMark('k_flag',t,'sm'),title:g.title,sub:[g.progress_words,g.standing.words].filter(Boolean).join(' \u00b7 '),on:g.conversation_id?chat(g.conversation_id):()=>goalOpen(g.id)});r.dataset.goal=g.id;return r}),5)):null,
+    csdTeam(CSIDE.team),
     ps.length?csdPart('projects','Your projects',kList(ps.map(p=>kRow({lead:kMark('k_layout',p.tint,'sm'),title:p.title||p.name,sub:p.kind_label||'',on:()=>projChat(p.name,'')})))):null,
     csdPart('further','Start something',kBar({},kBtn('A goal',()=>goalStartNew(),{size:'sm',icon:'k_flag'}),kBtn('A mission',()=>csdOpenIn('jobs',()=>jobGo('new')),{size:'sm',icon:'zap'}),kBtn('A project',()=>csdOpenIn('projects',()=>projStartNew()),{size:'sm',icon:'k_layout'}),kBtn('An app',()=>openApp('studio'),{size:'sm',icon:'grid'}))),
   ];
@@ -42449,12 +42469,13 @@ function pursuitYes(a,small){
   const apart=a.kind==='more'&&a.setup?kBtn('Don\u2019t count setting up',()=>say(true,a.setup),{kind:'quiet'}):null;if(apart)apart.dataset.ask='setup';
   return [read,a.allow?kBtn('Allow this kind\u2026',()=>pursuitAllow(a),{kind:'quiet'}):null,always,apart,kBtn(w[1],()=>say(false)),yes];
 }
+function pursuitAnswer(a){
+  if(a.kind!=='question'&&a.kind!=='onward')return kBar({},...pursuitYes(a));
+  const say=pursuitSay(a),i=kInput({label:'Your answer',placeholder:'Your answer',enter:v=>{if(v.trim()){kUsed(i);say(true,v.trim())}}});
+  return kBar({},...(a.choices||[]).map(x=>kBtn(x,()=>say(true,x),{size:'sm'})),i,kBtn('Answer',()=>{if(!i.value.trim())return i.focus();const v=i.value.trim();kUsed(i);say(true,v)},{kind:'primary'}),a.kind==='onward'?null:kBtn('I\u2019d rather not say',()=>say(false),{kind:'quiet'}));
+}
 function pursuitWaiting(a){
-  const say=pursuitSay(a);let c;
-  if(a.kind==='question'||a.kind==='onward'){
-    const i=kInput({label:'Your answer',placeholder:'Your answer',enter:v=>{if(v.trim()){kUsed(i);say(true,v.trim())}}});
-    c=kAsk({title:a.title,sub:a.sub,tall:true},[...(a.choices||[]).map(x=>kBtn(x,()=>say(true,x),{size:'sm'})),i,kBtn('Answer',()=>{if(!i.value.trim())return i.focus();const v=i.value.trim();kUsed(i);say(true,v)},{kind:'primary'}),a.kind==='onward'?null:kBtn('I\u2019d rather not say',()=>say(false),{kind:'quiet'})]);
-  }else c=kAsk({title:a.title,sub:a.sub},pursuitYes(a));
+  const ask=a.kind==='question'||a.kind==='onward',c=kAsk({title:a.title,sub:a.sub,...(ask?{tall:true}:{})},[...pursuitAnswer(a).childNodes]);
   c.dataset.ask=a.id;return c;
 }
 /* a yes in advance: made from one exact step, so the person sees which parts stay, which may change and what it costs */
@@ -42838,7 +42859,7 @@ function missionJoin(flow,title){
    A mission that is out stays live: who is on it and what they are doing, read every few seconds while it is on screen.
 
    Built from the kit, text nodes only: a mission's words may be a web page's. GUI, phone and SUI: this. TUI: `bento goals show`. */
-var GSAID={IC:{out:['zap','#6d5bd0'],back:['check','#15803d'],failed:['k_alert','#b45309'],showed:['sparkles','#1d4ed8'],ask:['bell','#b45309'],said:['k_chat','#64748b']},t:0,busy:false};
+var GSAID={at:0,IC:{out:['zap','#6d5bd0'],back:['check','#15803d'],failed:['k_alert','#b45309'],showed:['sparkles','#1d4ed8'],ask:['bell','#b45309'],said:['k_chat','#64748b']},t:0,busy:false};
 function goalRan(msg){
   const w=(msg.meta||{}).goal_work;if(!w)return null;
   const [ic,tint]=GSAID.IC[w.kind]||GSAID.IC.said,open=w.mission?e=>missionOpen(w.mission,!!(e&&e.currentTarget&&goalRoot()&&goalRoot().contains(e.currentTarget))):()=>goalOpen(w.goal);
@@ -42847,15 +42868,39 @@ function goalRan(msg){
   else if(w.kind==='back')el=kCard({eyebrow:w.whole<0?'Back, not finished':'Back',title:w.title,sub:w.said||'',mark:{icon:ic,tint}},
     kBar({},...(w.files||[]).slice(0,4).map(f=>kBtn(f.kind==='report'?'Read it':f.name,()=>goalFileOpen({...f,ext:(f.path.split('.').pop()||'').toLowerCase()}),{size:'sm',icon:(GOAL_FILE_IC[f.kind]||GOAL_FILE_IC.data)[0]})),kBtn('See the mission',open,{size:'sm',kind:'quiet'})));
   else if(w.kind==='failed')el=kCard({eyebrow:'Not finished',title:w.title,sub:w.why?w.why.replace(/\.$/,'')+'.':'',mark:{icon:ic,tint}},kBar({},kBtn('See what it did',open,{size:'sm',kind:'quiet'})));
-  else if(w.kind==='ask')el=kCard({eyebrow:'Waits for you',title:w.title,sub:w.body||'',mark:{icon:ic,tint}},kBar({},kBtn('Answer it on the goal',()=>goalOpen(w.goal),{size:'sm'})));
+  else if(w.kind==='ask')el=goalRanAsk(w,w.now);
+  else if(w.twin)return null;                                             // the card above says it already
   else el=kText(w.words||msg.content);
   const r=kInline(el);r.dataset.goalWork=w.kind;r.dataset.said=msg.id||'';
   if(w.kind==='out'){r.dataset.live=w.mission;goalRanSoon(300)}
+  if(w.kind==='ask'){r.dataset.goalAsk=w.ask;r._w=w;if(!w.now)goalRanAsks(40);else if(w.now.over)r.dataset.over='1'}
   return r;
+}
+/* something it asked. While it waits it is answered right here; what needs its whole page (before it starts, how it would be done, a
+   change of direction) goes there. Answered from anywhere, it says so and asks nothing: reported as "the ones that are already
+   answered are still shown there", because the message was written when it was asked. */
+function goalRanAsk(w,now){
+  if(now&&now.over)return kCard({eyebrow:now.words.startsWith('You ')?'Answered':'Closed',title:w.title,sub:now.words,mark:{icon:now.words.startsWith('You ')?'check':'k_info',tint:now.words.startsWith('You ')?'#15803d':'#64748b'}});
+  const a=now&&now.view,big=!a||a.first||a.kind==='brief'||a.kind==='turn',mark={icon:'bell',tint:'#b45309'};
+  if(big)return kCard({eyebrow:'Waits for you',title:w.title,sub:w.body||'',mark},kBar({},kBtn('Answer it on the goal',()=>goalOpen(w.goal),{size:'sm',kind:'primary'})));
+  return kCard({eyebrow:'Waits for you',title:w.title,sub:w.body||'',mark},pursuitAnswer(a));
+}
+/* the cards on screen that still wait, read again: after an answer anywhere, and whenever this goal's news arrives */
+function goalRanAsks(ms){
+  if(GSAID.at)return;GSAID.at=setTimeout(async()=>{
+    GSAID.at=0;const open=[...document.querySelectorAll('[data-goal-ask]:not([data-over])')];if(!open.length)return;
+    let d;try{d=(await apiJSON('/api/goal-asks?ids='+[...new Set(open.map(e=>e.dataset.goalAsk))].slice(0,40).join(','))).asked}catch(e){return}
+    open.forEach(e=>{const n=d[e.dataset.goalAsk];if(!n||!e.isConnected)return;
+      const was=JSON.stringify([(e._w.now||{}).over,((e._w.now||{}).view||{}).id]);e._w.now=n;if(was===JSON.stringify([n.over,(n.view||{}).id]))return;
+      if(!n.over&&e.contains(document.activeElement)&&document.activeElement.value)return;           // not under somebody typing the answer
+      e.replaceChildren(goalRanAsk(e._w,n));if(n.over)e.dataset.over='1'})
+  },ms||300);
 }
 /* a new line while the chat is open: once, wherever that thread is on screen */
 function goalRanLive(ev){
-  const add=box=>{if(!box||box.querySelector('[data-said="'+CSS.escape(ev.message.id)+'"]'))return;const el=goalRan(ev.message);if(!el)return;
+  const w=(ev.message.meta||{}).goal_work||{};if(w.kind==='said')goalRanAsks(60);
+  const add=box=>{if(!box||box.querySelector('[data-said="'+CSS.escape(ev.message.id)+'"]'))return;const last=box.lastElementChild;if(w.kind==='said'&&w.ask&&last&&last.dataset.goalAsk===w.ask)return;       // its card is right above and is about to say it
+    const el=goalRan(ev.message);if(!el)return;
     const first=box.querySelector('.cp-empty,.empty');if(first)first.remove();box.append(el);stickDown(box)};
   document.querySelectorAll('.cp-feed').forEach(f=>{const p=f._panel;if(p&&(p._pinned||p.dataset.thread)===ev.conversation_id)add(f)});
   if(typeof feed!=='undefined'&&feed&&currentConv===ev.conversation_id)add(feed);
@@ -64806,12 +64851,17 @@ function roomPic(kind,id,ref){
   clearTimeout(ROOMPIC.t);ROOMPIC.t=setTimeout(roomPicsLoad,80);return e;
 }
 function roomPics(){return [...document.querySelectorAll('[data-room]')]}
+function roomPicOpen(key,src){
+  const [kind,id]=key.split('/'),b=wrEl('button','rm-open'),i=wrEl('img');b.type='button';b.setAttribute('aria-label','Open its room');b.onclick=ev=>{ev.stopPropagation();lookOpen({kind,id})};i.alt='';i.decoding='sync';i.src=src;b.append(i);return b;      // one already fetched is there in the same frame (measured), so a redraw never blinks
+}
 function roomPicPaint(e){
   const src=(ROOMPIC.d[e.dataset.room]||{}).src;if(!src||e.dataset.shown===src)return;e.dataset.shown=src;
-  const key=e.dataset.room,[kind,id]=key.split('/'),had=ROOMPIC.el[key],put=b=>{e.className='rm-pic';e.hidden=false;e.replaceChildren(b)};
-  if(had&&had.src===src)return put(had.b);                    // the page is drawn again every few seconds while something is on: the same picture moves over, so it never blinks
-  const b=wrEl('button','rm-open'),i=wrEl('img');b.type='button';b.setAttribute('aria-label','Open its room');b.onclick=ev=>{ev.stopPropagation();lookOpen({kind,id})};
-  i.alt='';b.append(i);i.onload=()=>{ROOMPIC.el[key]={src,b};roomPics().forEach(x=>{if(x.dataset.room===key){x.className='rm-pic';x.hidden=false;x.replaceChildren(b)}})};i.src=src;
+  const key=e.dataset.room,had=ROOMPIC.el[key],put=(x,b)=>{x.className='rm-pic';x.hidden=false;x.replaceChildren(b)};
+  // the page is drawn again every few seconds while something is on: the same picture moves over, so it never blinks. One that is on
+  // screen somewhere else stays there, and this place gets its own: moved, it left an empty box beside the chat of a goal whose page was open
+  if(had&&had.src===src){if(had.b.isConnected&&!e.contains(had.b))return put(e,roomPicOpen(key,src));return put(e,had.b)}
+  const b=roomPicOpen(key,src),i=b.firstChild,done=()=>{ROOMPIC.el[key]={src,b};roomPics().filter(x=>x.dataset.room===key).forEach((x,n)=>put(x,n?roomPicOpen(key,src):b))};
+  if(i.complete&&i.naturalWidth)done();else i.onload=done;
 }
 async function roomPicsLoad(){
   for(const e of roomPics()){

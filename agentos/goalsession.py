@@ -92,6 +92,61 @@ def ask(store, p: dict, a: dict) -> None:
     _say(store, p, "ask", _text(p, "Something waits for the person on this goal.", f"This waits for you: {a['title']}"), None, ask=a["id"], what=a["kind"], title=a["title"], body=a["body"][:400])
 
 
-def said(store, p: dict, words: str) -> None:
+def said(store, p: dict, words: str, ask: str = "") -> None:
     if words:
-        _say(store, p, "said", _text(p, "The goal answered or changed something.", words), None, words=words)
+        _say(store, p, "said", _text(p, "The goal answered or changed something.", words), None, words=words, **({"ask": ask} if ask else {}))
+
+
+def ended(a: dict | None) -> str:
+    """How something that was asked stands, in the person's words. '' while it still waits for them."""
+    if not a:
+        return "No longer needed."
+    st, kind, text = a["state"], a["kind"], str(a["answer"] or "").strip()
+    if st in ("waiting", "unsure"):
+        return ""
+    if st == "dropped":
+        return "No longer needed."
+    if st == "expired":
+        return "Nobody answered in time."
+    if kind == "question":
+        return f"You said: {text}" if st == "answered" and text else "You left that to Bento." if a["args"].get("clear") else "You'd rather not say."
+    if st == "refused":
+        return "You said no." + (f" {text}" if text else "")
+    return "You said yes." + (" It didn't work." if st == "failed" else " It's done." if st == "done" and kind == "action" else "")
+
+
+def standing(store, ids: list[str]) -> dict[str, dict]:
+    """{ask id: {over, words, view}} for what this chat asked. The message was written when it was asked and never changes, so how
+    it stands is read each time it is shown: a card that says it waits for an answer you gave is a question asked twice."""
+    import time
+    from . import pursuit as pm
+    out: dict[str, dict] = {}
+    for aid in dict.fromkeys(str(i or "") for i in ids if i):
+        a = pm.ask_get(store, aid)
+        words = ended(a)
+        out[aid] = {"over": bool(words), "words": words}
+        p = pm.get(store, a["pid"]) if a and not words else None
+        if a and not words and not p:
+            out[aid] = {"over": True, "words": "No longer needed."}
+        elif p:
+            out[aid]["view"] = pm.ask_view(p, a, time.time(), store)
+    return out
+
+
+def stand(store, messages: list[dict]) -> list[dict]:
+    """A chat's messages with each question's standing on it (`meta.goal_work.now`), and the line that only repeats an answer
+    the card above it already shows marked `twin`. Written on what is sent, never on what is kept."""
+    works = [(i, (m.get("meta") or {}).get("goal_work") or {}) for i, m in enumerate(messages)]
+    asked = [w["ask"] for _, w in works if w.get("kind") == "ask" and w.get("ask")]
+    if not asked:
+        return messages
+    now = standing(store, asked)
+    for i, w in works:
+        if w.get("kind") == "ask" and w.get("ask"):
+            w["now"] = now[w["ask"]]
+        elif w.get("kind") == "said" and i:
+            was = works[i - 1][1]
+            if was.get("kind") == "ask" and (was.get("now") or {}).get("over") and was["now"]["words"].startswith("You ") and (
+                    w.get("ask") == was["ask"] or str(w.get("words") or "").startswith(str(was.get("title") or "\0"))):
+                w["twin"] = True
+    return messages

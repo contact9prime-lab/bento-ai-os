@@ -12,13 +12,13 @@
 
    Faces: GUI and SUI. A phone opens it as a sheet over the chat (the same drawing). TUI: `bento home`, `bento goals`,
    `bento job` and `bento project` have the same controls. */
-var CSIDE={cid:undefined,d:null,goal:null,proj:null,app:null,seq:0,t:0,el:null,more:{}};
+var CSIDE={cid:undefined,d:null,goal:null,proj:null,app:null,team:null,seq:0,t:0,el:null,more:{}};
 function csdOpenIn(app,then){openApp(app);if(then)setTimeout(then,90)}
 async function csdLoad(cid){
   const seq=++CSIDE.seq;if(CSIDE.cid!==cid)Object.assign(CSIDE,{cid,d:null,goal:null,proj:null,app:null,more:{}});
-  let d=null,goal=null,proj=null,app=null;
+  let d=null,goal=null,proj=null,app=null,team=null;
   try{
-    if(!cid){await Promise.all([homeLoad(true),typeof goalsList==='function'?goalsList(true):null]);proj=await apiJSON('/api/projects').catch(()=>null)}
+    if(!cid){await Promise.all([homeLoad(true),typeof goalsList==='function'?goalsList(true):null]);proj=await apiJSON('/api/projects').catch(()=>null);team=await atsLoad()}
     else{
       d=await apiJSON('/api/chat/side/'+encodeURIComponent(cid));
       const a=d.about||{};
@@ -28,7 +28,7 @@ async function csdLoad(cid){
     }
   }catch(e){d=CSIDE.d||{err:true}}
   if(seq!==CSIDE.seq)return;
-  Object.assign(CSIDE,{d,goal,proj,app});csdPaint();
+  Object.assign(CSIDE,{d,goal,proj,app,team});csdPaint();
 }
 /* something changed: read it again in a moment, once however many said so, and only while somebody can see it */
 function csdNews(ms){if(!CSIDE.el||!CSIDE.el.isConnected||CSIDE.t)return;CSIDE.t=setTimeout(()=>{CSIDE.t=0;if(chatRightShown()&&!document.hidden)csdLoad(currentConv||null)},ms||350)}
@@ -49,16 +49,17 @@ function csdGoal(g){
     kBar({},kChip(st.words,st.tone),g.left?kChip(g.left):null),
     kBar({},kBtn('Open the goal',open,{size:'sm',icon:'k_flag'}),kBtn('Show me',()=>lookOpen({kind:'goal',id:g.id}),{size:'sm',icon:'sparkles'})));
   top.dataset.side='goal';
-  const say=m?kNow({small:true,tone:(PURSUIT_NOW[s.state]||PURSUIT_NOW.asleep)[0],icon:(PURSUIT_NOW[s.state]||PURSUIT_NOW.asleep)[1],eyebrow:'Right now',title:s.title,line:s.line||'',
-    actions:[on?kBtn('Pause',()=>csdGo(pursuitDo('pause','','Paused. It does nothing until you say carry on.',{},m.id)),{size:'sm',icon:'k_pause'}):m.state==='paused'?kBtn('Carry on',()=>csdGo(pursuitDo('resume','','\u2713 Working again.',{},m.id)),{size:'sm',kind:'primary'}):null,
-      m.limits?kBtn('Limits',()=>goalLimits(m),{size:'sm',kind:'quiet'}):null].filter(Boolean)}):null;
-  if(say)say.dataset.side='now';
   // what it asks: a plain question or a yes is answered here; what needs its whole card (before it starts, a change of way) is one press away
   const asks=m?(m.waiting||[]):[],beside=new Set((m&&m.missions||[]).flatMap(x=>x.asks||[])),big=a=>a.first||a.kind==='brief'||a.kind==='turn';
   const here=asks.filter(a=>!big(a)&&!(beside.has(a.id)&&a.kind!=='question')),far2=asks.some(big);
-  const ask=[far2?kAsk({title:'It needs your answer before it goes on'},[kBtn('Answer it',open,{kind:'primary',size:'sm'})]):null,...here.slice(0,2).map(pursuitWaiting),here.length>2?kBar({},kBtn('And '+(here.length-2)+' more',open,{size:'sm',kind:'quiet'})):null].filter(Boolean);
+  const held=far2&&s&&s.ask&&asks.some(a=>big(a)&&a.id===s.ask);            // the card that says it waits has the button: never asked twice
+  const ask=[far2&&!held?kAsk({title:'It needs your answer before it goes on'},[kBtn('Answer it',open,{kind:'primary',size:'sm'})]):null,...here.slice(0,1).map(pursuitWaiting),here.length>1?kBar({},kBtn('And '+(here.length-1)+' more',open,{size:'sm',kind:'quiet'})):null].filter(Boolean);
   if(!m&&g.next)ask.push(goalStepCard(g));
   if(!m)(g.questions||[]).slice(0,1).forEach(q=>ask.push(goalQuestionCard(g,q)));
+  const say=m?kNow({small:true,tone:(PURSUIT_NOW[s.state]||PURSUIT_NOW.asleep)[0],icon:(PURSUIT_NOW[s.state]||PURSUIT_NOW.asleep)[1],eyebrow:'Right now',title:s.title,line:s.line||'',
+    actions:[held?kBtn('Read it and answer',open,{size:'sm',kind:'primary'}):null,on?kBtn('Pause',()=>csdGo(pursuitDo('pause','','Paused. It does nothing until you say carry on.',{},m.id)),{size:'sm',icon:'k_pause'}):m.state==='paused'?kBtn('Carry on',()=>csdGo(pursuitDo('resume','','\u2713 Working again.',{},m.id)),{size:'sm',kind:'primary'}):null,
+      m.limits?kBtn('Limits',()=>goalLimits(m),{size:'sm',kind:'quiet'}):null].filter(Boolean)}):null;
+  if(say)say.dataset.side='now';
   const sent=m?[...new Map([...(m.missions||[]),...(m.sent||[])].map(x=>[x.id,x])).values()]:[],aims=(g.aims||[]).filter(a=>a.state!=='done'),done=(g.aims||[]).length-aims.length,has=g.has&&g.has.counts;
   return kStack(top,ask.filter(Boolean).length?csdPart('asks','Needs you',...ask):null,say,
     sent.length?csdPart('missions','Missions',csdMore('missions',sent.map(x=>missionRow(x,m,true)),3)):null,
@@ -134,13 +135,25 @@ function csdFurther(d){
 }
 function csdSay(t){const i=$('#input');if(!i)return;i.value=t;i.dispatchEvent(new Event('input'));i.focus();i.setSelectionRange(t.length,t.length)}
 
+/* who works in the open company: a department takes a task, a person answers. Pressing one writes its address, and you say the rest */
+function csdTeam(d){
+  const own=((d||{}).agents||[]).filter(a=>a.own),ds=(d||{}).departments||[];if(!ds.length)return null;
+  const to=n=>()=>csdSay('@'+n+' ');
+  const rows=[...ds.map(x=>{const r=kRow({lead:kMark('team',x.hex,'sm'),title:x.name,sub:'Department'+(x.head?', led by '+x.head:''),on:to(x.name)});r.dataset.to=x.name;return r}),
+    ...own.map(a=>{const r=kRow({lead:kFace(avatarSrc(a.name)),title:a.name,sub:[a.title,a.dept].filter(Boolean).join(' \u00b7 '),on:to(a.name)});r.dataset.to=a.name;return r})];
+  return csdPart('team',d.company||'Your team',csdMore('team',rows,5));
+}
+
 /* ---- no chat open: everything, one press from its chat ---- */
 function csdDesk(){
-  const h=(typeof HOME!=='undefined'&&HOME.d)||{},goals=(((typeof GOALS!=='undefined'&&GOALS&&GOALS.d)||{}).goals||[]).filter(g=>g.state==='active'&&coHere(g.company_name||'')),ps=((CSIDE.proj||{}).projects||[]).slice(0,4);
+  const h=(typeof HOME!=='undefined'&&HOME.d)||{},goals=(((typeof GOALS!=='undefined'&&GOALS&&GOALS.d)||{}).goals||[]).filter(g=>g.state==='active'&&coHere(g.company_name||'')),ps=((CSIDE.proj||{}).projects||[]).filter(p=>coHere((p.company||{}).name||'')).slice(0,4);
   const chat=cid=>()=>{if(typeof convTab==='function')convTab('goals');openConv(cid)};
-  return [(h.waiting||[]).length?csdPart('waiting','Waiting for you',csdMore('waiting',h.waiting.map(w=>kRow(homeWait(w))),4)):null,
+  const wait=(h.waiting||[]).filter(w=>coHere(w.company_name)),away={};(h.waiting||[]).forEach(w=>{if(!coHere(w.company_name))away[w.company_name]=(away[w.company_name]||0)+1});
+  const rest=Object.entries(away).map(([n,k])=>{const r=kRow({lead:kMark('bell','var(--warn)','sm'),title:n,sub:k===1?'One thing waits for you there':k+' things wait for you there',on:()=>coOpenNamed(n)});r.dataset.away=n;return r});
+  return [wait.length||rest.length?csdPart('waiting','Waiting for you',wait.length?csdMore('waiting',wait.map(w=>kRow(homeWait(w))),4):null,rest.length?kList(rest):null):null,
     (h.working||[]).length?csdPart('work','Being done now',kStack(...h.working.slice(0,3).map(homeWork))):null,
     goals.length?csdPart('goals','Your goals',csdMore('goals',goals.map(g=>{const t=goalTint(g),r=kRow({lead:kMark('k_flag',t,'sm'),title:g.title,sub:[g.progress_words,g.standing.words].filter(Boolean).join(' \u00b7 '),on:g.conversation_id?chat(g.conversation_id):()=>goalOpen(g.id)});r.dataset.goal=g.id;return r}),5)):null,
+    csdTeam(CSIDE.team),
     ps.length?csdPart('projects','Your projects',kList(ps.map(p=>kRow({lead:kMark('k_layout',p.tint,'sm'),title:p.title||p.name,sub:p.kind_label||'',on:()=>projChat(p.name,'')})))):null,
     csdPart('further','Start something',kBar({},kBtn('A goal',()=>goalStartNew(),{size:'sm',icon:'k_flag'}),kBtn('A mission',()=>csdOpenIn('jobs',()=>jobGo('new')),{size:'sm',icon:'zap'}),kBtn('A project',()=>csdOpenIn('projects',()=>projStartNew()),{size:'sm',icon:'k_layout'}),kBtn('An app',()=>openApp('studio'),{size:'sm',icon:'grid'}))),
   ];

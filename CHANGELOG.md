@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.150.1 — 2026-12-30
+
+- **A question you answered stops waiting in the goal's chat.** Reported with a picture. Its card now says Answered and what you said, wherever you answered it, and older ones are put right too. One that still waits is answered right there in the chat.
+- **@ starts with the open company**: its departments, then its people, each department's head first. People in no company come after, then your other companies by name.
+- **A department you filled by hand can be given work.** `@Research` was offered and then refused with "has no desk yet". It's given one the first time, switched off, so every step still asks.
+- **The right side of Chat follows the open company**: its people, its projects and what waits there. What waits in another company is one line with its name.
+- Fixed: the goal's picture was an empty box beside its chat while the goal's own page was open.
+- The side says once that a goal needs your yes to start, with the button on that card.
+
 ## 0.150.0 — 2026-12-30
 
 Asked for as "Chat can be more intuitive with Chat on the centre and actions on the right … everything I should be able to control through that and open their own panels too".

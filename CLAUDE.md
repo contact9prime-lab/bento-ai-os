@@ -3512,6 +3512,11 @@ through that and open their own panels too". Six rules:
 - **A side that can't be read says so.** The first cut asked for a column that wasn't there and read "Reading…" for good, with every unit test of the page green.
 - **The whole page is beside the chat, never a shorter one**: `k-beside` is a container of its own, so the page folds as it does on a phone. Chat in the middle is the default; `page.lay` is one choice for every such page.
 - **A harness that reads those pages asks for the page in the middle** (`run.LAY`).
+- **What a goal asked is read each time it is drawn, never from the message** (`goalsession.standing`/`stand`, `GET /api/goal-asks`, `goalRanAsk`/`goalRanAsks`; `tests/test_goal_has.py`, live `packaging/dev/chat-side/company.py`). Reported as "the ones
+  that are already answered are still shown there": the message was written when it was asked. The standing goes on what is sent, never on what is kept. Its address is its own: under `/api/goals/` the `{gid}` route took it, and only the live run saw it.
+- **One picture, one place** (`roomPicOpen`): a node moved to a second place leaves the first one empty.
+- **Everything beside a chat with no goal of its own is the open company's** (`coHere`), and what waits elsewhere is named, never dropped. `company.addresses` puts the open company's departments and people first (`own`).
+- **A department with people always has a desk** (`company.give_desk`, from `desk_for` and `add_person`): switched off, the set-up's own definition. `cfg_of` marks a parked company's copy `_parked`, so it is never saved over the open one.
 
 **Measure the chat by what it does** (`packaging/dev/chat-does/run.py`, `tests/test_chat_does.py`). Seventeen tasks with
 real Claude Code on a throwaway home (a file, a change to it, an attached file, memory across chats, a schedule, code, a

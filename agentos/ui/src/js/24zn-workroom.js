@@ -84,12 +84,17 @@ function roomPic(kind,id,ref){
   clearTimeout(ROOMPIC.t);ROOMPIC.t=setTimeout(roomPicsLoad,80);return e;
 }
 function roomPics(){return [...document.querySelectorAll('[data-room]')]}
+function roomPicOpen(key,src){
+  const [kind,id]=key.split('/'),b=wrEl('button','rm-open'),i=wrEl('img');b.type='button';b.setAttribute('aria-label','Open its room');b.onclick=ev=>{ev.stopPropagation();lookOpen({kind,id})};i.alt='';i.decoding='sync';i.src=src;b.append(i);return b;      // one already fetched is there in the same frame (measured), so a redraw never blinks
+}
 function roomPicPaint(e){
   const src=(ROOMPIC.d[e.dataset.room]||{}).src;if(!src||e.dataset.shown===src)return;e.dataset.shown=src;
-  const key=e.dataset.room,[kind,id]=key.split('/'),had=ROOMPIC.el[key],put=b=>{e.className='rm-pic';e.hidden=false;e.replaceChildren(b)};
-  if(had&&had.src===src)return put(had.b);                    // the page is drawn again every few seconds while something is on: the same picture moves over, so it never blinks
-  const b=wrEl('button','rm-open'),i=wrEl('img');b.type='button';b.setAttribute('aria-label','Open its room');b.onclick=ev=>{ev.stopPropagation();lookOpen({kind,id})};
-  i.alt='';b.append(i);i.onload=()=>{ROOMPIC.el[key]={src,b};roomPics().forEach(x=>{if(x.dataset.room===key){x.className='rm-pic';x.hidden=false;x.replaceChildren(b)}})};i.src=src;
+  const key=e.dataset.room,had=ROOMPIC.el[key],put=(x,b)=>{x.className='rm-pic';x.hidden=false;x.replaceChildren(b)};
+  // the page is drawn again every few seconds while something is on: the same picture moves over, so it never blinks. One that is on
+  // screen somewhere else stays there, and this place gets its own: moved, it left an empty box beside the chat of a goal whose page was open
+  if(had&&had.src===src){if(had.b.isConnected&&!e.contains(had.b))return put(e,roomPicOpen(key,src));return put(e,had.b)}
+  const b=roomPicOpen(key,src),i=b.firstChild,done=()=>{ROOMPIC.el[key]={src,b};roomPics().filter(x=>x.dataset.room===key).forEach((x,n)=>put(x,n?roomPicOpen(key,src):b))};
+  if(i.complete&&i.naturalWidth)done();else i.onload=done;
 }
 async function roomPicsLoad(){
   for(const e of roomPics()){

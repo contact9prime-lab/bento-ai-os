@@ -28,7 +28,8 @@ async function coOpenNamed(name){
 }
 /* Another company came to the front (01l, under its lid). */
 function companyWindows(){
-  COSEE={};if(typeof gbNews==='function')gbNews(60);      // the Goals scene holds the open company's goals
+  COSEE={};if(typeof atsForget==='function')atsForget();if(typeof csdNews==='function')csdNews(80);       // who @ reaches, and the right side of Chat
+  if(typeof gbNews==='function')gbNews(60);      // the Goals scene holds the open company's goals
   // a card that offered this company needn't offer it any more, and offers it again when you leave
   document.querySelectorAll('.approval .aother').forEach(x=>x.hidden=coHere(x.dataset.co));
   const typing=v=>{const a=document.activeElement;return !!(a&&/^(TEXTAREA|INPUT)$/.test(a.tagName)&&a.value&&v&&v.contains(a))};

@@ -400,3 +400,16 @@ def test_the_box_is_the_open_companys_and_the_rest_is_named(w, monkeypatch):
     v3 = gb.view(store, cfg, wait)
     assert v3["elsewhere"] == [] and len(names(v3)) == 4
     assert home.waiting(store, []) == home.waiting(store, [], cfg)
+
+
+def test_what_waits_says_whose_it_is(w):
+    """The right side of Chat showed one company's page copy under another company's name."""
+    from agentos import company
+    cfg, store = w
+    a, b = (company.create(cfg, store, n)["id"] for n in ("Paper & Co", "Tradebook"))
+    store.save_subagent({"name": "omar", "soul": "Trades on paper.", "tools": ["web_search"], "builtin": 0, "model": ""})
+    p = pursuit.create(cfg, store, {"title": "Practise trading", "target": "Twenty days", "unit": "days", "from_n": 0, "to_n": 20, "company": "none", "people": ["omar"]})
+    store.db.execute("UPDATE pursuits SET company=? WHERE id=?", (a, p["id"]))
+    pursuit.add_ask(store, p["id"], "question", "Which hours suit you?", "")
+    row = next(x for x in home.waiting(store, [], cfg) if "Which hours" in x["title"])
+    assert (row["company"], row["company_name"]) == (a, "Paper & Co") and b != a
