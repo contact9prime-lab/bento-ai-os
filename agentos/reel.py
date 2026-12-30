@@ -53,11 +53,17 @@ _STOP = frozenset("stop stops stopped open opens opened close closes closed a an
                   "also after before now one two three them us me".split())
 
 
+_LOOSE = frozenset("a an the of for in on at to by with from and or but as than that is are was were be its their".split())
+
+
 def _s(v, n: int) -> str:
     t = " ".join(_CTRL.sub(" ", str(v if v is not None else "")).split())
     if len(t) <= n:
         return t
-    return (t[:n].rsplit(" ", 1)[0] if " " in t[:n] else t[:n]).rstrip(" ,;:")
+    t = (t[:n].rsplit(" ", 1)[0] if " " in t[:n] else t[:n]).rstrip(" ,;:")
+    while len(t.split()) > 1 and t.split()[-1].lower() in _LOOSE:            # "bags, forecast for" is a phrase cut in its middle
+        t = t.rsplit(" ", 1)[0].rstrip(" ,;:")
+    return t
 
 
 @lru_cache(maxsize=1)
@@ -439,7 +445,7 @@ THE SHOTS. {n} of them, about {secs} seconds in all. Each shot is {"say": "...",
   "thing": a photographed object, one of these names exactly, and only when the line is about it. It moves as it would: a clock rings, a ship sails, a bulb lights: {things}
   "things": two or three of those names standing together, the main one first. Add "many": true when the line is about lots of them.
   "look_for": 2 to 4 words to search a free photo library for a real place, person, animal or event, when no object above fits. Give a "thing" as well when one could stand in.
-  "num": {"value": "2,600 t", "label": "at lift-off"} one number worth stopping on
+  "num": {"value": "2,600 t", "label": "at lift-off"} one number worth stopping on, the label 1 to 5 words
   "share": {"value": 83, "label": "found the trick"} a percentage, as a hundred dots filling
   "versus": [{"label": "Stayed awake", "value": "30%"}, {"label": "Dozed off", "value": "83%"}] two sides, the one that wins second
   "points": [{"label": "1900", "value": 1, "text": "1m"}, ...] three to twelve, a line that rises or falls over time

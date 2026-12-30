@@ -124,6 +124,10 @@ def test_each_kind_of_shot_is_read_and_a_broken_one_is_left_as_words():
     assert z["shots"][0]["things"] == ["tea", "croissant"] and z["shots"][0]["many"] and "zzgloop" in said[0] and z["turn"] == 1 and z["openings"] == ["Another way in."]
 
 
+def test_words_that_are_cut_never_end_in_the_middle_of_a_phrase():
+    assert rm._s("60-kilogram bags, forecast for 2026/27", 34) == "60-kilogram bags, forecast" and rm._s("bags of the", 34) == "bags of the" and rm._s("a b", 2) == "a"
+
+
 def test_numbers_and_quotes_that_were_not_given_are_dropped():
     x, _ = rm.clean({"turn": 2, "openings": ["Only 12 did it.", "Nobody did it."], "shots": [
         {"say": "It grew.", "points": [{"label": "a", "value": 1}, {"label": "b", "value": 2}, {"label": "c", "value": 77}]}, {"say": "Most of them.", "share": {"value": 83}}, {"say": "It turned here."},
