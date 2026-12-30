@@ -19,7 +19,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from starlette.websockets import WebSocketState
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, quote, urlsplit
 from fastapi.responses import (FileResponse, HTMLResponse, JSONResponse,
                                PlainTextResponse, RedirectResponse, Response)
 
@@ -9091,6 +9091,7 @@ async def api_mcp_oauth_connect(name: str, request: Request):
         url = mcp_oauth.pending_url(name)
         if url:
             back = next((p.get("returns_to", "") for p in mcp_oauth.pending_status() if p["name"] == name), "")
+            _signin_from(request, (parse_qs(urlsplit(url).query).get("state") or [""])[0])
             return {"ok": True, "url": url, "authorized": False, "returns_to": back,
                     "returns": mcp_oauth.comes_back(back, _at_machine(request))}
     srv = next((s for s in state["mcp"].status() if s.get("name") == name), {})
@@ -14675,6 +14676,42 @@ def _note_unauthed(request: Request) -> None:
     secevents.flag("api.unauthed", f"{request.method} {request.url.path}"[:120], source=addr)
 
 
+# A service sends the browser back to http://127.0.0.1:<port>, because plain http is only taken there.
+# The page it left may be http://localhost or this machine's network address, and a session cookie
+# belongs to one address: the sign-in came back as nobody and ended on {"error":"sign in required"}.
+# So where each sign-in was started is remembered by its `state`, and a browser that arrives with no
+# session is sent on to that address, where it has one. Nothing is finished for a stranger: the route
+# still runs as whoever is signed in there, and the code is useless without this server's verifier.
+_SIGNIN_BACK = re.compile(r"/api/(?:mcp/oauth/callback/[^/]+|cloud/railway/callback)")
+_SIGNIN_FROM: dict[str, tuple[str, float]] = {}
+SIGNIN_FROM_S, SIGNIN_FROM_MAX = 1800, 64
+
+
+def _signin_from(request: Request, st: str) -> None:
+    """Remember which address this sign-in was started from, when it is one this machine answers to."""
+    origin = (request.headers.get("origin") or "").rstrip("/")
+    u = urlsplit(origin)
+    if not st or u.scheme not in ("http", "https") or origin != f"{u.scheme}://{u.netloc}" or "@" in u.netloc \
+            or not remotemod.host_allowed(state.machine_cfg(), u.netloc):
+        return
+    now = time.time()
+    for k in [k for k, (_o, at) in _SIGNIN_FROM.items() if now - at > SIGNIN_FROM_S]:
+        _SIGNIN_FROM.pop(k, None)
+    while len(_SIGNIN_FROM) >= SIGNIN_FROM_MAX:
+        _SIGNIN_FROM.pop(next(iter(_SIGNIN_FROM)))
+    _SIGNIN_FROM[st] = (origin, now)
+
+
+def _signin_back(request: Request):
+    """A sign-in coming back with no session here: on to where it was started, once, else Bento's own
+    sign-in page, which goes on to this same address."""
+    here = request.url.path + (f"?{request.url.query}" if request.url.query else "")
+    came = _SIGNIN_FROM.pop(request.query_params.get("state", ""), None)
+    if came and time.time() - came[1] <= SIGNIN_FROM_S and urlsplit(came[0]).netloc != request.headers.get("host", ""):
+        return RedirectResponse(came[0] + here, status_code=303, headers=NO_STORE)
+    return RedirectResponse("/login?back=" + quote(here, safe=""), status_code=303, headers=NO_STORE)
+
+
 @app.middleware("http")
 async def remote_access_gate(request: Request, call_next):
     entered = _take_entry(request)
@@ -14685,6 +14722,8 @@ async def remote_access_gate(request: Request, call_next):
     path = request.url.path
     if _open_path(path):
         return await call_next(request)
+    if request.method == "GET" and _SIGNIN_BACK.fullmatch(path):
+        return _signin_back(request)
     words = _refused_words(request)
     _note_unauthed(request)
     # an API caller gets a machine-readable 401; a browser gets the sign-in page
@@ -16230,6 +16269,7 @@ async def api_cloud_railway_start(request: Request):
         st = await asyncio.to_thread(rw.start, _railway_port(), None, _railway_origin(request))
     except rw.RailwayError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
+    _signin_from(request, st["state"])
     return {"url": st["url"], "redirect": st["redirect"], "returns": st["returns"]}
 
 

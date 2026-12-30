@@ -101,8 +101,10 @@ let mode='pass';                 // 'lock' | 'accounts' | 'pass'
 // A sign-in link (handoff.py) lands here first: say what signing in opens.
 // a link from your phone chat: the hand-off of a page, or opening your secrets after a restart
 const UNLOCK=location.pathname==='/unlock';
-const LINK=location.pathname.indexOf('/handoff/')===0||UNLOCK;
-const LINK_WORDS=UNLOCK?'Sign in to open your secrets for your missions.':'Sign in to open the page your agent is waiting on.';
+// a service's sign-in that came back to an address with no session (server._signin_back): finish it after this
+const BACK=(b=>/^\/api\/(mcp\/oauth|cloud\/railway)\/callback[/?]/.test(b)?b:'')(new URLSearchParams(location.search).get('back')||'');
+const LINK=!!BACK||location.pathname.indexOf('/handoff/')===0||UNLOCK;
+const LINK_WORDS=BACK?'The service let you in. Sign in to Bento to finish.':UNLOCK?'Sign in to open your secrets for your missions.':'Sign in to open the page your agent is waiting on.';
 if(LINK)sub.textContent=LINK_WORDS;
 fetch('/api/users/who').then(r=>r.json()).then(d=>{
   if(!d)return;
@@ -148,7 +150,7 @@ f.addEventListener('submit',async e=>{
     const d=await r.json().catch(()=>({}));
     // a sign-in link (handoff.py) is served this page at its own address: go back to it
     if(r.ok&&(d.recovery_code||d.needs_recovery))return sealStep(d,pw.value);
-    if(r.ok)return location.replace(LINK?location.pathname:'/');
+    if(r.ok)return location.replace(BACK||(LINK?location.pathname:'/'));
     // The lock expired, or the account behind it is gone: the server says so by
     // pointing at /login, and reloading turns this back into a sign-in page.
     if(d.login&&mode==='lock')return location.replace('/login');
@@ -164,7 +166,7 @@ function el(tag,attrs,...kids){const e=document.createElement(tag);
   for(const k in attrs||{}){if(k==='on')for(const ev in attrs.on)e.addEventListener(ev,attrs.on[ev]);
     else if(k in e)e[k]=attrs[k];else e.setAttribute(k,attrs[k])}
   for(const k of kids)if(k!=null)e.append(k);return e}
-function onward(){location.replace(LINK?location.pathname:'/')}
+function onward(){location.replace(BACK||(LINK?location.pathname:'/'))}
 function sealShow(...kids){f.hidden=true;seal.replaceChildren(...kids);seal.hidden=false}
 
 // The code is shown once, never stored: copy it, download it, and say it was kept.

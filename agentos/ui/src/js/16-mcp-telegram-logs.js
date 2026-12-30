@@ -188,15 +188,22 @@ async function mcpSignIn(name,tab){
 /* The browser was sent back to an address only Bento's own computer can open. The page it
    lands on won't load; its address carries the code, so it's pasted here. */
 async function mcpSignInPaste(name){
+  const MSG_T='Finish signing in to '+name;
   let msg='After you approve in the other tab, it ends on a page that won\'t load. Copy that whole address from the browser\'s bar and paste it here.';
   for(let i=0;i<4;i++){
-    const v=await osPrompt('Finish signing in to '+name,{message:msg,placeholder:'http://127.0.0.1:…/api/mcp/oauth/callback/'+name+'?code=…',confirmText:'Finish'});
+    const v=await osPrompt(MSG_T,{message:msg,placeholder:'http://127.0.0.1:…/api/mcp/oauth/callback/'+name+'?code=…',confirmText:'Finish'});
     if(v==null)return;
     const r=await fetch('/api/mcp/oauth/'+encodeURIComponent(name)+'/finish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({address:v})});
     const d=await r.json().catch(()=>({}));
     if(r.ok){toast('signed in to '+name);setTimeout(()=>refreshApp('mcp'),1500);return}
     msg=d.error||'That didn\'t finish the sign-in.';
   }
+}
+/* It finished by itself: the box asking for the address has nothing left to ask. */
+function mcpSignInDone(ev){
+  if(ev&&ev.name)document.querySelectorAll('.dlg-scrim').forEach(s=>{
+    if((s.querySelector('.dlg-t')||{}).textContent==='Finish signing in to '+ev.name)s.querySelector('.dlg-cancel').click()});
+  refreshApp('mcp');
 }
 /* A sign-in the server started (not from this page's button): offered, never opened unasked. */
 function mcpOAuthEvent(ev){

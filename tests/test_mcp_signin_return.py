@@ -237,3 +237,68 @@ def test_an_unreachable_registry_still_gives_what_is_here(monkeypatch):
     got, _ = _search_with(monkeypatch, {"count": 0, "complete": False},
                           [], [_cand("c")], OSError("offline"))
     assert [c["registry_name"] for c in got] == ["c"]
+
+
+# ---- coming back to an address nobody is signed in at --------------------------------------------
+
+@pytest.fixture()
+def far(tmp_path, monkeypatch):
+    """A machine with an account, reached at two addresses; the cookie is only ever at one of them."""
+    from fastapi.testclient import TestClient
+    from agentos import remote, server, users
+    users.create("ada", "ada-password-1", role="admin")
+    monkeypatch.setattr(server, "_SIGNIN_FROM", {})
+    monkeypatch.setattr(remote, "host_allowed", lambda cfg, h: h.split(":")[0] in ("127.0.0.1", "localhost", "testserver"))
+    with TestClient(server.app, base_url="http://127.0.0.1:8321") as c:
+        yield c, server
+    server._SIGNIN_FROM.clear()
+
+
+class _Page:
+    def __init__(self, origin):
+        self.headers = {"origin": origin}
+
+
+BACK = "/api/mcp/oauth/callback/tuneroom?code=c%26d&state=st-1&iss=https%3A%2F%2Fx.example"
+
+
+def test_a_sign_in_goes_on_to_the_address_it_was_started_from_once(far):
+    """Reported with a picture of {"error":"sign in required"}: the page was at another address than 127.0.0.1."""
+    c, server = far
+    server._signin_from(_Page("http://localhost:8321"), "st-1")
+    r = c.get(BACK, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "http://localhost:8321" + BACK and "no-store" in r.headers["cache-control"]
+    r = c.get(BACK, follow_redirects=False)
+    assert r.headers["location"].startswith("/login?back=%2Fapi%2Fmcp%2Foauth%2Fcallback%2Ftuneroom%3Fcode%3Dc%2526d"), "once: a second try is Bento's own sign-in"
+    server._signin_from(_Page("http://127.0.0.1:8321"), "st-1")
+    assert c.get(BACK, follow_redirects=False).headers["location"].startswith("/login?back="), "never to itself"
+
+
+def test_nobody_elses_address_is_remembered_and_no_other_door_opens(far):
+    c, server = far
+    for bad in ("https://evil.example", "http://localhost:8321/x", "http://localhost:8321@evil.example", "null", "", "javascript:alert(1)"):
+        server._signin_from(_Page(bad), "st-1")
+        assert not server._SIGNIN_FROM, bad
+    server._signin_from(_Page("http://localhost:8321"), "")
+    assert not server._SIGNIN_FROM
+    for i in range(200):
+        server._signin_from(_Page("http://localhost:8321"), f"s{i}")
+    assert len(server._SIGNIN_FROM) <= server.SIGNIN_FROM_MAX
+    for m, path in (("GET", "/api/mcp"), ("POST", BACK), ("GET", "/api/mcp/oauth/callback/a/b"), ("POST", "/api/mcp/oauth/tuneroom/finish"), ("GET", "/api/cloud/railway")):
+        assert c.request(m, path, follow_redirects=False).status_code == 401, (m, path)
+    assert "/login?back=" in c.get("/api/cloud/railway/callback?code=x&state=y", follow_redirects=False).headers["location"]
+
+
+def test_the_sign_in_page_goes_on_only_to_a_sign_ins_return():
+    import re
+    import shutil
+    import subprocess
+    login = (JS.parents[1] / "login.html").read_text()
+    line = next(x for x in login.splitlines() if x.startswith("const BACK="))
+    assert login.count("location.replace(BACK||") == 2
+    if not shutil.which("node"):
+        pytest.skip("node runs the page's line")
+    tries = {BACK: BACK, "/api/cloud/railway/callback?code=1": "/api/cloud/railway/callback?code=1", "//evil.example/api/mcp/oauth/callback/x": "", "https://evil.example": "", "/api/grants": "", "javascript:alert(1)": ""}
+    js = "const out=[];for(const t of " + json.dumps(list(tries)) + "){const location={search:'?back='+encodeURIComponent(t)};out.push((()=>{" + line + ";return BACK})())}console.log(JSON.stringify(out))"
+    assert json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True).stdout) == list(tries.values())
+    assert re.search(r"case 'mcp_oauth_done': .*mcpSignInDone\(ev\)", _js("09-websocket.js"))
