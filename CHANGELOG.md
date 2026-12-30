@@ -15,6 +15,9 @@ Asked for as "it needs more content more animations and more visuals and better 
 - **A look of your own from a few words**, with your colours, letters, music and name in the corner. Publish it, or take one somebody else made: Store → Registry → Reel styles.
 - A card you opened in the Store stays open while something else changes. A publish elsewhere used to redraw the list and close it.
 - `bento stage reel new --find --seconds 60`, `bento stage reel style --say "…"`, `bento registry push reel NAME`.
+## 0.146.1 — 2026-12-29
+
+For developers: `packaging/dev/reel/daily/maker.py` films Bento making a reel for the daily videos, two so far, with a thumbnail. Nothing in the app changed.
 
 ## 0.146.0 — 2026-12-29
 
