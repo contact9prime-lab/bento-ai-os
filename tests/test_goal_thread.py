@@ -88,7 +88,7 @@ def test_the_pages_follow_the_thread_both_ways():
     assert re.search(r"function missionOpen\(id,here\)\{[^}]*GOALS\.view='mission'", mission, re.S), "from its goal it opens in the goal's own window"
     assert "function goalMissionPage(page,g)" in think and "kBeside(main,goalChatBox(g),goalPaint)" in think, "beside the goal's chat"
     assert "goalStop(g,m,at)" in think and "picked:" in think, "the way there lists a picked smaller goal's missions"
-    assert "id:'now'" not in guide and "label:'Way and missions'" in guide, "one part, never a mission list apart from the smaller goals"
+    assert "{id:'way',label:'Missions'" in guide and "pane.append(goalWay(g,live))" in guide, "one part, never a mission list apart from the smaller goals"
     assert "kNest(head(p)" in jobs and "data-goal-head" not in jobs and "goalHead" in jobs, "in Missions each goal is a heading with its missions under it"
     assert "missionOpen(x.id,!where)" in mission, "and a row opens where it was pressed"
 

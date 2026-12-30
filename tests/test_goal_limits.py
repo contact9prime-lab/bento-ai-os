@@ -133,6 +133,6 @@ def test_the_page_offers_it_as_a_choice_and_the_terminal_takes_none():
     assert "No daily limit" in fn and "/api/limits/goals" in fn and "Also for my other goals" in fn and "innerHTML" not in fn
     assert set(map(int, re.findall(r"\[(\d+),'", fn))) == {v for vs in pm.CHOICES.values() for v in vs}      # the page offers what CHOICES says
     think = (SRC / "ui/src/js/27i-goalthink.js").read_text()
-    assert "limits:()=>goalLimits(m)" in think and "goalLimitsBtn(m)" in think
+    assert "limits:()=>goalLimits(m)" in think and "goalLimitsBtn(m)" in (SRC / "ui/src/js/27h-goalguide.js").read_text()
     cli = (SRC / "__main__.py").read_text()
     assert "tokens=none and looks=none" in cli and '"--all", dest="all_goals"' in cli and '"--new", dest="new_goals"' in cli

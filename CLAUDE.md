@@ -1035,7 +1035,7 @@ said once (log, phone, toast), never silently.
 `14j-goalran.js`, `kShelf`, `slash._inside`, `/api/goals/{gid}/keep`, `/api/approvals/{aid}/explain`; `docs/goal-thinking.md`, `tests/test_goal_has.py`, live
 `packaging/dev/missions-alone/has.py`). Reported from a real goal as "it is not giving any easier way to identify what were the findings what were artifacts", "its
 irritating I cant find things", "it should explain the script … and less clicks", "whatever is getting executed by the goal it should be also shown on the chat". Eleven rules:
-- **The shelf is under the title on every goal, before anything that comes and goes.** Four compartments, one order. A new kind of thing goes in one of them.
+- **The shelf is in one place: under the title of a goal that is yours to do, the part Files on one Bento works on.** Four compartments, one order. A new kind of thing goes in one of them.
 - **It is read from the records** (steps, the ledger's `fs.write` rows, the maker's record, the mission's folder), only files `outputs.reachable` gives. What a run with
   no chat makes is kept under `run:<id>` (`_conv` in agent.py), or a goal can't say which spreadsheet it made: the live run found that.
 - **What a page said never rides into the chat unmarked.** Once `tainted`, a message holds only what happened; titles, file names and words are in `meta.goal_work`, which
@@ -1070,6 +1070,32 @@ Asked for as "convince me … take an example for the stock market using yahoo f
 - **Setting up is most of the first day's allowance**: 1.9M tokens in nine minutes before these fixes, 1.5M after, nearly all of it study. The owner
   asked for deeper study, so its depth isn't cut here; say the cost wherever a first day is described.
 Not found by any test: all of the above. A scripted AI never sends a long finish, never meets a site's refusal, and never changes what is counted.
+
+**What somebody asks to have made is read by plain code, and it is made where that thing lives** (`agentos/making.py` `thing`, `dispatch.MAKES`, `d["asked"]`,
+`chatapp.bring_in`, the `making` event, `makingLine`/`madeReels`/`madeStudio` in 10j; `docs/chat.md`, `tests/test_making.py`, real AI
+`packaging/dev/making/run.py`, pictures `shots.py`). Asked for as "when I tell bento to build an app it builds an html app than app studio app and when I ask it to
+build a reel it should make a reel on the stage". Five rules:
+- **`thing(text)` is the one reader** ('app', 'reel' or ''), the first thing named after the verb. A new phrase goes in the test's table with its controls first.
+- **The lead makes an app or a reel, whichever department's words match.** Before, a company with a Trading desk gave it a small app: over 330 s and six cards; now 74 to 137 s and none.
+  Naming a department or a person still wins.
+- **A whole page written in the workspace instead of the app's file is brought in** (`bring_in`), before the check and before the commit, so no brain's habit leaves a loose .html behind.
+- **What is being made is said in the first second** (`making`), from the words asked, never from a model.
+- **Check a file name is free before writing one**: this work first landed on `askedfor.py`, which was somebody else's, and one old test caught it.
+
+**While a goal waits for the person, the work their answers can't change goes on** (`pursuitclear.MEANWHILE`/`meanwhile`/`_ahead`, `Engine._meanwhile`/`restless`,
+`pursuit.no_later`/`IDLE_MIN`, `goals`' "today"; `docs/goal-thinking.md`, `tests/test_pursuit_clear.py`, real AI `packaging/dev/making/goals.py --away`). Reported as "it kind of delays the work
+till tomorrow". Four rules: groundwork gets no new people, tools, services or code rights before the yes to the brief; a second round's question blocks only when it is a MUST; with nothing out and nothing
+waiting, the next look is minutes away, never a day (`no_later`, worked out where the wait starts); an unanswered goal is measured with nobody there, because a harness that answers at once hides the whole fault.
+
+**A goal's page is one part at a time, and a chat beside a page is never moved** (`goalParts`/`goalCame`/`goalRest` in 27h, `goalThought`/`goalOnNow`/`goalYesHere` in 27i, `kBeside`/`kShow`/
+`kDuoFit` in the kit, `earlier` in 04a; `docs/goal-thinking.md`, `tests/test_chatside.py`, live `packaging/dev/chat-side/goalpage.py`). Reported for the third time as "too much happening here", with "I am not able to
+click on study" and "the chat doesn't allow me to scroll". Six rules, over the ones below about the same page:
+- **The round it goes IS the way through the page** (Now, Study, Thinking, Missions, Results, Files, More). A new thing goes in the part it belongs to, never above the parts.
+- **Now holds what is going on and what waits for the person, and nothing else.** A yes a mission waits for has its buttons on the card that says so; that mission isn't listed again under it.
+- **Put a page with a chat on screen with `kShow`.** Taking the panel out and putting it back resets its scroll mid-movement, whatever is restored after. Measured before: 1,200 px of wheel moved the chat 0 px.
+- **Two columns, each scrolling by itself, as tall as the window**: a chat in a page that scrolls ended 88 px under the screen.
+- **A panel's messages come before its height**: it stays at the newest one when its size changes (the ResizeObserver in 04a), or it opened at the top.
+- **A chat goes back to its first message.** The panel drew the last twelve and read as one that can't be scrolled.
 
 **A goal's page opens on where it stands, and set-up counting is the person's choice** (`pursuit.stands`/`HELD_MAX`/`setup_apart`/`setup_spent`/
 `setup_offer`/`MORE_SETUP`, `limits.setup_day`, `kGauges`/`kHolds`/`kSeek`, `goalPulse`/`goalHeldGo` in 27i, `goalParts`/`goalTab` in 27h,

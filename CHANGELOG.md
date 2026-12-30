@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.151.0 — 2026-12-30
+
+Reported as "when I tell Bento to build an app it builds an HTML file, and a reel should be made on the Stage", "it delays the work till tomorrow", and, with a picture of a goal, "the chat on the right doesn't allow me to scroll … I am not able to click on study … there is too much happening here".
+
+- **Ask for an app and you get an app; ask for a reel and you get a reel.** An app is made in App Studio and a reel on the Stage, whoever in the company would have picked it up, and Bento says which one it's making straight away. With real Claude Code: an app took 74 to 137 seconds with no questions, where it was over 330 seconds and six approvals. Three of three reels were made, in 21 to 35 seconds, where it was one of three.
+- **Allow and open**: one button under the answer allows what the app uses and opens it. **Change it** opens it in App Studio, and **Play it** plays a reel.
+- **A goal starts today.** While its questions wait for you, Bento gets on with the work your answers can't change. Given two goals and no answers, it had its questions ready and work out within three minutes, and a first draft back within eight. **You choose, start now** lets it settle the open questions itself.
+- **A goal's page shows one thing at a time**: Now, Study, Thinking, Missions, Results, Files, More. Each part of the round it goes can be opened, and a dot marks where it is. Now holds only what is going on and what waits for you, with the yes on it.
+- Fixed: **the chat beside a goal, a mission or a project scrolls.** News on the page took the chat out and put it back every few seconds. It isn't touched any more, it ends where the window ends, and it goes back to its first message; it used to stop at the last twelve.
+
 ## 0.150.1 — 2026-12-30
 
 - **A question you answered stops waiting in the goal's chat.** Reported with a picture. Its card now says Answered and what you said, wherever you answered it, and older ones are put right too. One that still waits is answered right there in the chat.

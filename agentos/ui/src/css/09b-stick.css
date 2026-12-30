@@ -5,3 +5,8 @@
   background:var(--acc-grad,var(--acc));color:var(--on-acc,#fff);font-size:var(--fs-sm,13px);font-weight:600;
   cursor:pointer;box-shadow:0 6px 18px color-mix(in srgb,var(--bg) 60%,transparent)}
 .stick-pill[hidden]{display:none}
+/* the way to what was said before, at the top of a chat beside a page (04a): reaching the top brings it too */
+.mf-earlier{align-self:center;flex:none;min-height:32px;padding:0 14px;margin:2px 0 10px;border:1px solid var(--line);border-radius:99px;background:var(--bg2);color:var(--mut);font:inherit;font-size:var(--fs-sm);cursor:pointer}
+.mf-earlier:hover{color:var(--txt)}
+body.dev-touch .mf-earlier,body.phone .mf-earlier{min-height:44px}
+.cp-feed{overflow-anchor:none}

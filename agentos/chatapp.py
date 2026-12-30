@@ -196,6 +196,60 @@ def prepare(store, env, cid: str, text: str, *, studio_blank: bool = False) -> l
     return out
 
 
+#: Folders of the workspace whose files are something else: never read as "the app it wrote in the wrong place".
+_ELSEWHERE = {"builds", "apps", "uploads", "documents", "stage", "projects", "missions", "node_modules", ".git"}
+_LINKED = re.compile(r"""<link\b[^>]*?href=["']([^"':]+\.css)["'][^>]*>|<script\b([^>]*?)src=["']([^"':]+\.m?js)["']([^>]*)>\s*</script>""", re.I)
+
+
+def _whole(page: Path) -> str:
+    """The page with the style sheets and scripts beside it put inside, as an app is one file. '' when a file is missing."""
+    html = page.read_text(encoding="utf-8", errors="replace")
+    lost = []
+
+    def put(m):
+        f = (page.parent / (m.group(1) or m.group(3))).resolve()
+        if page.parent.resolve() not in f.parents or not f.is_file() or f.stat().st_size > 1_500_000:
+            lost.append(f.name)
+            return m.group(0)
+        body = f.read_text(encoding="utf-8", errors="replace")
+        return f"<style>\n{body}\n</style>" if m.group(1) else f"<script{m.group(2) or ''}{m.group(4) or ''}>\n" + body.replace("</script", "<\\/script") + "\n</script>"
+    out = _LINKED.sub(put, html)
+    return "" if lost else out
+
+
+def bring_in(checkouts: list[dict], workspace: str, text: str, reply: str, since: float) -> str:
+    """An app was asked for and the page was written somewhere else in the workspace: put it in the app's own file, so it is
+    saved, checked and shown like any other. Returns the name of the file it came from, or ''.
+
+    Reported as "it builds an html app rather than an App Studio app". Only for a turn that asked for an app (making.py), whose app
+    file stayed empty and which changed no app of this chat; only one whole page, written in this turn and named in the reply. The
+    file it wrote stays where it is."""
+    from . import making
+    if making.thing(text) != "app":
+        return ""
+    new = next((c for c in checkouts if c and not c.get("app_id")), None)
+    try:
+        if not new or any(Path(c["path"]).read_text(encoding="utf-8", errors="replace") != (c.get("before") or "") for c in checkouts if c):
+            return ""
+        root, found = Path(workspace).expanduser().resolve(), []
+        for p in root.rglob("*.htm*"):
+            parts = p.relative_to(root).parts
+            if parts[0] in _ELSEWHERE or any(x.startswith(".") or x == "node_modules" for x in parts) or p.is_symlink() or not p.is_file():
+                continue
+            st = p.stat()
+            if st.st_mtime >= since - 1 and st.st_size <= 2_000_000 and p.name.lower() in (reply or "").lower():
+                found.append(p)
+        if len(found) != 1:
+            return ""
+        html = _whole(found[0])
+        if "</html>" not in html.lower() or "<script" not in html.lower():
+            return ""                       # half a page, one that needs files it hasn't got, or a page that does nothing
+        Path(new["path"]).write_text(html, encoding="utf-8")
+        return found[0].name
+    except OSError:
+        return ""
+
+
 def build_of(workspace: str, app_id: str):
     """The app.html a chat first built this app in (executors.APP_MARK), or None."""
     from . import executors as execmod

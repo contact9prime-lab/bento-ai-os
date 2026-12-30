@@ -206,7 +206,7 @@ async def shoot(pw, size, ids):
     await shot("list", "JOBS.view='list';JOBS.tab='run';winRoom(openApp('jobs'),1240);refreshApp('jobs')", wait=2500)
     await shot("one", f"pursuitOpen('{ids['class']}')", wait=2500)
     text = await p.evaluate("()=>goalRoot().innerText")
-    check(any(w in text for w in ("Waiting for your yes", "Asleep ", "It has a question")) and "40" in text and "The way there" in text and "What Bento thinks" in text.replace("WHAT BENTO THINKS", "What Bento thinks"),
+    check(any(w in text for w in ("Waiting for your yes", "Asleep ", "It has a question")) and "40" in text and all(t in text for t in ("Study", "Thinking", "Missions", "Results", "The way there")),
           f"{size}: the page says what it is doing now, how it stands, the way there and what it thinks")
     for k in (1, 2, 3) if size == "phone" else (1,):
         await shot(f"one-{k + 1}", f"{root}.scrollTop={700 * k}")

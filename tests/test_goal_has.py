@@ -212,8 +212,9 @@ def test_who_is_on_it_and_what_each_does(w):
 
 def test_the_shelf_is_in_one_place_on_every_goal():
     js = (SRC / "ui/src/js/27f-goals.js").read_text()
-    one = js[js.index("function goalOne("):]
-    assert one.index("goalShelf(g)") < one.index("goalThought("), "under the title, before anything that comes and goes"
+    assert "shelf=g.mission?null:goalShelf(g)" in js, "under the title on a goal that is yours to do"
+    guide = (SRC / "ui/src/js/27h-goalguide.js").read_text()
+    assert "{id:'files',label:'Files',n:files}" in guide and "pane.append(goalShelf(g))" in guide, "and one tab, always the same, on a goal Bento works on"
     has = (SRC / "ui/src/js/27j-goalhas.js").read_text()
     assert [x for x in ("files", "built", "findings", "remembered")] == __import__("re").findall(r"\['(files|built|findings|remembered)'", has)[:4]
 

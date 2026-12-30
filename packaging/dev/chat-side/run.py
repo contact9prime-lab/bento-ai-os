@@ -87,7 +87,7 @@ async def shoot(pw, size, ids):
     if not phone:
         await p.evaluate("()=>{const w=goalWin();if(!w.maxed)toggleMax(w)}")
         await p.wait_for_timeout(900)
-        two = "()=>{const a=goalRoot().querySelector('.k-aside'),c=a.querySelector('.k-chat').getBoundingClientRect(),q=a.querySelector('.k-beside').getBoundingClientRect();return [Math.round(c.left),Math.round(c.width),Math.round(c.height),Math.round(q.left),Math.round(q.width)]}"
+        two = "()=>{const a=goalRoot().querySelector('.k-duo'),c=a.querySelector('.k-chat').getBoundingClientRect(),q=a.querySelector('.k-beside').getBoundingClientRect();return [Math.round(c.left),Math.round(c.width),Math.round(c.height),Math.round(q.left),Math.round(q.width)]}"
         m = await p.evaluate(two)
         check(m[0] < m[3] and m[1] > m[4] and m[2] > 600, f"the chat is in the middle and the goal beside it {m}")
         await shot(p, "page-chat")

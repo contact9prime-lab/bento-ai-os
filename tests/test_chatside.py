@@ -98,3 +98,35 @@ def test_a_page_and_its_chat_swap_and_the_choice_is_kept():
         src = (JS / name).read_text(encoding="utf-8")
         body = src[src.index(f"function {fn}("):]
         assert "kBeside(main," in body[:body.index("\nfunction ")], f"{fn} keeps its chat beside it, or in the middle"
+
+
+def test_the_chat_beside_a_page_is_never_moved_by_a_redraw():
+    """Reported as "the chat on the right doesn't allow me to scroll": a goal at work redrew its page every few seconds, and each
+    time the chat was taken out and put back. Live: packaging/dev/chat-side/goalpage.py turns a real wheel under it."""
+    kit = (JS / "00l-kit.js").read_text(encoding="utf-8")
+    show = kit[kit.index("function kShow("):kit.index("function kDuoFit(")]
+    assert "p.replaceChildren(...now.firstElementChild.childNodes)" in show and show.index("return true") < show.index("root.replaceChildren(page)"), "only the page's own column is written again"
+    assert "now._chat===was._chat" in show, "and only for the same chat"
+    for f in ("27f-goals.js", "27e-projects.js"):
+        src = (JS / f).read_text(encoding="utf-8")
+        assert "kShow(root,page," in src and "root.replaceChildren(page)" not in src, f
+
+
+def test_a_goals_round_opens_one_part_at_a_time():
+    """"I am not able to click on study and see what has happened" and "there is too much happening here"."""
+    guide = (JS / "27h-goalguide.js").read_text(encoding="utf-8")
+    parts = guide[guide.index("function goalParts("):guide.index("async function goalSeen(")]
+    for t in ("now", "study", "think", "way", "came", "files", "more"):
+        assert f"{{id:'{t}'" in parts, t
+    assert "pursuitStudy(m)" in parts and "pursuitThinks(m)" in parts and "goalThought(pane,g)" in parts
+    one = (JS / "27f-goals.js").read_text(encoding="utf-8")
+    one = one[one.index("function goalOne("):one.index("/* ---- letting Bento work on it by itself")]
+    assert "goalThought(" not in one and "goalBelief(" not in one, "nothing of it stands above the parts any more"
+
+
+def test_a_chat_beside_a_page_goes_back_to_its_first_message():
+    """It stopped at the last twelve, which read as a chat that can't be scrolled."""
+    src = (JS / "04a-copilot.js").read_text(encoding="utf-8")
+    assert "const earlier=()=>{" in src and "if(from&&feedEl.scrollTop<40)earlier()" in src
+    assert "feedEl.scrollTop=top+feedEl.scrollHeight-h" in src, "what you were reading stays where it was"
+    assert "STICK.get(feedEl)!==false)stickDown(feedEl)}).observe(feedEl)" in src, "a panel that gets its height later still opens at the newest"

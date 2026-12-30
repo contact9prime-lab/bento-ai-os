@@ -5,7 +5,7 @@ from the chat.
 
 A real `bento serve` on a throwaway home with a scripted model (brain.py) that calls the real
 create_app, create_flow and write_file. One chat turn makes an app, a mission and a file; the
-answer ends with a card for each. Approve what it uses opens the app's consent screen and the
+answer ends with a card for each. Allow and open opens the app's consent screen and the
 yes writes its grants; Review and turn on lists what the mission would be allowed and switches
 it on; Open opens each. A reload keeps the row, with nothing left waiting. Pictures at
 1440x900 and on a 390px phone. TREE is the code to run (run it from a frozen copy)."""
@@ -128,7 +128,7 @@ async def desk(pw):
     check(len(kinds) == 3 and "made-app" in kinds[0] and "made-mission" in kinds[1] and "made-file" in kinds[2],
           f"the answer ends with the app, the mission and the file: {kinds}")
     waits = await p.evaluate("()=>[...document.querySelectorAll('#feed .made-row .made-go')].map(b=>b.textContent)")
-    check(waits == ["Approve what it uses", "Review and turn on"], f"the two that wait say so: {waits}")
+    check(waits == ["Allow and open", "Review and turn on"], f"the two that wait say so: {waits}")
     await tidy(p)
     await show_row(p)
     await p.screenshot(path=str(OUT / "made-row-desk.png"))
@@ -143,8 +143,11 @@ async def desk(pw):
     aid = next(a["id"] for a in (apps.get("apps") or apps) if a["name"] == "Tip calculator")
     man = call("GET", f"/api/apps/{aid}/manifest")
     check(man["status"] == "approved" and man["grants"], f"the app's permissions are approved ({man['status']}, {len(man['grants'])} grant)")
-    left = await p.evaluate("()=>[...document.querySelectorAll('#feed .made-app .made-go')].length")
+    left = await p.evaluate("()=>[...document.querySelectorAll('#feed .made-app .made-go')].filter(b=>b.textContent!=='Open').length")
     check(left == 0, "the app's card no longer asks")
+
+    check(await p.evaluate(f"()=>!!WM.wins.get('ua_{aid}')"), "and it opened by itself")
+    await p.evaluate(f"()=>closeWin(WM.wins.get('ua_{aid}'))")
 
     print("\n3. Review and turn the mission on, from the chat", flush=True)
     await p.locator("#feed .made-mission .made-go").click()
@@ -165,7 +168,7 @@ async def desk(pw):
     await p.screenshot(path=str(OUT / "made-done-desk.png"))
 
     print("\n4. Open each", flush=True)
-    await p.locator("#feed .made-app .made-open").click()
+    await p.locator("#feed .made-app .made-go").click()
     opened = wait(lambda: None, 0) or await p.evaluate(f"()=>new Promise(r=>setTimeout(()=>r(!!WM.wins.get('ua_{aid}')),1500))")
     check(opened, "Open on the app opens its window")
     await p.screenshot(path=str(OUT / "made-app-open-desk.png"))
@@ -188,7 +191,7 @@ async def desk(pw):
     await p.evaluate(f"()=>openConv('{cid}')")
     await p.wait_for_selector("#feed .made-row .made-card", timeout=15000)
     await p.wait_for_timeout(1200)
-    waits = await p.evaluate("()=>document.querySelectorAll('#feed .made-go').length")
+    waits = await p.evaluate("()=>[...document.querySelectorAll('#feed .made-go')].filter(b=>b.textContent!=='Open').length")
     cards = await p.evaluate("()=>document.querySelectorAll('#feed .made-card').length")
     check(cards == 3 and waits == 0, f"after a reload: {cards} cards, {waits} waiting")
     check(not errs, f"no page errors: {errs[:2]}")

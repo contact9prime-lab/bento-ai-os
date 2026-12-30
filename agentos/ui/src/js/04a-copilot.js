@@ -433,9 +433,31 @@ async function initCopilot(w,panel){
     if(c){openApp('chat');openConv(c)}
     else{openApp('chat')}
   };
-  // prior thread: a compact replay of the conversation this panel shows
+  // prior thread: a compact replay of the conversation this panel shows, the newest first and the earlier ones as you scroll
+  // up. It used to stop at the last twelve, which read as a chat that can't be scrolled
+  let thread=[],from=0;
+  const draw=(box,msgs)=>{
+    box.innerHTML=msgs.map(m=>m.role==='user'
+      ?`<div class="${(m.meta||{}).by==='bento'?'mf-own':'mf-user'}">${esc(m.content)}</div>`
+      :(m.meta||{}).goal_work?`<div data-goal-msg="${esc(m.id||'')}"></div>`
+      :m.role==='assistant'?(/^\[huddle ·/.test(m.content||'')&&typeof huddleCard==='function'
+        ?huddleCard(huddleParse(m.content),null,false,'huddle')
+        :mfWho(((m.meta||{}).speaker)||'')+`<div class="mf-body body">${md(m.content||'')}</div>`):'').join('');
+    // what a goal ran is drawn, never read out as an answer (14j-goalran.js)
+    box.querySelectorAll('[data-goal-msg]').forEach(x=>{const m=msgs.find(y=>y.id===x.dataset.goalMsg),el=m&&goalRan(m);if(el)x.replaceWith(el);else x.remove()});
+    if(typeof fileChips==='function')fileChips(box);
+  };
+  const earlier=()=>{
+    const b=feedEl.querySelector(':scope > .mf-earlier');if(!from||!b)return;
+    const at=Math.max(0,from-20),t=document.createElement('div');draw(t,thread.slice(at,from));from=at;
+    const h=feedEl.scrollHeight,top=feedEl.scrollTop;b.after(...t.childNodes);if(!from)b.remove();
+    feedEl.scrollTop=top+feedEl.scrollHeight-h;                 // what you were reading stays where it was
+  };
+  feedEl.addEventListener('scroll',()=>{if(from&&feedEl.scrollTop<40)earlier()},{passive:true});
+  // a panel that gets its height after its messages, or another height, stays at the newest one while you're there
+  if(typeof ResizeObserver==='function')new ResizeObserver(()=>{if(STICK.has(feedEl)&&STICK.get(feedEl)!==false)stickDown(feedEl)}).observe(feedEl);
   async function replay(cid){
-    feedEl.innerHTML='';
+    feedEl.innerHTML='';thread=[];from=0;
     if(shared&&OFFICE_CHAT.retitle)OFFICE_CHAT.retitle(cid);
     startersEl.style.display=cid?'none':'';
     if(!cid)return;
@@ -444,16 +466,8 @@ async function initCopilot(w,panel){
       if(shared&&currentConv!==cid)return;      // the person moved on while it loaded
       // a panel that follows a tree (the Stage's chat) shows only the branch it is at
       let all=d.messages||[];if(panel._filter){try{all=panel._filter(all)}catch(e){}}
-      const msgs=all.slice(-12);
-      feedEl.innerHTML=msgs.map(m=>m.role==='user'
-        ?`<div class="${(m.meta||{}).by==='bento'?'mf-own':'mf-user'}">${esc(m.content)}</div>`
-        :(m.meta||{}).goal_work?`<div data-goal-msg="${esc(m.id||'')}"></div>`
-        :m.role==='assistant'?(/^\[huddle ·/.test(m.content||'')&&typeof huddleCard==='function'
-          ?huddleCard(huddleParse(m.content),null,false,'huddle')
-          :mfWho(((m.meta||{}).speaker)||'')+`<div class="mf-body body">${md(m.content||'')}</div>`):'').join('');
-      // what a goal ran is drawn, never read out as an answer (14j-goalran.js)
-      feedEl.querySelectorAll('[data-goal-msg]').forEach(x=>{const m=msgs.find(y=>y.id===x.dataset.goalMsg),el=m&&goalRan(m);if(el)x.replaceWith(el);else x.remove()});
-      if(typeof fileChips==='function')fileChips(feedEl);
+      thread=all;from=Math.max(0,all.length-12);draw(feedEl,all.slice(from));
+      if(from){const b=document.createElement('button');b.type='button';b.className='mf-earlier';b.textContent='Earlier messages';b.onclick=earlier;feedEl.prepend(b)}
       stickDown(feedEl,true);
     }catch(e){}
     // re-attach to a live turn — and say so at once, rather than looking idle

@@ -33,11 +33,11 @@ async def photos(pw, ids):
     b = await pw.chromium.launch()
     p = await page(b, SIZE)
     gid = call("GET", f"/api/pursuits/{ids['class']}")["goal_id"]
-    await p.evaluate(f"()=>goalOpen('{gid}')")
+    await p.evaluate(f"()=>goalOpenAt('{gid}')")
     await p.locator("[data-atwork]").wait_for()
     await p.wait_for_timeout(1200)
     text = await p.inner_text(".win .k")
-    for w in ("What it is trying to do now", "Fill two try-out evenings", "The way there", "What Bento thinks", "Change the goal"):
+    for w in ("What it is trying to do now", "Fill two try-out evenings", "The way there", "Thinking", "Change the goal"):
         check(w in text, f"{SIZE}: the goal's page says “{w}”")
     await shot(p, "weeks")
     await p.evaluate("()=>goalTab('way')")
@@ -129,10 +129,10 @@ async def life(pw):
     await until("two missions are out at once", lambda: len([m for m in one()["mission"]["missions"] if m["standing"]["state"] in ("working", "yes")]) == 2, 60)
     await p.evaluate("()=>{if(typeof WR==='object'&&WR.on)wrClose()}")          # its room opened on the Stage by itself, as it should; now the page
     await p.wait_for_timeout(900)
-    await see("[data-pulse] [data-outs]", "")
+    await see("[data-onnow] [data-mission]", "")
     # as many doors as missions the page knows are out (the stand-in AI is quick: one may be back already)
-    d = await p.evaluate("()=>({doors:document.querySelectorAll('[data-pulse] [data-outs] button').length,out:Math.min(4,(GOALS.one.mission.missions||[]).filter(x=>['working','yes','next'].includes(x.standing.state)).length)})")
-    check(d["doors"] >= 1 and d["doors"] == d["out"], f"{SIZE}: the card that says what is out has a door to each {d}")
+    d = await p.evaluate("()=>({doors:document.querySelectorAll('[data-onnow] [data-mission]').length,out:Math.min(4,(GOALS.one.mission.missions||[]).filter(x=>['working','yes','next'].includes(x.standing.state)).length)})")
+    check(1 <= d["doors"] <= d["out"] <= d["doors"] + 1, f"{SIZE}: what is out is listed under the card, but the one whose yes is on the card {d}")
     await shot(p, "working")
     ms = lambda: one()["mission"]["missions"]                          # noqa: E731
     cmp_ = next(m for m in ms() if m["title"].startswith("Compare"))
@@ -161,7 +161,7 @@ async def life(pw):
     await until("a mission of their own feeds the goal", lambda: any(j["flow"] == "class-log" for j in one()["joined"]))
     # the goal changes: nothing that is out moves before the yes
     await p.evaluate(f"()=>goalOpen('{gid}')")
-    await p.locator("[data-atwork]").wait_for()
+    await p.locator("[data-pulse]").wait_for()
     await p.wait_for_timeout(1500)
     await shot(p, "yes")
     await p.get_by_role("button", name="Change the goal").click()
@@ -188,6 +188,7 @@ async def life(pw):
     await p.locator(".k-sheet").get_by_role("button", name="Add it").click()
     await until("their own smaller goal is on the way there", lambda: any(a["title"] == "Tell the school next door" for a in one()["aims"]))
     await p.wait_for_timeout(900)                                      # the page is drawn again after the smaller goal was added
+    await p.locator("[data-tab=think]").click()
     await p.locator("[data-belief]").get_by_role("button", name="That\u2019s wrong").first.click()
     await until("a belief they say is wrong", lambda: any(x["mark"] == "wrong" for x in one()["mission"]["beliefs"]))
     # the yes beside its mission

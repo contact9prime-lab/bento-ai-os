@@ -58,10 +58,14 @@ class Engine:
         self.turning: set[str] = set()           # changes of direction being read now
         self.ending: set[str] = set()            # finished ones whose next aims are being thought about
         self.booted = False
+        self.restless = True                     # a wait it chose is held to a reason (pursuit.no_later); the tests of other things sleep as they say
         self.spawn = None                        # spawn(coroutine): run a mission beside the thinking; None: inside the look
         self.back = None                         # back(pid): one handed its work back, so look now
         self.work: dict[str, dict] = {}          # mission id -> what this process is doing for it now
         self.room = None                         # how many missions work at the same moment, whoever's they are
+
+    def _no_later(self, p, minutes, why, now):
+        return pm.no_later(self.store, p, minutes, why, now) if self.restless else (minutes, why)
 
     async def tell(self, p):
         if self._tell:
@@ -338,7 +342,9 @@ class Engine:
             pm.sleep_until(self.store, p, 60, "A step is waiting for your answer", now)
             return
         if p["rest_until"] > now + 60:                                # what came back is weighed; the next one goes out when it meant to
-            pm.sleep_until(self.store, p, (p["rest_until"] - now) / 60, p["rest_why"], now)
+            m, why = self._no_later(p, (p["rest_until"] - now) / 60, p["rest_why"], now)
+            pm._set(self.store, pid, rest_until=now + 60 * m if m else 0)
+            pm.sleep_until(self.store, p, m, why, now)
             return
         ok, why, at = pm.may_look(self.store, p, now)
         if not ok and "looked" not in why:                       # AI ran out while judging
@@ -395,7 +401,7 @@ class Engine:
         pm._set(self.store, pid, then_title=d["then"]["title"], then_why=d["then"]["why"], order_said="")
         if d["pick"] is None:
             pm.decided_to_wait(self.store, p, d, now)
-            pm.sleep_until(self.store, p, d["wake_in"], d["wake_why"], now)
+            pm.sleep_until(self.store, p, *self._no_later(p, d["wake_in"], d["wake_why"], now), now)
             return
         first = p["confirms"] == "each" and not o.get("theirs")
         no = {x.lower() for x in p["skips"]}                         # sent out beside it: never one the person turned down, or one that waits for a door to open
@@ -490,7 +496,7 @@ class Engine:
             return
         if soon and (wake is None or now + wake * 60 > min(soon)):
             wake, why = (min(soon) - now) / 60, f"The result of “{s['title']}” can be judged then"
-        pm.sleep_until(self.store, p, wake, why or "To decide the next step", now)
+        pm.sleep_until(self.store, p, *self._no_later(p, wake, why or "To decide the next step", now), now)
 
     async def _run(self, p, brief, sid="") -> dict:
         def started(rid):
@@ -504,6 +510,16 @@ class Engine:
             pm._set(self.store, p["id"], tainted=1)
         return r
 
+    async def _meanwhile(self, p, got: dict) -> None:
+        """It waits for the person, and the work doesn't: what is useful whatever they say goes out now."""
+        ahead = clear.meanwhile(self.store, p, got, self.now())
+        if self.spawn:
+            for s in ahead:
+                self.work[s["id"]] = {"pid": p["id"], "since": self.now()}
+                self.spawn(self._out(p["id"], s["id"]))
+        elif ahead:
+            await asyncio.gather(*(self._act(p, s) for s in ahead))
+
     async def _clear(self, p, known: str) -> bool:
         """Is it clear enough to start? What isn't is asked, and it waits: nobody works on a goal nobody understood."""
         pid = p["id"]
@@ -516,6 +532,7 @@ class Engine:
             return False
         if clear.put(self.store, p, got, self.now()):
             pm.sleep_until(self.store, p, 24 * 60, "It needs your answers before it starts", self.now())
+            await self._meanwhile(p, got)
             return False
         pm._set(self.store, pid, cleared_at=self.now())
         return True
@@ -556,6 +573,7 @@ class Engine:
             return False
         if clear.propose(self.cfg, self.store, p, b, self.now()):
             pm.sleep_until(self.store, p, 24 * 60, "It needs your yes to how it would be done", self.now())
+            await self._meanwhile(p, b)
             return False
         return True
 

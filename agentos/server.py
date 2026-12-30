@@ -30813,6 +30813,8 @@ async def _run_chat(cid: str, data: dict):
     user_mid = answer_mid = ""       # the two messages this turn saved: Edit and Try again name them
     made_items: list = []            # what the turn made, for the row under its answer (chatmade.py)
     _turn_t0 = time.time()           # a search for services made in this turn (needs.found)
+    from . import making as _making
+    _wants = _making.thing(text) if isinstance(text, str) and not data.get("_goal") else ""      # an app or a reel, read once
     # Listed at the top from the first second: the message is saved only after the price card and the
     # history rebuild, either of which can wait for minutes, and a stuck turn was in no list.
     with contextlib.suppress(Exception):
@@ -31130,6 +31132,8 @@ async def _run_chat(cid: str, data: dict):
             knowledge.turn_started()
             started = True
             await evsend({"type": "turn_start", "model": model})
+            if _wants:                       # where it will be, said before it is there
+                await evsend({"type": "making", "kind": _wants, "message": _making.SAYS[_wants]})
             # Named for the step it actually is: launching the CLI takes seconds
             # on its own, and "working…" for that gap is indistinguishable from
             # a run that never started.
@@ -31186,6 +31190,10 @@ async def _run_chat(cid: str, data: dict):
             try:
                 await execmod.run_task(both_note + _stage_words(data) + text, env, _relay, run)
                 turn_done = True
+                if _wants == "app":              # the page was written somewhere else: it goes in the app's own file, then the same check
+                    _from = await asyncio.to_thread(_chatapp.bring_in, [checkout, chat_app], env.workspace, text, "".join(collected), _turn_t0)
+                    if _from:
+                        await evsend({"type": "status", "message": f"putting {_from} into App Studio"})
                 await _chat_app_fix(model, env, run, (checkout, chat_app), toolbox, evsend, _relay)
             finally:
                 execmod.stop(run)          # a cancelled turn must not leave it running
@@ -31354,6 +31362,8 @@ async def _run_chat(cid: str, data: dict):
             knowledge.turn_started()
             started = True
             await evsend({"type": "turn_start", "model": model})
+            if _wants:                       # where it will be, said before it is there
+                await evsend({"type": "making", "kind": _wants, "message": _making.SAYS[_wants]})
             result = await agent.run(history)
     except asyncio.CancelledError:
         # force-stopped (user abort escalation / shutdown): keep whatever streamed,

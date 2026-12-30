@@ -301,18 +301,22 @@ def _answer(low: str, asked: dict, cfg: dict, live: dict | None) -> dict | None:
 
 
 def decide(cfg: dict, store, text: str, space_id: str = "", live: dict | None = None,
-           conversation_id: str = "") -> dict | None:
+           conversation_id: str = "", searching: bool = False) -> dict | None:
     """What this request needs, or None when it names no kind of work this file knows.
 
     `live` is {server name: status} from the MCP manager when the caller has one. A service's
     name on its own ("I have INDmoney, connect it") is read as the answer only in the chat
     whose last reply asked the question: "kite", "runway" and "replicate" are ordinary words
-    everywhere else."""
+    everywhere else. `searching` is the agent looking for a service on purpose (find_tools)."""
     if not isinstance(text, str) or not text.strip():
         return None
     low = " ".join(text.lower().split())
     at = where(cfg)
     k = kind_of(low)
+    if k is not None and k["id"] == "video" and not searching:
+        from . import making
+        if making.thing(text) == "reel":
+            return None                     # Bento makes reels itself, on the Stage; a service named for its music is stage_file's
     named = None
     if k is None:
         asked = was_asked(store, conversation_id)

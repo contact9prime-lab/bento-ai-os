@@ -129,7 +129,7 @@ def test_every_chat_surface_offers_open_and_download():
     assert "fileChips(curBody)" in (js / "09-websocket.js").read_text()
     assert "fileChips(feed)" in (js / "10-chat.js").read_text()
     cp = (js / "04a-copilot.js").read_text()
-    assert "fileChips(body)" in cp and "fileChips(feedEl)" in cp
+    assert "fileChips(body)" in cp and "fileChips(box)" in cp and "draw(feedEl," in cp
     of = (js / "24d-office.js").read_text()
     assert "/api/files/recent" in of and "officeCabinetBg" in of and "OF_WRITES" in of
     css = (ROOT / "agentos/ui/src/css/24b-filechips.css").read_text()

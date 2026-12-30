@@ -735,7 +735,7 @@ async def forward(engine: str, text: str, cfg: dict, workspace_default: str,
     if build and build.get("store") is not None:
         from . import chatapp
         cos = chatapp.prepare(build["store"], env, build.get("cid", ""), text)
-    done = False
+    done, t_began = False, time.time()
     try:
         await run_task(text, env, sink, run)
         done = True
@@ -746,6 +746,7 @@ async def forward(engine: str, text: str, cfg: dict, workspace_default: str,
         if cos:
             # in `finally`, as at the desk: a turn stopped after the app was written still installs it
             from . import chatapp
+            chatapp.bring_in(cos, env.workspace, text, "".join(collected), t_began)
             run.app_saved = chatapp.commit(build["store"], cos, text, finished=done,
                                            where=build.get("where") or "Chat")
     said = "".join(collected)

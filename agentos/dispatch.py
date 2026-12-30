@@ -303,27 +303,25 @@ TOOLING = re.compile(r"\b(find|get|install|connect|add|set up|setup)\b.{0,60}\b(
 KEEP_IN_MIND = re.compile(r"\b(keep (that|this|it) in mind|remember (that|this|i|we|my|our)|bear (that|this) in mind|don't forget (that|i|my))\b", re.I)
 
 
-#: A small tool to use here: an app. One file, one maker. Walked with real Claude Code, "make me a
-#: small app that lists the orders" was the Site department's by its words, so it became a hand-over
-#: to three people: 323 seconds and 14 approval cards for one page the lead builds itself.
-SMALL_APP = re.compile(r"\b(make|build|create|design|code|write|knock up|put together)\b.{0,60}?\b(apps?|tracker|calculator|timer|"
-                       r"widget|dashboard|checklist|counter|planner)\b|"
-                       r"\b(make|build|create|give) me something (to|that)( \w+)? (tracks?|counts?|times?|logs?|calculates?|splits?)\b|"
-                       r"\b(make|build|create|give) me something (to|that) (tracks?|counts?|times?|logs?|calculates?|splits?)\b", re.I)
-#: What is not one: a product with its own users and releases is a project.
-BIG_APP = re.compile(r"\b(mobile|ios|android|iphone|web|saas|native|desktop|app store|play store) (app|application)s?\b|"
-                     r"\b(app|play) store\b|\bsaas\b|\bwebsites?\b|\blanding page\b", re.I)
+#: An app or a reel is read by making.thing, the one reading of it. A small app is one file and one maker: walked with real
+#: Claude Code, "make me a small app that lists the orders" was the Site department's by its words, so it became a hand-over to
+#: three people: 323 seconds and 14 approval cards for one page the lead builds itself.
+#: Work the lead makes itself, whoever's words it matches: only it has the tool that puts the thing where the person looks for it.
+MAKES = ("app", "reel")
+_ADDRESS = r"\b(?:ask|have|get|let|tell|give (?:it|this) to|hand (?:it|this) to|through|by|with)\s+(?:the\s+|our\s+|my\s+)?{n}\b|@{n}\b|\b{n}(?:'s)?\s+(?:team|department|desk|people|should|can|could|to)\b"
 
 
 def shape_of(text: str) -> str:
     """'standing' work that repeats, 'tooling' (getting a tool, a skill or a connector), 'goal'
-    (something they want to reach over time, goals.py), or ''."""
+    (something they want to reach over time, goals.py), 'app' and 'reel' (making.py), or ''."""
     t = str(text or "")
     from . import goals, pursuit
     if goals.looks_like_goal(t) or pursuit.wants_it(t):
         return "goal"
-    if SMALL_APP.search(t) and not BIG_APP.search(t):
-        return "app"
+    from . import making
+    thing = making.thing(t)
+    if thing == "app" or thing and not STANDING.search(t):
+        return thing
     if TOOLING.search(t):
         return "tooling"
     if STANDING.search(t) and not KEEP_IN_MIND.search(t):
@@ -366,7 +364,11 @@ def decide(cfg: dict, store, text: str) -> dict:
     base["company"] = str(((cfg or {}).get("company") or {}).get("name") or "")
     if not cands or solo(cfg, store, cands):
         base["solo"] = True
-        base["shape"] = shape_of(t) if base["kind"] == "work" else ""
+        base["shape"] = shape_of(t)
+        if base["shape"] in MAKES:
+            base["kind"] = "work"             # "app bana do", "reel on monsoon": three words, and work
+        elif base["kind"] != "work":
+            base["shape"] = ""
         base["needs"] = needs(t)
         return base
     ws = words(t)
@@ -402,11 +404,14 @@ def decide(cfg: dict, store, text: str) -> dict:
     # work or talk is read on how strongly the words match somebody's job at all; who it is
     # (the ranking above) is read on the words that set them apart
     base["kind"] = kind = kind_of(t, strongest)
-    if kind == "talk":
-        return base
     base["shape"] = shape_of(t)
+    if base["shape"] in MAKES:
+        base["kind"] = "work"
+    elif kind == "talk":
+        base["shape"] = ""
+        return base
     base["needs"] = want
-    base["mine"] = "" if base["shape"] in ("tooling", "goal", "app") else "personal" if PERSONAL.search(t) else "quick" if QUICK.search(t) else ""
+    base["mine"] = "" if base["shape"] in ("tooling", "goal", *MAKES) else "personal" if PERSONAL.search(t) else "quick" if QUICK.search(t) else ""
     if base["mine"]:
         return base
     if not scored:
@@ -419,8 +424,10 @@ def decide(cfg: dict, store, text: str) -> dict:
     base["others"] = [s["name"] for s in scored[1:3] if s["score"] >= top["score"] / 2]
     base["confident"] = top["score"] >= CONFIDENT and top["score"] >= LEAD_BY * nxt
     base["gap"] = _gap(cands, want, top)
-    if base["shape"] == "app" and (_builds_apps(store, cands, top["name"]) or top["name"].lower() in t.lower()):
-        base["shape"] = ""        # somebody whose job is building apps, or whoever the person named
+    if base["shape"] in MAKES and re.search(_ADDRESS.format(n=re.escape(top["name"].lower())), t.lower()):
+        base["asked"] = top["name"]                   # they named who: that one is asked for the words, or builds it when it can
+    if base["shape"] == "app" and _builds_apps(store, cands, top["name"]):
+        base["shape"] = ""        # somebody whose job is building apps
     return base
 
 
@@ -467,7 +474,7 @@ def line(d: dict, prefix: str = "") -> str:
         return head + "this is conversation or a quick answer. Answer it yourself; don't hand it over.\n"
     o = d.get("owner")
     gap = d.get("gap")
-    if (d.get("solo") or d.get("mine") or d.get("shape") == "standing" and not o) and d.get("shape") not in ("app", "goal", "tooling"):
+    if (d.get("solo") or d.get("mine") or d.get("shape") == "standing" and not o) and d.get("shape") not in (*MAKES, "goal", "tooling"):
         mine = "\n\nFOR THIS REQUEST: "
         if d.get("shape") == "standing":
             return (mine + f"it repeats. Set it up with one {prefix}schedule_task call, at the time they said and with a prompt that says "
@@ -479,9 +486,18 @@ def line(d: dict, prefix: str = "") -> str:
         return (mine + "it is yours. There is no team here, so do it yourself, now, with your own tools, and finish it in this turn. "
                 f"The helpers ({prefix}delegate) are for a long part that can run beside your own work; most jobs need none.\n")
     if d.get("shape") == "app":
-        return (head + f"this is a small app, and making it is yours. Build it yourself in this turn, as the new app file you were "
-                f"given or with {prefix}create_app, and hand none of it over. Make what was asked, check it opens, and stop: "
-                "it can grow when they ask.\n")
+        first = f"They named {d['asked']}: ask them first for what it should hold, then you make it. " if d.get("asked") else ""
+        return (head + f"this is an app for App Studio, and making it is yours. {first}Build it yourself in this turn, as the new app file you were "
+                f"given or with {prefix}create_app" + (", and hand none of it over" if not first else "") + ". An HTML file anywhere else, a script "
+                "to run or a project folder is not what they asked for: it would not be on their desktop. Make what was asked, check it opens, "
+                "and stop: it can grow when they ask. Say it is in App Studio.\n")
+    if d.get("shape") == "reel":
+        first = f"They named {d['asked']}: ask them first for the words, then you make it. " if d.get("asked") else ""
+        return (head + f"this is a reel, and Bento makes reels itself, on the Stage. {first}Look up the facts if they aren't known here, then call "
+                f"{prefix}stage_file with format reel and the facts in about, in full sentences (or with no about when it is the story this chat "
+                "already shows on the Stage). That writes it, opens it on the Stage and makes the video. Do it in this turn: no script for them to film, no "
+                "video made with code, no HTML page, no search for a video service" + ("" if first else ", no hand-over") + ". A connected service they "
+                "name for its music goes in music_by. When they gave little to go on, make it with what you know and say what they can change.\n")
     if d.get("shape") == "goal":
         if not o:
             return ""
@@ -547,11 +563,13 @@ def offer(d: dict) -> set:
         return set()
     if d.get("shape") == "tooling":
         return {"find_tools", "install_mcp_server", "install_skill", "discover_skills", "discover_mcp_servers"}
-    if (d.get("solo") or d.get("mine") or d.get("shape") == "standing" and not d.get("owner")) and d.get("shape") not in ("app", "goal"):
+    if (d.get("solo") or d.get("mine") or d.get("shape") == "standing" and not d.get("owner")) and d.get("shape") not in (*MAKES, "goal"):
         return {"schedule_task"} if d.get("shape") == "standing" else set()
     out = {"department_task", "delegate", "huddle"}
     if d.get("shape") == "app":
-        return {"create_app", "app_list", "read_app_data", "update_app_data"}
+        return {"create_app", "app_list", "read_app_data", "update_app_data"} | ({"department_task", "delegate"} if d.get("asked") else set())
+    if d.get("shape") == "reel":
+        return {"stage_file", "show_scene", "web_search", "fetch_url"} | ({"department_task", "delegate"} if d.get("asked") else set())
     if d.get("shape") == "goal":
         out |= {"goal_save", "goal_update", "work_on_goal", "fetch_url"}
     if d.get("shape") == "standing":
@@ -570,7 +588,7 @@ def firm(d: dict) -> bool:
     tools (packaging/dev/handoff-measure): gated on certainty, 2 of 9 requests were handed over."""
     if d.get("mode") != "firm" or d.get("kind") != "work" or d.get("self") or d.get("solo") or d.get("mine"):
         return False
-    if d.get("shape") in ("goal", "app"):
+    if d.get("shape") in ("goal", *MAKES):
         return False          # a small app is one file and one maker; the plan is the lead's to write; the parts of it go to the team on their day
     # standing work is a mission and asking for a tool is find_tools: neither needs the lead's
     # own shell, files or web, and with them it built a stand-in of its own instead
@@ -584,7 +602,9 @@ def explain(d: dict) -> str:
     if d["kind"] == "talk":
         return "Conversation or a quick answer: the lead's."
     if d.get("shape") == "app":
-        return "A small app: the lead builds it itself."
+        return "An app: the lead builds it itself, in App Studio."
+    if d.get("shape") == "reel":
+        return "A reel: the lead makes it itself, on the Stage."
     if d.get("mine"):
         return "The person's own life, not the company's: the lead does it." if d["mine"] == "personal" else "A quick answer: the lead gives it."
     if d.get("solo"):

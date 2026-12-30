@@ -141,11 +141,19 @@ Missions, the file the way file chips do.
 
 ![An invoice asked for in one sentence: the first page of the tax invoice under the answer, with the blanks marked, and Open and Download](screenshots/success-invoice-desk.png)
 
+**Ask for an app and it's made in App Studio. Ask for a reel, or a short video, and it's made on the
+[Stage](stage.md#an-answer-plays-as-a-reel).** Bento says which it is making as soon as you've asked. The app's card has **Open** and
+**Change it**, and the reel's has **Play it**.
+
+<img src="screenshots/making-reel-asked.png" alt="Asked for a short video on a phone: the chat says it is making a reel, on the Stage" width="300">
+
+![The answer: the reel with its first picture and Play it](screenshots/making-reel-answer.png)
+
 Where something waits for you, the card says so and has the step that makes it work:
 
 - **An app** that uses something it must be allowed (the AI, a tool, a connected service) asks for
-  it before it can work. **Approve what it uses** opens the same screen App Studio shows, and what
-  you tick is granted.
+  it before it can work. **Allow and open** shows the same screen App Studio does, grants what you
+  tick and opens the app. **Change it** opens it in App Studio.
 - **A mission** is saved switched off. **Review and turn on** shows what the whole mission does
   and what turning it on allows, in words, and **Turn it on** switches it on. Anything else it
   needs, it asks you first.
@@ -155,9 +163,9 @@ and the files it wrote), never from the reply's words, and they stay on the answ
 back to the chat. Each card reads how things stand when it's drawn, so a reopened chat never asks
 you to approve something you already approved.
 
-![An answer that made an app, a mission and a file: a card for each, with Approve what it uses on the app and Review and turn on on the mission](screenshots/chat/chat-made-desk.png)
+![An answer that made an app, a mission and a file: a card for each, with Allow and open on the app and Review and turn on on the mission](screenshots/chat/chat-made-desk.png)
 
-![Approve what it uses opens the app's permission screen](screenshots/chat/chat-made-approve-desk.png)
+![Allow and open shows the app's permission screen](screenshots/chat/chat-made-approve-desk.png)
 
 ![Review and turn on: what the mission does and what turning it on allows, with Turn it on](screenshots/chat/chat-made-review-desk.png)
 

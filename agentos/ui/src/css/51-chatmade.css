@@ -34,3 +34,11 @@ body.phone .made-row .made-card .made-acts button,body.phone .made-row .made-car
 
 /* what a goal ran, in its chat (14j-goalran.js) */
 [data-goal-work]{margin:6px 0;max-width:640px}
+
+/* where an app or a reel is being made, from the turn's first second; and a reel's own frame on its card */
+.making{display:flex;align-items:center;gap:10px;margin:2px 0 10px;padding:8px 8px 8px 12px;border-radius:12px;font-size:var(--fs-sm);
+  background:color-mix(in srgb,var(--acc) 7%,var(--bg2));border:1px solid color-mix(in srgb,var(--acc) 22%,var(--line));max-width:480px}
+.making-ic{color:var(--acc);flex:none}.making-t{flex:1;min-width:0}.making-go{flex:none;min-height:var(--tap,32px)}
+.made-ic.made-reelpic{width:54px;height:96px;border-radius:9px;overflow:hidden;padding:0;background:color-mix(in srgb,var(--txt) 8%,var(--bg2))}
+.made-reelpic canvas{width:100%;height:100%;display:block}
+body.dev-mobile .making-go{min-height:44px}

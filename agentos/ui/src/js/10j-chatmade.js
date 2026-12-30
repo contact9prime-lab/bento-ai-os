@@ -7,7 +7,7 @@
    this chat, the missions it wrote or switched on, the files it wrote) and keeps the list on the
    answer as meta.made; the live turn gets a `made` event. Under the answer each thing gets a card:
    Open, and where something waits for the person, the step that makes it work:
-   - an app whose permissions are proposed: "Approve what it uses" opens the same consent screen as
+   - an app whose permissions are proposed: "Allow and open" opens the same consent screen as
      App Studio and Permissions (showConsent), and the yes goes to /manifest/approve;
    - a mission that is switched off: "Review and turn on" lists what it would be allowed to do, in
      words, and Turn it on is the same enable as Missions (enableFlow).
@@ -46,6 +46,7 @@ async function madePut(msgEl,items){
   now.forEach((it,i)=>{if(it.made&&now.slice(0,i).some(x=>x.made&&stem(x)===stem(it)))it.again=true;   // the PDF of a deck shown above it
     list.append(madeCard(it,msgEl,items))});
   row.append(list);
+  msgEl.querySelectorAll('.making').forEach(x=>x.remove());document.querySelectorAll('#feed>.making').forEach(x=>x.remove());
   // right under the words: what was asked for comes before how long it took, Copy and the X-ray
   const after=[...msgEl.children].find(e=>e.matches('.mused,.mbar,.xray-btn'));
   if(after)msgEl.insertBefore(row,after);else msgEl.append(row);
@@ -57,14 +58,25 @@ async function madePut(msgEl,items){
   msgEl.querySelectorAll('.fc[data-path]').forEach(f=>{if(row.querySelector(`.made-card[data-path="${CSS.escape(f.dataset.path)}"]`)){
     const box=f.parentElement;f.remove();if(box&&!box.children.length)box.remove()}});
 }
+/* "Making this as a reel, on the Stage", from the first second of the turn. The card of what was made takes its place. */
+function makingLine(ev,cid,sink,inChat){
+  if(!inChat){if(sink&&sink.status)sink.status({message:ev.message});return}
+  if(typeof feed==='undefined'||!feed)return;
+  feed.querySelectorAll('.making').forEach(x=>x.remove());
+  const d=madeEl('div','making'),reel=ev.kind==='reel',ic=madeEl('span','making-ic',madeIcon(ev.kind));ic.setAttribute('aria-hidden','true');
+  const t=String(ev.message||'');d.append(ic,madeEl('span','making-t',t.charAt(0).toUpperCase()+t.slice(1)),
+    madeBtn(reel?'Open the Stage':'Open App Studio','endbtn making-go',()=>{if(reel&&typeof STAGE!=='undefined')STAGE.tab='reels';openApp(reel?'stage':'studio')}));
+  const at=typeof curBody!=='undefined'&&curBody&&curBody.isConnected?curBody:null;
+  if(at)at.parentNode.insertBefore(d,at);else feed.append(d);
+}
 function madeIcon(kind,ext){
-  return kind==='app'?'▦':kind==='mission'?'◷':kind==='goal'?'⚑':kind==='project'?'◆':'▤';
+  return kind==='app'?'▦':kind==='reel'?'▶':kind==='mission'?'◷':kind==='goal'?'⚑':kind==='project'?'◆':'▤';
 }
 function madeCard(it,msgEl,items){
   const c=madeEl('div','made-card made-'+it.kind+(it.waiting?' wait':'')+(it.gone?' gone':''));
   const ic=madeEl('span','made-ic',madeIcon(it.kind,it.ext));ic.setAttribute('aria-hidden','true');
   const tx=madeEl('div','made-tx');
-  const kind=it.kind==='app'?'App':it.kind==='mission'?'Mission':it.kind==='goal'?'Goal':it.kind==='project'?'Project':({document:'Document',deck:'Slides',sheet:'Spreadsheet',page:'Design'})[it.made]||'File';
+  const kind=it.kind==='app'?'App in App Studio':it.kind==='reel'?'Reel on the Stage':it.kind==='mission'?'Mission':it.kind==='goal'?'Goal':it.kind==='project'?'Project':({document:'Document',deck:'Slides',sheet:'Spreadsheet',page:'Design'})[it.made]||'File';
   tx.append(madeEl('span','made-k',kind));
   tx.append(madeEl('b','made-n',it.kind==='mission'||it.kind==='project'?(it.title||it.name):(it.name||it.path||'')));
   if(it.path)c.dataset.path=it.path;
@@ -72,6 +84,7 @@ function madeCard(it,msgEl,items){
   if(it.gone)say=it.kind==='file'?'not there any more':'deleted since';
   else if(it.kind==='app')say=it.waiting?`asks for ${it.asks} permission${it.asks===1?'':'s'} before it can work`
     :it.status==='approved'?'ready, its permissions approved':'ready';
+  else if(it.kind==='reel')say=!it.shots?'being written':it.films?'its video is ready':it.busy?'plays now, its video is being made':'plays now, make its video on the Stage';
   else if(it.kind==='mission')say=it.enabled?'switched on':`switched off: it does nothing until you turn it on`;
   else if(it.kind==='project')say=(it.sub||'')+(it.sub?', ':'')+'this chat is its chat';
   else if(it.kind==='goal')say=it.next?'Next: '+it.next+(it.when?', '+it.when:''):(it.state||'kept');
@@ -80,9 +93,12 @@ function madeCard(it,msgEl,items){
   c.append(ic,tx);
   if(it.gone)return c;
   const acts=madeEl('div','made-acts');
-  if(it.kind==='app'){
-    if(it.waiting)acts.append(madeBtn('Approve what it uses','pact made-go',()=>madeApprove(it,msgEl,items)));
-    acts.append(madeBtn('Open','endbtn made-open',()=>madeOpenApp(it)));
+  if(it.kind==='reel'){
+    acts.append(madeBtn('Play it','pact made-go',()=>madeOpenReel(it)));madeReelPic(it,ic);
+  }else if(it.kind==='app'){
+    if(it.waiting)acts.append(madeBtn('Allow and open','pact made-go',()=>madeApprove(it,msgEl,items)));
+    if(!it.waiting)acts.append(madeBtn('Open','pact made-go',()=>madeOpenApp(it)));
+    acts.append(madeBtn('Change it','endbtn made-open',()=>madeStudio(it)));
   }else if(it.kind==='mission'){
     if(it.waiting)acts.append(madeBtn('Review and turn on','pact made-go',()=>madeReview(it,c,msgEl,items)));
     acts.append(madeBtn('Open','endbtn made-open',()=>madeOpenMission(it)));
@@ -98,6 +114,18 @@ function madeCard(it,msgEl,items){
   if(it.made&&!it.again&&typeof madePeek==='function')c.append(madePeek(it));
   return c;
 }
+/* The reel's own frame where its icon would be: drawn by the reel's engine, still, and moving while pointed at. */
+async function madeReelPic(it,box){
+  if(!it.shots||typeof reelPlayer!=='function'||(typeof liteScreen==='function'&&liteScreen()))return;
+  try{const r=(await apiJSON('/api/reels/'+encodeURIComponent(it.id))).reel;await reelInfo();if(!box.isConnected)return;
+    const cv=document.createElement('canvas');box.textContent='';box.classList.add('made-reelpic');box.append(cv);
+    const P=reelPlayer(cv,r,{small:true,loop:true});await P.load();if(!P.R)return;P.t=Math.min(2.4,P.R.dur/3);P.draw();
+    const c=box.closest('.made-card');c.onmouseenter=()=>P.play();c.onmouseleave=()=>P.pause()}catch(e){box.textContent='▶'}
+}
+function madeOpenReel(it){if(typeof reelOpen==='function'){REELS.tab=it.films?'videos':'lines';reelOpen(it.id).catch(()=>toast('That reel is not here any more.'))}}
+/* a reel's video was finished somewhere: the card under the answer says so */
+function madeReels(id){document.querySelectorAll('.made-row').forEach(r=>{if((r._items||[]).some(x=>x.kind==='reel'&&x.id===id))madePut(r.parentElement,r._items)})}
+function madeStudio(it){openApp('studio');if(typeof studioSelect==='function')studioSelect(it.id)}
 async function madeOpenApp(it){
   if(typeof loadUserApps==='function'){try{await loadUserApps()}catch(e){}}
   if(typeof APPS!=='undefined'&&APPS['ua_'+it.id])openApp('ua_'+it.id);
@@ -116,7 +144,7 @@ async function madeApprove(it,msgEl,items){
       headers:{'Content-Type':'application/json'},body:JSON.stringify({granted})});
     if(!x.ok)return toast('could not approve it',{kind:'err'});
     toast(`${it.name} can use what you approved`);
-    madePut(msgEl,items);
+    madePut(msgEl,items);madeOpenApp(it);
   });
 }
 /* What a mission would be allowed to do, in words, before it is switched on. */

@@ -63,9 +63,9 @@
 .k .k-head-w>.k-back{margin:0 0 auto -8px}.k .k-head-w .k-title{font-size:44px;line-height:1.04}.k .k-head-w .k-title.say{font-size:34px}.k .k-head-w .k-acts{margin-top:8px}.k .k-head-w .k-eyebrow{color:var(--k-mute);font-weight:500;font-size:var(--fs-md)}
 .k .k-card>.k-pic{height:132px;margin:calc(-1*var(--k-pad)) calc(-1*var(--k-pad)) 2px;border-radius:calc(var(--k-r-card) - 1px) calc(var(--k-r-card) - 1px) 0 0}
 .k .k-head.k-hero.short{min-height:190px}@container k (max-width:760px){.k .k-head.k-hero.short>.k-pic{height:104px}}
-:is(.k .k-aside,.k.k-inline) .k-head.k-hero{margin:0!important;border:1px solid var(--k-line);border-radius:var(--k-r-hero);overflow:hidden}:is(.k .k-aside,.k.k-inline) .k-head-w{padding-left:24px}
+:is(.k .k-aside,.k .k-duo,.k.k-inline) .k-head.k-hero{margin:0!important;border:1px solid var(--k-line);border-radius:var(--k-r-hero);overflow:hidden}:is(.k .k-aside,.k .k-duo,.k.k-inline) .k-head-w{padding-left:24px}
 @container k (max-width:760px){.k .k-head.k-hero{grid-template-columns:minmax(0,1fr)}.k .k-head.k-hero>.k-pic{height:200px;order:-1}.k .k-head-w{padding:16px var(--k-page-pad) 22px}.k .k-head-w .k-title{font-size:34px}.k .k-head-w .k-title.say{font-size:28px}.k .k-head-w>.k-back{margin-bottom:0}}
-@container k (min-width:761px) and (max-width:1240px){.k .k-aside .k-head-w .k-title{font-size:34px}}
+@container k (min-width:761px) and (max-width:1240px){:is(.k .k-aside,.k .k-duo) .k-head-w .k-title{font-size:34px}}
 
 /* ---- mark: a rounded tile in the thing's colour, with one icon ---- */
 .k .k-mark{--t:var(--tint,var(--acc));width:44px;height:44px;flex-shrink:0;border-radius:12px;display:grid;place-items:center;color:#fff;
@@ -128,7 +128,7 @@ body.dev-touch .k :is(.k-btn,.k-tab,.k-check,.k-link,.k-stp,.k-in-link),body.dev
 @container (max-width:560px){.k .k-tabs{mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);padding-right:30px}}
 .k .k-tab{position:relative;flex:none;min-height:calc(var(--k-ctl) + 6px);padding:0 14px;font:inherit;font-size:var(--fs-md);font-weight:600;color:var(--k-mute);
   background:none;border:0;border-radius:8px 8px 0 0;cursor:pointer;white-space:nowrap;scroll-snap-align:start;display:inline-flex;align-items:center;gap:6px}
-.k .k-tab:hover{color:var(--k-ink);background:var(--k-tone)}
+@media(hover:hover){.k .k-tab:hover{color:var(--k-ink);background:var(--k-tone)}}
 .k .k-tab.on{color:var(--k-ink)}
 .k .k-tab.on:after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:2px;border-radius:2px;background:var(--acc-grad)}
 .k .k-tab .k-n{font-size:var(--fs-xs);font-weight:600;color:var(--k-faint)}
@@ -353,12 +353,22 @@ body.phone .k .k-chat .cp-in{min-height:44px}
 .k .k-aside>:first-child{min-width:0;display:flex;flex-direction:column;gap:var(--k-gap)}
 .k .k-aside>:last-child{position:sticky;top:12px}
 /* the page as one side of a chat: it is as wide as its own column, and everything in it folds for that width */
+.k .k-card>.k-gauges{border-top:0;padding-top:0;margin-top:0}
+/* a page and its chat: two columns as tall as the window, each scrolling by itself, so the chat is always whole and always there */
+.k .k-duo{display:grid;grid-template-columns:minmax(0,1fr) var(--aside,420px);gap:var(--k-gap);height:var(--duo,auto);min-height:0}
+.k .k-duo.mid{grid-template-columns:minmax(0,1fr) 440px}.k .k-duo.mid>.k-duo-p{order:2}
+.k .k-duo-p{min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:6px}
+.k .k-duo-c{min-width:0;min-height:0;display:flex;flex-direction:column;gap:6px}.k .k-duo-c>.k-chat{flex:1;height:auto;min-height:0}
+.k .k-duo-c .cp-feed{overscroll-behavior:contain}
 .k .k-beside{container:k/inline-size;min-width:0}
-.k .k-aside.k-mid>:first-child{position:sticky;top:0}.k .k-aside.k-mid>:last-child{position:static}
-.k .k-aside.k-mid .k-chat :is(.cp-feed,.cp-starters){padding-inline:max(14px,calc((100% - 760px)/2))}
-.k .k-page.wide:has(>.k-aside.k-mid){max-width:none;padding-top:16px;padding-bottom:16px}
-@container k (max-width:1000px){.k .k-aside{grid-template-columns:minmax(0,1fr)}.k .k-aside>:last-child{position:static}
-  .k .k-aside.k-mid>:first-child{position:static;order:2}.k .k-aside [data-lay]{display:none}}
+.k .k-duo.mid .k-chat :is(.cp-feed,.cp-starters){padding-inline:max(14px,calc((100% - 760px)/2))}
+.k .k-page.wide:has(>.k-duo){max-width:none;padding-top:16px;padding-bottom:16px}
+/* beside a chat in the middle the parts are in a narrow column: all of them in view, since a mouse has no way to slide a row */
+@media(hover:hover){@container k (max-width:560px){.k .k-duo .k-beside .k-tabs{gap:0;padding-right:0;mask-image:none;-webkit-mask-image:none}.k .k-duo .k-beside .k-tab{padding:0 6px;font-size:var(--fs-sm)}.k .k-duo .k-beside .k-tab:not(:first-child) .k-n{display:none}.k .k-duo .k-beside .k-tab .k-live{margin-left:5px;width:7px;height:7px}}}
+.k .k-tab .k-live{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:7px;background:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
+@container k (max-width:1000px){.k .k-duo,.k .k-duo.mid{display:flex;flex-direction:column;height:auto}.k .k-duo.mid>.k-duo-p{order:0}.k .k-duo-p{overflow:visible;padding-right:0}
+  .k .k-duo-c{width:100%}.k .k-duo-c>.k-chat{flex:none;height:var(--h,620px)}.k .k-duo [data-lay]{display:none}}
+@container k (max-width:1000px){.k .k-aside{grid-template-columns:minmax(0,1fr)}.k .k-aside>:last-child{position:static}}
 
 /* ---- inline root: the kit inside a page that isn't on it yet (setup's steps) ---- */
 .k.k-inline{height:auto;overflow:visible;display:flex;flex-direction:column;gap:var(--k-gap)}

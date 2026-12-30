@@ -53,47 +53,52 @@ your phone too, and it is dropped after three days, because by then the world it
 
 ## A goal's page, from the top
 
+The top says the goal, how far it is and when it ends. Under it is one part at a time. The first parts are the
+round a goal goes, so you can press **Study** or **Missions** and see what happened there. A dot marks the part it
+is at this minute.
+
 | | |
 |---|---|
-| **Where it stands** | One card, always first. What it's doing this minute, how far it is, what it needs from you, and what holds it up. |
-| **What it has** | One shelf, always here: **Files**, **Built**, **Findings**, **Remembered**. |
-| **Now** | The smaller goal it's on, when that counts as done, why now, and what follows. Its missions are under it. Tap one to open it. |
-| **The way there** | The smaller goals in order. Tap one to change it, or press **Add one**. **Rethink it** has it go over everything again. |
-| **Who is on it** | Each agent, what it's doing this minute, or what it did last. |
-| **How it's going** | Your plan, the record and the goal's details. |
-| **What Bento thinks** | The one thing it's surest of, with **That's wrong**. **All of its thinking** is behind it. |
-| **The chat** | Ask it anything about the goal, or tell it something. Every mission that goes out, comes back or fails is in it too. |
+| **Now** | What it's doing this minute, what waits for you, what holds it up, and the missions that are out. |
+| **Study** | Each question it had to answer before it acted, what it found, and links to where. |
+| **Thinking** | The one thing it's surest of, with **That's wrong**, what it means to do next, and every time it looked: what it saw, weighed up and chose. **All of its thinking** is behind it. |
+| **Missions** | The way there. Pick a smaller goal to see the missions sent for it. **Add one**, **Rethink it** and **Change direction** are here. |
+| **Results** | How far it is, what each mission brought back, and what that taught it. |
+| **Files** | [What it has](#what-it-has): files, what was built, findings and what's remembered. |
+| **More** | Who is on it, your steps, its limits and what it may do, its picture, and what changed. |
 
-**Now**, **The way there**, **Who is on it** and **How it's going** are tabs under the shelf, so the page shows one of them at a time.
+The chat stands beside it, as tall as the window, and scrolls by itself. News on the page never moves it.
+
+![A goal's page: the parts Now, Study, Thinking, Missions, Results, Files and More, with what waits for a yes under Now and the goal's chat beside it](screenshots/goal-parts-now.png)
+
+![Study opened: each question it asked before it acted, with what it found](screenshots/goal-parts-study.png)
+
+<img src="screenshots/goal-parts-phone.png" alt="The same page on a phone, with the parts in a row that scrolls" width="300">
 
 ### Where it stands
 
-![The card at the top of a goal: it has a question for you, 0 of 3 smaller goals reached, today's AI, and one mission that came back unfinished](screenshots/goal-stands-desk.png)
+**Now** answers these before you read anything else:
 
-The card at the top answers three things before you read anything else:
-
-- **How far.** Short bars for the smaller goals reached, your number, the time used and today's AI.
+- **What it's doing** this minute, and since when.
 - **What it needs from you.** A question or a yes is answered right there, one at a time.
 - **Held up by.** At most three lines, each with the button that deals with it: a yes that waits, a limit that
   stopped it, a mission that came back unfinished, one that has been out a long time, a goal out of reach at this
   pace. When nothing holds it up, it says so.
 
+How far it is, as short bars for the smaller goals reached, your number, the time used and today's AI, is under **Results**.
+
 **Pause** and **Carry on** are on that card too. `/goals` on Telegram and WhatsApp, `bento mission show` and your agent in chat say the same lines.
-
-![The same card on a phone: what it is doing, how far, the question with its answers, then what holds it up](screenshots/goal-stands-phone.png)
-
-![A goal's page: the shelf with its files open, a spreadsheet first, and the missions it ran in the chat beside it](screenshots/goal-shelf-desk.png)
 
 ### What it has
 
-Press one and it opens right there. Press it again to close it.
+On a goal Bento works on, this is the part called **Files**. On one you do yourself, it's under the title. Press one of the four and it opens right there.
 
 - **Files.** What was made for you comes first, then what each mission handed back, then the data behind it.
 - **Built.** Its projects, apps, missions and schedules, and the scripts its agents wrote, with what each one is for.
 - **Findings.** What it found out and where from. **Remember it** keeps one in Bento's memory, so your agents hear it from then on.
 - **Remembered.** What has been kept in memory for it.
 
-![The same shelf on a phone, a script explained before a yes, and the goal's work in its chat](screenshots/goal-shelf-phone.png)
+![Files opened: Files, Built, Findings and Remembered, with what its missions handed back under them](screenshots/goal-parts-files.png)
 
 **A smaller goal you add or reword stays yours.** Bento doesn't take it out without asking.
 
@@ -288,6 +293,11 @@ different directions, so Bento settles that first, before anybody works on it:
 
 Answer on its page, in the chat where you started it, or in the terminal. Leave one empty and Bento chooses,
 and says what it chose. A goal that is clear already starts without a question.
+
+**It doesn't sit still while you think.** With its questions out, it starts the work that comes out the same whatever you
+answer: a page with the blanks marked, the figures it needs either way. The page says *Meanwhile it works on …*. Nothing it does then
+gets new people, new tools or a connected service; those wait for your yes. **You choose, start now** has it settle what's open by
+itself and say what it chose.
 
 ## You agree on how
 

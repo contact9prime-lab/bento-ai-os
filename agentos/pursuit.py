@@ -1963,6 +1963,28 @@ def start_step(store, p: dict, d: dict, now: float, state: str = "doing") -> dic
     return step(store, sid)
 
 
+#: The longest it may put the next piece of work off by its own choice, when nothing anybody can check holds it, and how many times running.
+IDLE_MIN, IDLE_TIMES = 60, 2
+
+
+def no_later(store, p: dict, minutes, why: str, now: float) -> tuple[float | None, str]:
+    """A wait it chose, held to a reason: something of its own still to be weighed, a question that is open, something it watches for, or
+    what it acts on being shut. With none of those it looks again within the hour, twice; when it still finds nothing to do it may rest as
+    long as it said. Reported as "it kind of delays the work till tomorrow": the AI said "tomorrow" and nothing asked it why."""
+    from . import pursuitwatch
+    m = num(minutes)
+    if m is None or m <= IDLE_MIN:
+        return minutes, why
+    held = asks(store, p["id"]) or pursuitwatch.listing(store, p["id"]) or open_at(p["hours"], now) > now or \
+        any(s["state"] == "judging" and s["judge_at"] > now for s in steps(store, p["id"], 10))
+    idle = 0
+    for x in log(store, p["id"], 20, "decision"):                    # newest first
+        if not (x.get("data") or {}).get("wait"):
+            break
+        idle += 1
+    return (minutes, why) if held or idle > IDLE_TIMES else (IDLE_MIN, "Nothing holds it up, so it looks for something useful to do sooner")
+
+
 def decided_to_wait(store, p: dict, d: dict, now: float) -> None:
     note(store, p["id"], "decision", f"Waited. {d['why']}", now, data={"wait": True, "saw": d.get("going") or "", "options": [
         {**{k: x[k] for k in ("title", "why")}, "score": score(x)} for x in d["options"]]})
@@ -2473,7 +2495,7 @@ def _doing(p: dict, s: dict | None, now: float, live: dict | None, held_up: bool
     if p["state"] != "active":
         return {"id": "", "title": {"paused": "Paused", "reached": "Reached", "ended": "Ended"}[p["state"]], "sub": p["end_why"], "run_id": ""}
     if held_up:
-        return {"id": "", "title": "Waiting for you", "sub": "Nobody works on it until you answer.", "run_id": ""}
+        return {"id": "", "title": "Waiting for you", "sub": "What can be done without your answer is done. The rest starts when you answer.", "run_id": ""}
     return {"id": "", "title": "Sleeping", "sub": f"Wakes {when_words(p['next_look'], now)}.", "run_id": ""}
 
 

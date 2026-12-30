@@ -258,6 +258,8 @@ async def main():
             g = goal()
             check(any(f["file"] == "Price-check.xlsx" and f["group"] == 0 for f in g["has"]["files"]), "the spreadsheet the mission made is first in Files")
             check(g["has"]["counts"]["files"] >= 2 and g["has"]["counts"]["built"] >= 1 and g["has"]["counts"]["findings"] >= 2, f"the goal has files, something built and findings {g['has']['counts']}")
+            for p in (d, m):
+                await p.evaluate("()=>goalTab('files')")
             for kind in ("files", "built", "findings", "remembered"):
                 for p in (d, m):
                     await p.locator(f".k-shelf-b[data-on={kind}]").click()
@@ -268,8 +270,8 @@ async def main():
             await until("a finding is kept in memory on one press", lambda: goal()["has"]["counts"]["remembered"] == 1)
             await d.locator(".k-shelf-b[data-on=remembered]").click()
             await both("shelf-kept", 500)
-            await d.locator(".k-shelf-b[data-on=remembered]").click()
-            await m.locator(".k-shelf-b[data-on=remembered]").click()
+            for p in (d, m):
+                await p.evaluate("()=>goalTab('now')")
             await both("page", 600)
             # one card at the top says where it stands: how far, what it needs from you, what holds it up
             for p, z in ((d, "desk"), (m, "phone")):
@@ -277,18 +279,19 @@ async def main():
                 box = await top.bounding_box()
                 tall = await p.evaluate("()=>goalRoot().clientHeight")
                 check(box and box["y"] < tall, f"{z}: where it stands is on the first screen")
-                check(await top.locator(".k-gauge").count() >= 2, f"{z}: how far it is, in the card at the top")
                 check("unfinished" in await top.locator(".k-holds").inner_text(), f"{z}: what holds it up is said there, with a way to it")
                 check(await top.get_by_role("button", name="Answer", exact=True).count() == 1, f"{z}: its question is answered in that card")
                 check(await p.get_by_role("button", name="Pause", exact=True).count() == 1, f"{z}: one Pause on the page")
             # a page that reads its data again stays where you were reading it
             for p, z in ((d, "desk"), (m, "phone")):
-                await p.evaluate("()=>{goalRoot().scrollTop=420}")
+                await p.evaluate("()=>{goalTab('came');window._sc=()=>{const c=goalRoot().querySelector('.k-duo-p');return c&&getComputedStyle(c).overflowY==='auto'?c:goalRoot()}}")
+                await p.wait_for_timeout(900)
+                put = await p.evaluate("()=>{_sc().scrollTop=160;return _sc().scrollTop}")
                 await p.evaluate("()=>goalLoad()")
                 await p.wait_for_timeout(1500)
-                at = await p.evaluate("()=>goalRoot().scrollTop")
-                check(abs(at - 420) < 60, f"{z}: the page keeps its place when it reads its data again (at {at:.0f}, was 420)")
-                await p.evaluate("()=>{goalRoot().scrollTop=0}")
+                at = await p.evaluate("()=>_sc().scrollTop")
+                check(abs(at - put) < 20, f"{z}: the page keeps its place when it reads its data again (at {at:.0f}, was {put:.0f})")
+                await p.evaluate("()=>{_sc().scrollTop=0;goalTab('now')}")
             # how much there is to take in: how many screens long the page is, and each block on it with its height
             for p, z in ((d, "desk"), (m, "phone")):
                 o = await p.evaluate(OUTLINE)
@@ -301,7 +304,7 @@ async def main():
                     await p.wait_for_timeout(250)
                     await p.screenshot(path=str(OUT / f"whole{i}-{z}.png"))
                 await p.evaluate("()=>{goalRoot().scrollTop=0}")
-            for sel, name, tab in (("[data-atwork]", "doing", "way"), ("[data-team]", "team", "who"), ("[data-way]", "way", "way")):
+            for sel, name, tab in (("[data-atwork]", "doing", "way"), ("[data-team]", "team", "more"), ("[data-way]", "way", "way")):
                 for p in (d, m):                               # one part at a time under the card that says where it stands
                     await p.evaluate(f"()=>goalTab('{tab}')")
                 await both(name, 200, sel)
