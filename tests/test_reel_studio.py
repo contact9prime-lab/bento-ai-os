@@ -237,14 +237,14 @@ HF = [{"name": n, "description": d, "reads": n.startswith(("estimate", "jobs", "
 
 
 def test_what_a_service_can_make_is_read_from_its_own_tools():
-    assert reelmake.can(HF) == {"music": "generate_audio", "clip": "generate_video", "pic": "generate_image"}
+    assert reelmake.can(HF) == {"music": "generate_audio", "voice": "generate_audio", "clip": "generate_video", "pic": "generate_image"}
     assert reelmake.can([{"name": "text_to_video", "description": "x"}, {"name": "text_to_image", "description": "x"}]) == {"clip": "text_to_video", "pic": "text_to_image"}
-    assert reelmake.can([{"name": "compose_music", "description": ""}, {"name": "text_to_speech", "description": "speech"}, {"name": "create_voice", "description": ""}]) == {"music": "compose_music"}
+    assert reelmake.can([{"name": "compose_music", "description": ""}, {"name": "text_to_speech", "description": "speech"}, {"name": "create_voice", "description": ""}]) == {"music": "compose_music", "voice": "text_to_speech"}
     assert set(reelmake.can([{"name": "create_predictions", "description": "Run a model"}])) == set(reelmake.KINDS)
     for t in ("create_issue", "Create an issue with an image"), ("create_playlist", "Create a playlist of songs"), ("generate_report", "Generate a report"), ("list_videos", "List your videos"):
         assert reelmake.can([{"name": t[0], "description": t[1]}]) == {}, t
     live = [{"name": "higgsfield", "status": "connected", "enabled": True, "tools": HF}, {"name": "runway", "status": "error", "enabled": True, "tools": HF}]
-    assert reelmake.makers(live) == [{"server": "higgsfield", "name": "Higgsfield", "makes": ["music", "clip", "pic"], "prices": True}] and reelmake.makers(None) == []
+    assert reelmake.makers(live) == [{"server": "higgsfield", "name": "Higgsfield", "makes": ["music", "voice", "clip", "pic"], "prices": True}] and reelmake.makers(None) == []
 
 
 def test_the_file_is_the_one_the_service_gave_never_one_the_ai_says():

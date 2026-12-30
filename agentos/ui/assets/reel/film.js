@@ -2,14 +2,16 @@
    frame takes to draw. Used by the headless browser Bento films with (agentos/reelfilm.py), never by a page a person has open.
    The sound comes back beside the picture; ffmpeg puts the two together. */
 import { make, cv } from './reel.js';
-import { score, wav, heard } from './sound.js';
+import { score, wav, heard, takes } from './sound.js';
 import { band, pulse } from './music.js';
 /* what the sound is made of: the band's recordings, or the song somebody brought */
 const bytes = v => Uint8Array.from(atob(v), c => c.charCodeAt(0)).buffer;
 async function players(o, script) { const k = {}; if (o.song) { const A = new OfflineAudioContext(2, 48000, 48000), b = await A.decodeAudioData(bytes(o.song)), p = script.music.bpm ? { bpm: script.music.bpm, at: script.music.at || 0 } : pulse(b); script.music.bpm = p.bpm; k.song = { buffer: b, at: p.at, gain: .8 } } if (o.band) k.band = await band(bytes(o.band[0]), o.band[1]); return k }
+/* the lines read aloud: a recording each, or one of them all; a line with a voice of its own is said by that one */
+async function read(A, o, script) { const own = await Promise.all((o.voices || []).map(async v => { try { return v ? heard(await A.decodeAudioData(bytes(v))) : null } catch (e) { return null } })); if (!o.take) return own; const all = takes(await A.decodeAudioData(bytes(o.take)), script.shots.map(s => s.say), (script.voice || {}).cuts); return all.map((v, i) => { const w = script.shots[i].voice; return own[i] || (w && w.by === 'off' ? null : v) }) }
 const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s) };
 export async function shoot(script, o, load, tell = () => { }) {
-  const A = new OfflineAudioContext(1, 48000, 48000), voices = await Promise.all((o.voices || []).map(async v => { try { return v ? heard(await A.decodeAudioData(Uint8Array.from(atob(v), c => c.charCodeAt(0)).buffer)) : null } catch (e) { return null } }));
+  const A = new OfflineAudioContext(1, 48000, 48000), voices = await read(A, o, script);
   o = { ...o, ...await players(o, script) }; const R = await make(script, { ...load, shape: o.shape, voices }), W = o.w || R.W, H = Math.round(R.H * W / R.W / 2) * 2, fps = o.fps || 30, n = Math.round(R.dur * fps), c = cv(W, H), g = c.getContext('2d', { alpha: false }), parts = []; let codec = '', bad = null;
   for (const k of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028', 'vp09.00.40.08', 'vp8']) { const q = await VideoEncoder.isConfigSupported({ codec: k, width: W, height: H, bitrate: o.rate || 7e6, framerate: fps }).catch(() => ({})); if (q.supported) { codec = k; break } } if (!codec) throw new Error('this browser has no video encoder');
   const avc = codec.startsWith('avc'), E = new VideoEncoder({ output: (k) => { const u = new Uint8Array(k.byteLength); k.copyTo(u); if (avc) parts.push(u); else { const h = new Uint8Array(12), v = new DataView(h.buffer); v.setUint32(0, u.length, true); v.setBigUint64(4, BigInt(Math.round(k.timestamp * fps / 1e6)), true); parts.push(h, u) } }, error: e => { bad = e } });
@@ -21,7 +23,7 @@ export async function shoot(script, o, load, tell = () => { }) {
 }
 /* without ffmpeg to join picture and sound: the browser plays the reel once and records what it plays */
 export async function record(script, o, load, tell = () => { }) {
-  const A = new OfflineAudioContext(1, 48000, 48000), voices = await Promise.all((o.voices || []).map(async v => { try { return v ? heard(await A.decodeAudioData(Uint8Array.from(atob(v), c => c.charCodeAt(0)).buffer)) : null } catch (e) { return null } }));
+  const A = new OfflineAudioContext(1, 48000, 48000), voices = await read(A, o, script);
   o = { ...o, ...await players(o, script) }; const R = await make(script, { ...load, shape: o.shape, voices }); R.low = true; const W = Math.min(o.w || 720, 720), H = Math.round(R.H * W / R.W / 2) * 2, c = cv(W, H), g = c.getContext('2d', { alpha: false }), C = new AudioContext(), src = C.createBufferSource(), to = C.createMediaStreamDestination(); src.buffer = await score(R, voices, { ...o, music: !(script.music && script.music.off) }); src.connect(to); await C.resume();
   R.draw(g, 0); const kind = ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)), M = new MediaRecorder(new MediaStream([...c.captureStream(30).getVideoTracks(), ...to.stream.getAudioTracks()]), { mimeType: kind, videoBitsPerSecond: 6e6 }), parts = []; M.ondataavailable = e => e.data.size && parts.push(e.data); const ended = new Promise(r => M.onstop = r); M.start(1000); const t0 = C.currentTime + .05; src.start(t0);
   await new Promise(done => { const go = () => { const t = C.currentTime - t0; if (t >= R.dur + .1) return done(); R.draw(g, Math.max(0, t)); tell(t / R.dur); setTimeout(go, 8) }; go() }); M.stop(); await ended; const u = new Uint8Array(await new Blob(parts).arrayBuffer()), still = cv(W, H); R.draw(still.getContext('2d', { alpha: false }), R.still(0)); return { video: b64(u), sound: null, kind, cover: still.toDataURL('image/jpeg', .9).split(',')[1], seconds: R.dur, fps: 30, w: W, h: H };

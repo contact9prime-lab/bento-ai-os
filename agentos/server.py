@@ -7395,19 +7395,19 @@ def _reel_workspace() -> str:
 
 @app.get("/api/reels")
 async def api_reels():
-    from . import reel, reelfilm, speech
+    from . import reel, reelfilm
     rows = await asyncio.to_thread(reel.listing, state["store"])
     return {"reels": [_reel_shown(r) for r in rows[:60]], "looks": [{"id": k, "name": reel.LOOK_WORDS[k], "fits": reel.FITS[k]} for k in reel.LOOKS],
             "things": {k: {"w": t["w"], "h": t["h"]} for k, t in reel.things().items()}, "cant": reelfilm.cant(state["cfg"]), "smooth": reelfilm.smooth(),
-            "voice": speech.conf(state["cfg"]).get("engine") not in ("", "browser", None), "photos": bool((state["cfg"].get("stage") or {}).get("contact")),
-            **_reel_kit()}
+            "photos": bool((state["cfg"].get("stage") or {}).get("contact")),
+            **await asyncio.to_thread(_reel_kit)}
 
 
 def _reel_kit() -> dict:
     """What a reel can be made with here: the person's styles, the band, the services connected and what each makes."""
-    from . import reel, reelmake, reelroom, reelstyle
+    from . import reel, reelmake, reelroom, reelstyle, reelvoice
     cfg = state["cfg"]
-    return {"styles": [{**x, "words": reelstyle.words(x)} for x in reelstyle.listing(state["store"])], "tracks": [{"id": k, "name": v, "line": reelstyle.TRACK_WORDS[k]} for k, v in reelstyle.TRACKS.items()],
+    return {"voices_from": reelvoice.choices(cfg), "narrator": reelvoice.default(cfg), "styles": [{**x, "words": reelstyle.words(x)} for x in reelstyle.listing(state["store"])], "tracks": [{"id": k, "name": v, "line": reelstyle.TRACK_WORDS[k]} for k, v in reelstyle.TRACKS.items()],
             "lengths": list(reel.LENGTHS), "find": reelroom.can_look(cfg), "makers": reelmake.makers(_mcp_live()), "own": reelmake.own(cfg)}
 
 
@@ -7482,7 +7482,7 @@ async def api_reel_edit(rid: str, body: dict):
     if reelroom.busy(usersmod.current(), rid):
         return JSONResponse({"error": "it is being worked on. Stop that first, or wait for it."}, status_code=409)
     try:
-        fields = ("title", "tag", "look", "accent", "source", "caption", "hashtags", "shots", "music", "turn", "openings")
+        fields = ("title", "tag", "look", "accent", "source", "caption", "hashtags", "shots", "music", "voice", "turn", "openings")
         x, said = reel.clean({**r["reel"], **{k: v for k, v in (body or {}).items() if k in fields}}, reel.held(state["store"], rid))
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
@@ -7558,7 +7558,7 @@ async def api_reel_act(rid: str, act: str, body: dict = None):
         try:
             if str(b.get("name") or "") not in reel.held(store, rid):
                 raise ValueError("that file isn't kept with this reel")
-            return {"reel": _reel_shown(await asyncio.to_thread(reelroom.use, store, r, str(b["name"]), shot, reel._s(b.get("credit"), 60)))}
+            return {"reel": _reel_shown(await asyncio.to_thread(reelroom.use, store, r, str(b["name"]), shot, reel._s(b.get("credit"), 60), b.get("read") is True))}
         except ValueError as e:
             return JSONResponse({"error": str(e)}, status_code=400)
     elif act == "make":
@@ -7567,7 +7567,7 @@ async def api_reel_act(rid: str, act: str, body: dict = None):
         can = [m["server"] for m in reelmake.makers(_mcp_live()) if kind in m["makes"]] + ["own" for o in reelmake.own(cfg) if o["kind"] == kind]
         if kind not in reelmake.KINDS or by not in can:
             return JSONResponse({"error": "nothing connected here can make that"}, status_code=409)
-        if kind != "music" and shot is None:
+        if kind in ("clip", "pic") and shot is None:
             return JSONResponse({"error": "say which line it is for"}, status_code=400)
         if by == "own" and b.get("yes") is not True:                  # their own key is spent on their own yes, with the price in view
             return JSONResponse({"error": "it uses your own key, so say yes to the price first", "confirm": True}, status_code=409)

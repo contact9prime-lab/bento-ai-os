@@ -120,6 +120,17 @@
 .rl-tracks{display:flex;flex-wrap:wrap;gap:6px}
 .rl .rl-tr{border:1px solid var(--rl-line);background:none;color:var(--txt);border-radius:99px;min-height:34px;padding:0 12px;font-size:var(--fs-sm);cursor:pointer}
 .rl .rl-tr:hover{border-color:var(--acc)}.rl .rl-tr.on{background:color-mix(in srgb,var(--acc) 14%,transparent);border-color:var(--acc);color:var(--acc);font-weight:650}
+.rl-nar-h{display:flex;align-items:center;gap:12px;justify-content:space-between}.rl-nar .bad{color:var(--err)}.rl .rl-ghost.on{border-color:var(--acc);color:var(--acc)}.rl .rl-tr.dim{color:var(--dim);border-style:dashed}
+.rl .rl-sw{flex:none;position:relative;width:52px;height:44px;border:0;background:none;padding:0;cursor:pointer}.rl-sw::before{content:"";position:absolute;inset:8px 2px;border-radius:99px;background:color-mix(in srgb,var(--txt) 22%,transparent);transition:background .15s}.rl-sw.on::before{background:var(--acc)}
+.rl-sw i{position:absolute;top:11px;left:5px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}.rl-sw.on i{transform:translateX(20px)}
+.rl-vp,.rl-rec{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--rl-line);padding-top:10px;min-width:0}.rl-drawer .rl-vp{border:0;padding:0}.rl-vp .rl-main-b.sm{align-self:flex-start}
+.rl-vl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;max-height:252px;overflow:auto;padding:1px}.rl-vl .rl-note{grid-column:1/-1}
+.rl-v{display:flex;align-items:center;border:1px solid var(--rl-line);border-radius:12px;min-width:0}.rl-v:hover{border-color:var(--acc)}.rl-v.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.rl .rl-v-p{flex:none;width:40px;height:48px;border:0;background:none;color:var(--acc);cursor:pointer;font-size:14px}.rl-v-p::before{content:"▶"}.rl-v-p.say::before{content:"❚❚"}
+.rl .rl-v-b{flex:1;min-width:0;border:0;background:none;color:var(--txt);text-align:left;padding:6px 8px 6px 0;min-height:48px;cursor:pointer;display:flex;flex-direction:column;justify-content:center;font-size:var(--fs-sm);line-height:1.25}.rl-v-b span{font-size:var(--fs-xs);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rl-v-b b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rl .rl-mid>.rl-lv{align-self:flex-start;border:1px solid var(--acc);background:none;color:var(--acc);border-radius:99px;min-height:28px;padding:0 10px;font-size:var(--fs-xs);cursor:pointer;margin:0 0 4px 6px}
+.rl .rl-sel{appearance:auto;border:1px solid var(--rl-line);background:var(--bg2);color:var(--txt);border-radius:99px;min-height:34px;padding:0 10px;font-size:var(--fs-sm)}
+.rl-rec-l{margin:0;font:600 26px/1.25 'ReelFraunces',Fraunces,Georgia,serif;overflow-wrap:anywhere;min-height:66px}
 .rl-series{flex:none;align-items:center;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.rl-series .rl-tr{flex:none;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rl-series small{flex:none;margin-right:4px}
 .rl-make-f{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--rl-line);padding-top:10px}.rl .rl-make-f input{flex:1 1 160px}.rl-make-f .rl-chg{flex-wrap:wrap}
 .rl-sty-w{display:flex;flex-direction:column;gap:3px;color:var(--dim);font-size:var(--fs-sm)}.rl-sty-w b{color:var(--txt);font:600 22px/1.15 'ReelFraunces',Fraunces,Georgia,serif}
@@ -136,8 +147,9 @@
   .rl-chip{max-width:100%;flex:1 1 100%}
   .rl .rl-mk{grid-template-columns:1fr}.rl .rl-mk .rl-main-b,.rl .rl-mk .rl-ghost{width:100%}
   .rl .rl-ghost,.rl .rl-back,.rl .rl-shapes button,.rl .rl-main-b.sm,.rl .rl-chg input{min-height:44px}.rl .rl-ops button{width:44px;height:44px}.rl .rl-words button{min-height:44px;padding:4px 9px}
+  .rl .rl-v-p{width:44px}.rl .rl-mid>.rl-lv,.rl .rl-mid textarea{min-height:44px}
   .rl-films{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .rl .rl-tr,.rl .rl-open-b,.rl .rl-find,.rl-facts summary{min-height:44px}.rl-opts .rl-shapes{flex:1 1 100%}.rl .rl-opts .rl-shapes button{flex:1}
+  .rl .rl-tr,.rl .rl-sel,.rl .rl-open-b,.rl .rl-find,.rl-facts summary{min-height:44px}.rl-opts .rl-shapes{flex:1 1 100%}.rl .rl-opts .rl-shapes button{flex:1}
 }
 body.dev-mobile .stg.rl-now .rl-bar{padding:10px 12px;flex-wrap:wrap;overflow:visible}
 @media (max-width:700px){.stg.rl-now .rl-bar{flex-wrap:wrap}.rl-bar .rl-looks{order:5;flex:1 1 100%}.rl-look,.rl-bar .stg-b{min-height:44px}.rl-bar .rl-make{flex:1}}

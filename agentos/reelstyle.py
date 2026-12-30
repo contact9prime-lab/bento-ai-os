@@ -269,7 +269,7 @@ def export(store, ref: str, rid: str = "") -> dict:
     if r:
         x = r["reel"]
         out["example"] = {"title": x["title"], "tag": x["tag"], "source": x["source"], **({"turn": x["turn"]} if "turn" in x else {}),
-                          "shots": [{k: v for k, v in sh.items() if k not in ("pic", "clip", "credit", "look_for")} for sh in x["shots"]]}
+                          "shots": [{k: v for k, v in sh.items() if k not in ("pic", "clip", "credit", "look_for", "voice")} for sh in x["shots"]]}
     return out
 
 
@@ -280,7 +280,7 @@ def read(pkg: dict) -> tuple[dict, dict | None, list[str]]:
     s, said = clean({**pkg["style"], "sign": ""})
     ex = None
     if isinstance(pkg.get("example"), dict):
-        raw = {**pkg["example"], "look": s["base"], "shots": [{k: v for k, v in sh.items() if k not in ("pic", "clip", "look_for")}
+        raw = {**pkg["example"], "look": s["base"], "shots": [{k: v for k, v in sh.items() if k not in ("pic", "clip", "look_for", "voice")}
                                                               for sh in (pkg["example"].get("shots") or []) if isinstance(sh, dict)]}
         ex, more = rm.clean(raw)
         said += more

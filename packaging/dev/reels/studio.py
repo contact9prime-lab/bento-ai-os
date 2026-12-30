@@ -69,12 +69,12 @@ class Brain(BaseHTTPRequestHandler):
         if "You design the look" in said:
             text = json.dumps(STYLE)
         elif "You make ONE thing" in said:
-            video = "One moving picture" in said
+            video, reads = "One moving picture" in said, "One narrator reads" in said
             if len(got) == 0:
                 tool = (next(n for n in names if n.endswith("estimate_cost")), {"what": "video" if video else "music"})
             elif len(got) == 1:
-                text = f"I'm about to make one {'moving picture' if video else 'song'} for this reel. It costs 12 credits, about $0.60."
-                tool = (next(n for n in names if n.endswith("generate_video" if video else "generate_music")), {"prompt": "for the reel"})
+                text = f"I'm about to make one {'moving picture' if video else 'recording of the lines' if reads else 'song'} for this reel. It costs 12 credits, about $0.60."
+                tool = (next(n for n in names if n.endswith("generate_video" if video else "text_to_speech" if reads else "generate_music")), {"text": "the lines"} if reads else {"prompt": "for the reel"})
             else:
                 text = "It is ready."
             reels_tools.append(names)

@@ -5,6 +5,8 @@ still is the default: free, offline, nothing to set up. Asked for as "can we use
 system TTS, or ElevenLabs, or Google?", this is the other half: the server turns text
 into audio with one of
 
+- **natural**: voices that sound like people, spoken on this computer (naturalvoice.py).
+  Free and offline, once the person has said yes to a 350 MB download.
 - **system**: this computer's own voices. macOS `say`, Linux `piper` or `espeak-ng`,
   Windows' built-in speech through PowerShell. Offline and free; the voices are the
   machine's.
@@ -41,8 +43,8 @@ from pathlib import Path
 
 import httpx
 
-ENGINES = ("browser", "system", "elevenlabs", "openai", "google")
-TITLES = {"browser": "This browser", "system": "This computer", "elevenlabs": "ElevenLabs",
+ENGINES = ("browser", "natural", "system", "elevenlabs", "openai", "google")
+TITLES = {"browser": "This browser", "natural": "Natural voices on this computer", "system": "This computer", "elevenlabs": "ElevenLabs",
           "openai": "OpenAI", "google": "Google Cloud"}
 #: the model each cloud engine is asked for (checked against each provider's docs)
 ELEVEN_MODEL = "eleven_multilingual_v2"
@@ -384,6 +386,9 @@ async def _cloud_speak(cfg: dict, engine: str, text: str, voice: str) -> tuple[b
 
 async def voices(cfg: dict, engine: str | None = None) -> list[dict]:
     engine = engine or conf(cfg)["engine"]
+    if engine == "natural":
+        from . import naturalvoice
+        return naturalvoice.voices() if naturalvoice.ready() else []
     if engine == "system":
         import asyncio
         return await asyncio.to_thread(system_voices)
@@ -465,7 +470,7 @@ async def _resolve(cfg: dict, engine: str, agent: str, lead: bool,
             if not lead_voice(cfg, engine):
                 raise
             vs = []
-        if engine == "system":
+        if engine in ("system", "natural"):
             # found by listening: a pool of every language made the lead Afrikaans and
             # the researcher Russian, both reading English. Only voices in the chosen
             # language; all of them if the machine has none in it.
@@ -496,9 +501,13 @@ async def _say(cfg: dict, engine: str, text: str, voice: str) -> tuple[bytes, st
     for p, mime in ((mp3, "audio/mpeg"), (wav, "audio/wav")):
         if p.exists():
             return p.read_bytes(), mime, {"engine": engine, "voice": voice, "cached": True}
-    if engine == "system":
+    if engine in ("system", "natural"):
         import asyncio
-        data, mime = await asyncio.to_thread(_system_speak, text, voice)
+        if engine == "natural":
+            from . import naturalvoice
+            data, mime = await asyncio.to_thread(naturalvoice.speak, text, voice or naturalvoice.pick_for(conf(cfg).get("language") or "")), "audio/wav"
+        else:
+            data, mime = await asyncio.to_thread(_system_speak, text, voice)
     else:
         data, mime = await _cloud_speak(cfg, engine, text, voice)
     try:
@@ -607,8 +616,12 @@ async def _open(cfg: dict, engine: str, text: str, voice: str, fast: bool, keep:
 
 def status(cfg: dict) -> dict:
     """Which engines can speak here, and why not, for the Settings pane and `bento voice`."""
+    from . import naturalvoice
     tool, why = system_tool()
+    here = naturalvoice.ready()
     out = {"browser": {"ok": True, "why": ""},
+           "natural": {"ok": here, "why": "" if here else f"{len(naturalvoice.VOICES)} natural voices, free and spoken on this computer. A 350 MB download.",
+                       "component": "" if here else "natural-voice"},
            "system": {"ok": bool(tool), "why": why, "tool": tool}}
     for e in ("elevenlabs", "openai", "google"):
         out[e] = {"ok": bool(_key(cfg, e)),

@@ -199,6 +199,32 @@ def _music(v, have: set | None = None) -> dict:
     return out
 
 
+#: who can read a line aloud (reelvoice.py)
+VOICED = ("off", "natural", "system", "elevenlabs", "openai", "google", "take")
+
+
+def _voice(v, have: set | None = None, shot: bool = False) -> dict:
+    """Who reads it: nobody, a voice of an engine here, or a recording of all the lines kept with the reel."""
+    if not isinstance(v, dict) or v.get("by") not in VOICED:
+        return {}
+    out: dict = {"by": v["by"]}
+    if v["by"] == "off":
+        return out
+    out["name"] = _s(v.get("name"), 60)
+    if v["by"] == "take":
+        if shot or not str(v.get("take") or "").startswith("song-") or not have or v["take"] not in have:
+            return {}
+        out["take"] = str(v["take"])
+        cuts = [round(c, 3) for c in (_num(x) for x in (v.get("cuts") if isinstance(v.get("cuts"), list) else [])[:SHOTS[1]]) if c is not None and 0 <= c < 900]
+        if cuts and cuts == sorted(cuts):
+            out["cuts"] = cuts
+        if re.fullmatch(r"[0-9a-f]{12}", str(v.get("of") or "")):
+            out["of"] = str(v["of"])
+        return out
+    out["voice"] = _CTRL.sub("", str(v.get("voice") or ""))[:120]
+    return out
+
+
 def clean(raw: dict, pics: set | None = None) -> tuple[dict, list[str]]:
     """The reel that will be drawn, and what was left out of it in words. ValueError when there is nothing to draw."""
     if not isinstance(raw, dict):
@@ -223,6 +249,9 @@ def clean(raw: dict, pics: set | None = None) -> tuple[dict, list[str]]:
         if not W:
             continue
         s: dict = {"say": say, "key": key_of(say, r.get("key"))}
+        who = _voice(r.get("voice"), shot=True)
+        if who:
+            s["voice"] = who
         for kind in DATA:
             got = _data(kind, r.get(kind)) if r.get(kind) else None
             if got:
@@ -257,6 +286,9 @@ def clean(raw: dict, pics: set | None = None) -> tuple[dict, list[str]]:
     m = _music(raw.get("music"), pics)
     if m:
         out["music"] = m
+    who = _voice(raw.get("voice"), pics)
+    if who:
+        out["voice"] = who
     op = [x for x in dict.fromkeys(_s(o, SAY) for o in (raw.get("openings") if isinstance(raw.get("openings"), list) else [])[:4]) if x and x != out["shots"][0]["say"] and len(x.split()) <= WORDS]
     if op:
         out["openings"] = op[:2]
@@ -554,6 +586,10 @@ def save(store, r: dict) -> dict:
     r["updated"] = time.time()
     if r.get("facts"):
         r["reel"] = sourced(r["reel"], r["facts"])
+    v = r["reel"].get("voice") or {}
+    if v.get("by") == "take" and not v.get("of"):                     # it reads these lines, and no others
+        from . import reelvoice
+        r["reel"] = {**r["reel"], "voice": {**v, "of": reelvoice.of(r["reel"])}}
     tmp = at / "reel.tmp"
     tmp.write_text(json.dumps(r, ensure_ascii=False), encoding="utf-8")
     tmp.replace(at / "reel.json")
@@ -591,7 +627,7 @@ ENGINE = 2
 def sig(reel: dict, look: str, shape: str, voice: bool, style: dict | None = None) -> str:
     """What a film depends on: a changed line, look, style, tune or voice is another film."""
     st = {k: v for k, v in (style or {}).items() if k not in ("id", "made", "updated", "from", "name", "line")}
-    body = json.dumps([ENGINE, reel["title"], reel["tag"], reel["source"], reel["shots"], reel.get("music"), reel.get("turn"), st, reel["accent"] if look == reel["look"] else "", look, shape, voice],
+    body = json.dumps([ENGINE, reel["title"], reel["tag"], reel["source"], reel["shots"], reel.get("music"), reel.get("turn"), st, reel["accent"] if look == reel["look"] else "", look, shape, voice, *([reel["voice"]] if reel.get("voice") else [])],
                       sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(body.encode()).hexdigest()[:12]
 
@@ -617,7 +653,7 @@ def films(store, rid: str) -> list[dict]:
 
 def view(store, r: dict, busy: dict | None = None) -> dict:
     """What a page is shown of one: the script, where it came from, and its films, each saying whether it is still this reel."""
-    from . import reelstyle
+    from . import reelstyle, reelvoice
     F = films(store, r["id"])
     for f in F:
         st = reelstyle.load(store, f["look"])
@@ -625,7 +661,7 @@ def view(store, r: dict, busy: dict | None = None) -> dict:
         f["old"] = f["sig"] not in (sig(r["reel"], f["look"], f["shape"], True, st), sig(r["reel"], f["look"], f["shape"], False, st))
     return {"id": r["id"], "made": r.get("made"), "from": r.get("from") or "", "conversation_id": r.get("conversation_id") or "", "answer_to": r.get("answer_to") or "",
             "directed": bool(r.get("directed")), "said": r.get("said") or [], "basis": r.get("basis") or "", "reel": r["reel"], "films": F, "busy": busy or None,
-            "facts": r.get("facts") or [], "series": r.get("series") or None, "seconds": r.get("seconds") or 30}
+            "facts": r.get("facts") or [], "series": r.get("series") or None, "seconds": r.get("seconds") or 30, "voice_old": reelvoice.stale(r["reel"])}
 
 
 SEEN = {"bars": "a chart", "list": "a list", "points": "a line over time", "versus": "two sides", "times": "moments", "share": "a hundred dots", "map": "a map", "chat": "a chat", "quote": "a quote"}

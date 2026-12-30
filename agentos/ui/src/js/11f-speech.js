@@ -18,7 +18,7 @@ async function speechPaint(){
   const st=eng[cur]||{};
   box.innerHTML=`<div class="sp-row"><select id="v-engine" onchange="speechSet({engine:this.value})">${opts}</select>
       <button class="endbtn" onclick="speechTry(this)">Try it</button></div>
-    ${st.ok?'':`<p class="sp-why">${esc(st.why||'')}</p>`}
+    ${st.ok?'':`<p class="sp-why">${esc(st.why||'')}</p>${st.component?'<button class="endbtn" onclick="reelGetVoices(this,speechPaint)">Get them</button>':''}`}
     ${cloud?`<div class="sp-row">${secretField('v-key',(c.keys||{})[cur]?(c.openai_from_provider&&cur==='openai'?'using your OpenAI provider key':'a key is saved'):'paste your '+t[cur]+' API key')}
       <button class="endbtn" onclick="speechKey()">Save key</button>${(c.keys||{})[cur]&&!(c.openai_from_provider&&cur==='openai')?`<button class="endbtn" ${doAttrs('speechSet',{keys:{[cur]:''}})}>Remove</button>`:''}</div>`:''}
     ${cur==='browser'?'':`<div class="sp-row"><label class="sp-lab">Your lead’s voice</label><select id="v-srv-voice" onchange="speechSet({voice:this.value})"><option value="">loading…</option></select></div>

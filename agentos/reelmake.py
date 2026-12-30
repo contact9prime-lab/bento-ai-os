@@ -23,14 +23,17 @@ import re
 
 from . import reel as rm
 
-KINDS = ("music", "clip", "pic")
-WORDS = {"music": "music", "clip": "a moving picture", "pic": "a picture"}
+KINDS = ("music", "voice", "clip", "pic")
+WORDS = {"music": "music", "voice": "a recording of the lines", "clip": "a moving picture", "pic": "a picture"}
 _MAKE = re.compile(r"(?i)(^|[_\-. ])(generate|create|make|compose|produce|render|text[_-]?to|synthesi[sz]e|imagine)([_\-. ]|$)")
 _RUN = re.compile(r"(?i)^(run|create|submit|start)[_\-]?(model|models|predictions?|inference|generation|job|queue)$")
-_IS = {"music": re.compile(r"(?i)(music|song|soundtrack|instrumental|audio)"), "clip": re.compile(r"(?i)(video|clip|animation|animate|motion)"), "pic": re.compile(r"(?i)(image|picture|photo|illustration|artwork)")}
+_IS = {"music": re.compile(r"(?i)(music|song|soundtrack|instrumental|audio)"), "voice": re.compile(r"(?i)(speech|speak|tts|narrat|voice[_\- ]?over|audio)"), "clip": re.compile(r"(?i)(video|clip|animation|animate|motion)"), "pic": re.compile(r"(?i)(image|picture|photo|illustration|artwork)")}
 #: a tool whose name only says "create": its first sentence has to say it makes one
 _SAYS = {k: re.compile(r"(?i)\b(generate|create|make|render|compose|produce)s?\s+(?:[\w-]+\s+){0,2}" + v.pattern.replace("(?i)", "")) for k, v in _IS.items()}
 _NOT = re.compile(r"(?i)(website|avatar|voice|speech|tts|project|folder|template|campaign|brand|playlist|album|upscale|caption|transcri|thumbnail|metadata|batch|cost|estimate|price|quote|list|delete|status|folder|comment|element|character|influencer|canvas|3d)")
+_SPOKEN, _PLAYED = re.compile(r"(?i)(speech|speak|spoken|voice|narrat|tts)"), re.compile(r"(?i)(music|song|instrumental|soundtrack|melody|track)")
+#: a tool that reads words aloud, and never one that copies, changes or takes apart a voice
+_NOT_READ = re.compile(r"(?i)(website|avatar|project|clone|cloning|design|change|changer|convert|isolat|stem|dub|agent|conversation|phone|call|music|song|transcri|speech[_-]?to|caption|batch|cost|estimate|price|quote|list|delete|status|folder|(create|add|remix|train)[_-]?voice|voice[_-]?(create|list|search|library))")
 _PRICE = re.compile(r"(?i)(cost|price|pricing|estimate|quote|balance|credits)")
 _URL = re.compile(r"https://[^\s\"'<>\\)\]}]+")
 MAKE_S = 1500
@@ -43,8 +46,10 @@ def can(tools: list[dict]) -> dict:
         best = (0, "")
         for t in tools or []:
             n, d = str(t.get("name") or ""), str(t.get("description") or "")
-            if t.get("reads") or _NOT.search(n):
+            if t.get("reads") or (_NOT_READ if kind == "voice" else _NOT).search(n):
                 continue
+            if "audio" in n.lower() and kind in ("music", "voice") and d and not (_SPOKEN if kind == "voice" else _PLAYED).search(d):
+                continue                                              # "audio" is either: what it says of itself decides
             first = re.split(r"(?<=[.!?])\s", d.strip())[0][:200]
             score = 3 if _MAKE.search(n) and _IS[kind].search(n) else 2 if _MAKE.search(n) and _SAYS[kind].search(first) and not any(_IS[k].search(n) for k in KINDS if k != kind) else 1 if _RUN.match(n) else 0
             if score > best[0]:
@@ -85,6 +90,10 @@ def brief(kind: str, r: dict, shot: int | None, ask: str, seconds: float, bpm: f
         return (f"Instrumental music for a {round(seconds)} second vertical video called “{x['title']}”. " + (f"The person asks for: {rm._s(ask, 400)}. " if ask else "")
                 + f"No singing and no words. About {round(bpm)} beats a minute, the same speed all the way through. It opens at once with something that catches the ear, builds, lifts about half way, "
                   "and ends on a clear last note. " + f"Ask for {min(120, round(seconds) + 6)} seconds.")
+    if kind == "voice":
+        return ("One narrator reads the lines below aloud, for a vertical video. " + (f"The person asks for: {rm._s(ask, 400)}. " if ask else "A clear, warm voice that sounds like a person talking to a friend. ")
+                + "Read exactly these words and nothing else, in this order, in ONE recording, with a pause of a full second between one line and the next. No music, no effects.\n\nTHE LINES\n"
+                + "\n\n".join(s["say"] for s in x["shots"]))
     say = x["shots"][shot]["say"] if shot is not None and shot < len(x["shots"]) else x["title"]
     what = rm._s(ask, 400) or f"what this line is about: “{say}”"
     if kind == "clip":
@@ -160,7 +169,7 @@ def _keep(store, rid: str, kind: str, b: bytes) -> str:
     if not b:
         return ""
     name = rm.keep_pic(store, rid, b) if kind == "pic" else rm.keep_media(store, rid, b)
-    if kind == "music" and name.startswith("clip-") or kind == "clip" and name.startswith("song-"):
+    if kind in ("music", "voice") and name.startswith("clip-") or kind == "clip" and name.startswith("song-"):
         return ""
     return name
 

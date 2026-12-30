@@ -18,7 +18,7 @@ function reelKit(){
     const [E,L,S]=await Promise.all([import('/assets/reel/reel.js'),import('/assets/reel/looks.js'),import('/assets/reel/sound.js')]);
     const F=[['ReelAnton','/assets/reel/fonts/anton-latin-400-normal.woff2',{}],['ReelFraunces','/assets/reel/fonts/fraunces-latin-wght-italic.woff2',{style:'italic',weight:'100 900'}],['ReelBrush','/assets/reel/fonts/caveat-brush-latin-400-normal.woff2',{}],['ReelInter','/assets/InterVariable.woff2',{weight:'100 900'}]];
     await Promise.all(F.map(async([n,u,o])=>{const f=new FontFace(n,`url(${u})`,o);document.fonts.add(await f.load())}));
-    return {make:E.make,fitted:E.fitted,LOOKS:L.LOOKS,score:S.score,heard:S.heard};
+    return {make:E.make,fitted:E.fitted,LOOKS:L.LOOKS,score:S.score,heard:S.heard,takes:S.takes,wav:S.wav};
   })().catch(e=>{REELS.kit=null;throw e});
 }
 var REEL_IMG={};
@@ -55,11 +55,6 @@ function reelPlayer(cv,row,o){
   P.setSound=async on=>{P.sound=on;if(!on){P.t=P.at&&P.on?P.at():P.t;P.base=P.t;P.began=performance.now();P.hush()}else if(P.on){P.base=P.t;await P.hear();if(P.onTime)P.onTime(P)}};
   P.stop=()=>{P.dead=true;P.on=false;(P.clips||[]).forEach(v=>{v.pause();v.removeAttribute('src');v.load()});clearTimeout(P.raf);P.hush()};
   return P;
-}
-/* the lines read by this computer's voice, once a reel; the words then land where they are really said */
-async function reelVoices(row){
-  if(!REELS.voice)return [];const k=row.id+':'+row.reel.shots.map(s=>s.say).join('|');if(REELS.voices[k])return REELS.voices[k];const K=await reelKit();REELS.ac=REELS.ac||new AudioContext();
-  const L=[];for(const s of row.reel.shots){try{const r=await fetch('/api/speech/say',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:s.say,lead:true})});L.push(r.ok?K.heard(await REELS.ac.decodeAudioData(await r.arrayBuffer())):null)}catch(e){L.push(null)}}return REELS.voices[k]=L;
 }
 function reelStop(){if(REELS.P){REELS.P.stop();REELS.P=null}REELS.wall.forEach(p=>p.stop());REELS.wall=[];clearTimeout(REELS.wallT);clearTimeout(REELS.nowT);REELS.host=null}
 function reelHolds(body){                                         // a repaint of the Stage leaves a playing reel, and what is being typed, alone
@@ -104,7 +99,7 @@ function reelNow(th){
 var REEL_SKIP={};function reelKeepOnce(){const c=STAGE.cur;REELS.host=null;if(c)REEL_SKIP[(c.cid||'')+':'+(c.answer_to||'')]=STAGE.scenes.length}
 /* ---------- the room a reel is made in ---------- */
 async function reelInfo(){
-  if(REELS.looks.length&&REELS.list)return REELS;const d=await apiJSON('/api/reels');Object.assign(REELS,{list:d.reels,looks:d.looks,things:d.things,cant:d.cant,smooth:d.smooth,voice:d.voice,photos:d.photos,styles:d.styles,tracks:d.tracks,lengths:d.lengths,makers:d.makers,own:d.own,find:d.find});d.reels.forEach(r=>{REELS.busy[r.id]=r.busy});return REELS;
+  if(REELS.looks.length&&REELS.list)return REELS;const d=await apiJSON('/api/reels');Object.assign(REELS,{list:d.reels,looks:d.looks,things:d.things,cant:d.cant,smooth:d.smooth,voices_from:d.voices_from,narrator:d.narrator,photos:d.photos,styles:d.styles,tracks:d.tracks,lengths:d.lengths,makers:d.makers,own:d.own,find:d.find});d.reels.forEach(r=>{REELS.busy[r.id]=r.busy});return REELS;
 }
 function reelRow(r){REELS.list=(REELS.list||[]).filter(x=>x.id!==r.id);REELS.list.unshift(r);REELS.list.sort((a,b)=>b.made-a.made);REELS.busy[r.id]=r.busy;return r}
 async function reelOpen(id,look){await reelInfo();const r=(REELS.list||[]).find(x=>x.id===id)||reelRow((await apiJSON('/api/reels/'+encodeURIComponent(id))).reel);REELS.cur=r.id;REELS.look=look||r.reel.look;REELS.pick=new Set([REELS.look]);STAGE.tab='reels';reelStop();if(!WM.wins.get('stage'))openApp('stage');stagePaint()}
@@ -158,12 +153,12 @@ function reelOne(h,r){
   /* the player */
   const left=sEl('div','rl-left'),fr=sEl('div','rl-frame');fr.dataset.shape=REELS.shape;const cv=document.createElement('canvas');cv.className='rl-cv';cv.setAttribute('role','img');cv.setAttribute('aria-label',r.reel.shots.map(s=>s.say).join(' '));fr.append(cv);const segs=sEl('div','rl-segs');fr.append(segs);left.append(fr);
   const ctl=sEl('div','rl-ctl'),play=sEl('button','rl-play','▶'),snd=sEl('button','rl-ghost',reelSaved('sound','1')==='1'?'♪ Sound on':'♪ Sound off'),shp=sEl('div','rl-shapes');play.type=snd.type='button';play.setAttribute('aria-label','Play or pause');
-  [['tall','9:16','Reels, TikTok, Shorts'],['square','1:1','A feed post'],['wide','16:9','YouTube, a slide']].forEach(([k,n,w])=>{const b=sEl('button',REELS.shape===k?'on':'',n);b.type='button';b.title=w;b.setAttribute('aria-pressed',String(REELS.shape===k));b.onclick=()=>{REELS.shape=k;reelPaint()};shp.append(b)});ctl.append(play,snd,shp);left.append(ctl);grid.append(left);const mus=sEl('div');left.append(mus);
+  [['tall','9:16','Reels, TikTok, Shorts'],['square','1:1','A feed post'],['wide','16:9','YouTube, a slide']].forEach(([k,n,w])=>{const b=sEl('button',REELS.shape===k?'on':'',n);b.type='button';b.title=w;b.setAttribute('aria-pressed',String(REELS.shape===k));b.onclick=()=>{REELS.shape=k;reelPaint()};shp.append(b)});ctl.append(play,snd,shp);left.append(ctl);grid.append(left);const nar=sEl('div'),mus=sEl('div');left.append(nar,mus);
   let fill=[];const P=REELS.P=reelPlayer(cv,r,{look:REELS.look,shape:REELS.shape,onTime:P=>{play.textContent=P.on?'❚❚':'▶';if(P.R)fill.forEach((f,i)=>{const s=P.R.shots[i];if(s)f.style.transform='scaleX('+Math.max(0,Math.min(1,(P.t-s.t0)/s.d))+')'})}});
   P.sound=reelSaved('sound','1')==='1';const line=()=>{segs.textContent='';fill=P.R.shots.map((s,i)=>{const b=sEl('button','rl-seg');b.type='button';b.style.flexGrow=s.d;b.setAttribute('aria-label','Line '+(i+1));const f=sEl('i');b.append(f);b.onclick=e=>{e.stopPropagation();P.seek(s.t0+.02)};segs.append(b);return f})};
   P.lines=line;P.sounds=()=>{snd.textContent=P.sound?'♪ Sound on':'♪ Sound off'};
-  P.load().then(()=>{if(P.R){line();P.t=P.R.still(0);P.draw();fr.classList.add('on');reelMusic(mus,r,P);if(REELS.autoplay&&!stageReduced())P.play();REELS.autoplay=false}}).catch(e=>{fr.append(sEl('p','rl-bad','This browser can’t draw it: '+(e.message||e)))});
-  const toggle=async()=>{if(P.on)return P.pause();if(P.sound&&REELS.voice&&!P.voices){play.textContent='…';P.voices=await reelVoices(r);if(P.dead)return;P.t=0;await P.load();line()}P.play()};play.onclick=toggle;cv.onclick=toggle;
+  P.load().then(()=>{if(P.R){line();P.t=P.R.still(0);P.draw();fr.classList.add('on');reelNarrator(nar,r,P);reelMusic(mus,r,P);if(REELS.autoplay&&!stageReduced())toggle();REELS.autoplay=false}}).catch(e=>{fr.append(sEl('p','rl-bad','This browser can’t draw it: '+(e.message||e)))});
+  const toggle=async()=>{if(P.on)return P.pause();if(P.reading)return;if(P.sound&&!P.voices){const tell=w=>{P.reading=w;if(P.told&&!P.dead)P.told()};play.textContent='…';try{P.voices=await reelVoices(r,(a,n)=>tell(`Reading line ${a} of ${n}…`));tell('')}catch(e){P.voices=[];tell('');toast('The narrator couldn’t read it: '+(e.message||e),{kind:'err',ms:8000})}if(P.dead)return;if(P.voices.length){P.t=0;await P.load();line()}}P.play()};play.onclick=toggle;cv.onclick=toggle;
   snd.onclick=()=>{const on=!P.sound;reelKeep('sound',on?'1':'0');snd.textContent=on?'♪ Sound on':'♪ Sound off';P.setSound(on)};
   /* the looks, each playing these very words */
   const right=sEl('div','rl-right'),wh=sEl('div','rl-wallh');wh.append(sEl('h3','rl-h3','Pick a look'),sEl('span','mut','Tap to see it. Tick the ones you want as videos.'));right.append(wh);const wall=sEl('div','rl-wall');right.append(wall);
@@ -179,7 +174,7 @@ function reelOne(h,r){
   const mk=sEl('div','rl-mk'),go=sEl('button','rl-main-b'),say=sEl('span','mut');go.type='button';const prog=sEl('div','rl-prog');prog.append(sEl('i'));
   const makeWords=()=>{const n=REELS.pick.size,b=REELS.busy[r.id];mk.classList.toggle('busy',!!b);go.disabled=!n&&!b;
     if(b){go.textContent='Stop';go.className='rl-ghost';prog.firstChild.style.width=Math.round((b.p||0)*100)+'%';say.textContent=reelBusyWords(b)}
-    else{go.className='rl-main-b';go.textContent=n>1?'Make '+n+' videos':'Make the video';say.textContent=REELS.err[r.id]||REELS.cant||(REELS.smooth?(REELS.voice?'With music, sounds and your agent’s voice.':'With music and sounds. Pick a voice in Settings → Voice to have it read aloud.'):'It’s recorded as it plays. Add ffmpeg in Settings → System for a smoother one.')}
+    else{go.className='rl-main-b';go.textContent=n>1?'Make '+n+' videos':'Make the video';say.textContent=REELS.err[r.id]||REELS.cant||(REELS.smooth?(w=>w?`With music and sounds, read by ${w.by==='take'&&w.name==='Your voice'?'you':w.name||'the narrator'}.`:'With music and sounds. Nobody reads it aloud.')(reelWho(r)):'It’s recorded as it plays. Add ffmpeg in Settings → System for a smoother one.')}
     say.classList.toggle('bad',!b&&!!(REELS.err[r.id]||REELS.cant))};
   go.onclick=()=>{if(REELS.busy[r.id])return reelAct(r,'stop',{});if(REELS.cant)return placeSettings('system');reelAct(r,'film',{looks:reelLooks().map(l=>l.id).filter(l=>REELS.pick.has(l)),shape:REELS.shape})};mk.append(go,say,prog);right.append(mk);REELS.words=makeWords;makeWords();
   /* the lines, the post, the videos */
@@ -203,14 +198,14 @@ function reelLines(box,r,P){
     pic.onclick=()=>reelPick(li,r,n,P);
     const t=document.createElement('textarea');t.rows=1;t.value=s.say;t.maxLength=150;t.setAttribute('aria-label','Line '+(n+1));const fit=()=>{t.style.height='auto';t.style.height=t.scrollHeight+'px'};t.oninput=fit;requestAnimationFrame(fit);t.onfocus=()=>{if(P&&P.R&&!P.on)P.seek(P.R.still(n))};
     t.onchange=()=>{const v=t.value.trim();if(v&&v!==s.say)reelSave(r,{shots:r.reel.shots.map((x,j)=>j===n?{...x,say:v,key:v.includes(x.key)?x.key:''}:x)})};t.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();t.blur()}};
-    const key=sEl('div','rl-words');key.append(sEl('small','','Big:'));s.say.split(/\s+/).forEach((w,j)=>{const on=(' '+s.key+' ').includes(' '+w+' ')&&s.key;const q=sEl('button',on?'on':'',w);q.type='button';q.title='Make this the big word';q.onclick=()=>reelSave(r,{shots:r.reel.shots.map((x,k)=>k===n?{...x,key:w}:x)});key.append(q)});
-    const mid=sEl('div','rl-mid');mid.append(t,key);const ops=sEl('div','rl-ops');[['↑','Move it up',n>0,()=>{const S=[...r.reel.shots];S.splice(n-1,0,S.splice(n,1)[0]);reelSave(r,{shots:S})}],['✕','Leave it out',r.reel.shots.length>2,()=>reelSave(r,{shots:r.reel.shots.filter((_,j)=>j!==n)})]].forEach(([g,w,ok,fn])=>{const q=sEl('button','',g);q.type='button';q.title=w;q.setAttribute('aria-label',w);q.disabled=!ok;q.onclick=fn;ops.append(q)});
+    const key=sEl('div','rl-words');key.append(sEl('small','','Big:'));s.say.split(/\s+/).forEach((w,j)=>{const on=(' '+s.key+' ').includes(' '+w+' ')&&s.key;const q=sEl('button',on?'on':'',w);q.type='button';q.title='Make this the big word';q.onclick=()=>reelSave(r,{shots:r.reel.shots.map((x,k)=>k===n?{...x,key:w}:x)});key.append(q)});let own=null;if(reelWho(r)||s.voice){const vb=sEl('button','rl-lv'+(s.voice?' on':''),'🎙 '+(s.voice?(s.voice.by==='off'?'Silent':s.voice.name||'Another voice'):'Narrator'));vb.type='button';vb.title='Who says this line';vb.onclick=()=>reelLineVoice(li,r,n,P);if(s.voice)own=vb;else key.append(vb)}
+    const mid=sEl('div','rl-mid');mid.append(t);if(own)mid.append(own);mid.append(key);const ops=sEl('div','rl-ops');[['↑','Move it up',n>0,()=>{const S=[...r.reel.shots];S.splice(n-1,0,S.splice(n,1)[0]);reelSave(r,{shots:S})}],['✕','Leave it out',r.reel.shots.length>2,()=>reelSave(r,{shots:r.reel.shots.filter((_,j)=>j!==n)})]].forEach(([g,w,ok,fn])=>{const q=sEl('button','',g);q.type='button';q.title=w;q.setAttribute('aria-label',w);q.disabled=!ok;q.onclick=fn;ops.append(q)});
     li.append(pic,mid,ops);L.append(li)});box.append(L);reelFacts(box,r);
   if(r.reel.shots.length<20){const a=sEl('button','rl-ghost','＋ Add a line');a.type='button';a.onclick=()=>reelSave(r,{shots:[...r.reel.shots,{say:'And one more thing.',key:'more'}]});box.append(a)}
 }
 /* the objects a line can show: a drawer under it, searched by word */
 function reelPick(li,r,n,P){
-  const was=li.querySelector('.rl-drawer');li.parentElement.querySelectorAll('.rl-drawer').forEach(x=>x.remove());if(was)return;const d=sEl('div','rl-drawer'),i=document.createElement('input'),g=sEl('div','rl-objs');i.type='search';i.placeholder='Find an object';i.setAttribute('aria-label','Find an object');const set=o=>reelSave(r,{shots:r.reel.shots.map((x,j)=>j===n?{say:x.say,key:x.key,...o}:x)});
+  const was=li.querySelector('.rl-drawer');li.parentElement.querySelectorAll('.rl-drawer').forEach(x=>x.remove());if(was)return;const d=sEl('div','rl-drawer'),i=document.createElement('input'),g=sEl('div','rl-objs');i.type='search';i.placeholder='Find an object';i.setAttribute('aria-label','Find an object');const set=o=>reelSave(r,{shots:r.reel.shots.map((x,j)=>j===n?{say:x.say,key:x.key,...(x.voice?{voice:x.voice}:{}),...o}:x)});
   const draw=()=>{g.textContent='';const q=i.value.trim().toLowerCase();const none=sEl('button','rl-obj none','Words only');none.type='button';none.onclick=()=>set({});if(!q)g.append(none);Object.keys(REELS.things).filter(k=>!q||k.includes(q)).forEach(k=>{const b=sEl('button','rl-obj');b.type='button';b.title=k;b.setAttribute('aria-label',k);const m=document.createElement('img');m.loading='lazy';m.alt='';m.src='/assets/reel/props/'+encodeURIComponent(k)+'.webp';b.append(m);b.onclick=()=>set({thing:k});g.append(b)});if(!g.childElementCount)g.append(sEl('p','mut','No object by that name. Ask for it in words above and Bento looks for a free photograph.'))};
   // your own picture: made small here first, which also leaves where it was taken behind
   const f=document.createElement('input');f.type='file';f.accept='image/*';f.hidden=true;f.onchange=async()=>{const x=f.files[0];if(!x)return;mine.disabled=true;mine.textContent='Adding it…';try{const m=await createImageBitmap(x),k=Math.min(1,1600/Math.max(m.width,m.height)),c=document.createElement('canvas');c.width=Math.round(m.width*k);c.height=Math.round(m.height*k);c.getContext('2d').drawImage(m,0,0,c.width,c.height);const a=await apiJSON('/api/reels/'+encodeURIComponent(r.id)+'/pic',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:c.toDataURL('image/jpeg',.9).split(',')[1]})});await set({pic:a.name})}catch(e){toast('That picture couldn’t be added: '+(e.message||e),{kind:'err'});mine.disabled=false;mine.textContent='Use my own picture'}};
