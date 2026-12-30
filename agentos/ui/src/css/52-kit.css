@@ -352,7 +352,13 @@ body.phone .k .k-chat .cp-in{min-height:44px}
 .k .k-aside{display:grid;grid-template-columns:minmax(0,1fr) var(--aside,400px);gap:var(--k-gap);align-items:start}
 .k .k-aside>:first-child{min-width:0;display:flex;flex-direction:column;gap:var(--k-gap)}
 .k .k-aside>:last-child{position:sticky;top:12px}
-@container k (max-width:1000px){.k .k-aside{grid-template-columns:minmax(0,1fr)}.k .k-aside>:last-child{position:static}}
+/* the page as one side of a chat: it is as wide as its own column, and everything in it folds for that width */
+.k .k-beside{container:k/inline-size;min-width:0}
+.k .k-aside.k-mid>:first-child{position:sticky;top:0}.k .k-aside.k-mid>:last-child{position:static}
+.k .k-aside.k-mid .k-chat :is(.cp-feed,.cp-starters){padding-inline:max(14px,calc((100% - 760px)/2))}
+.k .k-page.wide:has(>.k-aside.k-mid){max-width:none;padding-top:16px;padding-bottom:16px}
+@container k (max-width:1000px){.k .k-aside{grid-template-columns:minmax(0,1fr)}.k .k-aside>:last-child{position:static}
+  .k .k-aside.k-mid>:first-child{position:static;order:2}.k .k-aside [data-lay]{display:none}}
 
 /* ---- inline root: the kit inside a page that isn't on it yet (setup's steps) ---- */
 .k.k-inline{height:auto;overflow:visible;display:flex;flex-direction:column;gap:var(--k-gap)}

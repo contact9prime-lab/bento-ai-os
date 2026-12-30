@@ -5,6 +5,27 @@ const PLACEHOLDER_BUSY='Say what comes next. It joins this run or waits its turn
    browser (chat.side). Asked for as "the left panel should be open by default in the chat but can be
    hidden". A phone or a narrow window has no room for it beside the chat, so there it stays the
    drawer ☰ opens over the chat, and picking a conversation closes it again. */
+/* The right side (10m-chatside.js draws it): what this chat is about, with its controls. Beside the chat where there is room
+   for both, over it where there isn't, and a sheet on a phone. Closed or open is remembered in this browser. */
+var CHAT_RIGHT_MIN=1040;
+function chatRightWanted(){try{return localStorage.getItem('chat.right')!=='0'}catch(e){return true}}
+function chatRightShown(){const w=CSIDE.el&&CSIDE.el.closest('.chatwrap');return !!w&&(w.classList.contains('right')&&!w.classList.contains('previewing')||w.classList.contains('rdrawer'))}
+function chatRightFit(w){
+  const wide=w.clientWidth>=CHAT_RIGHT_MIN,was=chatRightShown();w.classList.toggle('right',wide&&chatRightWanted());if(wide)w.classList.remove('rdrawer');
+  const b=w.querySelector('#cr-toggle');if(b)b.setAttribute('aria-pressed',String(chatRightShown()));
+  if(chatRightShown()&&!was)csdLoad(currentConv||null);
+}
+function chatRightToggle(btn){
+  const w=btn.closest('.chatwrap');if(!w)return;
+  if(w.clientWidth>=CHAT_RIGHT_MIN){try{localStorage.setItem('chat.right',w.classList.contains('right')?'0':'1')}catch(e){}chatRightFit(w);return}
+  w.classList.remove('drawer');w.classList.toggle('rdrawer');btn.setAttribute('aria-pressed',String(w.classList.contains('rdrawer')));
+  if(w.classList.contains('rdrawer')){csdLoad(currentConv||null);const x=w.querySelector('.cr-x');if(x)x.focus()}
+}
+function chatRightInit(body){
+  const w=body.querySelector('.chatwrap'),a=w.querySelector('.cright-in');CSIDE.el=a;CSIDE.cid=undefined;
+  w.querySelector('.cr-x').onclick=()=>chatRightToggle(w.querySelector('#cr-toggle'));
+  new ResizeObserver(()=>{if(w.isConnected)chatRightFit(w)}).observe(w);chatRightFit(w);
+}
 function chatSideWanted(){try{return localStorage.getItem('chat.side')!=='0'}catch(e){return true}}
 function chatSideNarrow(w){return document.body.classList.contains('dev-mobile')||w.clientWidth<CHAT_SIDE_MIN}
 var CHAT_SIDE_MIN=640;
@@ -39,6 +60,7 @@ function renderChat(body){
           <button id="clearses" class="endbtn" title="Wipe this conversation's messages and start fresh">Clear this chat</button>
         </div>
         ${/* what is used now and then is behind one button on every screen: seven controls in a row was the header */''}
+        <button id="cr-toggle" class="endbtn" data-ic="k_layout" title="What this chat is about, and its controls" aria-label="What this chat is about, and its controls" aria-pressed="false" onclick="chatRightToggle(this)">▤</button>
         <button id="tb-more" class="endbtn" data-ic="more" title="More" onclick="chatHeadMenu(this)">⋯</button>
       </div>
       <div id="chat"><div class="inner" id="feed"></div></div>
@@ -70,6 +92,7 @@ function renderChat(body){
         </div>
       </div>
     </div>
+    <aside class="cright" aria-label="What this chat is about"><button type="button" class="endbtn cr-x" data-ic="x" title="Close" aria-label="Close">×</button><div class="cright-in"></div></aside>
   </div>`;
   feed=$('#feed');chatEl=$('#chat');input=$('#input');sendBtn=$('#send');
   chatPickPlace();chatTitle();
@@ -99,6 +122,7 @@ function renderChat(body){
      single answer. These two selects change it for everything, everywhere. */
   loadModels();loadBrains();loadConfig();loadConvs();
   restoreDraft();
+  chatRightInit(body);
   if(currentConv)openConv(currentConv);else showWelcome();
   setRunning(RUNNING.has(currentConv));
   renderQueue();
@@ -452,7 +476,8 @@ async function openConv(cid){
   if(typeof taskDeskLeaving==='function')taskDeskLeaving(cid);   // a running task keeps its own desktop
   if(input&&currentConv!==cid)draftSave(currentConv,input.value);   // park the one you were typing
   currentConv=cid;
-  officeChatFollow();
+  officeChatFollow();document.querySelectorAll('.chatwrap.rdrawer').forEach(w=>w.classList.remove('rdrawer'));       // picked from the sheet: the chat is what they want to see now
+  if(chatRightShown())csdLoad(cid);
   restoreDraft(cid);
   if(typeof ethChipLoad==='function')ethChipLoad(cid);
   if(typeof chatModeLoad==='function')chatModeLoad(cid);
@@ -539,7 +564,7 @@ async function openConv(cid){
 function newChat(){
   if(typeof taskDeskLeaving==='function')taskDeskLeaving(null);
   currentConv=null;curBody=null;curThink=null;curText='';
-  officeChatFollow();
+  officeChatFollow();if(chatRightShown())csdLoad(null);
   if(feed){feed.innerHTML='';showWelcome()}
   setRunning(false);
   renderQueue();

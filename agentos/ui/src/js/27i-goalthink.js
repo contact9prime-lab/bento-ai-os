@@ -122,7 +122,7 @@ function goalMissionPage(page,g){
   const d=GOALS.md,ok=g&&!g.error;
   if(!d||d.id!==GOALS.mid||!ok)return page.append(kHead({back:{label:ok?g.title:'The goal',on:()=>goalMissionBack()},title:'Mission'}),kText('Reading\u2026'));
   const main=missionPage(d,{here:true,back:{label:g.title,on:()=>goalMissionBack()},toGoal:aim=>goalMissionBack(aim||'')});
-  main.dataset.inGoal=g.id;page.append(kAside(main,goalChatBox(g)));
+  main.dataset.inGoal=g.id;page.append(kBeside(main,goalChatBox(g),goalPaint));
 }
 function goalAimSheet(g,a){
   const v={},set=k=>x=>{v[k]=x};

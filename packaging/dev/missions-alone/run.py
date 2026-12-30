@@ -167,12 +167,16 @@ MEASURE = """([root,floor]) => {
 CLEAR = "document.querySelectorAll('#toasts .toast,.k-scrim').forEach(t=>t.remove());"
 
 
+LAY = "page"          # the page in the middle: what these harnesses read. chat-side/run.py asks for the chat there
+
+
 async def page(b, size, room=False):
     """`room`: let the room a goal opens on the Stage by itself stay in front; the harness of any other page puts it away as it comes."""
     kw = ({"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True, "device_scale_factor": 3}
           if size == "phone" else {"viewport": {"width": 1440, "height": 900}, "device_scale_factor": 2})
     p = await (await b.new_context(reduced_motion="reduce", **kw)).new_page()
-    await p.add_init_script("if(!localStorage.getItem('theme.chosen')){localStorage.setItem('theme','porcelain');localStorage.setItem('theme.chosen','1');localStorage.setItem('immersive.scene','aurora');localStorage.setItem('immersive.town','1')}")
+    await p.add_init_script("if(window===top&&!localStorage.getItem('theme.chosen')){localStorage.setItem('theme','porcelain');localStorage.setItem('theme.chosen','1');localStorage.setItem('immersive.scene','aurora');localStorage.setItem('immersive.town','1')}")
+    await p.add_init_script("if(window===top&&!localStorage.getItem('page.lay'))localStorage.setItem('page.lay','" + LAY + "')")
     p.errs = []
     p.on("pageerror", lambda e: p.errs.append(str(e)))
     await p.goto(BASE + "/")

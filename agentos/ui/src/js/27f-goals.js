@@ -331,7 +331,7 @@ function goalOne(page){
   if(!g.mission&&(g.aims||[]).length)main.append(goalWay(g));
   main.append(goalParts(g,acts));
   const b=goalBelief(g);
-  page.append(kAside(main,b?kStack(b,goalChatBox(g)):goalChatBox(g)));
+  page.append(kBeside(main,goalChatBox(g),goalPaint,{with:b}));
 }
 /* ---- letting Bento work on it by itself ------------------------------------------------------ */
 function goalShare(o){

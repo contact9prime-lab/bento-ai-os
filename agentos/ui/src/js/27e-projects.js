@@ -449,11 +449,10 @@ function projOne(page){
   const co=p.company||{};
   const acts=[p.site?kBtn('Open its page',null,{href:p.site_url||projUrl(p.name,'/site/'),kind:'primary',out:true}):null,kBtn('Open in Chat',()=>projChat(p.name,''),{icon:'k_chat'}),
     kBtn('Edit',()=>projEditSheet(p),{icon:'k_edit'}),kBtn('Delete',()=>projDeleteSheet(p),{kind:'quiet',icon:'k_trash'})].filter(Boolean);
-  page.append(kHead({back:{label:'Projects',on:projBack},say:true,pic:projPic(p),eyebrow:(p.title||p.name)+' \u00b7 '+p.kind_label,
+  const head=kHead({back:{label:'Projects',on:projBack},say:true,pic:projPic(p),eyebrow:(p.title||p.name)+' \u00b7 '+p.kind_label,
     title:projStands(p),sub:(p.brief||{}).goal||p.line||'',actions:acts,
     facts:[p.goal?kBtn(p.goal.title,()=>goalOpen(p.goal.id),{size:'sm',icon:'k_flag'}):null,co.name?((co.made?'Its own company: ':'In ')+co.name):'No company',kCount((p.team||[]).length,'person','people'),
-      (p.knowledge||{}).memories?kCount(p.knowledge.memories,'thing it knows','things it knows'):null,p.repo?p.repo:'Repository on this computer'].filter(Boolean)}));
-  if(p.broken)page.append(kNote('Stopped while being made: '+p.broken+'. What was made is kept.','warn'));
+      (p.knowledge||{}).memories?kCount(p.knowledge.memories,'thing it knows','things it knows'):null,p.repo?p.repo:'Repository on this computer'].filter(Boolean)}),broken=p.broken?kNote('Stopped while being made: '+p.broken+'. What was made is kept.','warn'):null;
   const n={team:(p.team||[]).length,extensions:(p.extensions||[]).length,missions:(p.missions||[]).length};
   /* its chat, right here: the same conversation as Chat's Projects tab. Beside every tab on a wide
      window, its own tab on a narrow one. The panel is made once per conversation and moved into
@@ -462,10 +461,12 @@ function projOne(page){
   const tabs=(wide?[]:[['chat','Chat']]).concat(PROJ_TABS);
   if(wide&&PROJ.tab==='chat')PROJ.tab='overview';
   const main=kStack();
+  // with the chat in the middle the heading is part of what stands beside it
+  (wide&&kLay()==='chat'?main:page).append(...[head,broken].filter(Boolean));
   main.append(kTabs(tabs.map(([id,l])=>({id,label:l,n:n[id]})),PROJ.tab,id=>{PROJ.tab=id;PROJ.briefDirty=false;projPaint()}));
   if(PROJ.tab==='chat')main.append(projChatBox(p,560));
   else ({overview:projOverview,team:projTeam,knowledge:projKnowledge,extensions:projExtensions,missions:projMissions,code:projCode}[PROJ.tab]||projOverview)(main,p);
-  page.append(wide?kAside(main,projChatBox(p,680)):main);
+  page.append(wide?kBeside(main,projChatBox(p,680),projPaint):main);
 }
 function projChatBox(p,height){
   if(!p.chat)return kCard({mark:{icon:'k_chat',tint:p.tint},title:'Talk to the team here',sub:'The same chat as Chat\'s Projects tab. Its first message asks what the team needs to know.'},

@@ -110,3 +110,25 @@ body.immersive .win .chatwrap .msg.user:not(.from-machine):not(.own-start) .bubb
 :is(body.phone,body.dev-mobile) .chatwrap #combox{max-width:none}
 :is(body.phone,body.dev-mobile) .chatwrap #welcome .chip{min-height:44px}
 @media (max-height:760px){body:not(.phone) .chatwrap #welcome .k .k-head.k-hero{min-height:180px}}
+
+/* ---- the right side: what this chat is about (10m-chatside.js on the kit) ---- */
+.chatwrap #topbar>#cr-toggle,body.immersive .chatwrap #topbar>#cr-toggle{flex:none;display:inline-flex;align-items:center;justify-content:center;width:34px;min-width:34px;height:34px;min-height:34px;padding:0;border:0;border-radius:10px;background:none;box-shadow:none;color:color-mix(in srgb,var(--txt) 76%,var(--bg2));opacity:1}
+.chatwrap #cr-toggle:hover,.chatwrap #cr-toggle[aria-pressed=true]{background:var(--c-tone);color:var(--txt)}
+.chatwrap #cr-toggle svg{transform:scaleX(-1)}
+.chatwrap .cmain{min-width:0}
+.cright{display:none;flex:none;width:clamp(320px,29%,380px);min-width:0;position:relative;border-left:1px solid var(--c-line);background:color-mix(in srgb,var(--txt) 2.5%,var(--bg2))}
+.cright-in{height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.chatwrap.right:not(.previewing) .cright,.chatwrap.rdrawer .cright{display:block}
+body .chatwrap .cright .cr-x{display:none}
+.chatwrap.rdrawer .cright{position:absolute;top:0;right:0;bottom:0;z-index:20;width:min(400px,100%);background:var(--bg2);box-shadow:-18px 0 46px rgba(0,0,0,.22)}
+body .chatwrap.rdrawer .cright .cr-x{display:inline-flex;align-items:center;justify-content:center;position:absolute;top:10px;right:10px;z-index:2;width:44px;height:44px;border:0;border-radius:12px;background:var(--bg2)}
+.cright .k .k-page{padding:16px 16px 28px;max-width:none}
+.cright .k .k-stack{gap:16px}
+.cright .k .k-sec>.k-stack{gap:10px}
+.cright .k .k-now{padding:14px}
+.chatwrap.rdrawer .cright .k .k-page{padding-top:58px}
+body.dev-mobile .chatwrap.rdrawer .cright{border-left:0;box-shadow:none}
+:is(body.phone,body.dev-mobile) .chatwrap #topbar>#cr-toggle{width:44px;min-width:44px;height:44px;min-height:44px}
+@media (prefers-reduced-motion:no-preference){.chatwrap.rdrawer .cright{animation:crin .18s ease-out}@keyframes crin{from{transform:translateX(24px);opacity:0}}}
+/* what the banner of a goal's chat says is beside it now */
+.chatwrap.right:not(.previewing) .cm-banner.goal{display:none}

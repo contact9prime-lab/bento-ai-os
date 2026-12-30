@@ -19,6 +19,8 @@ KIT_APPS = {
     # Home, and work being made
     "01j-home.js": "hm-card",
     "28-workboard.js": "wk-",
+    # the right side of a chat
+    "10m-chatside.js": "csd-",
     "27e-projects.js": "pj-",
     "17b-kg.js": "kg-",
     # Missions: its list and catalogue, one mission, flows, history, shortcuts and hot corners
