@@ -2,7 +2,7 @@
 
 ## 0.146.1 — 2026-12-29
 
-For developers: `packaging/dev/reel/daily/maker.py` films Bento making a reel for the daily video. Nothing in the app changed.
+For developers: `packaging/dev/reel/daily/maker.py` films Bento making a reel for the daily videos, two so far, with a thumbnail. Nothing in the app changed.
 
 ## 0.146.0 — 2026-12-29
 

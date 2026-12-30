@@ -1,12 +1,15 @@
-"""The film where Bento makes a reel: a question is typed, the real Reels room writes it, plays it in nine looks and films it.
+"""The films where Bento makes a reel: words are typed, the real Reels room writes it, plays it in nine looks and films it.
 
-    python maker.py OUT --ui          the real Bento at phone size, one picture a state (OUT/ui)
-    python maker.py OUT --stills 1,5  a sheet of those seconds
-    python maker.py OUT               the film
+    python maker.py OUT FILM --ui          the real Bento at phone size, one picture a state (OUT/ui)
+    python maker.py OUT FILM --stills 1,5  a sheet of those seconds
+    python maker.py OUT FILM --thumb       the picture that stands for it (OUT/thumbnail.png)
+    python maker.py OUT FILM               the film
+
+FILM is "maker" (why September is month nine) or "berry" (a friend says a banana isn't a berry).
 
 Every reel in it is drawn by Bento's own engine (agentos/ui/assets/reel), in the page that puts the film together
-(maker.html). The room is filmed from a real server on a throwaway home. The model behind it is a stand-in that hands
-back SCRIPT, the answer to Bento's own prompt, so a take needs no key. The narrator is OUT/voice (voice.py, "maker"), and
+(maker.html, berry.html). The room is filmed from a real server on a throwaway home. The model behind it is a stand-in that hands
+back SCRIPT, the answer to Bento's own prompt, so a take needs no key. The narrator is OUT/voice (voice.py), and
 the whole film is timed from it: another voice only needs another run."""
 import argparse
 import base64
@@ -27,8 +30,7 @@ ROOT = HERE.parents[3]
 PORT = int(os.environ.get("FILM_PORT", "8791"))
 BASE = f"http://127.0.0.1:{PORT}"
 FPS = 30
-ASK = "September means seven. So why is it month nine?"
-SCRIPT = {"title": "Why September is month nine", "tag": "Calendars", "look": "loud", "source": "", "shots": [
+SCRIPTS = {"maker": {"title": "Why September is month nine", "tag": "Calendars", "look": "loud", "source": "", "shots": [
     {"say": "September means seven.", "key": "seven", "thing": "clock"},
     {"say": "So why is it month nine?", "key": "month nine", "thing": "glass"},
     {"say": "Rome's first calendar began in March.", "key": "March", "thing": "bust"},
@@ -37,7 +39,20 @@ SCRIPT = {"title": "Why September is month nine", "tag": "Calendars", "look": "l
     {"say": "The names never did.", "key": "never did", "thing": "elephant"},
     {"say": "Oh, and October means eight.", "key": "eight", "thing": "lantern"}],
     "caption": "September means seven. It's month nine.\n\nRome's first calendar began in March, and the names stayed when January went first.\n\nSave this for the next pub quiz.",
-    "hashtags": ["#history", "#calendar", "#didyouknow", "#rome", "#newyear"]}
+    "hashtags": ["#history", "#calendar", "#didyouknow", "#rome", "#newyear"]},
+    "berry": {"title": "A banana is a berry", "tag": "Food", "look": "popup", "source": "", "shots": [
+    {"say": "A banana is a berry.", "key": "berry", "thing": "bananas"},
+    {"say": "A strawberry is not.", "key": "is not", "thing": "cake"},
+    {"say": "A real berry grows its seeds inside.", "key": "inside", "thing": "glass"},
+    {"say": "A strawberry wears them outside.", "key": "outside", "thing": "hat"},
+    {"say": "An avocado is a berry too.", "key": "avocado", "thing": "avocado"},
+    {"say": "And so is a lemon.", "key": "lemon", "thing": "lemon"},
+    {"say": "Oh, and a raspberry? Not a berry.", "key": "Not a berry", "thing": "warning"}],
+    "caption": "A banana is a berry. A strawberry is not.\n\nBotanists look at how the fruit grows, not at its name.\n\nSend this to somebody who's wrong.",
+    "hashtags": ["#food", "#fruit", "#didyouknow", "#science", "#banana"]}}
+ASKS = {"maker": "September means seven. So why is it month nine?", "berry": "Prove to my friend that a banana is a berry."}
+FILM = next((x for x in sys.argv[2:] if x in SCRIPTS), "maker")
+ASK, SCRIPT = ASKS[FILM], SCRIPTS[FILM]
 
 
 class Brain(http.server.BaseHTTPRequestHandler):
@@ -167,11 +182,15 @@ def ui(out):
 
 BEAT = 60 / 124
 #: each part of the film: (name, the line said in it, seconds before the line, seconds after it, beats at least)
-PARTS = (("seven", "seven", .05, .35, 4), ("nine", "nine", .07, .3, 3), ("ask", "asked", .2, .45, 7), ("wrote", "wrote", .1, .2, 3), ("props", "props", .08, .2, 3),
+PARTS = {"maker": (("seven", "seven", .05, .35, 4), ("nine", "nine", .07, .3, 3), ("ask", "asked", .2, .45, 7), ("wrote", "wrote", .1, .2, 3), ("props", "props", .08, .2, 3),
          ("beat", "beat", .06, .2, 3), ("looks", "looks", .1, .1, 6), ("rapid", "", 0, 0, 4.5), ("film", "tap", .12, .45, 4.5), ("right", "right", .05, .3, 3),
          ("march", "march", .06, .35, 4), ("count", "count", .06, .3, 4), ("january", "january", .06, .25, 4), ("never", "never", .06, .3, 3),
-         ("bento", "bento", .12, .4, 6), ("eight", "eight", .06, .75, 4))
-READS = ("seven", "nine", "march", "count", "january", "never", "eight")          # the lines that are the reel's own, on its pictures already
+         ("bento", "bento", .12, .4, 6), ("eight", "eight", .06, .75, 4)),
+    "berry": (("berry", "berry", .05, .35, 4), ("friend", "friend", .35, .35, 6), ("argue", "argue", .2, .55, 8), ("made", "made", .1, .3, 8), ("send", "send", .1, .35, 4),
+              ("straw", "straw", .06, .3, 4), ("inside", "inside", .06, .3, 4), ("outside", "outside", .06, .3, 4), ("avocado", "avocado", .06, .3, 4), ("lemon", "lemon", .06, .3, 3),
+              ("win", "win", .15, .5, 6), ("bento", "bento", .1, .45, 6), ("rasp", "rasp", .06, .8, 5))}[FILM]
+WIN = 1.4                                                         # when the friend gives in, seconds into that part
+READS = {"maker": ("seven", "nine", "march", "count", "january", "never", "eight"), "berry": ("berry", "straw", "inside", "outside", "avocado", "lemon", "rasp")}[FILM]          # the lines that are the reel's own, on its pictures already
 
 
 def plan(out):
@@ -180,7 +199,7 @@ def plan(out):
 
     from voice import LINES
     dur = {}
-    for name in LINES["maker"]:
+    for name in LINES[FILM]:
         with wave.open(str(out / "voice" / f"{name}.wav")) as w:
             dur[name] = w.getnframes() / w.getframerate()
     at, said, b = {}, {}, 0.
@@ -189,14 +208,14 @@ def plan(out):
         b += max(least, math.ceil((before + dur.get(line, 0) + after) / BEAT - .1)) if line else least
         if name == "film":                                       # the beat was left half way through by the nine
             b = math.ceil(b)
-    said.pop("")
-    secs, caps, names = b * BEAT, [], [n for n in LINES["maker"] if n not in READS]
+    said.pop("", None)
+    secs, caps, names = b * BEAT, [], [n for n in LINES[FILM] if n not in READS]
     for n in names:
-        text = LINES["maker"][n][3]
+        text = LINES[FILM][n][3]
         part = next(p[0] for p in PARTS if p[1] == n)
         end = next((at[p[0]] for p in PARTS if at[p[0]] > at[part]), secs)
         key = text.split("*")[1].strip(" .")
-        caps.append({"say": " ".join(text.replace("|", " ").replace("*", "").split()), "key": key, "dur": dur[n], "at": said[n], "from": at[part] + (.36 if n == "asked" else 0), "to": end - (.42 if n == "right" else 0)})
+        caps.append({"say": " ".join(text.replace("|", " ").replace("*", "").split()), "key": key, "dur": dur[n], "at": said[n], "from": at[part] + (.36 if n == "asked" else 0), "to": end - {"right": .42, "friend": .3}.get(n, 0)})
     return at, said, secs, dur, caps
 
 
@@ -212,7 +231,7 @@ def serve(out, film):
             for a, b in (("/reel/", reel), ("/ui/", out / "ui")):
                 if path.startswith(a):
                     return str(b / path[len(a):])
-            return str({"/": HERE / "maker.html", "/film.json": film, "/inter.woff2": ui_ / "InterVariable.woff2", "/mark.svg": ROOT / "docs/brand/bento-mark.svg"}.get(path, out / "none"))
+            return str({"/": HERE / f"{FILM}.html", "/film.json": film, "/inter.woff2": ui_ / "InterVariable.woff2", "/mark.svg": ROOT / "docs/brand/bento-mark.svg"}.get(path, out / "none"))
     s = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
     threading.Thread(target=s.serve_forever, daemon=True).start()
     return s.server_address[1]
@@ -232,6 +251,8 @@ def pictures(out, port, times, to, lane=0, lanes=1):
         cdp = c.new_cdp_session(p)
         for k in range(lane, len(times), lanes):
             p.evaluate("t=>frame(t)", times[k])
+            if times[k] < 0:                                     # the picture that stands for the film
+                return p.screenshot(path=str(to / "00000.png")) and b.close()
             r = cdp.send("Page.captureScreenshot", {"format": "jpeg", "quality": 95})
             (to / f"{k:05d}.jpg").write_bytes(base64.b64decode(r["data"]))
         b.close()
@@ -242,15 +263,22 @@ def sound(out, at, said, secs):
     import numpy as np
     import polish as po
     from voice import LINES
-    LINES["maker"] = {n: ("all", said[n], *v[2:]) for n, v in LINES["maker"].items()}
-    ev = [["all", at["march"], "reveal"], ["all", at["eight"], "land"]] + [["all", at[n], "shot"] for n in ("nine", "count", "january", "never")]
-    ev += [["all", at["rapid"] + i * BEAT / 2, "cut"] for i in range(9)] + [["all", at["beat"] + i * BEAT / 2, "cut"] for i in range(6)]
+    LINES[FILM] = {n: ("all", said[n], *v[2:]) for n, v in LINES[FILM].items()}
+    end = {**at, "": secs + 9}
+    big, shots, cuts, still, soft, past, keys, tap = {
+        "maker": lambda: (["march", "eight"], ("nine", "count", "january", "never"), [at["rapid"] + i * BEAT / 2 for i in range(9)] + [at["beat"] + i * BEAT / 2 for i in range(6)],
+                          [("right", "march"), ("eight", "")], [("seven", "wrote"), ("film", "right")], ("ask", "wrote", "props", "looks", "film", "bento"),
+                          (at["ask"] + .55, at["wrote"] - 1.15), at["film"] + .72),
+        "berry": lambda: (["straw", "rasp"], ("inside", "outside", "avocado", "lemon"), [at["made"] + (3.5 + i / 2) * BEAT for i in range(9)],
+                          [("friend", "argue"), ("rasp", "")], [("berry", "friend"), ("argue", "made"), ("send", "straw"), ("win", "bento")], ("argue", "made", "send", "straw", "win", "bento"),
+                          (at["argue"] + .5, at["made"] - 1.05), at["made"] - .85)}[FILM]()
+    ev = [["all", at[n], "reveal" if i == 0 else "land"] for i, n in enumerate(big)] + [["all", at[n], "shot"] for n in shots] + [["all", t, "cut"] for t in cuts]
+    ev += {"maker": [], "berry": [["all", at["friend"] + .25, "ping"], ["all", said["friend"] + .7 if "friend" in said else 0, "ping"], ["all", at["send"] + .85, "ping"], ["all", at["win"] + WIN, "yes"]]}[FILM]
     (out / "events.json").write_text(json.dumps(ev))
 
     def level(t):
-        if at["right"] - .01 <= t < at["march"] or t >= at["eight"] - .01:
-            return 0
-        return 1 if t < at["wrote"] - .01 or at["film"] <= t < at["right"] else 2
+        among = lambda parts: any(end[a] - .01 <= t < end[b] - .01 for a, b in parts)          # noqa: E731
+        return 0 if among(still) else 1 if among(soft) else 2
 
     def tune(s, lv):
         x = po.tune(s, lv)
@@ -259,28 +287,33 @@ def sound(out, at, said, secs):
             if e == "cut":                                       # a shutter
                 fx.put(t, po.noise(.09, 6500, 60, i, 1200), .5, .25 if i % 2 else -.25)
                 fx.put(t, sine(180, 60, .12, 26), .5)
-        for n in ("ask", "wrote", "props", "looks", "film", "bento"):   # something large going past
+            if e == "ping":                                      # a message
+                for j, m in enumerate((76, 83)):
+                    fx.put(t + j * .09, sine(po.hz(m), po.hz(m), .5, 9), .3)
+        for n in past:                                           # something large going past
             q = po.T(.5)
-            fx.put(at[n] - .2, po.noise(.5, 3200, 0, int(t * 9), 300) * np.sin(np.pi * q / .5) ** 2, .5)
+            fx.put(at[n] - .2, po.noise(.5, 3200, 0, int(at[n] * 9), 300) * np.sin(np.pi * q / .5) ** 2, .5)
         q = np.arange(len(x)) / po.RATE                          # louder where nobody is talking, loudest through the nine
-        gain = np.where(q < at["ask"], 2.6, 1.5)
-        gain = np.where((q >= at["rapid"] - .02) & (q < at["film"]), 3.4, gain)
+        gain = np.where(q < 3.8, 2.6, 1.5)
+        gain = np.where((q >= cuts[0] - .02) & (q < cuts[0] + 4.5 * BEAT), 3.4, gain)
         return x * po.smooth(gain, 8)[:, None] + fx.x[:len(x)] * 1.3
-    a0 = at["ask"] + .55
-    a1 = at["wrote"] - 1.15
-    po.sound(out, "maker", [("all", secs)], {"all": 0}, secs, level, [a0 + i * (a1 - a0) / 47 for i in range(0, 47, 2)], at["film"] + .72, {"tune": tune})
+    a0, a1 = keys
+    po.sound(out, FILM, [("all", secs)], {"all": 0}, secs, level, [a0 + i * (a1 - a0) / 47 for i in range(0, 47, 2)], tap, {"tune": tune})
 
 
-def main(out, stills, cut):
+def main(out, stills, cut, thumb=False):
     import concurrent.futures as cf
     sys.path.insert(0, str(HERE))
     at, said, secs, dur, caps = plan(out)
     names = {"poster": "Poster", "cutout": "Cut-out", "studio": "Studio", "popup": "Pop-up", "gallery": "Gallery", "podium": "Podium", "scrap": "Scrapbook", "screen": "Screen", "loud": "Loud"}
     film = out / "film.json"
-    film.write_text(json.dumps({"beat": BEAT, "at": at, "voice": dur, "said": READS, "caps": caps, "secs": secs, "names": names, "ui": json.loads((out / "ui/ui.json").read_text()),
+    film.write_text(json.dumps({"beat": BEAT, "at": at, "voice": dur, "said": READS, "caps": caps, "secs": secs, "names": names, "typed": len(ASK), "win": WIN, "ui": json.loads((out / "ui/ui.json").read_text()),
                                 "script": json.loads((out / "reel.json").read_text())["reel"], "things": list(json.loads((ROOT / "agentos/ui/assets/reel/props/props.json").read_text()))}))
     print(round(secs, 2), "s", {k: round(v, 2) for k, v in at.items()})
     port, to = serve(out, film), out / ("sheet" if stills else "frames")
+    if thumb:
+        pictures(out, port, [-1], out)
+        return (out / "00000.png").rename(out / "thumbnail.png")
     if not cut:
         shutil.rmtree(to, ignore_errors=True)
         to.mkdir()
@@ -295,12 +328,14 @@ def main(out, stills, cut):
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(FPS), "-i", str(to / "%05d.jpg"), "-i", str(out / "sound.wav"), "-filter_complex",
                     "[0:v]scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p[v];[1:a]loudnorm=I=-14:TP=-1.2:LRA=9,aresample=48000[a]", "-map", "[v]", "-map", "[a]", "-t", f"{secs:.3f}",
                     "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-profile:v", "high", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
-                    "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(out / "bento-makes-a-reel.mp4")], check=True)
+                    "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(out / {"maker": "bento-makes-a-reel.mp4", "berry": "bento-wins-an-argument.mp4"}[FILM])], check=True)
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("out", type=Path)
+    ap.add_argument("film", nargs="?", default="maker", choices=list(SCRIPTS))
+    ap.add_argument("--thumb", action="store_true")
     ap.add_argument("--ui", action="store_true", help="film the room first")
     ap.add_argument("--stills", default="", help="seconds, or every:0.5")
     ap.add_argument("--cut", action="store_true", help="the frames are drawn: only the sound and the file")
@@ -309,4 +344,4 @@ if __name__ == "__main__":
         ui(a.out)
     else:
         e = a.stills
-        main(a.out, [i * float(e[6:]) for i in range(int(40 / float(e[6:])))] if e.startswith("every:") else [float(x) for x in e.split(",") if x], a.cut)
+        main(a.out, [i * float(e[6:]) for i in range(int(40 / float(e[6:])))] if e.startswith("every:") else [float(x) for x in e.split(",") if x], a.cut, a.thumb)

@@ -1,0 +1,105 @@
+<!doctype html><meta charset=utf-8><style>
+@font-face{font-family:ReelAnton;src:url(/reel/fonts/anton-latin-400-normal.woff2)}
+@font-face{font-family:ReelFraunces;font-style:italic;font-weight:100 900;src:url(/reel/fonts/fraunces-latin-wght-italic.woff2)}
+@font-face{font-family:ReelBrush;src:url(/reel/fonts/caveat-brush-latin-400-normal.woff2)}
+@font-face{font-family:ReelInter;font-weight:100 900;src:url(/inter.woff2)}
+*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;background:#ffd23f;font-family:ReelInter}
+body>*{position:absolute;left:0;top:0}#world{width:1080px;height:1920px;perspective:2300px;transform-style:preserve-3d}#world>*{position:absolute;left:0;top:0;visibility:hidden}
+#phone{width:858px;height:1857px;border-radius:112px;background:#0b0a10;box-shadow:0 0 0 14px #17151f,0 0 0 17px #5b5670,0 90px 150px rgba(120,50,0,.45)}
+#scr{position:absolute;inset:0;border-radius:100px;overflow:hidden;background:#f4f2ee}#scr>*{position:absolute}#scr>img{left:0;top:0;width:858px;height:1857px}
+.row{overflow:hidden}.row img{position:absolute;width:858px;height:1857px}
+#tip{width:120px;height:120px;border-radius:50%;background:rgba(18,12,50,.3);border:5px solid rgba(255,255,255,.92);box-shadow:0 12px 40px rgba(0,0,0,.4)}
+.card{width:540px;height:960px;border-radius:44px;box-shadow:0 50px 90px rgba(120,50,0,.42)}
+.prop{width:330px;height:330px;object-fit:contain;filter:drop-shadow(0 30px 26px rgba(120,50,0,.42))}
+.bub{width:max-content;max-width:830px;padding:44px 62px 50px;border-radius:84px;font:640 88px/1.12 ReelInter,"Noto Color Emoji";letter-spacing:-.04em;box-shadow:0 40px 80px rgba(120,50,0,.35)}
+.me{background:linear-gradient(120deg,#5b3df0,#7a2fe0);color:#fff;border-bottom-right-radius:22px}.you{background:#fff;color:#1c1330;border-bottom-left-radius:22px}
+.dots{display:flex;gap:22px;padding:58px 62px}.dots i{width:34px;height:34px;border-radius:50%;background:#9a93ab}
+.when{font:640 50px ReelInter;letter-spacing:-.03em;color:#5a3a00;background:rgba(255,255,255,.55);border-radius:99px;padding:18px 42px}
+.face{width:128px;height:128px;border-radius:50%;background:#12a075;color:#fff;font:760 66px/128px ReelInter;text-align:center;box-shadow:0 20px 40px rgba(120,50,0,.3)}
+#full{width:1080px;height:1920px}#logo{width:1080px;display:flex;align-items:center;justify-content:center;gap:30px;font:760 92px ReelInter;letter-spacing:-.035em;color:#1c1330}#logo img{width:150px;height:150px;filter:drop-shadow(0 20px 26px rgba(120,50,0,.35))}
+#thumb{width:1080px;height:1920px;visibility:hidden}
+</style><canvas id=bg width=540 height=960 style="width:1080px;height:1920px"></canvas><div id=world></div><canvas id=full width=1080 height=1920></canvas><canvas id=cap width=1080 height=1920></canvas>
+<script type=module>
+import {make,clamp,seg,out3,out5,in3,io,lerp,spring,rnd,clock,lay,say} from '/reel/reel.js';
+import {LOOKS} from '/reel/looks.js';
+const $=i=>document.getElementById(i),W=$('world'),el=(t,c,p=W,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.innerHTML=x;p.append(e);return e},NAMES=['poster','cutout','studio','gallery','podium','scrap','screen','loud','popup'];
+const pic=u=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src=u}),D=await(await fetch('/film.json')).json(),B=D.beat,A=D.at,V=D.voice,UI=D.ui,K=2.2,N=D.typed;
+await Promise.all(['400 20px ReelAnton','italic 600 20px ReelFraunces','400 20px ReelBrush','700 20px ReelInter'].map(f=>document.fonts.load(f,'Ag')));
+const thing=n=>pic('/reel/props/'+n+'.webp'),voices=D.said.map((n,i)=>({dur:V[n],at:i?0:-.17,end:V[n]-(i?0:.17)})),RR={};
+const kit=async(n,s)=>RR[n+s]=await make({...D.script,look:n},{looks:{LOOKS},shape:'tall',scale:s,thing,voices});await kit('popup',1);for(const n of NAMES)await kit(n,.5);
+const reel=(cv,look,i,u)=>{const R=RR[look+(cv.width>600?1:.5)],S=R.shots[i];R.draw(cv.getContext('2d'),S.t0+clamp(u,i?.16:0,S.d-(i===R.shots.length-1?.01:.16)))};
+const phone=el('div');phone.id='phone';const scr=el('div','',phone);scr.id='scr';const face=el('img','',scr),IM={};for(const n of UI.seen)IM[n]=(await pic('/ui/'+n+'.jpg')).src;
+const rows=UI.spots.rows.map(r=>{const d=el('div','row',scr);Object.assign(d.style,{left:0,top:r[1]*K+'px',width:'858px',height:r[3]*K+'px'});const m=el('img','',d);m.src=IM.lines;m.style.top=-r[1]*K+'px';d.style.zIndex=2;return d});
+const hide=el('div','',scr);Object.assign(hide.style,{left:0,width:'858px',top:112*K+'px',height:674*K+'px',background:'#f4f2ee',zIndex:1});
+const live=el('canvas','',scr);live.width=540;live.height=960;const [lx,ly,lw,lh]=UI.spots.player.map(v=>v*K);Object.assign(live.style,{left:lx+'px',top:ly+'px',width:lw+'px',height:lh+'px',borderRadius:'36px'});
+const nav=el('div','',scr);Object.assign(nav.style,{left:0,top:786*K+'px',width:'858px',height:58*K+'px',overflow:'hidden',zIndex:3});const nm=el('img','',nav);nm.src=IM.made;Object.assign(nm.style,{position:'absolute',width:'858px',top:-786*K+'px'});
+const tip=el('div','',phone);tip.id='tip';tip.style.position='absolute';
+const cards=NAMES.map(()=>{const c=el('canvas','card');c.width=540;c.height=960;return c});
+const PN=['bananas','cake','glass','hat','avocado','lemon','warning','apple','croissant','camera','basket','bowl','wine','plant','tea','duck','pan','radio','cassette','film','ukulele','watering'].filter(n=>D.things.includes(n)),props=[];for(const n of PN){const m=el('img','prop');m.src=(await thing(n)).src;await m.decode();props.push(m)}
+const nana=(await thing('bananas')).src,rain=Array.from({length:30},()=>{const m=el('img','prop');m.src=nana;return m});
+const mine=el('div','bub me',W,'a banana is a berry'),dots=el('div','bub you dots',W,'<i></i><i></i><i></i>'),nope=el('div','bub you',W,'no it isn’t 😂'),fine=el('div','bub you',W,'ok. you win 🏳️'),when=el('div','when',W,'Seen'),who=el('div','face',W,'S');
+const logo=el('div');logo.id='logo';logo.innerHTML='<img src=/mark.svg>bentoboxos.com';await pic('/mark.svg');
+const full=$('full'),bg=$('bg').getContext('2d'),cap=$('cap').getContext('2d');
+const put=(e,x,y,z=0,s=1,rx=0,ry=0,rz=0,o=1)=>{const w=e.offsetWidth,h=e.offsetHeight;e.style.visibility=o>.004?'visible':'hidden';e.style.opacity=o;e.style.transform=`translate3d(${x-w/2}px,${y-h/2}px,${z}px) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${s})`};
+const big=(s=1,o=1,x=0,y=0,blur=0,r=0)=>{full.style.visibility=o>.004?'visible':'hidden';full.style.opacity=o;full.style.transform=`translate(${x}px,${y}px) scale(${s})`;full.style.filter=blur>.4?`blur(${blur}px)`:'';full.style.borderRadius=r+'px'};
+const punch=(u,a=.3)=>{const q=Math.pow(1-clamp(u/.22),3);big(1+a*q,1,0,0,q*16)};
+const CAP=D.caps.map(c=>{const s=clock({shots:[{say:c.say,key:c.key}]},[{dur:c.dur}])[0];return {...c,s,L:lay(s,{x:70,y:120,w:940,h:430},{size:92,key:172,face:'plain',weight:720,keyFace:'italic',keyWeight:680,align:'mid',v:'mid',lead:1.12})}});
+function back(t){const g=bg.createLinearGradient(0,0,0,960);g.addColorStop(0,'#ffe066');g.addColorStop(.6,'#ffc928');g.addColorStop(1,'#ff9f2e');bg.fillStyle=g;bg.fillRect(0,0,540,960);
+ for(const [x,y,r,c,p] of [[90,200,330,'rgba(255,255,255,.55)',0],[480,560,360,'rgba(255,122,120,.55)',2],[120,860,330,'rgba(255,92,140,.42)',4]]){const X=x+Math.sin(t*.7+p)*50,Y=y+Math.cos(t*.55+p)*60,q=bg.createRadialGradient(X,Y,0,X,Y,r);q.addColorStop(0,c);q.addColorStop(1,c.replace(/[\d.]+\)$/,'0)'));bg.fillStyle=q;bg.fillRect(0,0,540,960)}}
+const between=(t,a,b)=>t>=a-1e-6&&t<b-1e-6;
+const typing=(t,x,y,z,u)=>{[...dots.children].forEach((d,i)=>d.style.transform=`translateY(${-16*Math.max(0,Math.sin(t*9-i*.9))}px)`);put(dots,x,y,z,spring(u,2.6,10),4,6,-1)};
+window.frame=t=>{
+  [...W.children].forEach(e=>{e.style.visibility='hidden'});full.style.visibility='hidden';tip.style.opacity=0;live.style.visibility=hide.style.visibility='hidden';rows.forEach(r=>r.style.visibility='hidden');
+  if(t<0){thumb();return Promise.all([...document.images].map(i=>i.complete?0:i.decode().catch(()=>0)))}
+  back(t);const scrn=n=>{if(face.src!==IM[n])face.src=IM[n]};
+  if(t<A.friend){reel(full,'popup',0,1.5+t*.3);big(1+.05*t)}
+  if(between(t,A.friend,A.argue)){                                // said to a friend, who laughs
+    const u=t-A.friend,out=in3(seg(t,A.argue-.3,A.argue)),up=-2100*out,no=1.05;if(u<.45){reel(full,'popup',0,1.5+(A.friend+u)*.3);big(1-.25*in3(seg(u,0,.4)),1,0,-2100*in3(seg(u,0,.42)),0,70*seg(u,0,.3))}
+    const p=out5(seg(u,.12,.7));put(mine,lerp(1600,570,p),930+up+Math.sin(t*1.6)*8,60,1.14,6,lerp(-50,-9,p),lerp(12,2,p),p>0?1:0);
+    if(u>.5&&u<no)typing(t,390,1290+up,60,u-.5);if(u>=no)put(nope,500,1300+up+Math.sin(t*1.4+1)*8,60+90*(1-seg(u,no,no+.25)),spring(u-no+.03,2.8,9)*1.3,6,9,-3);
+    if(u>.42)put(who,130,1530+up,40,1.2*spring(u-.42,2.6,10),4,6,0);
+  }
+  if(between(t,A.argue,A.made)){                                  // so Bento is asked for a reel
+    const u=t-A.argue,L=A.made-A.argue,p=out5(seg(u,.05,.85)),t0=.5,t1=L-1.05,n=Math.round(clamp((u-t0)/(t1-t0))*N),tap=L-.85;
+    scrn(u<tap+.1?'type'+String(n).padStart(2,'0'):u<L-.38?'writing':'made');const z=io(seg(u,.8,1.6))-io(seg(u,tap+.05,tap+.5));
+    put(phone,540,lerp(2900,1560,p)+10*z,60*z,1+.05*z,lerp(38,7,p)-4*z,lerp(22,6,p)+4*Math.sin(t*.9),lerp(-6,0,p));
+    if(u>t1-.15&&u<tap+.3){const [x,y]=UI.spots.write,d=out3(seg(u,t1-.15,tap-.05));tip.style.opacity=d*(1-seg(u,tap+.12,tap+.3));tip.style.transform=`translate(${x*K-60+lerp(240,60,d)}px,${y*K-60+lerp(420,0,d)}px) scale(${1-.22*seg(u,tap-.08,tap)+.22*seg(u,tap,tap+.12)})`}
+    if(u>=L-.38){live.style.visibility='visible';reel(live,'popup',0,u-L+.8)}
+  }
+  if(between(t,A.made,A.send)){                                   // it wrote it, drew it, and scored it
+    const u=t-A.made,T=3.5*B,d0=1.7*B;
+    if(u<T+.3){scrn('lines');hide.style.visibility='visible';rows.forEach((r,i)=>{const p=out5(seg(u,.02+i*.08,.36+i*.08));r.style.visibility=p>0?'visible':'hidden';r.style.opacity=clamp(p*2);r.style.transform=`translateX(${(1-p)*300}px)`;r.style.filter=i>0?`blur(${Math.min(9,3+i*1.6)}px)`:''});
+      const v=u-d0,k=out3(seg(v,0,.7)),g=in3(seg(u,T-.12,T+.28));put(phone,540,1560+170*k+900*g,-420*k,1,lerp(9,20,k),lerp(9,-7,k),0);
+      if(v>-.02)props.forEach((m,i)=>{const p=out5(seg(v,i*.012,.6+i*.012)),a=i*2.4+v*.5,r=(200+Math.sqrt(i+.6)*165)*(1+2.2*g);put(m,540+Math.cos(a)*r*.62*p,1270+Math.sin(a)*r*.74*p,lerp(-300,60+(i%5)*110,p)+500*g,(.55+.55*rnd(i))*p,0,0,(rnd(i+3)-.5)*50+v*20*(i%2?1:-1),clamp(v*8-i*.1)*(1-g))})}
+    if(u>=T-1e-6){const h=B/2,n=Math.min(8,Math.floor((u-T)/h+1e-6)),f=u-T-n*h,q=Math.pow(1-clamp(f/.16),3);for(const j of [n-1,n])if(j>=0&&(j===n||f<.18)){const c=cards[j],old=j<n;reel(c,NAMES[j],0,1.2+(old?h:0)+f);old?put(c,540-900*out3(f/.18),1230,-200,1.28,2,30,-8):put(c,540+620*q,1230,60+160*q,1.3,2,-6-34*q+3*Math.sin(t*3),(n%2?1.6:-1.6)+8*q)}}
+  }
+  if(between(t,A.send,A.straw)){                                  // sent, and opened
+    const u=t-A.send,p=io(seg(u,.12,.72)),open=in3(seg(t,A.straw-.4,A.straw)),r=out5(seg(u,.1,.7));
+    put(mine,lerp(1500,650,r),800-1500*open,-40,.8,6,-9,2);put(nope,lerp(-500,400,r),1010-1500*open,-40,.84,6,9,-3);
+    reel(cards[8],'popup',0,1.2+u*.6);put(cards[8],lerp(540,650,p)-110*open,lerp(1230,1500,p)-540*open,60+Math.sin(p*3.14)*260+60*open,lerp(1.3,.84,p)+1.12*open,2,-6*(1-p)-8*(1-open)*p,lerp(-1.6,3,p)*(1-open));
+  }
+  for(const [k,i,e] of [['straw',1,'inside'],['inside',2,'outside'],['outside',3,'avocado'],['avocado',4,'lemon'],['lemon',5,'win']])if(between(t,A[k],A[e])){reel(full,'popup',i,t-A[k]+.16);punch(t-A[k],k==='straw'?.1:.3)}
+  if(between(t,A.win,A.bento)){                                   // and the friend gives in
+    const u=t-A.win,w=D.win,out=in3(seg(t,A.bento-.28,A.bento));
+    put(when,880,1420-1700*out,60,.9*spring(u-.2,2.4,9),4,0,0);reel(cards[0],'popup',5,1.2+u*.4);put(cards[0],lerp(540,640,out3(seg(u,0,.5))),1010-1700*out,lerp(60,-260,out3(seg(u,0,.5))),lerp(2.2,.86,out5(seg(u,0,.55))),4*seg(u,0,.4),-12*seg(u,0,.5),4*seg(u,0,.5));
+    if(u>.35&&u<w)typing(t,330,1620,140,u-.35);if(u>.3)put(who,130,1770-1500*out,120,spring(u-.3,2.6,10),4,6,0);
+    if(u>=w){const s=u-w;put(fine,500,1560-1500*out+Math.sin(t*1.5)*8,220+160*Math.pow(1-clamp(s/.25),2),spring(s+.03,3,8)*1.12,6,8,-4);rain.forEach((m,i)=>{const v=s*(1500+900*rnd(i))-300-1500*rnd(i+40);put(m,60+960*rnd(i+7),v,-420+500*rnd(i+3),.35+.6*rnd(i+9),0,0,360*rnd(i)+s*220*(i%2?1:-1),v>2300?0:1)})}
+  }
+  if(between(t,A.bento,A.rasp)){
+    const u=t-A.bento;NAMES.forEach((n,i)=>{const a=(i/9)*6.2832+u*.62-(1-out5(seg(u,0,.9)))*2.6,R=790;reel(cards[i],n,[0,1,4,5,2,0,4,5,1][i],.4+u);const z=Math.cos(a)*R;put(cards[i],540+Math.sin(a)*R*.98,1110+Math.sin(u*1.3+i)*14,z-960,.98,-3,a*57.296,0,z<-300?.5:1)});
+    put(logo,540,1690,0,.92*spring(u-.15,2.4,8))}
+  if(t>=A.rasp-1e-6){reel(full,'popup',6,t-A.rasp+.16);punch(t-A.rasp)}
+  cap.clearRect(0,0,1080,1920);for(const c of CAP)if(between(t,c.from,c.to)){cap.save();cap.globalAlpha=1-seg(t,c.to-.12,c.to);say(cap,c.L,t-c.at+c.s.lead,{how:'rise',keyHow:'pop',color:'#1c1330',keyColor:'#d3124f',tilt:1});cap.restore()}
+  return Promise.all([...document.images].map(i=>i.complete?0:i.decode().catch(()=>0)));
+};
+/* one picture to tap: the claim, the fruit, the friend. Everything stands in the middle square, where a profile grid cuts it. */
+function thumb(){
+  back(1.2);cap.clearRect(0,0,1080,1920);const m=rain[0];cap.save();cap.translate(540,800);
+  for(let i=0;i<26;i++){cap.rotate(Math.PI/13);cap.fillStyle='rgba(255,255,255,.26)';cap.beginPath();cap.moveTo(0,0);cap.lineTo(-95,-1700);cap.lineTo(95,-1700);cap.fill()}cap.restore();
+  cap.textAlign='center';cap.textBaseline='alphabetic';const word=(s,y,z,c)=>{cap.save();cap.translate(540,y);cap.rotate(-.035);cap.font=`400 ${z}px ReelAnton`;cap.lineJoin='round';cap.lineWidth=34;cap.strokeStyle='#fff';cap.shadowColor='rgba(120,50,0,.45)';cap.shadowBlur=30;cap.shadowOffsetY=18;cap.strokeText(s,0,0);cap.shadowColor='transparent';cap.fillStyle=c;cap.fillText(s,0,0);cap.restore()};
+  word('THIS IS A',540,170,'#1c1330');word('BERRY?!',850,310,'#d3124f');
+  W.style.zIndex=5;$('cap').style.zIndex=1;m.style.visibility='visible';m.style.filter='drop-shadow(0 50px 40px rgba(120,50,0,.5))';put(m,540,1090,100,2.55,0,0,-8);
+  put(nope,600,1390,260,1.02,0,0,4);put(who,205,1470,260,1.1);
+}
+window.READY=1;
+</script>
