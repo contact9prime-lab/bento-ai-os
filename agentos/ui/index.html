@@ -64852,7 +64852,7 @@ function roomPic(kind,id,ref){
 }
 function roomPics(){return [...document.querySelectorAll('[data-room]')]}
 function roomPicOpen(key,src){
-  const [kind,id]=key.split('/'),b=wrEl('button','rm-open'),i=wrEl('img');b.type='button';b.setAttribute('aria-label','Open its room');b.onclick=ev=>{ev.stopPropagation();lookOpen({kind,id})};i.alt='';i.src=src;b.append(i);return b;
+  const [kind,id]=key.split('/'),b=wrEl('button','rm-open'),i=wrEl('img');b.type='button';b.setAttribute('aria-label','Open its room');b.onclick=ev=>{ev.stopPropagation();lookOpen({kind,id})};i.alt='';i.decoding='sync';i.src=src;b.append(i);return b;      // one already fetched is there in the same frame (measured), so a redraw never blinks
 }
 function roomPicPaint(e){
   const src=(ROOMPIC.d[e.dataset.room]||{}).src;if(!src||e.dataset.shown===src)return;e.dataset.shown=src;
