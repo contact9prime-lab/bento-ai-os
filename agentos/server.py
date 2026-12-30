@@ -6470,7 +6470,7 @@ async def api_put_mcp(body: dict):
             old = before.get(name) or {}
             # the page sends back the settings it can show. What it never saw (that this one signs in, that you
             # signed out of it) stays, or saving anything at all made every sign-in start over
-            if isinstance(conf, dict) and conf.get("url") == old.get("url") and conf.get("command") == old.get("command"):
+            if old and isinstance(conf, dict) and all((conf.get(k) or "") == (old.get(k) or "") for k in ("url", "command")):
                 for k in ("auth", "scope", "signed_out", "title", "description"):
                     if k in old and k not in conf:
                         conf[k] = old[k]
@@ -6479,7 +6479,8 @@ async def api_put_mcp(body: dict):
                 conf["auth"] = "oauth"
         # which ones the person changed, read before the save moves a typed key into the vault (after
         # it the setting is the same reference as before, and the server would keep the old key)
-        changed = tuple(n for n, c in servers.items() if c != before.get(n))
+        bare = lambda c: {k: v for k, v in (c or {}).items() if v not in ("", None, {}, [])}                   # noqa: E731
+        changed = tuple(n for n, c in servers.items() if bare(c) != bare(before.get(n)))
         state["cfg"]["mcp_servers"] = servers
         cfgmod.save_config(state["cfg"])
         # only those start again; a save that changed nothing is the person asking to try again

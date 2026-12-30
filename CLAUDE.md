@@ -3112,6 +3112,20 @@ server that wanted a sign-in was saved as keyless, and errors read "ExceptionGro
 - **Search is the catalogue first, then the local index when whole, else the registry online too**: a
   half-downloaded index found nothing ("github": 0) and never asked online.
 
+**A connector has a page of its own, wears its own logo, and can be signed out of** (`agentos/connectors.py` the one answer, `connlogo.py` the icons, `/api/connectors*`, `25h-connectors.js`, `kLogo`/`kLogos`/`kConn`, `mcp_oauth.revoke`, `bento mcp
+list|signout`; `docs/integrations.md#the-connectors-page`, `tests/test_connectors.py`, live `packaging/dev/connectors/run.py [--phone]` with `ICONS`). Asked for as "the connectors look very simple, it needs to look professional with
+their logos" and "I should have an option of signing out". Nine rules:
+- **No brand's file is in the repository.** The machine asks the service's own site for its home screen icon and keeps it. WHICH site is worked out on the server (`site_of`), never sent by a page; a private or
+  local address has none.
+- **Bytes from a site are a picture or nothing** (`picture`): at least 48 px, and an SVG that could run, load or refer outward is refused. Checked on nine real sites (2026-12-30).
+- **DuckDuckGo's icons are asked last, for the catalogue only** (the same list for everybody). A connector somebody added is never named to a third party.
+- **"Checked by Bento" is by address, never by name** (`known`): a stranger's server called higgsfield isn't.
+- **Signed out is a state** (`signed_out` on the settings): forgetting the tokens and reloading asked them to sign in again at once. Only pressing Sign in ends it.
+- **The service is told** (`revoke`, RFC 7009). Eight of the twelve in the catalogue have a door for it; the others are said in words.
+- **Saving the list keeps what the page never saw** (`auth`, `signed_out`…) and compares without empty fields. Before, adding one connector dropped `auth` from every other one, and each sign-in started over.
+- **It counts nothing of its own**: uses are the Ledger's `mcp.use` rows, who may use it is read off missions and agents.
+- A service offered both by sign-in and by key is shown once, as the sign-in.
+
 **How the person wants a kind of work done is asked once and kept** (`agentos/ways.py`, `remember_way`,
 `/api/ways`, `coWaysPaint` in 11k-companies.js, `bento ways`; `docs/integrations.md`, `tests/test_ways.py`).
 Asked for as "if Bento can do it natively it should, but it can say: I can build this myself or look at the

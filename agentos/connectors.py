@@ -122,7 +122,7 @@ def view(cfg: dict, store, live: list[dict]) -> dict:
                       "reads": sum(1 for t in s.get("tools") or [] if t.get("reads")), "acts": sum(1 for t in s.get("tools") or [] if not t.get("reads")),
                       "used": {"n": u.get("n", 0), "last": u.get("last", 0), "who": u.get("who", []), "tools": u.get("tools", {})}, "needed": N.get(s["name"], []),
                       "asks": ASKS.get(c.get("key") or s["name"], [])})
-    first = {"trouble": 0, "ended": 0, "asking": 0, "signin": 1, "waiting": 1, "connected": 2, "connecting": 2}
+    first = {"signin": 0, "waiting": 0, "asking": 0, "trouble": 1, "ended": 1, "connected": 2, "connecting": 2}
     yours.sort(key=lambda y: (first.get(y["stands"], 3), -y["used"]["n"], y["title"].lower()))
     return {"days": DAYS, "yours": yours, "signin": [{"key": e["key"], "title": e["title"], "by": e["vendor"], "about": e["description"], "cat": e["category"], "page": e["homepage"], "registry_name": e["registry_name"],
                                                        "asks": ASKS.get(e["key"], []), "have": e["key"] in have} for e in mcp_catalog.CATALOG]}

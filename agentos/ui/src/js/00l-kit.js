@@ -69,7 +69,7 @@ function kHead(o){
   const h=kEl('header','k-head'+(o.tint?' tinted':''));kTint(h,o.tint);
   if(o.back){const bk=kBtn(o.back.label,o.back.on,{kind:'quiet',icon:'arrowLeft',size:'sm'});bk.classList.add('k-back');h.append(bk)}
   const top=kEl('div','k-head-top');
-  if(o.mark)top.append(kMark(o.mark.icon,o.mark.tint||o.tint,o.mark.size||'lg'));
+  if(o.mark)top.append(o.mark instanceof Node?o.mark:kMark(o.mark.icon,o.mark.tint||o.tint,o.mark.size||'lg'));
   const txt=kEl('div','k-head-txt');
   if(o.eyebrow)txt.append(kEl('div','k-eyebrow',o.eyebrow));
   txt.append(kEl('h1','k-title'+(o.say?' say':''),o.title));
@@ -82,7 +82,7 @@ function kHead(o){
 }
 
 function kHeadPic(o){
-  const h=kEl('header','k-head '+(o.strip?'k-strip':'k-hero')),w=kEl('div','k-head-w'),p=kEl('div','k-pic');
+  const h=kEl('header','k-head '+(o.strip?'k-strip':'k-hero')+(o.short?' short':'')),w=kEl('div','k-head-w'),p=kEl('div','k-pic');
   if(o.back){const bk=kBtn(o.back.label,o.back.on,{kind:'quiet',icon:'arrowLeft',size:'sm'});bk.classList.add('k-back');w.append(bk)}
   if(o.eyebrow)w.append(kEl('div','k-eyebrow',o.eyebrow));
   w.append(kEl('h1','k-title'+(o.say?' say':''),o.title));
@@ -103,6 +103,29 @@ function kTabs(items,active,on){
   });
   requestAnimationFrame(()=>{const b=t.querySelector('.on');if(b&&t.scrollWidth>t.clientWidth+2)t.scrollLeft=b.offsetLeft-t.offsetLeft-24});   // the open one is never cut off
   return t;
+}
+
+/* A service's own icon on a tile, taken from its own site by the machine (connlogo.py). Until it is here, and for a service
+   with none, its first letter on a colour that is always the same for that name. `icon`: one of ours, for a thing that runs here. */
+var KLOGO={};
+function kLogo(key,name,size,icon){
+  const t=kEl('span','k-logo'+(size?' '+size:'')),n=String(name||key||'?').trim();t.setAttribute('aria-hidden','true');let h=0;for(const c of n.toLowerCase())h=(h*31+c.charCodeAt(0))>>>0;
+  t.style.setProperty('--hue',[232,262,292,328,352,18,32,152,172,190,205,218][h%12]);
+  if(icon){t.classList.add('own');t.append(kIc(icon));return t}
+  t.append(kEl('b','',(n.match(/[\p{L}\p{N}]/u)||['?'])[0].toUpperCase()));
+  if(!key||KLOGO[key]==='none')return t;
+  const i=kEl('img');i.alt='';i.decoding='async';if(KLOGO[key]==='here')t.classList.add('pic');
+  i.onload=()=>{KLOGO[key]='here';t.classList.add('pic')};i.onerror=()=>{KLOGO[key]='none';t.classList.remove('pic');i.remove()};
+  i.src='/api/connectors/logo/'+encodeURIComponent(key);t.append(i);return t;
+}
+/* several of them, laid out as things on a table: the picture beside a page about what is connected */
+function kLogos(list){const w=kEl('div','k-logos');list.slice(0,9).forEach(x=>w.append(kLogo(x.key,x.name,'xl',x.icon)));return w}
+/* one service in a list of them: all of it opens its page, and the one thing to do next has a button of its own */
+function kConn(o){
+  const c=kEl('article','k-conn'+(o.tone?' '+o.tone:'')),b=kEl('button','k-conn-o'),t=kEl('span','k-conn-t');b.type='button';b.onclick=o.on;
+  t.append(kEl('b','',o.title),kEl('small','',o.by||''));b.append(o.logo,t);c.append(b);
+  if(o.body)c.append(kEl('p','k-conn-b',o.body));
+  c.append(kKids(kEl('div','k-conn-f'),o.foot||[]));return c;
 }
 
 /* A shelf: a few compartments that are always there, in the same order, each saying how many it holds and the newest.
@@ -687,6 +710,8 @@ function kGallery(){
     kHead({eyebrow:'Design kit',title:'Every component',sub:'What an app on the kit is built from. One primary action per view, colour that means something, short words.',
       mark:{icon:'k_layout'},tint:'#6d5bd0',actions:[kBtn('Primary',noop,{kind:'primary',icon:'plus'}),kBtn('Secondary',noop)],
       facts:['A fact','Another fact',kChip('Working','ok'),kChip('Needs you','warn')]}),
+    kSec({title:'Services'},kGrid(240,kConn({logo:kLogo('','Harbour'),title:'Harbour',by:'By Harbour Ltd',body:'Boats, moorings and tides.',on:noop,foot:[kChip('Connected','ok'),kBtn('Open',noop,{size:'sm'})]}),
+      kConn({tone:'warn',logo:kLogo('','','','folder'),title:'Files',by:'On this computer',body:'Reads and writes in one folder.',on:noop,foot:[kChip('Sign in','warn')]})),kLogos([{name:'Ada'},{name:'Bo'},{name:'Nora'}])),
     kHead({eyebrow:'With who it is about',title:'I know '+kSpell(6)+' things about you.',sub:'Whole characters from the one painter.',
       pic:kFigures([{src:avatarSrc('@me',{crop:''}),name:'You'},{src:avatarSrc('@agent',{crop:''}),name:'Bento'}])}),
     kNow({tone:'busy',icon:'refresh',eyebrow:'Fill the pottery class \u00b7 Clay Room',title:'Working',line:'Write to people who came once',facts:[kClock(Date.now()/1000-130,'For '),'12 of 40 students'],actions:[kBtn('Pause',noop)],

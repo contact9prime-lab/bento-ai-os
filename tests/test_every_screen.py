@@ -91,11 +91,12 @@ def test_what_a_file_holds_is_shown_in_a_locked_frame():
 def test_everything_the_folded_apps_did_is_still_reachable():
     """MCP Servers, Skills and Model Manager were apps. What each one managed has to be where it went."""
     mine, store, models, acts = _js("25f-store-mine.js"), _js("25d-store.js"), _js("11s-localmodels.js"), _js("16-mcp-telegram-logs.js")
-    for fn in ("mcpSignIn(", "mcpSignOut(", "mcpToggle(", "mcpDel(", "mcpReadsPick(", "mcpClaudeLook", "mcpClaudeBring(", "ovGo('oversight:connections')", "docsCur=doc"):
-        assert fn in mine, fn
+    conn = _js("25h-connectors.js")
+    for fn in ("mcpSignIn(", "connSignOut(", "connSwitch(", "mcpDel(", "mcpReadsPick(", "mcpClaudeLook", "mcpClaudeBring(", "ovGo('oversight:connections')", "docsCur=doc"):
+        assert fn in mine + conn, fn
         name = re.match(r"mcp\w+", fn)
         assert not name or f"function {name[0]}(" in acts, fn
-    assert "storeYours(md,manual)" in store and "mcpConnectCurated(e.registry_name)" in store
+    assert "extensions:storeConnectors" in store and "mcpConnectCurated(e.registry_name)" in conn and "connYours(d)" in conn
     assert "/api/skills/" in mine and "method:'DELETE'" in mine and "skillSheet(" in store
     assert "/api/models/manage" in models and "/api/models/pull" in models and "method:'DELETE'" in models
     assert "localPullEvent(ev)" in _js("09-websocket.js") and "setTimeout(localModels,0)" in _js("11-settings.js")

@@ -274,7 +274,7 @@ async def approvals_and_reads(pw):
           f"the server's marks came through: {marks}")
     await p.evaluate("()=>openApp('mcp')")
     await p.wait_for_selector("[data-mcp]", timeout=20000)
-    await p.locator("[data-mcp] .k-btn").last.click()
+    await p.locator("[data-mcp] .k-conn-o").last.click()
     await p.wait_for_selector("[data-reads]", timeout=10000)
     sel = p.locator("[data-reads]").last
     await sel.select_option("1")
@@ -285,7 +285,7 @@ async def approvals_and_reads(pw):
     still = await p.evaluate("()=>!!document.querySelector('[data-server] [data-reads]')")
     check(still, "the tool list stays open after a change")
     if not still:
-        await p.locator("[data-mcp] .k-btn").last.click()
+        await p.locator("[data-mcp] .k-conn-o").last.click()
     await p.locator("[data-reads]").last.select_option("")
     await p.wait_for_timeout(600)
     await p.screenshot(path=str(OUT / "mcp-reads-desk.png"))

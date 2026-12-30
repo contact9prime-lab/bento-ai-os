@@ -34,7 +34,6 @@ SITES = {
     "atlassian": "atlassian.com", "slack": "slack.com", "airtable": "airtable.com", "stripe": "stripe.com", "figma": "figma.com", "google-maps": "maps.google.com", "zapier": "zapier.com",
     "elevenlabs": "elevenlabs.io", "sqlite": "sqlite.org", "git": "git-scm.com",
 }
-_FRONT = {"mcp", "api", "docs", "www", "app", "server", "gateway", "remote", "connect", "tools", "ai", "sse"}
 _SECOND = {"co", "com", "org", "net", "gov", "ac", "edu"}
 _LOCKS: dict[str, asyncio.Lock] = {}
 _BUSY = None
@@ -55,15 +54,18 @@ def site_of(key: str, conf: dict | None = None) -> str:
     return _site(urlsplit(url).hostname or "")
 
 
+def catalogue() -> set[str]:
+    """The sites of everything Bento offers, to everybody."""
+    from . import mcp_catalog
+    return set(SITES.values()) | {_site(urlsplit(e["remote_url"]).hostname or "") for e in mcp_catalog.CATALOG if e["key"] not in SITES}
+
+
 def _site(host: str) -> str:
-    """`mcp.eu.example.co.uk` is example.co.uk: what is left when the front names are gone, two names at least."""
+    """`mcp.eu.example.co.uk` is example.co.uk: the name somebody bought, where its own page is."""
     p = host.lower().strip(".").split(".")
     if len(p) < 2 or not re.fullmatch(r"[a-z0-9.-]+", host.lower()) or p[-1].isdigit():
         return ""
-    least = 3 if len(p) > 2 and p[-2] in _SECOND and len(p[-1]) == 2 else 2
-    while len(p) > least and (p[0] in _FRONT or len(p) > least + 1):
-        p = p[1:]
-    return ".".join(p)
+    return ".".join(p[-(3 if len(p) > 2 and p[-2] in _SECOND and len(p[-1]) == 2 else 2):])
 
 
 class _Icons(HTMLParser):
@@ -95,9 +97,9 @@ def picture(raw: bytes) -> str:
         return "jpg"
     if raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
         return "webp"
-    if raw[:4] == b"\0\0\1\0" and len(raw) > 22:
+    if raw[:4] == b"\0\0\1\0" and len(raw) >= 22:
         n = min(struct.unpack("<H", raw[4:6])[0], 40)
-        return "ico" if any((raw[6 + 16 * i] or 256) >= LEAST for i in range(n) if 6 + 16 * i < len(raw)) else ""
+        return "ico" if any((raw[6 + 16 * i] or 256) >= LEAST for i in range(n) if 22 + 16 * i <= len(raw)) else ""
     head = raw[:400].lstrip(b"\xef\xbb\xbf \r\n\t")
     if head[:5] in (b"<?xml", b"<svg ", b"<!DOC") or head[:4] == b"<!--":
         t = raw.decode("utf-8", "replace")
@@ -106,11 +108,12 @@ def picture(raw: bytes) -> str:
     return ""
 
 
-async def _ask(site: str) -> tuple[str, bytes]:
+async def _ask(site: str, public: bool = False) -> tuple[str, bytes]:
     """(kind, bytes) from the site itself; ('', b'') when it has nothing to show."""
     from . import mcp_client, netguard
-    base = f"https://{site}/"
-    async with netguard.client(timeout=ASK_S, follow_redirects=True, local_ok=mcp_client._local_ok(), headers={"User-Agent": "Mozilla/5.0 (compatible; connector icon)", "Accept": "*/*"}) as c:
+    stand = os.environ.get("AGENTOS_LOGO_BASE", "").rstrip("/")       # a test's own server, with a folder per site
+    base = f"{stand}/{site}/" if stand else f"https://{site}/"
+    async with netguard.client(timeout=ASK_S, follow_redirects=True, local_ok=bool(stand) or mcp_client._local_ok(), headers={"User-Agent": "Mozilla/5.0 (compatible; connector icon)", "Accept": "*/*"}) as c:
         p, at = _Icons(), base
         try:
             got = await netguard.get_capped(c, base, PAGE_CAP)
@@ -120,8 +123,11 @@ async def _ask(site: str) -> tuple[str, bytes]:
         except Exception:                                             # noqa: BLE001
             pass                                                      # a page that won't open may still have the usual files
         tries = [urljoin(at, h) for _g, h in sorted(p.found, key=lambda x: -x[0])[:4]]
-        for u in [*tries, base + "apple-touch-icon.png", base + "favicon.ico"]:
-            if not u.startswith("https://"):
+        # some sites answer only a person's browser. For the catalogue, which is the same list for everybody, the search
+        # engine that keeps sites' icons is asked last. Never for one you added: that would say what you use
+        last = [f"https://icons.duckduckgo.com/ip3/{site}.ico"] if public and not stand else []
+        for u in [*tries, base + "apple-touch-icon.png", base + "favicon.ico", *last]:
+            if not u.startswith(stand or "https://"):
                 continue
             try:
                 got = await netguard.get_capped(c, u, ICON_CAP)
@@ -167,7 +173,7 @@ async def get(home: Path, site: str) -> Path | None:
             _BUSY = (asyncio.get_running_loop(), asyncio.Semaphore(4))
         async with _BUSY[1]:
             try:
-                kind, raw = await asyncio.wait_for(_ask(site), ASK_S * 3)
+                kind, raw = await asyncio.wait_for(_ask(site, site in catalogue()), ASK_S * 3)
             except Exception:                                         # noqa: BLE001
                 kind, raw = "", b""
         return await asyncio.to_thread(_keep, home, site, kind, raw, f)

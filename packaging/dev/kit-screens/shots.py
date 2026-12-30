@@ -166,7 +166,7 @@ SCREENS += [("docs-guide", "()=>{docsCur='goals.md';openApp('docs');refreshApp('
 SCREENS += [("company-new", "()=>{openApp('settings');placeSettings('companies','New company')();setTimeout(()=>{COSET.adding=true;coSetDraw();setSubShow('New company')},900)}", "settings")]
 SCREENS += [("office-company", "()=>{openApp('office');setTimeout(()=>officeCompany(true),900)}", "office"), ("company-kept", "()=>{openApp('spaces');setTimeout(()=>{COPG.sel=(SPCO.data.companies.find(c=>!c.active&&c.departments_list.length>2)||{}).id;refreshApp('spaces')},900)}", "spaces")]
 SCREENS += [("fold-mcp", "()=>openApp('mcp')", "store"), ("fold-skills", "()=>openApp('skills')", "store"), ("fold-models", "()=>openApp('models')", "settings"),
-            ("fold-server", "()=>{openApp('mcp');setTimeout(()=>document.querySelector('[data-mcp] .k-btn:last-child').click(),1500)}", "store")]
+            ("fold-server", "()=>{openApp('mcp');setTimeout(()=>document.querySelector('[data-mcp] .k-conn-o').click(),1500)}", "store")]
 SCREENS += [("project-one", "()=>{openApp('projects');setTimeout(()=>projOpen(PROJ.d.projects[0].name),900)}", "projects"), ("mission-new", "()=>{openApp('jobs');setTimeout(()=>jobGo('new'),900)}", "jobs"),
             ("mission-one", "()=>{openApp('jobs');setTimeout(()=>jobStudio(JOBS.installed[0].name),900)}", "jobs")]
 SCREENS += [("logs-wrong", "()=>{openApp('logs');const w=winsOf('logs')[0];w.kind='error';refreshApp('logs')}", "logs"), ("logs-open", "()=>{openApp('logs');setTimeout(()=>[...document.querySelectorAll('[data-logs] .k-log summary')].slice(3,5).forEach(x=>x.click()),700)}", "logs"),
