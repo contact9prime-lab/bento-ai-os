@@ -34,6 +34,7 @@ os.environ.setdefault("AGENTOS_RELAY_LOCAL", "1")
 # A suite home has no account, and Bento now asks for one before anything (onboarding.needs_account).
 # The tests about that step take this away themselves.
 os.environ.setdefault("AGENTOS_NO_ACCOUNT_STEP", "1")
+os.environ.setdefault("AGENTOS_NO_APPFIT", "1")          # no test starts a browser to try an app on two screens (appfit.py); its own test does
 # No test fetches Bento's browser from Google: the list of builds is an address nothing
 # answers, and a folder of the suite's own. A test that means to fetch one points both at a
 # stand-in (tests/test_own_browser.py). One test that forgot reached for the real host.

@@ -9339,13 +9339,35 @@ tbody tr{transition:background .12s} tbody tr:hover td{background:color-mix(in s
 .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--acc);border-top-color:transparent;
   border-radius:50%;animation:aospin .7s linear infinite;vertical-align:-2px}
 .skeleton{border-radius:10px;min-height:14px;background:linear-gradient(90deg,var(--s2),var(--r),var(--s2));background-size:200% 100%;animation:aoSk 1.2s linear infinite}
+/* ---- on a phone ---------------------------------------------------------------------------------
+   The same app, full screen in one hand. These hold for every app, also ones built before they were written: measured on
+   twelve real ones, nine had controls a fingertip misses and eight had fields an iPhone zooms the page for (under 16px).
+   Only the full application (never the widget tile, which is as narrow). What must hold out-ranks an app's own class; how
+   things are laid out only fills in (:where), so an app that made a phone layout of its own keeps it. */
+@media (max-width:640px){
+  html[data-surface="desktop"] :is(button,select,[role=button],[role=tab],.chip){min-height:44px}
+  html[data-surface="desktop"] :is(button.icon,.icon>button){min-width:44px}
+  html[data-surface="desktop"] :is(input:not([type=checkbox],[type=radio],[type=range],[type=color]),select,textarea){font-size:16px;min-height:44px}
+  html[data-surface="desktop"] .toggle{min-height:44px}
+  :where(html[data-surface="desktop"]) body{padding:16px 14px calc(92px + env(safe-area-inset-bottom));font-size:15px}
+  :where(html[data-surface="desktop"]) button.sm{padding:6px 14px;font-size:14px}
+  :where(html[data-surface="desktop"]) .chip{padding:5px 14px;font-size:14px}
+  :where(html[data-surface="desktop"]) .row>:has(>:is(input:not([type=checkbox],[type=radio]),select,textarea)){flex:1 1 130px;min-width:0}
+  :where(html[data-surface="desktop"]) :is(.cols,.grid2):has(>:is(.kpi,.stat)){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  :where(html[data-surface="desktop"]) :is(.cols,.grid2):has(>:is(.kpi,.stat))+.card{margin-top:12px}
+  :where(html[data-surface="desktop"]) :is(.kpi,.stat){padding:11px 12px} :where(html[data-surface="desktop"]) :is(.kpi,.stat) b{font-size:22px}
+  :where(html[data-surface="desktop"]) :has(>table){overflow-x:auto;max-width:100%}
+  :where(html[data-surface="desktop"]) .tabs{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none} :where(html[data-surface="desktop"]) .tabs>*{flex:none}
+  :where(html[data-surface="desktop"]) .item .title{white-space:normal}
+}
 @keyframes aospin{to{transform:rotate(360deg)}}
 @keyframes aoIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes aoSk{to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition:none!important}}
 """
 
-APP_SHELL = ('<!DOCTYPE html><html><head><meta charset="utf-8">'
+APP_VIEWPORT = '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
+APP_SHELL = ('<!DOCTYPE html><html><head><meta charset="utf-8">' + APP_VIEWPORT +
              f'<style id="agentos-ui">{APP_UI_CSS}</style></head>'
              '<body>__BODY__</body></html>')
 
@@ -9358,6 +9380,8 @@ def _compose_app_page(html: str, runtime: str) -> str:
         return APP_SHELL.replace("__BODY__", runtime + html)
     css = f'<style id="agentos-ui">{APP_UI_CSS}</style>'
     low = html.lower()
+    if 'name="viewport"' not in low and "name='viewport'" not in low and "name=viewport" not in low:
+        css = APP_VIEWPORT + css
     h = low.find("<head")
     if h != -1:
         j = low.index(">", h) + 1
@@ -9464,6 +9488,8 @@ window.APP_TOKEN = %r; // runtime identity: the OS knows WHICH app is calling (p
 window.appSurface = {mode: %r, size: %r, widget: false, desktop: true};
 window.appSurface.widget = window.appSurface.mode === 'widget';
 window.appSurface.desktop = !window.appSurface.widget;
+// the same application on a phone: 'phone' is true there, live as the window changes
+Object.defineProperty(window.appSurface, 'phone', {get(){ return window.appSurface.desktop && matchMedia('(max-width:640px)').matches }});
 try{
   const de = document.documentElement;
   de.dataset.surface = window.appSurface.mode;
@@ -11899,8 +11925,19 @@ BUILD QUALITY — this matters; make it look and feel professional, not a demo:
     height — never stretched tall or full-screen.
   · Every input/select/textarea gets a <label> above it. Related controls share one .row.
   · One h1 title + a .muted subtitle at the top, then .card sections. Nothing may overlap.
-- TWO SURFACES, ALWAYS. Every app is opened as a desktop window AND can be pinned to the desktop as a
-  WIDGET (S, M or L — the user's choice). Build both, in the same HTML:
+- A PHONE AND A DESKTOP, ALWAYS. The person opens the same app in a window on their computer and full screen
+  on their phone. It has to be good on both, and Bento opens it at 390 px and at 1180 px and hands back what doesn't fit:
+    · Lay it out for the phone first: one column, the thing they came to do on the first screen, the rest below or
+      behind .tabs. Then let it use the room of a window: .cols and .grid2 go side by side by themselves.
+    · Never wider than the screen. No fixed widths, no min-width over 300px; a wide table or chart goes in a box of its
+      own that scrolls (overflow-x:auto). A long list is .list/.item on a phone, never a table of six columns.
+    · Fingers, not a mouse: the kit makes buttons, chips, tabs and fields 44px high and 16px text on a phone, so never
+      override their height or font-size there. Nothing may need hover, a right click, a drag or a key; whatever has a
+      shortcut has a button too. Leave the bottom right corner free (the ✦ sits there).
+    · Your own phone rules go in @media (max-width:640px). In JS, appSurface.phone is true on a phone. Put the caret in a
+      field on open only when !appSurface.phone, or the keyboard covers what they came to see.
+- AND A WIDGET. Every app can also be pinned to the desktop as a WIDGET (S, M or L — the user's choice).
+  Build both views, in the same HTML:
     · Wrap the full application in `<div class="desktop-only">…</div>`.
     · Wrap a compact glanceable view in `<div class="widget-only">…</div>` — the ONE number, status or
       next item that makes the app worth a glance, plus at most one action. A .kpi tile or two short
@@ -11932,7 +11969,7 @@ MAKE IT A JOY TO USE — people keep and share apps that feel finished, not ones
   settings sparkle user money up down fire target). No emoji as UI icons.
 - Shareable: where the app produces something worth showing (a summary, a plan, a score), add a Share
   button that calls appShare({title, text}) with a tidy, human summary.
-- Keyboard: Enter submits, Escape closes, the main input is focused on open.
+- Keyboard: Enter submits, Escape closes, the main input is focused on open (not on a phone).
 - NEVER alert(), confirm() or prompt(). The app runs in a sandbox where confirm() always answers no,
   so a "Delete?" built on it never deletes. Use `if (await appConfirm('Delete this habit?', {danger:true}))`.
 
@@ -30614,6 +30651,15 @@ async def _queue_flush(cid: str):
     await _queue_broadcast(cid, started={"id": item["id"], "text": item["text"]})
 
 
+async def _app_fit(rep, html: str):
+    """The check of an app's code, with what it looks like on a phone and in a window added (appfit.py)."""
+    from . import appfit
+    with contextlib.suppress(Exception):
+        if appfit.ready():
+            await appfit.add_to(rep, _compose_app_page(html, APP_RUNTIME % ("0" * 12, "look", "desktop", "m")))
+    return rep
+
+
 async def _chat_app_fix(model, env, run, checkouts, toolbox, evsend, relay):
     """The check App Studio's builds get, for an app an agent CLI just wrote in Chat.
 
@@ -30638,7 +30684,9 @@ async def _chat_app_fix(model, env, run, checkouts, toolbox, evsend, relay):
             continue
         # Only what is BROKEN spends a turn here. A chat asked for one thing, and a
         # missing widget view or copilot is the Studio's bar, not a reason to bill again.
-        bad = appcheck.check(html, _known_tool_names(toolbox)).of(appcheck.BROKEN)
+        rep = appcheck.check(html, _known_tool_names(toolbox))
+        await evsend({"type": "status", "message": "trying the app on a phone and in a desktop window"})
+        bad = (await _app_fit(rep, html)).of(appcheck.BROKEN)
         if not bad:
             continue
         n = len(bad)
@@ -32810,6 +32858,8 @@ async def _run_build(data: dict):
                     interim, _ = execmod.read_build(co)
                     rep = appcheck.check(interim, _known_tool_names(toolbox))
                     if interim:
+                        await bcast({"type": "build_status", "message": "trying it on a phone and in a desktop window"})
+                        await _app_fit(rep, interim)
                         await stage("reviewing", execmod.review_task(
                             co, bpersona, findings=rep.brief()))
 
@@ -32817,7 +32867,7 @@ async def _run_build(data: dict):
                 if not build.get("cancel_requested"):
                     review = execmod.read_side_file(co, "review")
                     interim, _ = execmod.read_build(co)
-                    rep = appcheck.check(interim, _known_tool_names(toolbox))
+                    rep = await _app_fit(appcheck.check(interim, _known_tool_names(toolbox)), interim)
                     if review and execmod.review_says_ship(review) and not rep.worth_fixing:
                         await bcast({"type": "build_text",
                                      "text": "\n— review says ship; nothing to fix —\n"})

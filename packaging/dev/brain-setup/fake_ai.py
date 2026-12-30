@@ -14,7 +14,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 LISTS = {
-    "/v1/models": {"data": [{"id": "claude-sonnet-5-5"}, {"id": "claude-haiku-5-5"},
+    "/v1/models": {"data": [{"id": "claude-sonnet-5-6"}, {"id": "claude-haiku-5-5"},
                             {"id": "gpt-6.1-sol"}, {"id": "gpt-6-luna"},
                             {"id": "deepseek-v4-flash"}, {"id": "kimi-k3.1-pro"}]},
     "/v1beta/models": {"models": [{"name": "models/gemini-3.8-flash"}, {"name": "models/gemini-3.6-flash"},

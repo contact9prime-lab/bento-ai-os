@@ -7897,6 +7897,13 @@ body.dev-mobile .msg .mbar .xray-btn,body.phone .msg .mbar .xray-btn{min-height:
   .stide .stcompose input{flex:1 1 auto;min-width:0}
   .stide .stcompose .stmodel{flex:0 0 auto;width:auto;min-width:0;max-width:170px}
 }
+/* the app as a phone shows it: 390 x 780 inside, scaled to the pane */
+.phpreview{height:100%;overflow:hidden;position:relative;--ph:1}
+.phframe{position:absolute;left:50%;top:50%;width:398px;height:788px;transform:translate(-50%,-50%) scale(var(--ph));border-radius:38px;padding:4px;
+  background:var(--txt);box-shadow:0 12px 34px rgba(0,0,0,.22);overflow:hidden}
+.phframe iframe{width:390px;height:780px;border:0;border-radius:34px;display:block;background:var(--bg)}
+.stsurf{display:inline-flex;gap:0}.stsurf .endbtn{border-radius:0;margin-left:-1px}.stsurf .endbtn:first-child{border-radius:8px 0 0 8px}.stsurf .endbtn:last-child{border-radius:0 8px 8px 0}
+.stsurf .endbtn.on{background:var(--acc);color:var(--on-acc,#fff);border-color:var(--acc)}
 /* App Studio's ready-made apps (26c-studio-registry.js): in the Preview pane while no app is picked,
    and in the Builder's log before a new build. */
 #st-prev>.streg{height:100%;overflow:auto;padding:16px;box-sizing:border-box}
@@ -39535,7 +39542,7 @@ function wizRender(){
     <div id="wz-cloud" style="display:none">
       <div class="row"><select id="wz-prov"><option value="anthropic">Anthropic (Claude)</option><option value="openai">OpenAI</option><option value="openrouter">OpenRouter</option></select>
       <input id="wz-key" placeholder="API key"></div>
-      <input id="wz-cmodel" placeholder="model, e.g. claude-sonnet-5-5" style="margin-top:6px;width:100%">
+      <input id="wz-cmodel" placeholder="model, e.g. claude-sonnet-5-6" style="margin-top:6px;width:100%">
     </div>
     <button class="wiz-next" onclick="wizGo(3)">Continue →</button>
     <button class="wiz-back" onclick="wizGo(1)">← Back</button>
@@ -67987,7 +67994,7 @@ function studioActions(){
   // One row over the preview: the two things done most, and the rest behind ⋯.
   box.innerHTML=STUDIO.sel
     ?`${typeof regUpdStudioBtn==='function'?regUpdStudioBtn(STUDIO.sel):''}<button class="endbtn" onclick="openApp('ua_${jsq(STUDIO.sel)}')" title="Open this app in its own window">↗ Open</button>
-      <button class="endbtn" onclick="studioPreviewSurface()" title="Switch the preview between the app and its widget">${STUDIO.surface==='widget'?'App view':'Widget view'}</button>
+      <span class="stsurf" role="radiogroup" aria-label="Show it as">${[['desktop','Window'],['phone','Phone'],['widget','Widget']].map(([k,l])=>`<button class="endbtn${STUDIO.surface===k?' on':''}" role="radio" aria-checked="${STUDIO.surface===k}" data-surf="${k}" onclick="studioPreviewSurface(this.dataset.surf)">${l}</button>`).join('')}</span>
       <button class="endbtn" onclick="studioMore(event)" title="Pin, widget size, export, delete" aria-label="More">⋯</button>`:'';
 }
 function studioMore(e){
@@ -68019,10 +68026,10 @@ function studioItems(aid){
   ];
   return items;
 }
-/* The preview switches between the app's two surfaces, at the exact size the
-   widget will be — so "does it still read at S?" is answered before pinning. */
-function studioPreviewSurface(){
-  STUDIO.surface=STUDIO.surface==='widget'?'desktop':'widget';
+/* The preview shows the app in a window, on a phone (390 px wide, the size it is checked at: appfit.py) and as a
+   widget at its exact size, so each is seen before anybody opens it there. */
+function studioPreviewSurface(k){
+  STUDIO.surface=k;
   studioShowPreview();studioActions();
 }
 function studioShowPreview(){
@@ -68042,7 +68049,17 @@ function studioShowPreview(){
     return;
   }
   const dr=STUDIO.draft&&STUDIO.draft.aid===STUDIO.sel?'&draft='+encodeURIComponent(STUDIO.draft.id):'';
+  if(STUDIO.surface==='phone'){
+    STUDIO.preview.innerHTML=`<div class="phpreview"><div class="phframe"><iframe src="/api/apps/${STUDIO.sel}/page?t=${Date.now()}${dr}" title="The app on a phone" sandbox="allow-scripts allow-forms"></iframe></div></div>`;
+    studioPhoneFit();return;
+  }
   STUDIO.preview.innerHTML=`<iframe src="/api/apps/${STUDIO.sel}/page?t=${Date.now()}${dr}" style="width:100%;height:100%;border:none;background:#0e1116" sandbox="allow-scripts allow-forms"></iframe>`;
+}
+/* the phone is always 390 px wide inside, drawn smaller when the pane is: what you see is what a phone lays out */
+function studioPhoneFit(){
+  const box=STUDIO.preview&&STUDIO.preview.querySelector('.phpreview');if(!box)return;
+  const fit=()=>{const k=Math.min(1,(box.clientWidth-20)/398,(box.clientHeight-20)/788);box.style.setProperty('--ph',Math.max(.3,k))};
+  fit();new ResizeObserver(fit).observe(box);
 }
 /* ---- bottom panel: versions | permissions --------------------------------- */
 function studioPanel(){

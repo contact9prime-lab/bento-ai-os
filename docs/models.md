@@ -22,6 +22,10 @@ prompt bar, copilot panels, Telegram, the API, scheduled turns. Apps and App Stu
 built-in agent, because they depend on its tools. Each executor remembers its own model, so
 switching away and back does not lose the choice.
 
+**Its usual model** means the one Claude Code would start on in a terminal: your own setting there, or the newest your plan has.
+A chat you carry on moves to it as well. Claude Code itself keeps a chat on the model it began with, so Bento names the model
+each time. The chip over an answer says which model gave it.
+
 ### If it isn't available
 
 Under the picker, **If it isn't available** is an ordered list of other brains. When the one above

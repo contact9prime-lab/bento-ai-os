@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.152.0 — 2026-12-30
+
+- **Claude Code in Bento is on the model you'd get in a terminal.** Reported as "Claude is running on 5.6 Opus locally, but in Bento it's running on 5.5". Claude Code keeps a chat on the model it began with, and Bento carries your chats on, so each one stayed on whatever was newest the day it started. With nothing chosen, Bento now names your own setting or your plan's newest every time. What you chose in Bento still wins.
+- **Every app is built for a phone and for a desktop, and tried on both.** Asked for as "the app that is being built has to be built for phone as well as desktop". A finished build is opened at 390 px and at 1180 px, with its example in it and on its tabs, and what doesn't fit is fixed before you get it.
+- **Apps you already have are better on a phone.** Of twelve built earlier, nine had buttons too small for a finger and eight made an iPhone zoom in. None do now.
+- **App Studio shows an app as a Window, on a Phone or as its Widget.**
+- Claude Opus 5.6 and Sonnet 5.6 are offered for an Anthropic key.
+
 ## 0.151.0 — 2026-12-30
 
 Reported as "when I tell Bento to build an app it builds an HTML file, and a reel should be made on the Stage", "it delays the work till tomorrow", and, with a picture of a goal, "the chat on the right doesn't allow me to scroll … I am not able to click on study … there is too much happening here".

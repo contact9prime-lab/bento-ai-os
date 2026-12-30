@@ -2860,6 +2860,29 @@ def _mcp_file(scratch: str, url: str, token: str) -> str:
         "timeout": BRIDGE_CALL_MS}}}))
 
 
+_MODEL_NAME = re.compile(r"[A-Za-z0-9][\w.:/@\[\]-]{0,99}")
+
+
+def resumed_model(env: Envelope) -> str:
+    """The model to name when a chat's session is carried on and nobody chose one in Bento.
+
+    Reported as "Claude is running on 5.6 Opus locally, but in Bento it's running on 5.5". Measured on
+    2.1.358: a resumed session keeps the model it began on, whatever the account's newest is now and
+    whatever the person's own settings.json says since. So every chat begun before a new model stayed on
+    the old one for good, while a terminal opened beside it had moved on. "Its usual model" has to mean
+    the one a new session would get, in the CLI's own order: ANTHROPIC_MODEL, then the person's settings
+    (their own runs only, as `_settings_flags`), then "default", the CLI's word for the account's own.
+    A new session needs none of this, so nothing is named for it."""
+    if not env.session_id:
+        return ""
+    asked = str(child_env("claude-code").get("ANTHROPIC_MODEL") or "")
+    if not asked and env.person:
+        with contextlib.suppress(Exception):
+            home = Path(child_env("claude-code").get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+            asked = str(json.loads((home / "settings.json").read_text(encoding="utf-8")).get("model") or "")
+    return asked if _MODEL_NAME.fullmatch(asked) else "default"
+
+
 def build_command(task: str, env: Envelope) -> list[str]:
     """The exact argv for a delegated run. The task is never in it, for any CLI: the words
     arrive on stdin (`prompt_of`), because anything in argv can be read as a flag and a
@@ -2922,8 +2945,9 @@ def build_command(task: str, env: Envelope) -> list[str]:
         # person is looking at while they type. A delegated copilot turn without
         # it is a stranger being asked to "fix this" with no idea what "this" is.
         cmd += ["--append-system-prompt-file", _private_file(scratch, "context.md", env.context)]
-    if env.model:
-        cmd += ["--model", env.model]
+    model = env.model or resumed_model(env)
+    if model:
+        cmd += ["--model", model]
     if env.session_id:
         cmd += ["--resume", env.session_id]
     return cmd
