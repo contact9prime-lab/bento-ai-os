@@ -42,12 +42,35 @@ A shot can be more than an object: a map that travels from place to place, a lin
 a hundred, a chat, a quote. And things move as they would. A clock rings, a ship sails, a bulb flickers on, a hammer comes down on the beat.
 
 A video is 1080 across, 30 frames a second, H.264 with sound, ready for Instagram, TikTok, YouTube and WhatsApp. It has music, sounds
-for what is seen, and your agent's voice when you have one that speaks (Settings → Voice). The **Post** tab has a caption and hashtags to copy. The file
+for what is seen, and a narrator if you want one. The **Post** tab has a caption and hashtags to copy. The file
 is kept in the `stage` folder of your workspace, and **Send to my phone** sends it to a chat of your own.
 
 ![The same shot of one reel in all nine looks, side by side](screenshots/reels-looks.png)
 
 ![Reels on a phone: the start, one reel, its looks and its lines](screenshots/reels-phone.png)
+
+### The narrator
+
+![The narrator card: George, a British man, is reading every line, and a list of voices to hear and choose from](screenshots/reels-narrator.png)
+
+The **Narrator** card under the player says who reads the reel aloud, with a switch to turn it off. The words on screen land as they are said, each line
+gets the time it takes to say, and the music steps back under the voice.
+
+![The same card on a phone, with British men to choose from](screenshots/reels-narrator-phone.png)
+
+| You want | Do this |
+|---|---|
+| A different voice | **Change the voice**. Filter by women, men, accent or language, tap ▶ to hear your own first line in it, tap the name to choose it |
+| Two people talking | Tap **🎙 Narrator** under a line and pick another voice for it, or leave that line silent |
+| Your own voice | **My own voice**. The lines come up one at a time; read each and tap Next. Or add a recording you made elsewhere |
+| A service you connected | **Have it read**, when one that reads aloud is connected. It says its price first, like the music |
+
+**The natural voices are free.** 38 of them: American, British, Hindi, Spanish, French, Italian and Portuguese, women and men. They are a 350 MB download you say
+yes to once (**Get them** on the card, or `bento voice get`), and then they speak on your computer with no key and nothing sent anywhere. They're in Settings → Voice too, for
+your agents. A Mac's own voices, ElevenLabs, OpenAI and Google Cloud work as well when they are set up there.
+
+If you change a line after recording it, the recording isn't used for the new words: the card asks you to read it again. The microphone works in a browser on the
+computer Bento runs on, or over https.
 
 ### Its music
 
@@ -89,7 +112,7 @@ See [Reel styles in the registry](registry.md#reel-styles).
 
 - **Nothing is made up.** A line with a number that wasn't in what the reel was made from is left out, and you're told. The source is printed on the shots with numbers.
 - **It's drawn on your computer.** No video service, no upload and no cost past the questions to your own AI, unless you have a service make something and say yes to its price. A photograph is searched for on Wikimedia Commons (and NASA for space), only free ones, with its credit kept. Wikimedia asks for a contact address first: **Look up photographs** under any line's picture sets it.
-- **In chat**, say "make it a reel", "make it 60 seconds, in Slow Tide", "with music from Higgsfield", or "make me a reel style like…". From Telegram or WhatsApp the video comes back in the same chat.
+- **In chat**, say "make it a reel", "make it 60 seconds, in Slow Tide", "have a British woman read it", "with music from Higgsfield", or "make me a reel style like…". From Telegram or WhatsApp the video comes back in the same chat.
 - **It needs** Bento's own browser to draw and ffmpeg to join the sound. Without ffmpeg it is recorded as it plays.
 
 ```
@@ -98,6 +121,8 @@ bento stage reel new                      # cut one from your newest answer
 bento stage reel new --say "How coffee took over the world" --find --seconds 60
 bento stage reel style --say "like a faded seaside postcard, teal, calm, with a guitar"
 bento stage reel styles                   # yours
+bento stage reel voices                   # who can read it aloud
+bento stage reel ID --voice "a British man" --make
 bento stage reel ID --look loud,studio --shape tall --make
 ```
 

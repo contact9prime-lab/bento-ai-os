@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.148.0 — 2026-12-30
+
+Asked for as "it doesn't have an option to have speaker narration, which is missing" and "it should have different voices".
+
+- **A narrator you choose, on every reel**: a card under the player says who reads it, with a switch to turn it off. The words land as they are said and the music steps back under the voice.
+- **38 natural voices, free**: American, British, Hindi, Spanish, French, Italian and Portuguese, women and men. One yes to a 350 MB download, then they speak on your computer. Tap ▶ to hear
+  your own first line in a voice before you choose it. They can be your agents' voices too (Settings → Voice).
+- **Different voices in one reel**: give any line a voice of its own, so two people can talk.
+- **Your own voice**: the lines come up one at a time, you read, and the recording is cut to them. A recording you made elsewhere works too.
+- **Have it read by a service you connected**, price first, like the music.
+- A line you change after it was recorded is never spoken with the old words.
+- `bento stage reel ID --voice "a British man" --make`, `bento stage reel voices`, `bento voice get`. In chat: "have a British woman read it".
+
 ## 0.147.0 — 2026-12-30
 
 Asked for as "it needs more content more animations and more visuals and better music", then "use the higgsfield if available or generate locally" and

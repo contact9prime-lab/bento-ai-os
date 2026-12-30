@@ -216,6 +216,14 @@ async def write(cfg: dict, toolbox, store, r: dict, material: str, ask: str = ""
     raw = {**raw, "shots": [s for s in raw.get("shots") or [] if isinstance(s, dict) and str(s.get("say") or "").strip()][:rm.SHOTS[1]]} if isinstance(raw.get("shots"), list) else raw
     if look:
         raw["look"] = look
+    raw.pop("voice", None)                                            # who reads it is the person's choice, never the writer's
+    if r["reel"].get("voice"):
+        raw["voice"] = r["reel"]["voice"]
+    spoken = {s["say"]: s["voice"] for s in r["reel"]["shots"] if s.get("voice")}
+    for s in raw.get("shots") or []:
+        s.pop("voice", None)
+        if s.get("say") in spoken:
+            s["voice"] = spoken[s["say"]]
     was = r["reel"].get("music") or {}
     if was.get("song") or was.get("off") or was.get("mine") or style and style["track"]:       # a tune the person chose stays theirs
         raw["music"] = was or {"track": style["track"]}
@@ -289,13 +297,16 @@ async def made(cfg: dict, toolbox, control, store, uid: str, rid: str, kind: str
     r = rm.load(store, rid)
     if not r:
         raise ValueError("that reel was deleted")
-    return use(store, r, got["name"], shot, f"Made with {got['by']}")
+    return use(store, r, got["name"], shot, f"{'Read' if kind == 'voice' else 'Made'} with {got['by']}", kind == "voice")
 
 
-def use(store, r: dict, name: str, shot: int | None = None, credit: str = "") -> dict:
-    """Put a file that is kept with the reel in its place: a song under it all, a clip or a picture in its line."""
+def use(store, r: dict, name: str, shot: int | None = None, credit: str = "", read: bool = False) -> dict:
+    """Put a file that is kept with the reel in its place: a song under it all, all its lines read aloud (`read`), a clip or a
+    picture in its line."""
     x = r["reel"]
-    if name.startswith("song-"):
+    if read and name.startswith("song-"):
+        x = {**x, "voice": {"by": "take", "take": name, "name": credit or "Your recording"}}
+    elif name.startswith("song-"):
         x = {**x, "music": {"song": name, "song_name": credit or "Your song"}}
     else:
         if shot is None or not 0 <= shot < len(x["shots"]):

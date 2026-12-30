@@ -2027,6 +2027,22 @@ reels that can be put to the registry". Fourteen rules:
 - `ENGINE` in reel.py goes up when the drawing or the band changes enough that an old film is no longer what would be made.
 Not run: a real paid service, and nobody has judged the tunes by ear here but the owner.
 
+**Who reads a reel aloud is a choice on its page, and there are voices to choose from** (`agentos/reelvoice.py`, `naturalvoice.py` + `naturalvoice_worker.py`, `reel.voice` and a shot's own `voice`,
+`takes` in `sound.js`, `24zr-reelvoice.js`, component `natural-voice`, `bento voice get`, `bento stage reel voices|--voice`; `docs/stage.md#the-narrator`, `tests/test_reel_voice.py`, live
+`packaging/dev/reels/narrator.py [--phone]` with `NATURAL_VOICES`). Asked for as "it doesn't have an option to have speaker narration" and "it should have different voices". It spoke only when an engine had been
+set up in Settings, and the page said so in small print. Nine rules:
+- **`narrator()` is the one answer**: the reel's choice, else Settings' voice, else a natural one, else a Mac's own, else nobody. The page, the film and the CLI read it.
+- **A film without the voice that was chosen is not made**: every line failing is an error in words. One line failing is shown without its voice, and logged.
+- **A recording says which lines it reads** (`of`). After an edit it is stale, said on the card and refused by the film, never spoken over new words.
+- **`takes` cuts one recording into lines** at the silences that fit how long each line should be, or beside the taps. Both the page and the film use it.
+- **The writer never picks a voice** (a cloud one costs the person money): `voice` is taken off what the AI wrote and the person's put back, line by line.
+- **The natural voices are Kokoro through sherpa-onnx BELOW 2.0**: 2.x dropped espeak's rules and a name comes out as silence. Asked for, never shipped (GPL-3.0 inside), in a folder of
+  their own, checked by hash, spoken by a process of their own that ends after `IDLE_S` (500 MB while open).
+- **`aloud` writes a number as a person says it**: the voice read "Charles II" as "Charles roman two", caught by listening to a whole film.
+- **Check a voice with a recogniser, never by its file size**: all 27 English voices were heard back word for word, and curly quotes, percentages and money too.
+- `"audio"` in a tool's name is music or speech: what the tool says of itself decides (`_SPOKEN`, `_PLAYED`).
+- Measured on four cores: 4 s of speech in 1.4 s, installed in 51 s, a three-line film with two voices in 33 s.
+
 **A BIG answer is a place made for one question, drawn by the AI in a locked box** (`agentos/big.py` the offer, direction, drawing and
 records, `bigsource.py` maps, photographs and scans, `bigscene.py` the box and the checks, `bigshoot.py` the photographer,
 `ui/assets/stage/{engine,surfaces,place,map}.js` + `GUIDE.md`, `stage_examples/`, `24zm-big.js`, `54-big.css`, `/api/stage/big*`, `show_big`, `bento

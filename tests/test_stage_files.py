@@ -216,7 +216,7 @@ def test_the_tool_is_the_agents_safe_in_the_door_and_asked_for_when_paranoid():
     assert "stage_file" not in executors.STAGE_DOOR_TOOLS, "a board's own refresh has nobody to hand a file to"
     assert any("stage_file" in v for v in hands.GROUPS.values()) and "stage_file" not in hands.READ_ONLY_TOOLS
     schema = next(t for t in tools.TOOL_SCHEMAS if t["name"] == "stage_file")
-    assert set(schema["parameters"]["properties"]) == {"format", "about", "look", "seconds", "music_by"}, "the chat is never the model's"
+    assert set(schema["parameters"]["properties"]) == {"format", "about", "look", "seconds", "music_by", "voice"}, "the chat is never the model's"
     src = (ROOT / "agentos/agent.py").read_text()
     assert '"_conv": self.conversation_id' in src[src.index('if name in ("stage_file", "make_document"'):][:600]
     note = stage.note({"stage": {"big": True}}, tool="mcp__bento__show_scene")

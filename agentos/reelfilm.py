@@ -50,13 +50,13 @@ def smooth() -> bool:
 MODULES = ("base", "music", "act", "more", "reel", "looks", "sound", "film")
 
 
-def page(reel: dict, pics: dict[str, bytes], voices: list | None = None, shape: str = "tall", w: int = 1080, exact: bool = True, song: bytes = b"", clips: dict | None = None) -> str:
+def page(reel: dict, pics: dict[str, bytes], voices: list | None = None, shape: str = "tall", w: int = 1080, exact: bool = True, song: bytes = b"", clips: dict | None = None, take: bytes = b"") -> str:
     """The film's page: the engine, the script and every picture, in one document that needs nothing from anywhere."""
     ui = rm.UI
     b64 = lambda b: base64.b64encode(b).decode()  # noqa: E731
     fonts = "".join(f"@font-face{{font-family:{n};font-weight:{wt};font-style:{st};src:url(data:font/woff2;base64,{b64((ui.parent / f).read_bytes())})}}" for n, f, wt, st in FONTS)
     names = {t for s in reel["shots"] for t in [s.get("thing"), *(s.get("things") or [])] if t in rm.things()}
-    d = {"js": {n: (ui / f"{n}.js").read_text(encoding="utf-8") for n in MODULES}, "reel": reel, "exact": exact, "o": {"shape": shape, "w": w, "voices": [b64(v) if v else "" for v in voices or []], **({"song": b64(song)} if song else {}),
+    d = {"js": {n: (ui / f"{n}.js").read_text(encoding="utf-8") for n in MODULES}, "reel": reel, "exact": exact, "o": {"shape": shape, "w": w, "voices": [b64(v) if v else "" for v in voices or []], **({"song": b64(song)} if song else {}), **({"take": b64(take)} if take else {}),
                                                          "band": [b64((ui / "band.mp3").read_bytes()), json.loads((ui / "band.json").read_text(encoding="utf-8"))]},
          "things": {n: "data:image/webp;base64," + b64((ui / f"props/{n}.webp").read_bytes()) for n in sorted(names)},
          "pics": {n: f"data:image/{'jpeg' if n.endswith('jpg') else n.rsplit('.', 1)[1]};base64," + b64(b) for n, b in pics.items()},
@@ -93,36 +93,25 @@ async def clip_frames(p: Path, w: int = 960, secs: float = 6.5) -> list[bytes]:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-async def voices_for(cfg: dict, reel: dict, log=None) -> list | None:
-    """Each line read aloud, when this computer has a voice of its own; None when it hasn't."""
-    from . import speech
-    if speech.conf(cfg).get("engine") in ("", "browser", None):
-        return None
-    out: list = []
-    for s in reel["shots"]:
-        try:
-            audio, _mime, _i = await speech.speak(cfg, s["say"], agent=cfg.get("agent_name") or "", lead=True)
-            out.append(audio)
-        except Exception as e:                                        # noqa: BLE001 - a line that can't be spoken is still shown
-            if log:
-                log(f"a reel's line without a voice: {e}")
-            out.append(b"")
-    return out if any(out) else None
-
-
 async def film(cfg: dict, store, r: dict, look: str, shape: str = "tall", voice: bool = True, tell=None, size: int = 0) -> dict:
     """Make one film and keep it beside the reel. The row `reel.films` gives for it, or RuntimeError in words."""
     why = cant(cfg)
     if why:
         raise RuntimeError(why)
-    from . import reelstyle
+    from . import reelstyle, reelvoice
     style = reelstyle.load(store, look)
     if look not in rm.LOOKS and not style or shape not in rm.SHAPES:
         raise RuntimeError("there is no such look")
     script = {**json.loads(json.dumps(r["reel"])), "look": look, "accent": r["reel"]["accent"] if look == r["reel"]["look"] else "", **({"style": style} if style else {})}
     async with _lock():
-        said = await voices_for(cfg, script, lambda m: store.log("reel", m)) if voice else None
-        name = f"{look}-{shape}-{rm.sig(r['reel'], look, shape, bool(said), style)}"
+        take = b""
+        if voice and reelvoice.stale(script):
+            raise RuntimeError("The lines changed after they were read aloud. Read them again, pick another voice, or switch the narrator off.")
+        if voice and (script.get("voice") or {}).get("by") == "take":
+            p = rm.pic_path(store, r["id"], script["voice"].get("take") or "")
+            take = await asyncio.to_thread(p.read_bytes) if p else b""
+        said = await reelvoice.lines(cfg, script, lambda m: store.log("reel", m)) if voice else None
+        name = f"{look}-{shape}-{rm.sig(r['reel'], look, shape, bool(said or take), style)}"
         at = rm.folder(store, r["id"]) / rm.FILMS
         have = next((f for f in rm.films(store, r["id"]) if f["name"].startswith(name + ".")), None)
         if have:
@@ -147,7 +136,7 @@ async def film(cfg: dict, store, r: dict, look: str, shape: str = "tall", voice:
                 s = s.pop("pic", None)
         ff = shutil.which("ffmpeg")
         w = size or {"tall": 1080, "wide": 1920, "square": 1080}[shape]
-        html = await asyncio.to_thread(page, script, pics, said, shape, w if ff else min(w, 720), bool(ff), song, clips)
+        html = await asyncio.to_thread(page, script, pics, said, shape, w if ff else min(w, 720), bool(ff), song, clips, take)
         got = await _run(cfg, html, tell)
         at.mkdir(mode=0o700, parents=True, exist_ok=True)
         tmp = Path(tempfile.mkdtemp(prefix="bento-reel-"))
@@ -176,7 +165,7 @@ async def film(cfg: dict, store, r: dict, look: str, shape: str = "tall", voice:
                 for n in (f["name"], f["cover"]):
                     with contextlib.suppress(OSError):
                         (at / n).unlink()
-        return {**next(f for f in rm.films(store, r["id"]) if f["name"].startswith(name + ".")), "seconds": round(got["seconds"], 1), "smooth": bool(ff), "voice": bool(said)}
+        return {**next(f for f in rm.films(store, r["id"]) if f["name"].startswith(name + ".")), "seconds": round(got["seconds"], 1), "smooth": bool(ff), "voice": bool(said or take)}
 
 
 async def _run(cfg: dict, html: str, tell=None) -> dict:

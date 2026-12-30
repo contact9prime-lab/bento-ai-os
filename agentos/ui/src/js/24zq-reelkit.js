@@ -22,7 +22,7 @@ async function reelScore(P,K){const m=P.row.reel.music||{};let band=null,song=nu
 function reelBusyWords(b){
   if(b.what==='find')return b.at?`Looking it up: ${b.at} page${b.at===1?'':'s'} so far…`:'Looking it up before writing a word…';
   if(b.what==='write')return b.of>1?`Writing part ${b.at||1} of ${b.of}…`:'Bento is writing it…';
-  if(b.what==='make'){const n=reelMakerName(b.by),w={music:'music',clip:'moving picture',pic:'picture'}[b.kind]||'part';return reelAsking(b)?`${n} is ready to make the ${w}. Your yes is needed: the card says what it costs.`:`${n} is making the ${w}…`+(b.doing?' ('+b.doing+')':'')}
+  if(b.what==='make'){const n=reelMakerName(b.by),w={music:'music',voice:'narration',clip:'moving picture',pic:'picture'}[b.kind]||'part';return reelAsking(b)?`${n} is ready to make the ${w}. Your yes is needed: the card says what it costs.`:`${n} is making the ${w}…`+(b.doing?' ('+b.doing+')':'')}
   return b.of>1?`Making ${b.at||1} of ${b.of}: ${(reelLook(b.look)||{}).name||''}. Every frame is drawn, so it takes a minute or two.`:'Making the video. Every frame is drawn, so it takes a minute or two.';
 }
 /* the approval card of whoever is making it is up: said on the reel too, so nobody waits for a machine that waits for them */
@@ -49,8 +49,8 @@ async function reelUpload(r,file){try{const q=await fetch('/api/reels/'+encodeUR
 /* ---------- made by a service that is connected, or with a key of their own ---------- */
 function reelMakeForm(host,r,kind,shot,P){
   const M=(REELS.makers||[]).filter(m=>m.makes.includes(kind)).map(m=>({id:m.server,name:m.name,prices:m.prices})),O=(REELS.own||[]).filter(o=>o.kind===kind).map(o=>({id:'own',name:o.name,cost:o.cost||'a few cents'}));const all=[...M,...O];
-  const f=sEl('form','rl-make-f'),i=document.createElement('input');let by=all[0];i.type='text';i.maxLength=400;i.placeholder={music:'What should it feel like? Leave it empty to follow the reel.',clip:'What should it show? Leave it empty to follow the line.',pic:'What should it show? Leave it empty to follow the line.'}[kind];i.setAttribute('aria-label',i.placeholder);
-  if(!all.length){f.append(sEl('p','mut rl-note','Connect a service that makes '+{music:'music',clip:'video',pic:'pictures'}[kind]+' and it shows up here.'),reelBtnEl('rl-ghost','Open Connectors',()=>{STORE_TAB='extensions';openApp('store');refreshApp('store')}));host.append(f);return}
+  const f=sEl('form','rl-make-f'),i=document.createElement('input');let by=all[0];i.type='text';i.maxLength=400;i.placeholder={music:'What should it feel like? Leave it empty to follow the reel.',voice:'What should the voice be like? A calm British woman…',clip:'What should it show? Leave it empty to follow the line.',pic:'What should it show? Leave it empty to follow the line.'}[kind];i.setAttribute('aria-label',i.placeholder);
+  if(!all.length){f.append(sEl('p','mut rl-note','Connect a service that makes '+{music:'music',voice:'speech',clip:'video',pic:'pictures'}[kind]+' and it shows up here.'),reelBtnEl('rl-ghost','Open Connectors',()=>{STORE_TAB='extensions';openApp('store');refreshApp('store')}));host.append(f);return}
   const who=sEl('div','rl-tracks'),go=sEl('button','rl-main-b sm'),note=sEl('p','mut rl-note');go.type='submit';
   const paint=()=>{who.textContent='';all.forEach(a=>who.append(reelBtnEl('rl-tr'+(a===by?' on':''),a.name,()=>{by=a;paint()})));go.textContent='Ask '+(by.id==='own'?'for it':by.name);note.textContent=by.id==='own'?`It uses your own key: ${by.cost}.`:by.prices?'It says what it costs first. Nothing is made until you say yes on the card.':'Nothing is made until you say yes on the card. This service doesn’t say its price beforehand.'};
   if(all.length>1)f.append(who);const row=sEl('div','rl-chg');row.append(i,go);f.append(row,note);paint();

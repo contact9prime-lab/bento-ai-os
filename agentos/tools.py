@@ -2474,14 +2474,15 @@ class Toolbox(usersmod.Scoped):
         return (f"[{'added' if res['created'] else 'updated'} in the Brief · {res['kind']} · "
                 f"{res['title']}]")
 
-    async def _stage_reel(self, about: str, look: str, conv: str, seconds: int = 0, music_by: str = "") -> str:
+    async def _stage_reel(self, about: str, look: str, conv: str, seconds: int = 0, music_by: str = "", voice: str = "") -> str:
         """`stage_file` as a reel: written here, filmed in the background, sent to the phone when the chat is one."""
-        from . import reel, reelfilm, reelmake, reelroom, reelstyle, stagedoc
+        from . import reel, reelfilm, reelmake, reelroom, reelstyle, reelvoice, stagedoc
         from . import users as _um
         uid, cfg, store = _um.current() or "", self.cfg, self.store
         look = reelstyle.of(store, look)[0]
         seconds = seconds if seconds in reel.LENGTHS else 30
         maker = None
+        reads = await reelvoice.find(cfg, voice) if voice.strip() else None                 # a ValueError here is said in words
         if music_by.strip():
             here = reelmake.makers(self.mcp.status() if getattr(self, "mcp", None) else None)
             low = music_by.strip().lower()
@@ -2512,6 +2513,8 @@ class Toolbox(usersmod.Scoped):
             reel.drop(store, r["id"])
             return "[error] the reel couldn't be written. Give the facts it should use in `about`, then try once more."
         r = got.get("r") or r
+        if reads:
+            r = reel.save(store, {**r, "reel": {**r["reel"], "voice": reads}})
         if reelfilm.cant(cfg):
             return reel.words(r) + "\n\nIt plays in the Stage's Reels tab. " + reelfilm.cant(cfg)
         ws = os.path.expanduser(cfg["workspace"])
@@ -2539,7 +2542,7 @@ class Toolbox(usersmod.Scoped):
         return (f"[{'changed' if had else 'made'} the reel style “{row['name']}”] " + " ".join(reelstyle.words(row)) + (" Left out: " + "; ".join(said) + "." if said else "")
                 + " It is with the looks in the Stage's Reels tab, where they can see it move, change it or publish it to the registry. Make a reel in it with look set to its name.")
 
-    async def stage_file(self, format: str = "pptx", about: str = "", look: str = "", seconds: int = 0, music_by: str = "", _conv: str = "") -> str:
+    async def stage_file(self, format: str = "pptx", about: str = "", look: str = "", seconds: int = 0, music_by: str = "", voice: str = "", _conv: str = "") -> str:
         """The newest story of this chat as a file in the workspace's stage folder (stagedoc.py): a
         PowerPoint, a Word document or a PDF, or a reel (reel.py). The chat is the agent's (`_conv`), never the model's."""
         from . import stagedoc
@@ -2550,7 +2553,7 @@ class Toolbox(usersmod.Scoped):
                 return f"[error] {e}"
         if str(format or "").lower().strip() in ("reel", "video", "short", "mp4"):
             try:
-                return await self._stage_reel(str(about or ""), str(look or "").strip(), _conv, seconds if isinstance(seconds, int) else 0, str(music_by or ""))
+                return await self._stage_reel(str(about or ""), str(look or "").strip(), _conv, seconds if isinstance(seconds, int) else 0, str(music_by or ""), str(voice or ""))
             except KeyError:
                 return "[error] nothing has been shown in this chat yet. Pass what the reel is about, with its facts, in `about`."
             except (ValueError, RuntimeError) as e:
@@ -10257,15 +10260,16 @@ STAGE_TOOL_SCHEMAS = [
         "name": "stage_file",
         "description": "Save the newest story on the Stage in this chat as a file: pptx, docx, pdf, or reel (a "
                        "short vertical video). When there is one call this at once: no research, no "
-                       "redrawing, no hand-over. With no story: show_scene first, or for a reel pass `about`, the facts "
-                       "it may use in full sentences. reel_style: a look of their own for reels, `about` says what it "
-                       "is like. Name the path it answers with.",
+                       "redrawing, no hand-over. With no story: show_scene first, or for a reel put its facts in `about`, "
+                       "in full sentences. reel_style: a look of their own, `about` says what it is like. "
+                       "Name the path it answers with.",
         "parameters": {"type": "object", "properties": {
             "format": {"type": "string", "enum": ["pptx", "docx", "pdf", "reel", "reel_style"]},
             "about": {"type": "string"},
-            "look": {"type": "string", "description": "poster, cutout, studio, popup, gallery, podium, scrap, screen, loud, or their own style by name"},
+            "look": {"type": "string", "description": "poster, cutout, studio, popup, gallery, podium, scrap, screen, loud, or their own"},
             "seconds": {"type": "integer", "description": "reel: 15, 30, 60 or 90"},
-            "music_by": {"type": "string", "description": "reel: a connected service to make its music, at a price they approve"}},
+            "music_by": {"type": "string", "description": "service for its music"},
+            "voice": {"type": "string", "description": "reel narrator: Emma, a British man, off"}},
             "required": ["format"]},
     },
     {

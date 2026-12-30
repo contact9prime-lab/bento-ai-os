@@ -63,5 +63,14 @@ def generate_video(prompt: str) -> list:
         return [EmbeddedResource(type="resource", resource=BlobResourceContents(uri="file:///made.mp4", mimeType="video/mp4", blob=base64.b64encode(f.read()).decode()))]
 
 
+if len(sys.argv) > 3:                                                 # narrator.py: it can read aloud too
+    @app.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True))
+    def text_to_speech(text: str) -> list:
+        """Convert text to speech in a chosen voice."""
+        note("text_to_speech")
+        with open(sys.argv[3], "rb") as f:
+            return [AudioContent(type="audio", data=base64.b64encode(f.read()).decode(), mimeType="audio/wav")]
+
+
 if __name__ == "__main__":
     app.run()

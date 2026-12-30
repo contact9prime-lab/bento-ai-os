@@ -6633,6 +6633,18 @@ def _voice_cli(args):
               + (f", your lead's voice {got['voice']}" if got["voice"] else ""))
         print("  a running server reads it from the next line it speaks")
         return 0
+    if act == "get":
+        from . import components, naturalvoice as nv
+        if nv.ready():
+            print("  the natural voices are here already: bento voice voices natural")
+            return 0
+        c = components.CATALOG["natural-voice"]
+        print(f"  {c['title']}. {c['unlocks']}\n  Licence: {c['licence']}")
+        if input("  Get them? [y/N] ").strip().lower() not in ("y", "yes"):
+            return 0
+        got = asyncio.run(components.install("natural-voice"))
+        print(("✓ " if got["ok"] else "✗ ") + str(got["message"]))
+        return 0 if got["ok"] else 1
     if act == "voices":
         vs = asyncio.run(speech.voices(cfg, args.name or None))
         for v in vs[:80]:
@@ -12305,6 +12317,23 @@ def _mind_cli(args):
             print(f"    {k['a'].split(':', 1)[1]} ↔ {k['b'].split(':', 1)[1]}  ×{k['n']}")
 
 
+def _reel_voices_cli(cfg) -> int:
+    """`bento stage reel voices`: who can read a reel aloud here."""
+    from . import naturalvoice as nv, reelvoice
+    now = reelvoice.default(cfg)
+    print(f"  A reel is read by {now['name']} unless you pick somebody else." if now else "  Nobody reads your reels aloud yet.")
+    for c in reelvoice.choices(cfg):
+        print(f"  {'✓' if c['ok'] else '·'} {c['name']}" + (f"  {c['why']}" if c["why"] else "  (your key pays, by the word)" if c["paid"] else ""))
+        if c["by"] == "natural" and c["ok"]:
+            for accent in nv.ACCENTS:
+                V = [v for v in nv.VOICES.values() if v["accent"] == accent]
+                print(f"      {accent}: " + ", ".join(f"{v['called']} ({v['who']})" for v in V))
+    if not nv.ready():
+        print("  Get the natural ones: Stage → Reels → Narrator, or bento voice get")
+    print("  Use one: bento stage reel ID --voice Emma --make")
+    return 0
+
+
 def _reel_style_cli(args, cfg, store, what: str, say: str) -> int:
     """`bento stage reel styles` lists the person's own; `reel style --say "…"` makes one, with --look NAME changes it, `--drop` deletes it."""
     import asyncio as _aio
@@ -12353,6 +12382,16 @@ def _reel_cli(args, cfg, store, what: str) -> int:
     say = getattr(args, "say", "") or ""
     if what in ("styles", "style"):
         return _reel_style_cli(args, cfg, store, what, say)
+    if what == "voices":
+        return _reel_voices_cli(cfg)
+    reads = None
+    if (getattr(args, "voice", "") or "").strip():
+        from . import reelvoice
+        try:
+            reads = _aio.run(reelvoice.find(cfg, args.voice))
+        except ValueError as e:
+            print(f"✗ {e}")
+            return 2
     looks = []
     for x in (getattr(args, "look", "") or "").split(","):
         if x.strip():
@@ -12387,6 +12426,8 @@ def _reel_cli(args, cfg, store, what: str) -> int:
         except (ValueError, RuntimeError) as e:
             print(f"✗ {e}")
             return 1
+        if reads:
+            r = rm.save(store, {**r, "reel": {**r["reel"], "voice": reads}})
         print(f"{r['id']}  {rm.words(r, reelstyle.name_of(store, r['reel']['look']))}\n")
         for f in r.get("facts") or []:
             print(f"  · {f['say']}  ({f['from'] or f['url']})")
@@ -12401,6 +12442,9 @@ def _reel_cli(args, cfg, store, what: str) -> int:
         for x in rows:
             print(f"  {x['id']}  {x['reel']['title'] or x.get('from') or 'A reel'}  ({len(x['reel']['shots'])} shots, {len(rm.films(store, x['id']))} videos)")
         return 2 if what else 0
+    if reads and what != "new":
+        r = rm.save(store, {**r, "reel": {**r["reel"], "voice": reads}})
+        print("✓ nobody reads it aloud" if reads["by"] == "off" else f"✓ {reads['name']} reads it aloud")
     if not getattr(args, "make", False):
         print(rm.words(r, reelstyle.name_of(store, r['reel']['look'])))
         for f in rm.films(store, r["id"]):
@@ -15693,6 +15737,7 @@ def main():
     p_st.add_argument("--say", default="", help="reel new: write one from these words (the facts it may use)")
     p_st.add_argument("--look", default="", help="reel: poster, cutout, studio, popup, gallery, podium, scrap, screen, loud or a style of yours; several with commas")
     p_st.add_argument("--seconds", type=int, default=30, choices=[15, 30, 60, 90], help="reel new: about how long")
+    p_st.add_argument("--voice", default="", help="reel: who reads it aloud, by name or kind (\"a British man\"), or off")
     p_st.add_argument("--find", action="store_true", help="reel new: look the facts up on the web first")
     p_st.add_argument("--drop", action="store_true", help="reel style: delete the one named with --look")
     p_st.add_argument("--shape", default="tall", choices=["tall", "square", "wide"], help="reel: 9:16, 1:1 or 16:9")
@@ -16133,9 +16178,9 @@ def main():
     p_handoff.add_argument("action", nargs="?", default="status", choices=["status", "on", "off", "close"])
     p_voice = verb("voice", help="which engine reads your agents aloud: this browser, this computer, "
                                   "ElevenLabs, OpenAI or Google Cloud")
-    p_voice.add_argument("action", nargs="?", default="show", choices=["show", "set", "voices", "try"])
+    p_voice.add_argument("action", nargs="?", default="show", choices=["show", "set", "voices", "try", "get"], help="get: the natural voices, free, 350 MB")
     p_voice.add_argument("name", nargs="?", default="",
-                         help="set/voices: the engine (browser, system, elevenlabs, openai, google)")
+                         help="set/voices: the engine (browser, natural, system, elevenlabs, openai, google)")
     p_voice.add_argument("--key", default=None, help="set: the engine's API key ('' removes it)")
     p_voice.add_argument("--voice", default=None, help="set: your lead's voice on that engine")
     p_voice.add_argument("--text", default="", help="try: what to say")

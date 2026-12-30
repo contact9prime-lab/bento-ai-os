@@ -223,6 +223,21 @@ CATALOG: dict[str, dict] = {
                    "and Windows its own speech; the cloud voices need no install.",
         "detect": lambda: bool(shutil.which("espeak-ng") or shutil.which("espeak")),
     },
+    # A voice that sounds like a person, for a reel's narrator and for the agents (naturalvoice.py).
+    # Asked for, never shipped: 350 MB, and the library carries espeak-ng's pronunciation (GPL-3.0).
+    "natural-voice": {
+        "packages": {}, "method": "script",
+        "licence": "Apache-2.0 (the Kokoro voices and sherpa-onnx), with espeak-ng's pronunciation rules inside (GPL-3.0)",
+        "group": "optional", "for_session": False, "needs_root": False,
+        "title": "Natural voices (Kokoro)",
+        "unlocks": "38 voices that sound like people, women and men, American, British, Hindi, Spanish, "
+                   "French, Italian and Portuguese. They read your reels aloud and can be your "
+                   "agents' voices. Free, and nothing you write leaves this computer. About "
+                   "350 MB in your home folder.",
+        "argv": lambda: [] if _voiceprint_missing() else ["sh", "-c", _natural_script()],
+        "detect": lambda: _natural_ready(),
+        "why_unavailable": lambda: _voiceprint_missing().replace("the model", "the voices"),
+    },
     # Speech to text on this machine: the kiosk and the wake word without sending a
     # voice anywhere. MIT (code and the Whisper weights), so it could be shipped, but it
     # is a native build plus a ~148 MB model, and a machine with a voice key does not
@@ -606,6 +621,55 @@ def _voiceprint_script() -> str:
     return (VOICEPRINT_SCRIPT.replace("__DIR__", str(voiceprint.base()).replace('"', ""))
             .replace("__PY__", sys.executable.replace('"', ""))
             .replace("__URL__", voiceprint.MODEL_URL))
+
+
+NATURAL_SCRIPT = r"""set -e
+D="__DIR__"
+mkdir -p "$D"
+rm -rf "$D/lib.new"
+if command -v uv >/dev/null 2>&1; then
+  uv pip install --quiet --python "__PY__" --target "$D/lib.new" "sherpa-onnx>=1.12,<2"
+else
+  "__PY__" -m pip install --quiet --target "$D/lib.new" "sherpa-onnx>=1.12,<2"
+fi
+if [ ! -s "$D/__MODEL__/voices.bin" ]; then
+  curl -fL --retry 3 -o "$D/voices.part" "__URL__"
+  "__PY__" -I - "$D/voices.part" "$D/new" "__SHA__" <<'PY'
+import hashlib, shutil, sys, tarfile
+part, to, sha = sys.argv[1:]
+h = hashlib.sha256()
+with open(part, "rb") as f:
+    for b in iter(lambda: f.read(1 << 20), b""):
+        h.update(b)
+if h.hexdigest() != sha:
+    sys.exit("the download isn't the file it should be, so it was not used")
+shutil.rmtree(to, ignore_errors=True)
+with tarfile.open(part, "r:bz2") as t:
+    t.extractall(to, filter="data") if hasattr(tarfile, "data_filter") else t.extractall(to)
+PY
+  rm -rf "$D/__MODEL__"
+  mv "$D/new/__MODEL__" "$D/__MODEL__"
+  rm -rf "$D/new" "$D/voices.part"
+fi
+rm -rf "$D/lib"
+mv "$D/lib.new" "$D/lib"
+echo "the natural voices are ready"
+"""
+
+
+def _natural_script() -> str:
+    import sys
+    from . import naturalvoice as nv
+    return (NATURAL_SCRIPT.replace("__DIR__", str(nv.base()).replace('"', "")).replace("__PY__", sys.executable.replace('"', ""))
+            .replace("__URL__", nv.MODEL_URL).replace("__SHA__", nv.MODEL_SHA).replace("__MODEL__", nv.MODEL))
+
+
+def _natural_ready() -> bool:
+    try:
+        from . import naturalvoice
+        return naturalvoice.ready()
+    except Exception:
+        return False
 
 
 def _voiceprint_ready() -> bool:
