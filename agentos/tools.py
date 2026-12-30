@@ -4439,6 +4439,9 @@ class Toolbox(usersmod.Scoped):
             except Exception:
                 known = None
             rep = appcheck.check(html, known)
+            with contextlib.suppress(Exception):          # and what it looks like on a phone and in a window (appfit.py)
+                from .server import _app_fit
+                await _app_fit(rep, html)
             broken, contract = rep.of(appcheck.BROKEN), rep.of(appcheck.CONTRACT)
             if broken or contract:
                 done += ("\n\nAUTOMATED CHECK of what you saved"

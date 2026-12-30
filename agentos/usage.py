@@ -45,7 +45,7 @@ DEFAULT_PRICING: list[tuple[str, tuple[float, float]]] = [
     ("openrouter/openrouter/free", (0.0, 0.0)),
     ("*claude-fable-5[-.]2*", (8.0, 40.0)),
     ("*claude-fable*", (10.0, 50.0)),
-    ("*claude-opus-5[-.]5*", (4.0, 20.0)),
+    ("*claude-opus-5[-.][56]*", (4.0, 20.0)),
     ("*claude-opus-5*", (5.0, 25.0)),
     ("*claude-sonnet-5*", (2.0, 10.0)),
     ("*claude-haiku-5*", (0.10, 0.50)),     # "from": its base rate

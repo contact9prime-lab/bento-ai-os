@@ -2872,6 +2872,9 @@ Three things that will bite whoever touches this next:
   and `describe()` says "no spend ceiling of its own" for the others rather than promising
   one. Only Claude Code resumes a session (`RESUMES`); the others get
   `Envelope.transcript`, the conversation so far, in the prompt.
+- **A resumed session keeps the model it began on, so the model is named every time** (`resumed_model`; `tests/test_executors.py`). Reported as "Claude is running on
+  5.6 Opus locally, but in Bento it's running on 5.5". Measured on 2.1.358: neither a newer default nor a changed settings.json moves a resumed session, and `--model default`
+  ignores the person's settings. So with nothing chosen in Bento a resume names ANTHROPIC_MODEL, else the person's own settings.json model (their runs only), else `default`.
 - **A resumed session knows only the turns that ran IN it.** Reported as "the chat is losing
   context": "write a ppt for it" in the Office's panel came back "I don't know what 'it' refers
   to". A thread holds turns the session never saw (a stopped turn, another brain's answer, a
@@ -3823,6 +3826,12 @@ that app can use it". Six rules:
 appShare, appFmt) and `BUILDER_PERSONA` are the bar; `APP_CRAFT`/`APP_BRIEF` is the same text
 without the create_app mechanics, written as `APP_BRIEF.md` beside a chat build's file
 (`write_app_brief`, named by `executors._brief_line`). `tests/test_app_quality.py`. Four things:
+- **Every app is for a phone and a window, and it is tried on both** (`agentos/appfit.py`, `_app_fit`, the phone block of `APP_UI_CSS`, `appSurface.phone`,
+  App Studio's Window/Phone/Widget; `tests/test_app_phone.py`, `packaging/dev/app-phone/measure.py`). Asked for as "the app that is being built has to be built for phone
+  as well as desktop". Measured on twelve apps real Claude Code had built: 9 had controls under 40 px and 8 had fields an iPhone zooms the page for; none after the kit
+  alone. What must hold on a phone (44 px, 16 px text) out-ranks an app's own class, how things are laid out only fills in (`:where`), and every rule names
+  `data-surface="desktop"`, because a widget tile is as narrow as a phone. The page is measured in a frame's way (never `mobile: true`: that page widens itself to fit
+  and says nothing is over). Every request it makes is answered `{}` in the browser, so an app being tried reaches nothing. No browser: nothing is claimed. Tests set `AGENTOS_NO_APPFIT`.
 - **Only BROKEN spends a chat turn** (`_chat_app_fix`): one resumed turn on a CLI in `RESUMES`,
   its words kept out of the reply. A contract item (no widget view, no copilot) is the Studio's
   bar, not a reason to bill a chat again.

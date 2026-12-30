@@ -415,7 +415,7 @@ function studioActions(){
   // One row over the preview: the two things done most, and the rest behind ⋯.
   box.innerHTML=STUDIO.sel
     ?`${typeof regUpdStudioBtn==='function'?regUpdStudioBtn(STUDIO.sel):''}<button class="endbtn" onclick="openApp('ua_${jsq(STUDIO.sel)}')" title="Open this app in its own window">↗ Open</button>
-      <button class="endbtn" onclick="studioPreviewSurface()" title="Switch the preview between the app and its widget">${STUDIO.surface==='widget'?'App view':'Widget view'}</button>
+      <span class="stsurf" role="radiogroup" aria-label="Show it as">${[['desktop','Window'],['phone','Phone'],['widget','Widget']].map(([k,l])=>`<button class="endbtn${STUDIO.surface===k?' on':''}" role="radio" aria-checked="${STUDIO.surface===k}" data-surf="${k}" onclick="studioPreviewSurface(this.dataset.surf)">${l}</button>`).join('')}</span>
       <button class="endbtn" onclick="studioMore(event)" title="Pin, widget size, export, delete" aria-label="More">⋯</button>`:'';
 }
 function studioMore(e){
@@ -447,10 +447,10 @@ function studioItems(aid){
   ];
   return items;
 }
-/* The preview switches between the app's two surfaces, at the exact size the
-   widget will be — so "does it still read at S?" is answered before pinning. */
-function studioPreviewSurface(){
-  STUDIO.surface=STUDIO.surface==='widget'?'desktop':'widget';
+/* The preview shows the app in a window, on a phone (390 px wide, the size it is checked at: appfit.py) and as a
+   widget at its exact size, so each is seen before anybody opens it there. */
+function studioPreviewSurface(k){
+  STUDIO.surface=k;
   studioShowPreview();studioActions();
 }
 function studioShowPreview(){
@@ -470,7 +470,17 @@ function studioShowPreview(){
     return;
   }
   const dr=STUDIO.draft&&STUDIO.draft.aid===STUDIO.sel?'&draft='+encodeURIComponent(STUDIO.draft.id):'';
+  if(STUDIO.surface==='phone'){
+    STUDIO.preview.innerHTML=`<div class="phpreview"><div class="phframe"><iframe src="/api/apps/${STUDIO.sel}/page?t=${Date.now()}${dr}" title="The app on a phone" sandbox="allow-scripts allow-forms"></iframe></div></div>`;
+    studioPhoneFit();return;
+  }
   STUDIO.preview.innerHTML=`<iframe src="/api/apps/${STUDIO.sel}/page?t=${Date.now()}${dr}" style="width:100%;height:100%;border:none;background:#0e1116" sandbox="allow-scripts allow-forms"></iframe>`;
+}
+/* the phone is always 390 px wide inside, drawn smaller when the pane is: what you see is what a phone lays out */
+function studioPhoneFit(){
+  const box=STUDIO.preview&&STUDIO.preview.querySelector('.phpreview');if(!box)return;
+  const fit=()=>{const k=Math.min(1,(box.clientWidth-20)/398,(box.clientHeight-20)/788);box.style.setProperty('--ph',Math.max(.3,k))};
+  fit();new ResizeObserver(fit).observe(box);
 }
 /* ---- bottom panel: versions | permissions --------------------------------- */
 function studioPanel(){

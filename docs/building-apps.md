@@ -35,8 +35,25 @@ of my scheduled tasks,"* *"a button that runs a command and shows the output."* 
 streams its work, installs the app, shows it in the preview and asks you to approve the
 permissions it needs. Describe a change to an app that exists and it edits that app in place.
 
-From the bar over the preview you can **Open** an app in its own window or switch the preview
-to its **widget view**. **⋯** has Pin to the desktop, the widget size, Export and Delete.
+From the bar over the preview you can **Open** an app in its own window, and see it as a **Window**, on a
+**Phone** (390 px wide) or as its **Widget**. **⋯** has Pin to the desktop, the widget size, Export and Delete.
+
+### On a phone and on a desktop
+
+You open the same app in a window on your computer and full screen on your phone, so every app is built for both.
+
+- **The builder is told so**: one column first, the thing you came to do on the first screen, nothing that needs a mouse.
+- **Bento tries it.** When a build is done, it's opened in a hidden browser at 390 px and at 1180 px, as it starts, with its example
+  in it and on its own tabs. If something runs off the screen or is too small for a finger, the builder fixes it before you get it.
+  It only looks: the app reaches nothing while it's being tried. With no Chromium or Chrome here, this step is left out.
+- **Apps you already have** got better too. On a phone, buttons, chips and fields are now 44 px high, fields use text large enough
+  that an iPhone doesn't zoom in, number tiles stand two in a row, and the ✦ button no longer sits on the last line.
+
+![Three apps on a phone, each before and after: fields use the width, tiles stand two in a row, and buttons are large enough to hit](screenshots/app-phone-before-after.png)
+
+![One app asked for in one sentence, on a phone and in a window: one column with tabs on the phone, the bill and each share side by side on the desktop](screenshots/app-phone-and-desktop.png)
+
+![App Studio's preview set to Phone](screenshots/studio-preview-phone.png)
 
 ### Editing the code
 
@@ -141,7 +158,7 @@ ends, the app is on your desktop and in App Studio, and the chat offers **Open i
 - A chat build is held to the same bar as an App Studio one. The agent gets `APP_BRIEF.md` beside
   the file it writes, with the design kit, the runtime and the quality rules. When it finishes,
   the file is checked; if something is broken (a script that doesn't parse, a `confirm()` the
-  sandbox always answers with "no"), Claude Code gets one more turn in the same session to fix
+  sandbox always answers with "no", a page too wide for a phone), Claude Code gets one more turn in the same session to fix
   exactly that, and the chat says *checked the app: fixing 2 problems*. A missing widget view or
   assistant is not a reason to spend another turn here.
 - The built-in agent's `create_app` answers with the same check, so it can fix what it saved.

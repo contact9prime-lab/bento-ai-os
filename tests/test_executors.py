@@ -868,3 +868,25 @@ def test_text_still_wins_over_a_late_error():
 
     reply, _run = asyncio.run(go())
     assert reply == "here is your answer"
+
+
+def test_a_chat_carried_on_is_on_the_usual_model_not_the_one_it_began_on(tmp_path, monkeypatch):
+    """Reported as "Claude is running on 5.6 Opus locally, but in Bento it's running on 5.5". Measured on 2.1.358: a resumed session
+    keeps the model it began on, whatever the account's newest is and whatever the person's own settings say since."""
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+    monkeypatch.delenv("ANTHROPIC_MODEL", raising=False)
+
+    def named(**kw):
+        cmd = ex.build_command("x", ex.Envelope(workspace="/w", **kw).sanitized())
+        return cmd[cmd.index("--model") + 1] if "--model" in cmd else ""
+    assert named() == "", "a new session is on it by itself"
+    assert named(session_id="S1", person=True) == "default"
+    assert named(session_id="S1", person=True, model="sonnet") == "sonnet", "what was chosen in Bento wins"
+    (tmp_path / "settings.json").write_text('{"model": "opus"}')
+    assert named(session_id="S1", person=True) == "opus", "the person's own setting, as a new session would read it"
+    assert named(session_id="S1") == "default", "an agent's run doesn't read their settings"
+    for bad in ('{"model": "x; rm -rf /"}', '{"model": ["a"]}', "not json", '{"model": "--settings=/x"}'):
+        (tmp_path / "settings.json").write_text(bad)
+        assert named(session_id="S1", person=True) == "default", bad
+    monkeypatch.setenv("ANTHROPIC_MODEL", "claude-opus-5-5")
+    assert named(session_id="S1", person=True) == "claude-opus-5-5"
