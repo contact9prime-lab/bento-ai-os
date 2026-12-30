@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.150.0 — 2026-12-30
+
+Asked for as "Chat can be more intuitive with Chat on the centre and actions on the right … everything I should be able to control through that and open their own panels too".
+
+- **A right side in Chat**: what the chat is about, with its controls. A goal's chat has the goal beside it: how far it is, what it's doing this minute, Pause, Limits, its missions with your yes, the way there. A project's has its missions, team and
+  versions. An app's has the app. Any chat has what waits for your yes, what's being done, what it made and the services it used.
+- **With no chat open** the side holds what waits for you, what's being done, your goals and your projects, one press from each one's chat.
+- **An ordinary chat can go further from there**: make it a goal, do it regularly, make an app of it, connect a service, carry on from your phone.
+- **The pages of a goal, a mission and a project** open with their chat in the middle and everything else beside it. One press, Page in the middle, swaps them, and the choice is kept.
+- Everything on the side opens its own window too. The button at the top of the chat puts the side away; on a phone it opens it over the chat.
+
 ## 0.149.0 — 2026-12-30
 
 Asked for as "the connectors look very simple, it needs to look professional with their logos" and "I should have an option of signing out".

@@ -86,7 +86,7 @@ def test_the_pages_follow_the_thread_both_ways():
     assert "function kThread(" in kit and "function kNest(" in kit, "the chain and the nested list are the kit's"
     assert "missionThread(d,toGoal)" in mission and "kThread([" in mission, "a mission's page starts with where it sits"
     assert re.search(r"function missionOpen\(id,here\)\{[^}]*GOALS\.view='mission'", mission, re.S), "from its goal it opens in the goal's own window"
-    assert "function goalMissionPage(page,g)" in think and "kAside(main,goalChatBox(g))" in think, "beside the goal's chat"
+    assert "function goalMissionPage(page,g)" in think and "kBeside(main,goalChatBox(g),goalPaint)" in think, "beside the goal's chat"
     assert "goalStop(g,m,at)" in think and "picked:" in think, "the way there lists a picked smaller goal's missions"
     assert "id:'now'" not in guide and "label:'Way and missions'" in guide, "one part, never a mission list apart from the smaller goals"
     assert "kNest(head(p)" in jobs and "data-goal-head" not in jobs and "goalHead" in jobs, "in Missions each goal is a heading with its missions under it"

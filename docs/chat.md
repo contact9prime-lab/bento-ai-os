@@ -94,6 +94,23 @@ name is said to it: `/missions 1 try the Monday people first`. `/goals new run 1
 
 ![Typing a slash lists the chat's commands above the box](screenshots/chat/chat-slash-desk.png)
 
+## The right side: what a chat is about
+
+Beside a chat stands what it is about, with its controls. You can run it all from here, and each thing opens its own window.
+
+![A goal's chat in the middle of the window. On its right the goal, 19 of 40 students, what it is doing right now with Pause and Limits, and its missions, one of them waiting for a yes](screenshots/chat-side.png)
+
+- **A goal's chat**: how far it is, what it needs from you, what it's doing right now, its missions and the way there. Pause it, set its limits, change it, or say yes to a mission.
+- **A project's chat**: its missions, its team, its versions, the services it needs and its page.
+- **An app's chat**: the app, what it may do and its saved versions.
+- **Any chat**: what waits for your yes, what is being done (with Stop), what it made, and the services it used.
+- **An ordinary chat** can go further: make it a goal, do it regularly, make an app of it, connect a service, or carry on from your phone.
+- **No chat open**: what waits for you, what is being done, your goals and your projects. Press one and its chat opens in the middle.
+
+The button at the top right of the chat puts the side away and brings it back. In a narrow window, and on a phone, it opens over the chat.
+
+The pages of a goal, a mission and a project work the same way: the chat in the middle, the page beside it. **Page in the middle** swaps them, and Bento remembers which you like.
+
 ## What an answer used
 
 Under an answer that did some work there's one line: how many steps, how many pages it read,

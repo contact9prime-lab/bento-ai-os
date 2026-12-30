@@ -422,6 +422,21 @@ function kChatBack(box){
    other on a narrow one */
 function kAside(main,aside,wide){const a=kEl('div','k-aside');if(wide)a.style.setProperty('--aside',wide+'px');kChatBack(aside);return kKids(a,[main,aside])}
 
+/* A page and its chat, with either one in the middle: the chat, with the whole page beside it to press, or the page, with the chat
+   beside it. One choice for every goal, mission and project, remembered in this browser. On a narrow page the page comes first and
+   the chat is under it, as ever. `redo` draws the page again after a swap; `o.with` stands with the page's words (a belief). */
+function kLay(){try{return localStorage.getItem('page.lay')==='page'?'page':'chat'}catch(e){return 'chat'}}
+function kBeside(main,chat,redo,o){
+  const mid=kLay()==='chat',more=o&&o.with,swap=kBtn(mid?'Page in the middle':'Chat in the middle',()=>{try{localStorage.setItem('page.lay',mid?'page':'chat')}catch(e){}redo()},{size:'sm',kind:'quiet',icon:'k_layout'});
+  swap.dataset.lay=mid?'chat':'page';
+  const page=kKids(kEl('div','k-stack k-beside'),mid?[main,more]:[main]),a=mid?kAside(chat,kStack(kBar({end:true},swap),page),440):kAside(page,kStack(kBar({end:true},swap),more,chat));
+  if(mid){a.classList.add('k-mid');kChatBack(chat)}
+  // the chat is as tall as the window lets it be: it is what the page is for now
+  if(mid&&chat.classList.contains('k-chat')){const fit=()=>{const r=a.closest('.k');if(r&&r.clientHeight>300)chat.style.setProperty('--h',Math.max(420,r.clientHeight-32)+'px')};requestAnimationFrame(fit);new ResizeObserver(fit).observe(a)}
+  else if(chat.classList.contains('k-chat'))chat.style.setProperty('--h','620px');
+  return a;
+}
+
 /* something you can open to read more: one line, and what is under it. `open` starts it open */
 function kFold(label,o,...kids){
   const d=kEl('details','k-fold');if(o&&o.open)d.open=true;

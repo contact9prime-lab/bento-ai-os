@@ -761,7 +761,7 @@ function handle(ev){
       const b=$('#ap-'+ev.id);if(b){b.classList.remove('resolved');const t=b.querySelector('.atitle');
         if(t)t.lastChild.textContent=' Ethics check · type the words exactly'}
       toast(ev.error||'Type the words to confirm',{kind:'warn'});break;}
-    case 'approval_request':{
+    case 'approval_request':{if(typeof csdNews==='function')csdNews(500);
       if(typeof reelAsked==='function')reelAsked(ev,true);      // a reel that waits for this yes says so
       if(typeof homeNews==='function')homeNews();
       // a reconnect is sent every question still waiting: one already drawn is only re-homed
@@ -808,7 +808,7 @@ function handle(ev){
     case 'goal_said':goalRanLive(ev);break;    // a goal's work, in its chat (14j-goalran.js)
     case 'made':{    // what this turn made: Open, and approve where it waits (10j-chatmade.js)
       if(typeof madeLive==='function')madeLive(ev,_cid,_cur);break;}
-    case 'turn_end':{
+    case 'turn_end':{if(typeof csdNews==='function')csdNews(500);
       if(!ev.build&&typeof taskDeskDone==='function')taskDeskDone(_cid);   // ask whether to close its desktop
       if(typeof stageTurnEnd==='function')stageTurnEnd(_cid);   // a Go deeper that came back in words
       if(!ev.build&&typeof movementPulse==='function')movementPulse('turnend',ev.conversation_id);
@@ -987,7 +987,7 @@ function handle(ev){
       toast('Agents are stopped because a security file changed.',{kind:'err',label:'Review',go:()=>placeSettings('permissions','Security')()});
       if(typeof secCardPaint==='function')secCardPaint();
       break;}
-    case 'approval_resolved':{
+    case 'approval_resolved':{if(typeof csdNews==='function')csdNews(500);
       if(typeof reelAsked==='function')reelAsked(ev,false);
       if(typeof homeNews==='function')homeNews();
       delete APPROVALS[ev.id];

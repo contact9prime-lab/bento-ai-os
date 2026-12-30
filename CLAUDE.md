@@ -3502,6 +3502,17 @@ beats Claude … it needs to also search MCP and order this". Six rules:
 - **`send()` takes `chatMoreTake()`** (files and a one-turn model) and asks `chatSlashRun` first; an edited or retried
   message sets `CMORE.verbatim` so the person's words are sent as typed even when they start with `/`.
 
+**The right side of a chat is what it is about, and decides nothing** (`agentos/chatside.py`, `/api/chat/side/{cid}`, `10m-chatside.js` on the kit, `chatRight*` in 10-chat.js; `kBeside`/`kLay` in the kit
+for the pages of a goal, a mission and a project; `docs/chat.md`, `tests/test_chatside.py`, live run `packaging/dev/chat-side/run.py`). Asked for as "Chat on the centre and actions on the right … everything I should be able to control
+through that and open their own panels too". Six rules:
+- **A control is the function its own page calls, given the id of the thing it acts on.** Another goal may be open in the Goals window: never `pursuitTake`, `GOALS.one` or `PURSUIT.sel` here (the test greps, and the run
+  pauses one goal with another open).
+- **What needs a whole card is answered on its own page** (`first`, `brief`, `turn`): the side says so with one button. A mission that is off opens where its permissions are read; the side never turns one on.
+- **News comes through `homeNews`** (`csdNews`), once however many said so, and never while it can't be seen or somebody types in it.
+- **A side that can't be read says so.** The first cut asked for a column that wasn't there and read "Reading…" for good, with every unit test of the page green.
+- **The whole page is beside the chat, never a shorter one**: `k-beside` is a container of its own, so the page folds as it does on a phone. Chat in the middle is the default; `page.lay` is one choice for every such page.
+- **A harness that reads those pages asks for the page in the middle** (`run.LAY`).
+
 **Measure the chat by what it does** (`packaging/dev/chat-does/run.py`, `tests/test_chat_does.py`). Seventeen tasks with
 real Claude Code on a throwaway home (a file, a change to it, an attached file, memory across chats, a schedule, code, a
 hand-over, a chart, an app and a change to it, a web page, a connector, a wipe, mail with no mailbox), each checked on disk

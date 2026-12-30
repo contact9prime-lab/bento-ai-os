@@ -3735,6 +3735,14 @@ def _output_roots():
     return outputs.roots(state["cfg"], admin=_u.is_admin(_u.current()))
 
 
+@app.get("/api/chat/side/{cid}")
+async def api_chat_side(cid: str):
+    """The right side of a chat: what it is about, what it made, the services it used and what is being done in it (chatside.py)."""
+    from . import chatside
+    store, cfg, uid, roots = state["store"], state["cfg"], usersmod.current() or "", _output_roots()
+    return await asyncio.to_thread(chatside.view, store, cfg, cid, uid, roots, _app_manifest)
+
+
 @app.post("/api/chat/made")
 async def api_chat_made(body: dict):
     """How the things a chat turn made stand now (chatmade.state): an app whose permissions

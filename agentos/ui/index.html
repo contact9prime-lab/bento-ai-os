@@ -10178,7 +10178,13 @@ body.phone .k .k-chat .cp-in{min-height:44px}
 .k .k-aside{display:grid;grid-template-columns:minmax(0,1fr) var(--aside,400px);gap:var(--k-gap);align-items:start}
 .k .k-aside>:first-child{min-width:0;display:flex;flex-direction:column;gap:var(--k-gap)}
 .k .k-aside>:last-child{position:sticky;top:12px}
-@container k (max-width:1000px){.k .k-aside{grid-template-columns:minmax(0,1fr)}.k .k-aside>:last-child{position:static}}
+/* the page as one side of a chat: it is as wide as its own column, and everything in it folds for that width */
+.k .k-beside{container:k/inline-size;min-width:0}
+.k .k-aside.k-mid>:first-child{position:sticky;top:0}.k .k-aside.k-mid>:last-child{position:static}
+.k .k-aside.k-mid .k-chat :is(.cp-feed,.cp-starters){padding-inline:max(14px,calc((100% - 760px)/2))}
+.k .k-page.wide:has(>.k-aside.k-mid){max-width:none;padding-top:16px;padding-bottom:16px}
+@container k (max-width:1000px){.k .k-aside{grid-template-columns:minmax(0,1fr)}.k .k-aside>:last-child{position:static}
+  .k .k-aside.k-mid>:first-child{position:static;order:2}.k .k-aside [data-lay]{display:none}}
 
 /* ---- inline root: the kit inside a page that isn't on it yet (setup's steps) ---- */
 .k.k-inline{height:auto;overflow:visible;display:flex;flex-direction:column;gap:var(--k-gap)}
@@ -11194,6 +11200,28 @@ body.immersive .win .chatwrap .msg.user:not(.from-machine):not(.own-start) .bubb
 :is(body.phone,body.dev-mobile) .chatwrap #combox{max-width:none}
 :is(body.phone,body.dev-mobile) .chatwrap #welcome .chip{min-height:44px}
 @media (max-height:760px){body:not(.phone) .chatwrap #welcome .k .k-head.k-hero{min-height:180px}}
+
+/* ---- the right side: what this chat is about (10m-chatside.js on the kit) ---- */
+.chatwrap #topbar>#cr-toggle,body.immersive .chatwrap #topbar>#cr-toggle{flex:none;display:inline-flex;align-items:center;justify-content:center;width:34px;min-width:34px;height:34px;min-height:34px;padding:0;border:0;border-radius:10px;background:none;box-shadow:none;color:color-mix(in srgb,var(--txt) 76%,var(--bg2));opacity:1}
+.chatwrap #cr-toggle:hover,.chatwrap #cr-toggle[aria-pressed=true]{background:var(--c-tone);color:var(--txt)}
+.chatwrap #cr-toggle svg{transform:scaleX(-1)}
+.chatwrap .cmain{min-width:0}
+.cright{display:none;flex:none;width:clamp(320px,29%,380px);min-width:0;position:relative;border-left:1px solid var(--c-line);background:color-mix(in srgb,var(--txt) 2.5%,var(--bg2))}
+.cright-in{height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.chatwrap.right:not(.previewing) .cright,.chatwrap.rdrawer .cright{display:block}
+body .chatwrap .cright .cr-x{display:none}
+.chatwrap.rdrawer .cright{position:absolute;top:0;right:0;bottom:0;z-index:20;width:min(400px,100%);background:var(--bg2);box-shadow:-18px 0 46px rgba(0,0,0,.22)}
+body .chatwrap.rdrawer .cright .cr-x{display:inline-flex;align-items:center;justify-content:center;position:absolute;top:10px;right:10px;z-index:2;width:44px;height:44px;border:0;border-radius:12px;background:var(--bg2)}
+.cright .k .k-page{padding:16px 16px 28px;max-width:none}
+.cright .k .k-stack{gap:16px}
+.cright .k .k-sec>.k-stack{gap:10px}
+.cright .k .k-now{padding:14px}
+.chatwrap.rdrawer .cright .k .k-page{padding-top:58px}
+body.dev-mobile .chatwrap.rdrawer .cright{border-left:0;box-shadow:none}
+:is(body.phone,body.dev-mobile) .chatwrap #topbar>#cr-toggle{width:44px;min-width:44px;height:44px;min-height:44px}
+@media (prefers-reduced-motion:no-preference){.chatwrap.rdrawer .cright{animation:crin .18s ease-out}@keyframes crin{from{transform:translateX(24px);opacity:0}}}
+/* what the banner of a goal's chat says is beside it now */
+.chatwrap.right:not(.previewing) .cm-banner.goal{display:none}
 /* The Registry's cards, shown the way the Store shows an app: what it looks like first (regCover, 25b-registry.js).
    Its publish and get cards keep 45b-registry.css. Tokens only. */
 .reg .reg-grid{grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
@@ -14075,6 +14103,21 @@ function kChatBack(box){
 /* main content with something kept beside it (a chat): two columns on a wide page, one under the
    other on a narrow one */
 function kAside(main,aside,wide){const a=kEl('div','k-aside');if(wide)a.style.setProperty('--aside',wide+'px');kChatBack(aside);return kKids(a,[main,aside])}
+
+/* A page and its chat, with either one in the middle: the chat, with the whole page beside it to press, or the page, with the chat
+   beside it. One choice for every goal, mission and project, remembered in this browser. On a narrow page the page comes first and
+   the chat is under it, as ever. `redo` draws the page again after a swap; `o.with` stands with the page's words (a belief). */
+function kLay(){try{return localStorage.getItem('page.lay')==='page'?'page':'chat'}catch(e){return 'chat'}}
+function kBeside(main,chat,redo,o){
+  const mid=kLay()==='chat',more=o&&o.with,swap=kBtn(mid?'Page in the middle':'Chat in the middle',()=>{try{localStorage.setItem('page.lay',mid?'page':'chat')}catch(e){}redo()},{size:'sm',kind:'quiet',icon:'k_layout'});
+  swap.dataset.lay=mid?'chat':'page';
+  const page=kKids(kEl('div','k-stack k-beside'),mid?[main,more]:[main]),a=mid?kAside(chat,kStack(kBar({end:true},swap),page),440):kAside(page,kStack(kBar({end:true},swap),more,chat));
+  if(mid){a.classList.add('k-mid');kChatBack(chat)}
+  // the chat is as tall as the window lets it be: it is what the page is for now
+  if(mid&&chat.classList.contains('k-chat')){const fit=()=>{const r=a.closest('.k');if(r&&r.clientHeight>300)chat.style.setProperty('--h',Math.max(420,r.clientHeight-32)+'px')};requestAnimationFrame(fit);new ResizeObserver(fit).observe(a)}
+  else if(chat.classList.contains('k-chat'))chat.style.setProperty('--h','620px');
+  return a;
+}
 
 /* something you can open to read more: one line, and what is under it. `open` starts it open */
 function kFold(label,o,...kids){
@@ -19403,6 +19446,7 @@ function homeSeen(){return !document.body.classList.contains('has-win')}
 /* something Home shows changed: read it again, once for a burst of news */
 function homeNews(ms){
   if(typeof gbNews==='function')gbNews(ms);
+  if(typeof csdNews==='function')csdNews(ms);       // the right side of Chat (10m-chatside.js)
   if(HOME.t)return;
   HOME.t=setTimeout(()=>{HOME.t=0;homeLoad(true)},ms||500);
 }
@@ -28177,7 +28221,7 @@ function handle(ev){
       const b=$('#ap-'+ev.id);if(b){b.classList.remove('resolved');const t=b.querySelector('.atitle');
         if(t)t.lastChild.textContent=' Ethics check · type the words exactly'}
       toast(ev.error||'Type the words to confirm',{kind:'warn'});break;}
-    case 'approval_request':{
+    case 'approval_request':{if(typeof csdNews==='function')csdNews(500);
       if(typeof reelAsked==='function')reelAsked(ev,true);      // a reel that waits for this yes says so
       if(typeof homeNews==='function')homeNews();
       // a reconnect is sent every question still waiting: one already drawn is only re-homed
@@ -28224,7 +28268,7 @@ function handle(ev){
     case 'goal_said':goalRanLive(ev);break;    // a goal's work, in its chat (14j-goalran.js)
     case 'made':{    // what this turn made: Open, and approve where it waits (10j-chatmade.js)
       if(typeof madeLive==='function')madeLive(ev,_cid,_cur);break;}
-    case 'turn_end':{
+    case 'turn_end':{if(typeof csdNews==='function')csdNews(500);
       if(!ev.build&&typeof taskDeskDone==='function')taskDeskDone(_cid);   // ask whether to close its desktop
       if(typeof stageTurnEnd==='function')stageTurnEnd(_cid);   // a Go deeper that came back in words
       if(!ev.build&&typeof movementPulse==='function')movementPulse('turnend',ev.conversation_id);
@@ -28403,7 +28447,7 @@ function handle(ev){
       toast('Agents are stopped because a security file changed.',{kind:'err',label:'Review',go:()=>placeSettings('permissions','Security')()});
       if(typeof secCardPaint==='function')secCardPaint();
       break;}
-    case 'approval_resolved':{
+    case 'approval_resolved':{if(typeof csdNews==='function')csdNews(500);
       if(typeof reelAsked==='function')reelAsked(ev,false);
       if(typeof homeNews==='function')homeNews();
       delete APPROVALS[ev.id];
@@ -28834,6 +28878,27 @@ const PLACEHOLDER_BUSY='Say what comes next. It joins this run or waits its turn
    browser (chat.side). Asked for as "the left panel should be open by default in the chat but can be
    hidden". A phone or a narrow window has no room for it beside the chat, so there it stays the
    drawer ☰ opens over the chat, and picking a conversation closes it again. */
+/* The right side (10m-chatside.js draws it): what this chat is about, with its controls. Beside the chat where there is room
+   for both, over it where there isn't, and a sheet on a phone. Closed or open is remembered in this browser. */
+var CHAT_RIGHT_MIN=1040;
+function chatRightWanted(){try{return localStorage.getItem('chat.right')!=='0'}catch(e){return true}}
+function chatRightShown(){const w=CSIDE.el&&CSIDE.el.closest('.chatwrap');return !!w&&(w.classList.contains('right')&&!w.classList.contains('previewing')||w.classList.contains('rdrawer'))}
+function chatRightFit(w){
+  const wide=w.clientWidth>=CHAT_RIGHT_MIN,was=chatRightShown();w.classList.toggle('right',wide&&chatRightWanted());if(wide)w.classList.remove('rdrawer');
+  const b=w.querySelector('#cr-toggle');if(b)b.setAttribute('aria-pressed',String(chatRightShown()));
+  if(chatRightShown()&&!was)csdLoad(currentConv||null);
+}
+function chatRightToggle(btn){
+  const w=btn.closest('.chatwrap');if(!w)return;
+  if(w.clientWidth>=CHAT_RIGHT_MIN){try{localStorage.setItem('chat.right',w.classList.contains('right')?'0':'1')}catch(e){}chatRightFit(w);return}
+  w.classList.remove('drawer');w.classList.toggle('rdrawer');btn.setAttribute('aria-pressed',String(w.classList.contains('rdrawer')));
+  if(w.classList.contains('rdrawer')){csdLoad(currentConv||null);const x=w.querySelector('.cr-x');if(x)x.focus()}
+}
+function chatRightInit(body){
+  const w=body.querySelector('.chatwrap'),a=w.querySelector('.cright-in');CSIDE.el=a;CSIDE.cid=undefined;
+  w.querySelector('.cr-x').onclick=()=>chatRightToggle(w.querySelector('#cr-toggle'));
+  new ResizeObserver(()=>{if(w.isConnected)chatRightFit(w)}).observe(w);chatRightFit(w);
+}
 function chatSideWanted(){try{return localStorage.getItem('chat.side')!=='0'}catch(e){return true}}
 function chatSideNarrow(w){return document.body.classList.contains('dev-mobile')||w.clientWidth<CHAT_SIDE_MIN}
 var CHAT_SIDE_MIN=640;
@@ -28868,6 +28933,7 @@ function renderChat(body){
           <button id="clearses" class="endbtn" title="Wipe this conversation's messages and start fresh">Clear this chat</button>
         </div>
         ${/* what is used now and then is behind one button on every screen: seven controls in a row was the header */''}
+        <button id="cr-toggle" class="endbtn" data-ic="k_layout" title="What this chat is about, and its controls" aria-label="What this chat is about, and its controls" aria-pressed="false" onclick="chatRightToggle(this)">▤</button>
         <button id="tb-more" class="endbtn" data-ic="more" title="More" onclick="chatHeadMenu(this)">⋯</button>
       </div>
       <div id="chat"><div class="inner" id="feed"></div></div>
@@ -28899,6 +28965,7 @@ function renderChat(body){
         </div>
       </div>
     </div>
+    <aside class="cright" aria-label="What this chat is about"><button type="button" class="endbtn cr-x" data-ic="x" title="Close" aria-label="Close">×</button><div class="cright-in"></div></aside>
   </div>`;
   feed=$('#feed');chatEl=$('#chat');input=$('#input');sendBtn=$('#send');
   chatPickPlace();chatTitle();
@@ -28928,6 +28995,7 @@ function renderChat(body){
      single answer. These two selects change it for everything, everywhere. */
   loadModels();loadBrains();loadConfig();loadConvs();
   restoreDraft();
+  chatRightInit(body);
   if(currentConv)openConv(currentConv);else showWelcome();
   setRunning(RUNNING.has(currentConv));
   renderQueue();
@@ -29281,7 +29349,8 @@ async function openConv(cid){
   if(typeof taskDeskLeaving==='function')taskDeskLeaving(cid);   // a running task keeps its own desktop
   if(input&&currentConv!==cid)draftSave(currentConv,input.value);   // park the one you were typing
   currentConv=cid;
-  officeChatFollow();
+  officeChatFollow();document.querySelectorAll('.chatwrap.rdrawer').forEach(w=>w.classList.remove('rdrawer'));       // picked from the sheet: the chat is what they want to see now
+  if(chatRightShown())csdLoad(cid);
   restoreDraft(cid);
   if(typeof ethChipLoad==='function')ethChipLoad(cid);
   if(typeof chatModeLoad==='function')chatModeLoad(cid);
@@ -29368,7 +29437,7 @@ async function openConv(cid){
 function newChat(){
   if(typeof taskDeskLeaving==='function')taskDeskLeaving(null);
   currentConv=null;curBody=null;curThink=null;curText='';
-  officeChatFollow();
+  officeChatFollow();if(chatRightShown())csdLoad(null);
   if(feed){feed.innerHTML='';showWelcome()}
   setRunning(false);
   renderQueue();
@@ -31363,6 +31432,153 @@ function madeChange(name){
   setTimeout(()=>{if(typeof input==='undefined'||!input)return;
     if(!input.value.trim())input.value='In '+name+', change ';
     input.dispatchEvent(new Event('input'));input.focus();input.setSelectionRange(input.value.length,input.value.length)},60);
+}
+/* ---------------- the right side of a chat ----------------
+   Asked for as "Chat can be more intuitive with Chat on the centre and actions on the right, this can be done for the goals,
+   missions and everything else … everything I should be able to control through that and open their own panels too".
+
+   Beside a chat stands what it is about: the goal, the project or the app it belongs to, what waits for you, what is being
+   done this minute, what it made, and the services it used. Each has its controls here, and each opens its own window. With no
+   chat open it shows what waits, what is being done, and your goals and projects, one press from the chat of each.
+
+   It lists and decides nothing of its own. What the chat belongs to is /api/chat/side (chatside.py); a goal, a project and a
+   mission are read from their own routes; and a control is the function its own page calls, always given the id of the thing
+   it acts on, because another goal may be open in the Goals window at the same time.
+
+   Faces: GUI and SUI. A phone opens it as a sheet over the chat (the same drawing). TUI: `bento home`, `bento goals`,
+   `bento job` and `bento project` have the same controls. */
+var CSIDE={cid:undefined,d:null,goal:null,proj:null,app:null,seq:0,t:0,el:null,more:{}};
+function csdOpenIn(app,then){openApp(app);if(then)setTimeout(then,90)}
+async function csdLoad(cid){
+  const seq=++CSIDE.seq;if(CSIDE.cid!==cid)Object.assign(CSIDE,{cid,d:null,goal:null,proj:null,app:null,more:{}});
+  let d=null,goal=null,proj=null,app=null;
+  try{
+    if(!cid){await Promise.all([homeLoad(true),typeof goalsList==='function'?goalsList(true):null]);proj=await apiJSON('/api/projects').catch(()=>null)}
+    else{
+      d=await apiJSON('/api/chat/side/'+encodeURIComponent(cid));
+      const a=d.about||{};
+      if(a.kind==='goal')goal=await goalApi(goalUrl(a.id)).catch(()=>null);
+      else if(a.kind==='project')proj=await projApi(projUrl(a.id)).catch(()=>null);
+      else if(a.kind==='app')app=await apiJSON('/api/apps/'+encodeURIComponent(a.id)+'/versions').catch(()=>null);
+    }
+  }catch(e){d=CSIDE.d||{err:true}}
+  if(seq!==CSIDE.seq)return;
+  Object.assign(CSIDE,{d,goal,proj,app});csdPaint();
+}
+/* something changed: read it again in a moment, once however many said so, and only while somebody can see it */
+function csdNews(ms){if(!CSIDE.el||!CSIDE.el.isConnected||CSIDE.t)return;CSIDE.t=setTimeout(()=>{CSIDE.t=0;if(chatRightShown()&&!document.hidden)csdLoad(currentConv||null)},ms||350)}
+function csdPaint(){
+  const el=CSIDE.el;if(!el||!el.isConnected||kHeld('chatside',csdPaint))return;
+  const f=document.activeElement;if(f&&el.contains(f)&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)&&f.value){f.addEventListener('focusout',()=>setTimeout(csdPaint,60),{once:true});return}   // not under somebody typing an answer
+  const sc=el.scrollTop,keep=kKeep(el),d=CSIDE.d,kind=d&&d.about&&d.about.kind;
+  const parts=CSIDE.cid===undefined?[]:!CSIDE.cid?csdDesk():!d?[kText('Reading\u2026')]:d.err?[kNote('Couldn\u2019t read what this chat is about.','warn'),kBar({},kBtn('Try again',()=>csdLoad(CSIDE.cid)))]:
+    [kind==='goal'&&CSIDE.goal?csdGoal(CSIDE.goal):kind==='project'&&CSIDE.proj?csdProject(CSIDE.proj):kind==='app'?csdApp(d.about,CSIDE.app):null,csdYes(),csdWork(d,kind),csdMade(d.made),csdUsed(d.services),kind?null:csdFurther(d)];
+  el.replaceChildren(kRoot(kPage({},kStack(...parts))));keep();el.scrollTop=sc;
+}
+function csdMore(id,rows,n){return rows.length<=n||CSIDE.more[id]?kList(rows):kStack(kList(rows.slice(0,n)),kBar({},kBtn('Show all '+rows.length,()=>{CSIDE.more[id]=1;csdPaint()},{size:'sm',kind:'quiet'})))}
+
+/* ---- the goal ---- */
+function csdGoal(g){
+  const st=g.standing,m=g.mission,open=()=>goalOpen(g.id),s=m&&m.status,on=m&&m.state==='active',far=g.progress_words?g.progress_words.charAt(0).toUpperCase()+g.progress_words.slice(1):'';
+  const top=kCard({pic:roomPic('goal',g.id,'goal:'+g.id),eyebrow:'Your goal',title:g.title,sub:far?'':g.target||''},st.progress!=null?kMeter(st.progress,far):null,
+    kBar({},kChip(st.words,st.tone),g.left?kChip(g.left):null),
+    kBar({},kBtn('Open the goal',open,{size:'sm',icon:'k_flag'}),kBtn('Show me',()=>lookOpen({kind:'goal',id:g.id}),{size:'sm',icon:'sparkles'})));
+  top.dataset.side='goal';
+  const say=m?kNow({small:true,tone:(PURSUIT_NOW[s.state]||PURSUIT_NOW.asleep)[0],icon:(PURSUIT_NOW[s.state]||PURSUIT_NOW.asleep)[1],eyebrow:'Right now',title:s.title,line:s.line||'',
+    actions:[on?kBtn('Pause',()=>csdGo(pursuitDo('pause','','Paused. It does nothing until you say carry on.',{},m.id)),{size:'sm',icon:'k_pause'}):m.state==='paused'?kBtn('Carry on',()=>csdGo(pursuitDo('resume','','\u2713 Working again.',{},m.id)),{size:'sm',kind:'primary'}):null,
+      m.limits?kBtn('Limits',()=>goalLimits(m),{size:'sm',kind:'quiet'}):null].filter(Boolean)}):null;
+  if(say)say.dataset.side='now';
+  // what it asks: a plain question or a yes is answered here; what needs its whole card (before it starts, a change of way) is one press away
+  const asks=m?(m.waiting||[]):[],beside=new Set((m&&m.missions||[]).flatMap(x=>x.asks||[])),big=a=>a.first||a.kind==='brief'||a.kind==='turn';
+  const here=asks.filter(a=>!big(a)&&!(beside.has(a.id)&&a.kind!=='question')),far2=asks.some(big);
+  const ask=[far2?kAsk({title:'It needs your answer before it goes on'},[kBtn('Answer it',open,{kind:'primary',size:'sm'})]):null,...here.slice(0,2).map(pursuitWaiting),here.length>2?kBar({},kBtn('And '+(here.length-2)+' more',open,{size:'sm',kind:'quiet'})):null].filter(Boolean);
+  if(!m&&g.next)ask.push(goalStepCard(g));
+  if(!m)(g.questions||[]).slice(0,1).forEach(q=>ask.push(goalQuestionCard(g,q)));
+  const sent=m?[...new Map([...(m.missions||[]),...(m.sent||[])].map(x=>[x.id,x])).values()]:[],aims=(g.aims||[]).filter(a=>a.state!=='done'),done=(g.aims||[]).length-aims.length,has=g.has&&g.has.counts;
+  return kStack(top,ask.filter(Boolean).length?csdPart('asks','Needs you',...ask):null,say,
+    sent.length?csdPart('missions','Missions',csdMore('missions',sent.map(x=>missionRow(x,m,true)),3)):null,
+    aims.length?csdPart('way','The way there',kRoad(aims.slice(0,3).map(a=>({title:a.title,state:a.state==='todo'?'':a.state,sub:a.words||'',label:'Open '+a.title,on:()=>goalOpenAt(g.id,a.id)}))),aims.length>3||done?kText([done?done+' reached':'',aims.length>3?(aims.length-3)+' more after these':''].filter(Boolean).join(', ')):null):null,
+    csdPart('controls','Change it',kList([
+      kRow({lead:kMark('k_edit','','sm'),title:'The goal, its number or its day',on:()=>goalEditSheet(g)}),
+      has?kRow({lead:kMark('folder','','sm'),title:'What it has so far',sub:[has.files?kCount(has.files,'file','files'):'',has.findings?kCount(has.findings,'finding','findings'):''].filter(Boolean).join(', ')||'Nothing yet',on:open}):null,
+      g.tells?kRow({lead:kMark(g.tells.muted?'bell_off':'bell','','sm'),title:'News on your phone',sub:g.tells.muted?'Muted':'On',on:()=>phoneNewsSheet(g.tells,g.title,()=>csdNews(50))}):null].filter(Boolean))));
+}
+async function csdGo(p){await p;csdNews(30)}
+function csdPart(id,title,...kids){const s=kSec({title},...kids);s.dataset.side=id;return s}
+
+/* ---- the project ---- */
+function csdProject(p){
+  const top=kCard({mark:{icon:'k_layout',tint:p.tint},eyebrow:p.kind_label,title:p.title||p.name,sub:projStands(p)},
+    kBar({},kBtn('Open the project',()=>csdOpenIn('projects',()=>projOpen(p.name)),{size:'sm',icon:'k_layout'}),p.site?kBtn('See its page',null,{href:p.site_url||projUrl(p.name,'/site/'),out:true,size:'sm'}):null));
+  top.dataset.side='project';
+  const miss=(p.missions||[]).map(m=>csdMissionRow({name:m.name,title:m.title,enabled:m.enabled},p.tint)),off=(p.extensions||[]).filter(x=>x.state!=='connected').length;
+  const row=(icon,title,sub,tab)=>kRow({lead:kMark(icon,p.tint,'sm'),title,sub,on:()=>csdOpenIn('projects',()=>projOpen(p.name,tab))});
+  return kStack(top,miss.length?csdPart('missions','Missions',csdMore('missions',miss,4)):null,
+    csdPart('controls','Everything about it',kList([row('team','The team',kCount((p.team||[]).length,'person','people'),'team'),row('k_git','Versions',p.repo||'On this computer','code'),
+      row('k_puzzle','Services it needs',off?kCount(off,'to set up','to set up'):'All set up','extensions'),row('k_book','What it knows',kCount((p.knowledge||{}).memories||0,'thing','things'),'knowledge')])));
+}
+/* a mission wherever it is listed here: on it runs, off it opens where what it may do is read before it's turned on */
+function csdMissionRow(m,tint){
+  const open=()=>csdOpenIn('jobs',()=>jobStudio(m.name));
+  const r=kRow({lead:kMark('zap',tint||'','sm'),title:m.title,sub:m.enabled?'On':'Off. Open it to turn it on',on:open,acts:m.enabled?[kBtn('Run now',()=>jobRunNow(m.name),{size:'sm'})]:null});r.dataset.flow=m.name;return r;
+}
+
+/* ---- the app this chat is the panel of ---- */
+function csdApp(a,v){
+  const app={id:a.id,...(APPS['ua_'+a.id]||{}),name:(APPS['ua_'+a.id]||{}).title||a.title},n=((v||{}).versions||[]).length;
+  const top=kCard({pic:kAppPic(app),eyebrow:'Your app',title:app.name||a.title},kBar({},kBtn('Open it',()=>openApp('ua_'+a.id),{size:'sm',kind:'primary'}),kBtn('In App Studio',()=>csdStudio(a.id),{size:'sm'})));
+  top.dataset.side='app';
+  return kStack(top,csdPart('controls','Change it',kList([kRow({lead:kMark('shield','','sm'),title:'What it may do',on:()=>csdStudio(a.id,'access')}),
+    n?kRow({lead:kMark('k_git','','sm'),title:'Versions',sub:kCount(n,'saved','saved'),on:()=>csdStudio(a.id,'versions')}):null].filter(Boolean))));
+}
+
+function csdStudio(id,tab){csdOpenIn('studio',()=>{studioSelect(id);if(tab)setTimeout(()=>studioTab(tab),250)})}
+
+/* ---- the same on every chat ---- */
+function csdYes(){
+  const mine=Object.entries(typeof APPROVALS!=='undefined'?APPROVALS:{}).filter(([,ev])=>ev&&ev.conversation_id&&ev.conversation_id===CSIDE.cid);
+  return mine.length?csdPart('yes','Waiting for your yes',kList(mine.map(([id,ev])=>kRow({lead:kMark('shield','var(--warn)','sm'),title:(ev.card||{}).title||'A step',on:()=>approvalReveal(id),acts:[kBtn('Look',()=>approvalReveal(id),{size:'sm',kind:'primary'})]})))):null;
+}
+function csdWork(d,kind){
+  const live=(d&&d.working)||[];if(!live.length)return null;
+  return csdPart('work','Being done now',kStack(...live.slice(0,3).map(w=>{const c=homeWork(w);c.append(kBar({},kBtn('Stop',()=>{workStop(w);csdNews(800)},{size:'sm',kind:'quiet',icon:'stop'})));return c})));
+}
+function csdMade(items){
+  const rows=(items||[]).map(it=>{
+    if(it.kind==='app')return kRow({lead:kAppMark(it.icon,it.name,it.id,32),title:it.name,sub:it.waiting?'Needs your yes before it works':'App',on:()=>it.waiting?showConsent(it.id):openApp('ua_'+it.id),acts:[it.waiting?kBtn('Look',()=>showConsent(it.id),{size:'sm',kind:'primary'}):kBtn('Change it',()=>csdStudio(it.id),{size:'sm'})]});
+    if(it.kind==='mission')return csdMissionRow(it);
+    if(it.kind==='goal')return kRow({lead:kMark('k_flag','','sm'),title:it.name,sub:[it.state,it.left].filter(Boolean).join(' \u00b7 '),on:()=>goalOpen(it.id)});
+    if(it.kind==='project')return kRow({lead:kMark('k_layout','','sm'),title:it.title,sub:it.sub,on:()=>csdOpenIn('projects',()=>projOpen(it.name))});
+    return kRow({lead:kMark('folder','','sm'),title:it.name,sub:'File',on:()=>fileOpen(it.path,it.ext),acts:[kBtn('Download',()=>fileDownload(it.path),{size:'sm'})]});
+  });
+  return rows.length?csdPart('made','Made here',csdMore('made',rows,5)):null;
+}
+function csdUsed(list){
+  return (list||[]).length?csdPart('used','Services it used',kList(list.map(s=>kRow({lead:kLogo(s.name,s.title,'sm'),title:s.title,sub:kCount(s.n,'time','times'),on:()=>csdConn(s.name)})))):null;
+}
+function csdConn(id){STORE_TAB='extensions';CONN.open=id;openApp('store');refreshApp('store')}
+/* what an ordinary chat can become. Each starts where that thing is started, with this chat's words carried along */
+function csdFurther(d){
+  const said=(d.about||{}).title||'';
+  return csdPart('further','Take it further',kList([
+    kRow({lead:kMark('k_flag','','sm'),title:'Make it a goal',sub:'Bento works on it until it\u2019s reached',on:()=>goalStartNew(said)}),
+    kRow({lead:kMark('clock','','sm'),title:'Do it regularly',sub:'A mission, on a day and time you pick',on:()=>{JOBS.want=null;csdOpenIn('jobs',()=>jobGo('new'))}}),
+    kRow({lead:kMark('grid','','sm'),title:'Make an app of it',on:()=>csdSay('Make an app of this for me: ')}),
+    kRow({lead:kMark('k_puzzle','','sm'),title:'Connect a service',on:()=>csdConn('')}),
+    kRow({lead:kMark('k_phone','','sm'),title:'Carry on from your phone',on:()=>phoneSend()})]));
+}
+function csdSay(t){const i=$('#input');if(!i)return;i.value=t;i.dispatchEvent(new Event('input'));i.focus();i.setSelectionRange(t.length,t.length)}
+
+/* ---- no chat open: everything, one press from its chat ---- */
+function csdDesk(){
+  const h=(typeof HOME!=='undefined'&&HOME.d)||{},goals=(((typeof GOALS!=='undefined'&&GOALS&&GOALS.d)||{}).goals||[]).filter(g=>g.state==='active'&&coHere(g.company_name||'')),ps=((CSIDE.proj||{}).projects||[]).slice(0,4);
+  const chat=cid=>()=>{if(typeof convTab==='function')convTab('goals');openConv(cid)};
+  return [(h.waiting||[]).length?csdPart('waiting','Waiting for you',csdMore('waiting',h.waiting.map(w=>kRow(homeWait(w))),4)):null,
+    (h.working||[]).length?csdPart('work','Being done now',kStack(...h.working.slice(0,3).map(homeWork))):null,
+    goals.length?csdPart('goals','Your goals',csdMore('goals',goals.map(g=>{const t=goalTint(g),r=kRow({lead:kMark('k_flag',t,'sm'),title:g.title,sub:[g.progress_words,g.standing.words].filter(Boolean).join(' \u00b7 '),on:g.conversation_id?chat(g.conversation_id):()=>goalOpen(g.id)});r.dataset.goal=g.id;return r}),5)):null,
+    ps.length?csdPart('projects','Your projects',kList(ps.map(p=>kRow({lead:kMark('k_layout',p.tint,'sm'),title:p.title||p.name,sub:p.kind_label||'',on:()=>projChat(p.name,'')})))):null,
+    csdPart('further','Start something',kBar({},kBtn('A goal',()=>goalStartNew(),{size:'sm',icon:'k_flag'}),kBtn('A mission',()=>csdOpenIn('jobs',()=>jobGo('new')),{size:'sm',icon:'zap'}),kBtn('A project',()=>csdOpenIn('projects',()=>projStartNew()),{size:'sm',icon:'k_layout'}),kBtn('An app',()=>openApp('studio'),{size:'sm',icon:'grid'}))),
+  ];
 }
 /* ---------------- /goals, /missions and /projects in Chat ----------------
    The same answers a phone gets (slash.py), drawn here as a card in the chat: what you have, one of them, and the
@@ -70891,11 +71107,10 @@ function projOne(page){
   const co=p.company||{};
   const acts=[p.site?kBtn('Open its page',null,{href:p.site_url||projUrl(p.name,'/site/'),kind:'primary',out:true}):null,kBtn('Open in Chat',()=>projChat(p.name,''),{icon:'k_chat'}),
     kBtn('Edit',()=>projEditSheet(p),{icon:'k_edit'}),kBtn('Delete',()=>projDeleteSheet(p),{kind:'quiet',icon:'k_trash'})].filter(Boolean);
-  page.append(kHead({back:{label:'Projects',on:projBack},say:true,pic:projPic(p),eyebrow:(p.title||p.name)+' \u00b7 '+p.kind_label,
+  const head=kHead({back:{label:'Projects',on:projBack},say:true,pic:projPic(p),eyebrow:(p.title||p.name)+' \u00b7 '+p.kind_label,
     title:projStands(p),sub:(p.brief||{}).goal||p.line||'',actions:acts,
     facts:[p.goal?kBtn(p.goal.title,()=>goalOpen(p.goal.id),{size:'sm',icon:'k_flag'}):null,co.name?((co.made?'Its own company: ':'In ')+co.name):'No company',kCount((p.team||[]).length,'person','people'),
-      (p.knowledge||{}).memories?kCount(p.knowledge.memories,'thing it knows','things it knows'):null,p.repo?p.repo:'Repository on this computer'].filter(Boolean)}));
-  if(p.broken)page.append(kNote('Stopped while being made: '+p.broken+'. What was made is kept.','warn'));
+      (p.knowledge||{}).memories?kCount(p.knowledge.memories,'thing it knows','things it knows'):null,p.repo?p.repo:'Repository on this computer'].filter(Boolean)}),broken=p.broken?kNote('Stopped while being made: '+p.broken+'. What was made is kept.','warn'):null;
   const n={team:(p.team||[]).length,extensions:(p.extensions||[]).length,missions:(p.missions||[]).length};
   /* its chat, right here: the same conversation as Chat's Projects tab. Beside every tab on a wide
      window, its own tab on a narrow one. The panel is made once per conversation and moved into
@@ -70904,10 +71119,12 @@ function projOne(page){
   const tabs=(wide?[]:[['chat','Chat']]).concat(PROJ_TABS);
   if(wide&&PROJ.tab==='chat')PROJ.tab='overview';
   const main=kStack();
+  // with the chat in the middle the heading is part of what stands beside it
+  (wide&&kLay()==='chat'?main:page).append(...[head,broken].filter(Boolean));
   main.append(kTabs(tabs.map(([id,l])=>({id,label:l,n:n[id]})),PROJ.tab,id=>{PROJ.tab=id;PROJ.briefDirty=false;projPaint()}));
   if(PROJ.tab==='chat')main.append(projChatBox(p,560));
   else ({overview:projOverview,team:projTeam,knowledge:projKnowledge,extensions:projExtensions,missions:projMissions,code:projCode}[PROJ.tab]||projOverview)(main,p);
-  page.append(wide?kAside(main,projChatBox(p,680)):main);
+  page.append(wide?kBeside(main,projChatBox(p,680),projPaint):main);
 }
 function projChatBox(p,height){
   if(!p.chat)return kCard({mark:{icon:'k_chat',tint:p.tint},title:'Talk to the team here',sub:'The same chat as Chat\'s Projects tab. Its first message asks what the team needs to know.'},
@@ -71473,7 +71690,7 @@ function goalOne(page){
   if(!g.mission&&(g.aims||[]).length)main.append(goalWay(g));
   main.append(goalParts(g,acts));
   const b=goalBelief(g);
-  page.append(kAside(main,b?kStack(b,goalChatBox(g)):goalChatBox(g)));
+  page.append(kBeside(main,goalChatBox(g),goalPaint,{with:b}));
 }
 /* ---- letting Bento work on it by itself ------------------------------------------------------ */
 function goalShare(o){
@@ -72019,7 +72236,7 @@ function goalMissionPage(page,g){
   const d=GOALS.md,ok=g&&!g.error;
   if(!d||d.id!==GOALS.mid||!ok)return page.append(kHead({back:{label:ok?g.title:'The goal',on:()=>goalMissionBack()},title:'Mission'}),kText('Reading\u2026'));
   const main=missionPage(d,{here:true,back:{label:g.title,on:()=>goalMissionBack()},toGoal:aim=>goalMissionBack(aim||'')});
-  main.dataset.inGoal=g.id;page.append(kAside(main,goalChatBox(g)));
+  main.dataset.inGoal=g.id;page.append(kBeside(main,goalChatBox(g),goalPaint));
 }
 function goalAimSheet(g,a){
   const v={},set=k=>x=>{v[k]=x};
