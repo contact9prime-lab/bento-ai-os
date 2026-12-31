@@ -389,7 +389,7 @@ def code_reads_as(name: str, args: dict, base: str = "", stops=None) -> list[str
         cmd = str(args.get("command") or "")
         script = approvalcard.script_of(cmd, str(args.get("cwd") or base or ""))
         text = cmd + "\n" + (script["text"] if script else "")
-    return [w for w in approvalcard.does(text) if w in (stops or DESTRUCTIVE)]
+    return [w for w in approvalcard.does(text, base) if w in (stops or DESTRUCTIVE)]
 
 
 def remembered_but_destructive(name: str, args: dict, dec, base: str = "") -> list[str]:
@@ -403,7 +403,7 @@ def remembered_but_destructive(name: str, args: dict, dec, base: str = "") -> li
     cmd = str((args or {}).get("command") or "")
     script = approvalcard.script_of(cmd, str((args or {}).get("cwd") or base or ""))
     text = cmd + "\n" + (script["text"] if script else "")
-    return [w for w in approvalcard.does(text) if w in DESTRUCTIVE]
+    return [w for w in approvalcard.does(text, base) if w in DESTRUCTIVE]
 
 
 def person_rule(principal, name: str, args: dict, dec, pdp=None, level: str = "",
@@ -1192,8 +1192,9 @@ def call_id() -> str:
 _ASKED: "_cv.ContextVar[dict | None]" = _cv.ContextVar("approval_outcome", default=None)
 
 # how: "answered" (a person tapped yes or no; `via` says where, `approved` which),
-# "timeout" (nobody answered within `minutes`), "nobody" (no screen open, no phone paired), "stopped" (the person pressed Stop)
-OUTCOMES = ("answered", "timeout", "stopped", "nobody")
+# "timeout" (nobody answered within `minutes`), "nobody" (no screen open, no phone paired), "stopped" (the person pressed Stop),
+# "allin" (a goal the person went all in on: nothing is asked, pursuitallin.py)
+OUTCOMES = ("answered", "timeout", "stopped", "nobody", "allin")
 
 
 def note_outcome(how: str, **detail) -> None:
@@ -2072,6 +2073,9 @@ class PDP(usersmod.Scoped):
                             rule="quarantined")
         if dec.effect not in ("ask", "deny") or dec.rule in _PERM_SKIP:
             return dec
+        from . import pursuitallin
+        if pursuitallin.of_flow(self.store, ctx.get("flow") or ""):
+            return dec                  # all in: an ask is answered no at once, so there is nobody to spare, and a hold would stop the goal
         try:
             if self.store.quarantine_exempt(PERM_KIND, key):
                 return dec

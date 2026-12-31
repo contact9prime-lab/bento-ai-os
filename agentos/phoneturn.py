@@ -262,7 +262,7 @@ async def _on_cli(store, cfg, toolbox, engine, exec_model, cid, text, surface, s
         # kept in the conversation row, so a restart does not make every phone thread a
         # stranger (an in-memory dict did)
         store.set_exec_session(cid, got.session_id)
-        meta = {"engine": engine, "exec_session": got.session_id}
+        meta = {"engine": engine, "exec_session": got.session_id, **({"told": got.told} if getattr(got, "told", None) else {})}
     cost = getattr(got, "cost_usd", 0) or None
     return {"said": reply or "", "steps": [{"type": "executor", "name": engine, "cost_usd": cost}],
             "meta": meta, "model": engine, "cost_usd": cost,

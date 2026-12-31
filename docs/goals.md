@@ -289,7 +289,24 @@ A goal Bento works on uses your AI, so it has limits for a day: how much AI, and
 - **When a goal stops at a limit** it asks whether to carry on. *Carry on now* is for today. *Stop asking me this* takes
   that daily limit off for that goal, so it doesn't ask again. **Limits** puts it back.
 - **What stays as it is:** your AI plan's own limit, and what a goal posts, sends or spends. Those still ask you.
+- **On hold.** A permission its agents asked for again and again is stopped. **Limits** lists it, with **Let it go**.
 - Only you change limits. No agent can, and each change is in the Ledger.
+
+### Go all in
+
+For a goal you just want done. **Go all in** is under the goal's title, and in **Limits**.
+
+![A goal that is all in: nothing waits but a message to send, and what it went on without](screenshots/goal-all-in.png)
+
+- **No daily limit.** It thinks and works as often as it needs to. Your AI plan's own limit still counts, so it can use a lot of it.
+- **No pop-ups.** Its calculations run. A step that would still need your yes is turned down, its agent finds another way,
+  and the page lists what it **went on without**.
+- **It decides small things itself** and says what it took. Tell it if that's wrong.
+- **When it's reached it keeps watch**, a few times a day, and goes back to work if it slips.
+- **What never changes:** posts, messages, orders and spending wait for you, or keep to what you allowed. What must be settled before a goal starts is still asked first.
+
+Press it again to turn it off. Its limits and its questions come back as they were. On Telegram and WhatsApp it's a button on
+the goal (`/goals 1 all in`). In a terminal: `bento goals all-in "pottery class"`, and `off` after it.
 
 In a terminal: `bento mission limits "pottery class" --limit tokens=none --limit looks=96`, with `--all` for every goal
 and `--new` for the ones you start from now on.

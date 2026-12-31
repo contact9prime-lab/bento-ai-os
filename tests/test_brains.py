@@ -190,9 +190,10 @@ def test_executor_model_reads_the_config_key_not_a_guess():
     assert execmod.executor_model(c, "hermes") == ""
 
 
-def test_claude_code_can_be_held_to_a_version():
+def test_claude_code_can_be_held_to_a_version(monkeypatch):
     """Reported as "for the Claude Code, I don't have an option to select the model with the versions"."""
     from agentos import fabric, modelcatalog
+    monkeypatch.setattr(execmod, "probe", lambda i, refresh=False: {"installed": True, "present": True, "version": "2", "path": "/usr/bin/claude"})      # a build machine has no Claude Code
     c = cfg()
     ok, said = execmod.set_brain(c, "claude-code", "claude-opus-5-5", MODELS)
     assert ok and said.endswith("Opus 5.5") and execmod.executor_model(c, "claude-code") == "claude-opus-5-5"

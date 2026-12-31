@@ -19,7 +19,7 @@ import time
 #: how many sessions a phone lists; older ones stay in Chat on the desktop
 KEEP = 10
 NAME_MAX = 48
-COMMANDS = ("/new", "/sessions", "/resume")
+COMMANDS = ("/new", "/incognito", "/sessions", "/resume")
 BUSY = "⏳ I'm still answering in this session. Switch once that's done."
 
 
@@ -150,6 +150,11 @@ def handle(store, channel: str, key, title: str, current: str, text: str,
         return {"say": "✦ New session" + (f", {named}" if named else "")
                        + ". The one before is kept: /sessions lists them.",
                 "cid": cid, "rows": [], "new": True}
+    if cmd == "/incognito":
+        from . import incognito
+        cid = start(store, channel, key, title, arg or "incognito")
+        incognito.mark(store, cid)
+        return {"say": "✦ A new session, incognito. " + incognito.WORDS.split(": ", 1)[1].capitalize() + " /new goes back to an ordinary one.", "cid": cid, "rows": [], "new": True}
     hit, why = pick(rows, arg)
     if not hit:
         return {"say": why, "cid": "", "rows": []}

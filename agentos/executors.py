@@ -137,6 +137,7 @@ class Envelope:
     images: tuple = ()
     # An admin's written yes for the two things a jail cannot make safe (Settings → Executors).
     unjailed_ok: bool = False           # Bash on a machine with no jail
+    told: dict = field(default_factory=dict)      # what the turn was told, part by part (turncontext.compose)
     shell_for_accounts: bool = False    # Bash for non-admins: the CLI's credentials are in reach
 
     def describe(self) -> str:
@@ -330,6 +331,7 @@ class Run:
     model: str = ""                # what actually answered, reported by the CLI
     cost_usd: float = 0.0
     turns: int = 0
+    told: dict = field(default_factory=dict)      # what it was told (Envelope.told), for a caller that keeps the reply
     final: str = ""                # its last message alone: the answer, without the notes said between steps
     denials: list = field(default_factory=list)
     stopped: bool = False
@@ -700,8 +702,8 @@ async def forward(engine: str, text: str, cfg: dict, workspace_default: str,
     mine = bool(team) and not team.get("taint") and not team.get("only")
     # a scheduled job's door (Scheduler.run_prompt): its few tools, and the memory note it had
     job = bool(team) and team.get("surface") == "task"
-    mind = await mind_note(cfg, team.get("toolbox"), team.get("store"), team.get("space_id", ""),
-                           team.get("conversation_id", ""), text) if mine else ""
+    mind = await mind_parts(cfg, team.get("toolbox"), team.get("store"), team.get("space_id", ""),
+                           team.get("conversation_id", ""), text) if mine else []
     token = open_team_door(env, cfg, team.get("toolbox"), team.get("store"), sink,
                            team.get("approver"), conversation_id=team.get("conversation_id", ""),
                            surface=team.get("surface", "gui"), text=text,
@@ -732,6 +734,7 @@ async def forward(engine: str, text: str, cfg: dict, workspace_default: str,
     # (Run.steer); Telegram does, so a second message reaches the turn in flight
     env.steerable = bool(steerable) and engine == "claude-code"
     run = run or Run(engine=engine)
+    run.told = env.told
     cos: list = []
     if build and build.get("store") is not None:
         from . import chatapp
@@ -793,7 +796,7 @@ DOOR_LINE = ("- Bento's own tools reach you as mcp__bento__*: your team, its dep
 
 
 MAX_UI_CONTEXT = 4096     # what a page may add to a prompt
-MAX_CONTEXT = 24000       # what a forwarded turn's system prompt may hold, this OS's notes included
+MAX_CONTEXT = 48_000      # a last limit; what a turn is told is fitted to turncontext.LIMIT, whole parts at a time
 
 
 def context_for(ui_context: str) -> str:
@@ -2297,7 +2300,7 @@ PARTS_DOOR_TOOLS = tuple(t for f in _parts.FAMILIES.values() for k in ("read", "
                          if t not in TEAM_TOOLS + APPS_DOOR_TOOLS)
 DOOR_TOOLS = (TEAM_TOOLS + PARTS_DOOR_TOOLS + WORKSPACE_DOOR_TOOLS + CAPABILITY_DOOR_TOOLS + STAGE_DOOR_TOOLS + BIG_DOOR_TOOLS + WORK_DOOR_TOOLS + STAGE_FILE_TOOLS + MAKER_DOOR_TOOLS
               + FILES_DOOR_TOOLS + MIND_DOOR_TOOLS + REGISTRY_DOOR_TOOLS + APPS_DOOR_TOOLS)
-MIND_CHARS = 6000
+MIND_CHARS = 9000
 
 
 def now_line() -> str:
@@ -2339,7 +2342,7 @@ def mind_rule(prefix: str = "mcp__bento__") -> str:
     """Where a forwarded lead keeps what it learns. Short, and near the top: a rule at the
     end of a long context is the one that is not followed."""
     return (f"\n\nMEMORY. This machine keeps the person's memory, you do not. What it holds now "
-            f"is at the end of this note. Use it quietly: bring up their health, money or home only when this "
+            f"is above, under WHAT THIS MACHINE REMEMBERS. Use it quietly: bring up their health, money or home only when this "
             f"job needs it. Look further with {prefix}recall and {prefix}kg_query "
             f"before you say you don't know something about them. When they tell you something "
             f"worth keeping (a preference, a fact about them or their work, a decision, a rule "
@@ -2356,29 +2359,37 @@ def mind_rule(prefix: str = "mcp__bento__") -> str:
 
 async def mind_note(cfg: dict, toolbox, store, space_id: str = "", conversation_id: str = "",
                     query: str = "", door: bool = True) -> str:
+    """`mind_parts` as one text, for a run that is told a few things and not a chat's worth of them."""
+    return "".join("\n\n" + t.strip("\n") for _, t in await mind_parts(cfg, toolbox, store, space_id, conversation_id, query, door) if t.strip())
+
+
+async def mind_parts(cfg: dict, toolbox, store, space_id: str = "", conversation_id: str = "",
+                     query: str = "", door: bool = True) -> list[tuple[str, str]]:
     """What a forwarded lead knows: the same memory, knowledge-graph facts, installed skills
     and connected servers the built-in lead's prompt carries (agent.memory_text, skills_text,
     mcp_text: one reading for both). `door` False is a turn with no tools of this OS (a
     schedule): it reads the memory and is told nothing about tools it has not got."""
-    if store is None:
-        return ""
-    from .agent import mcp_text, memory_text, skills_text
+    from . import incognito
+    if store is None or incognito.on(store, conversation_id):
+        return []
+    from .agent import MEMORY_IS_DATA, mcp_text, memory_text, skills_text
+    from .turncontext import fit
     try:
         mem, _z = await memory_text(cfg, store, space_id, conversation_id, query)
     except Exception:
         mem = ""
-    out = ""
+    out: list[tuple[str, str]] = []
     if mem.strip():
-        out += "\n\nWHAT THIS MACHINE REMEMBERS FOR THE PERSON:\n" + mem.strip()[:MIND_CHARS]
+        out.append(("knows", "WHAT THIS MACHINE REMEMBERS FOR THE PERSON. You know this already, so use it before you look anything up:\n" + fit(mem, MIND_CHARS, MEMORY_IS_DATA)))
     if door:
         try:
             from . import appservices
             apps_note = appservices.note(store, tool="mcp__bento__ask_app")
             if apps_note:
-                out += "\n\n" + apps_note
-            out += skills_text(store, tool="mcp__bento__use_skill")
-            out += mcp_text(toolbox, how="call their tools through mcp__bento__use_connected_tool",
-                            native="mcp__bento__find_tools lists the rest")
+                out.append(("apps", apps_note))
+            out.append(("skills", skills_text(store, tool="mcp__bento__use_skill", query=query)))
+            out.append(("services", mcp_text(toolbox, how="call their tools through mcp__bento__use_connected_tool",
+                                             native="mcp__bento__find_tools lists the rest")))
         except Exception:
             pass
     return out
@@ -2582,7 +2593,7 @@ COMPANY_DOOR_LINE = ("\n\nYou can open another of the person's companies or star
 def open_team_door(env: "Envelope", cfg: dict, toolbox, store, emit, approver,
                    conversation_id: str = "", surface: str = "gui", space_id: str = "",
                    text: str = "", taint: list | None = None, only: tuple | None = None,
-                   mind: str = "") -> str:
+                   mind="") -> str:
     """Give a forwarded chat turn a way to hand work to the person's specialists.
 
     A forwarded turn has the executor's own tools and knew nothing of the team, so
@@ -2617,6 +2628,10 @@ def open_team_door(env: "Envelope", cfg: dict, toolbox, store, emit, approver,
     async def _quiet(_ev):
         pass
     door = tuple(only) if only else DOOR_TOOLS     # a linked team's task: the team tools only
+    from . import incognito as _incog
+    plain = not only and _incog.on(store, conversation_id)     # nothing personal read, nothing personal kept (incognito.py)
+    if plain:
+        door = tuple(t for t in (*WORKSPACE_DOOR_TOOLS, *CAPABILITY_DOOR_TOOLS, *STAGE_DOOR_TOOLS, *BIG_DOOR_TOOLS, *STAGE_FILE_TOOLS, *MAKER_DOOR_TOOLS, "schedule_task") if t not in _incog.PERSONAL)
     # Who does THIS request, worked out from the team before the door is cut (dispatch.py)
     dec = None
     if "delegate" in door and not only and text:
@@ -2640,6 +2655,13 @@ def open_team_door(env: "Envelope", cfg: dict, toolbox, store, emit, approver,
     token = mcpbridge.open_session(agent, schemas, label="chat team door", max_calls=40)
     port = int(os.environ.get("AGENTOS_BOUND_PORT") or (cfg or {}).get("port", 8321) or 8321)
     env.team_mcp = (f"http://127.0.0.1:{port}/api/mcp/run/{token}", token)
+    if plain:
+        from . import stage as _stage
+        from . import turncontext as _tc
+        env.context, env.told = _tc.compose([("base", (env.context or "").replace(NO_DOOR_LINE, DOOR_LINE)), ("you", _incog.NOTE), ("reply", finish_line()),
+            ("stage", _stage.note(cfg, tool="mcp__bento__show_scene", surface=surface, text=text, shown=_stage.kinds_shown(store, conversation_id)))])
+        env.told["incognito"] = True
+        return token
     try:
         from . import company as _company
         grouped = _company.not_on_the_list(cfg, store)
@@ -2647,6 +2669,7 @@ def open_team_door(env: "Envelope", cfg: dict, toolbox, store, emit, approver,
         route = _company.route_note(cfg, store, "mcp__bento__") if "delegate" in door else ""
     except Exception:
         grouped, dept_note, route = set(), "", ""
+    asked = ""                  # what this request is about, apart from the rules on who does it
     # Who does THIS request, worked out from the team (dispatch.py), said before the rules;
     # in firm mode the lead's own work tools are off for the turn when a department clearly
     # owns it. Only the person's own lead: a linked team's or a Zero's task (`only`) keeps
@@ -2655,20 +2678,20 @@ def open_team_door(env: "Envelope", cfg: dict, toolbox, store, emit, approver,
         try:
             from . import dispatch as _dispatch
             from . import users as _users
-            route = _dispatch.line(dec, "mcp__bento__") + route
+            asked = _dispatch.line(dec, "mcp__bento__")
             # what the person already chose for this kind of work goes before who does it
             from . import ways as _ways
             # and the kind of work, when it needs an account somewhere: which services people
             # here use for it and whether to ask first (needs.py), after a way they recorded
             from . import needs as _needs
-            route = _needs.line(_needs.decide(cfg, store, text, space_id, _needs.live_of(toolbox),
-                                              conversation_id), "mcp__bento__") + route
-            route = _ways.line(cfg, store, text, space_id, prefix="mcp__bento__") + route
+            asked = _needs.line(_needs.decide(cfg, store, text, space_id, _needs.live_of(toolbox),
+                                              conversation_id), "mcp__bento__") + asked
+            asked = _ways.line(cfg, store, text, space_id, prefix="mcp__bento__") + asked
             # a goal they keep, or one they just said: the first thing, because it decides what is
             # made of everything else (goals.py)
             from . import goals as _goals
             from . import pursuit as _pursuit
-            route = _pursuit.line(store, text, "mcp__bento__", cfg) + _goals.line(cfg, store, text, conversation_id, space_id, "mcp__bento__", toolbox=toolbox) + route
+            asked = _pursuit.line(store, text, "mcp__bento__", cfg) + _goals.line(cfg, store, text, conversation_id, space_id, "mcp__bento__", toolbox=toolbox) + asked
             if _dispatch.firm(dec):
                 env.tools = tuple(t for t in env.tools if t not in _dispatch.OWN_WORK_CLI) or _dispatch.LOOK_CLI
             _dispatch.begin(_users.current() or "", conversation_id, text, dec, space_id)
@@ -2682,15 +2705,21 @@ def open_team_door(env: "Envelope", cfg: dict, toolbox, store, emit, approver,
     stage_note = ""
     if conversation_id:
         from . import stage as _stage
-        stage_note = "\n\n" + _stage.note(cfg, tool="mcp__bento__show_scene", surface=surface)
-    env.context = (env.context or "").replace(NO_DOOR_LINE, DOOR_LINE) \
-        + identity_note(cfg, store, company=False, space_id=space_id) \
-        + route + "\n\n" + finish_line() + (mind_rule() if mind and "remember" in door else "") \
-        + stage_note + dept_note + COMPANY_DOOR_LINE \
-        + team_note(subs, in_departments=grouped) + _twin_note(cfg) + _self_note(cfg, store, door) \
-        + linked_note(cfg, store) + _zero_note(cfg) \
-        + _pool_note(door) \
-        + workspace_note() + _recordings_note(door) + capability_note() + mind
+        stage_note = _stage.note(cfg, tool="mcp__bento__show_scene", surface=surface, text=text, shown=_stage.kinds_shown(store, conversation_id))
+    from . import turncontext as _tc
+    told = [(k, v) for k, v in mind] if isinstance(mind, list) else [("knows", mind)]
+    env.context, env.told = _tc.compose([
+        ("base", (env.context or "").replace(NO_DOOR_LINE, DOOR_LINE)),
+        ("you", identity_note(cfg, store, company=False, space_id=space_id)),
+        ("request", asked), ("request", _tc.skill_line(store, text, "mcp__bento__") if mind else ""),
+        *told,
+        ("reply", finish_line()), ("reply", mind_rule() if mind and "remember" in door else ""),
+        ("who", route), ("company", dept_note), ("missions", COMPANY_DOOR_LINE), ("team", team_note(subs, in_departments=grouped) + _twin_note(cfg)),
+        ("stage", stage_note), ("machine", _self_note(cfg, store, door)), ("linked", linked_note(cfg, store)), ("zero", _zero_note(cfg)), ("pool", _pool_note(door)),
+        ("windows", workspace_note()), ("recordings", _recordings_note(door)), ("finding", capability_note())])
+    if env.told["left_out"] and store is not None:
+        with contextlib.suppress(Exception):
+            store.log("system", "a chat turn had no room for: " + ", ".join(env.told["left_out"]) + f" ({env.told['chars']:,} characters sent)", conversation_id=conversation_id or None)
     return token
 
 

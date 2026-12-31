@@ -563,8 +563,16 @@ _DOES = (
 )
 
 
-def does(text: str) -> list[str]:
-    t = str(text or "")
+def _not_theirs(text: str, base: str = "") -> str:
+    """The text with the person's own workspace said as that. On a machine with accounts it is inside ~/.agentos, so every script that named a
+    file of theirs read as reaching Bento's own data, and asked. A way out of it (/..) is left as it is."""
+    b = str(base or "").rstrip("/")
+    return re.sub(re.escape(b) + r"(?![\w.-])(?!/+\.\.)", "WORKSPACE", text) if len(b) > 3 and ".agentos" in b else text
+
+
+def does(text: str, base: str = "") -> list[str]:
+    """`base` is the person's own folder: naming it isn't reaching Bento's data."""
+    t = _not_theirs(str(text or ""), base)
     return [w for w, rx in _DOES if re.search(rx, t, re.I)]
 
 
@@ -717,7 +725,7 @@ def meaning(name: str, args: dict, who: str, hidden: list[dict], script: dict | 
         code, file, lang = code_of(name, args)
         if code:
             from . import scriptwords
-            r = scriptwords.read(code, file, lang)
+            r = scriptwords.read(code, file, lang, base)
             lines.append(f"{who} wants to {'change' if old is not None else 'save'} a {r['lines']}-line {lang} script, {file}, in {place(path, base)}. Saving it runs nothing yet.")
             if r["about"]:
                 lines.append(f'It says it is for: "{r["about"].rstrip(". ")}".')
@@ -745,7 +753,7 @@ def meaning(name: str, args: dict, who: str, hidden: list[dict], script: dict | 
         why = str(args.get("purpose") or "").strip().rstrip(".")
         lines.append(f"{who} wants to run {'a line' if n == 1 else f'{n} lines'} of Python on this computer, once."
                      + ("" if why else " It didn't say what for."))
-        found, uses = does(code), touches(code)
+        found, uses = does(code, base), touches(code)
         if uses:
             lines.append(uses)
         lines.append(("Read from its text, it " + _join(found) + ". " if found else "Nothing in its text writes files, deletes or goes online. ") + "That is a reading, not a check.")
@@ -756,7 +764,7 @@ def meaning(name: str, args: dict, who: str, hidden: list[dict], script: dict | 
                      + (f". It says it is for: {str(args['_about']).rstrip('. ')}." if args.get("_about") else "."))
         if args.get("_changed"):
             lines.append("It changed since you approved it. The changes are first below.")
-        found = does(text)
+        found = does(text, base)
         if touches(text):
             lines.append(touches(text))
         lines.append(("Read from its text, it " + _join(found) + ". That is a reading, not a check. " if found else "")
@@ -820,7 +828,7 @@ def card(name: str, args: dict, said: str = "", offer: dict | None = None,
     if code:
         # said in words, what it touches in the same rows every time, and the few lines that matter (scriptwords.py)
         from . import scriptwords
-        r = scriptwords.read(code, file, lang)
+        r = scriptwords.read(code, file, lang, base)
         now = changed(old, code) if old is not None else {}
         told_ = {**r, "file": file, "saves": name in WRITES, "where": place(path, base) if name in WRITES else "", "id": hashlib.sha256(code.encode()).hexdigest()[:16],
                  **({"change": {"added": now["added"], "removed": now["removed"], "main": scriptwords._cut(now["text"].splitlines(), 1, len(now["text"].splitlines()))}} if now else {})}

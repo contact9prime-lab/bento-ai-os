@@ -46,12 +46,13 @@ function goalPaper(m){
   return m.paper?kBar({},kNote('On paper. Orders are written down and nothing is spent. '+m.paper_words),!m.ready?null:kBtn('Use real money',async()=>{if(await osConfirm('Use real money?','Each order asks you first, until you allow a kind. Practice results stay marked as practice.',{confirmText:'Use real money'}))pursuitDo('real','','It asks you before each order.')},{size:'sm',kind:'quiet'})):null;
 }
 function goalLimitsBtn(m){const b=kBtn('Limits',()=>goalLimits(m),{size:'sm',kind:'quiet'});b.dataset.limit='open';return b}
+function goalAllInBtn(m){const a=m.allin||{},b=kBtn(a.on?(a.watching?'All in \u00b7 keeping watch':'All in'):'Go all in',()=>goalAllIn(m),{size:'sm',icon:a.on?'check':'zap'});b.dataset.allin='open';b.setAttribute('aria-pressed',!!a.on);return b}
 function goalPause(){return kBtn('Pause',()=>pursuitDo('pause','','Paused. It does nothing until you say carry on.'),{size:'sm',kind:'quiet',icon:'k_pause'})}
 /* a button on something that holds it up goes to the thing: the question on this page, its limits, the mission, the research */
 function goalHeldGo(g,m,h){
   const a=h.go;if(!a)return null;
   const find=()=>{const r=goalRoot();return r&&(r.querySelector('[data-ask="'+a.arg+'"]')||(a.at?r.querySelector('[data-onnow] [data-mission="'+a.at+'"],[data-atwork] [data-mission="'+a.at+'"]'):null))};
-  const on={resume:()=>pursuitDo('resume','','\u2713 Working again.'),limits:()=>goalLimits(m),research:()=>goalTab('study'),mission:()=>missionOpen(a.arg,true),
+  const on={resume:()=>pursuitDo('resume','','\u2713 Working again.'),limits:()=>goalLimits(m),allin:()=>goalAllIn(m),research:()=>goalTab('study'),mission:()=>missionOpen(a.arg,true),
     ask:()=>{if(kSeek(find()))return;PURSUIT.asks=m.id;GOALS.tab='now';goalPaint();if(kSeek(find()))return;GOALS.tab='way';GOALS.stop='';goalPaint();kSeek(find())}}[a.do];
   return on?kBtn(a.label,on,{size:'sm',kind:h.tone==='warn'?'':'quiet'}):null;
 }
@@ -69,7 +70,7 @@ function goalPulse(g,m,inside){
   const c=kNow({small:true,tone,icon,title:s.title,line:yes?'\u201c'+yes.x.title+'\u201d: '+s.line:inside?'':many&&outs.length?outs.length+' missions are out for this goal.':s.line,links:yes?kLinks('',[kInLink('Open this mission',()=>missionOpen(yes.x.id,true),'What it was sent to do, and what it did')]):null,box:s.card?pursuitCardBox(s.card):inside||null,facts:[s.since&&on?kClock(s.since,s.state==='yes'||s.state==='question'?'Waiting ':'For '):'',s.also,PURSUIT.since&&s.state==='asleep'?'New since you looked: '+PURSUIT.since:''].filter(Boolean),
     actions:[...(yes?pursuitYes(yes.ask,true):[]),see,on&&s.state==='asleep'?kBtn('Wake it now',()=>pursuitDo('wake','','It\u2019s looking now.'),{size:'sm'}):null,
       nx&&nx.can&&nx.at?kBtn('Do it now',()=>pursuitDo(nx.yours?'wake':'next-now',nx.title,'It\u2019s on it.'),{size:'sm'}):null,
-      on?goalPause():m.state==='paused'?kBtn('Carry on',()=>pursuitDo('resume','','\u2713 Working again.'),{size:'sm',kind:'primary'}):null].filter(Boolean),held});
+      on&&m.limits?goalLimitsBtn(m):null,on?goalPause():m.state==='paused'?kBtn('Carry on',()=>pursuitDo('resume','','\u2713 Working again.'),{size:'sm',kind:'primary'}):null].filter(Boolean),held});
   c.dataset.pulse=s.state;if(yes)c.dataset.ask=yes.ask.id;return c;
 }
 /* the yes the goal waits for, when it is one of its missions': {ask, x: the mission} */

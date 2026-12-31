@@ -41,7 +41,7 @@ def rows(store, days: float = 14, query: str = "", space: str = "", skip: str = 
     since, out = (now or time.time()) - max(0.04, float(days or 14)) * 86400, []
     hits = chattabs.search(store, query, 200) if query else None
     for c in store.list_conversations(400, space):
-        if (c.get("updated_at") or 0) < since or c["id"] == skip or str(c.get("origin") or "") in chattabs.AUTO + ("zero", "team", "freetalk"):
+        if (c.get("updated_at") or 0) < since or c["id"] == skip or str(c.get("origin") or "") in chattabs.AUTO + ("zero", "team", "freetalk") or c.get("incognito"):
             continue
         if hits is not None and c["id"] not in hits:
             continue

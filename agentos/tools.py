@@ -2697,6 +2697,9 @@ class Toolbox(usersmod.Scoped):
         """One scene of the answer onto the person's Stage (agentos/stage.py). The chat is
         the agent's (`_conv`, injected by the loop), never the model's."""
         from . import stage as stagemod
+        asks = str(spec.pop("how", "") or "")
+        if asks in ("blueprint", "model") and not (spec.get("parts") or spec.get("solids")):
+            return stagemod.how(asks)
         try:
             scene, dropped = stagemod.clean({"kind": kind, "title": title, **spec})
             if scene.get("asset") and not self.store.asset_get(scene["asset"]):
@@ -10331,6 +10334,7 @@ STAGE_TOOL_SCHEMAS = [
         "parameters": {"type": "object", "properties": {
             "kind": {"type": "string", "enum": ["chart", "map", "numbers", "timeline", "steps", "table",
                                                 "image", "video", "film", "blueprint", "model"]},
+            "how": {"type": "string", "enum": ["blueprint", "model"], "description": "asks how to make one; shows nothing"},
             "title": {"type": "string", "description": "a few words"},
             "caption": {"type": "string", "description": "one or two sentences: what to notice"},
             "say": {"type": "string", "description": "read aloud instead"},

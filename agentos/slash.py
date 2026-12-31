@@ -134,6 +134,19 @@ async def _goals(ctx, arg: str, where: str) -> dict:
     p = goalwork.mission(store, g["id"])
     if p and low in ("pause", "resume", "wake", "rethink"):
         return await _think(ctx, p, low, ref)
+    if p and low.startswith(("all in", "allin")):               # the person's switch, from their own chat: no agent tool reaches it (pursuitallin.py)
+        from . import pursuitallin as ai
+        what = low.replace("allin", "all in")[6:].strip()
+        if what == "off":
+            ai.turn_off(cfg, store, p["id"])
+        elif what == "yes":
+            ai.turn_on(cfg, store, p["id"], via="your chat")
+        else:
+            on = ai.is_on(p)
+            return out(f"**{'All in' if on else ai.TITLE}**\n" + (f"Since {ai.view(cfg, store, p, time.time())['since']}: no daily limit, and it doesn't stop to ask." if on else ai.WORDS),
+                       [_b("Turn it off", ref + " all in off") if on else _b("Yes, go all in", ref + " all in yes"), _b("See the goal", ref)])
+        await _changed(ctx, "goals")
+        return out("⚡ All in. It works until this is done, and tells you when it is." if what == "yes" else "✓ Off. Its limits are back, and it asks you again.", [_b("See the goal", ref)])
     if low == "show":
         return out("", picture={"kind": "mission", "id": p["id"]} if p else {"kind": "goal", "id": g["id"]}, open={"app": "goals", "id": g["id"]})
     if low == "here":
@@ -161,6 +174,7 @@ async def _goals(ctx, arg: str, where: str) -> dict:
     return out("\n".join(x for x in lines if x is not None) + _asks(waits), [*_answers(waits),
         _b("✓ I did it", ref + " did") if mine else None, _b("Not today", ref + " later") if mine else None,
         *_look_in(ctx, g, v, ref), _b("💬 Talk about it here", ref + " here") if where != "chat" else None, _b("Show me", ref + " show"),
+        _b("Go all in", ref + " all in") if p and p["state"] == "active" else None,
         _b("Carry on", ref + " resume") if v["state"] == "paused" else _b("Pause", ref + " pause")], open={"app": "goals", "id": g["id"]})
 
 

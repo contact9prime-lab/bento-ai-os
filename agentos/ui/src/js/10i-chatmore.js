@@ -27,6 +27,7 @@ var CHAT_SLASH=[
   {c:'paths',d:'Every way this chat took: go back, take another, compare'},
   {c:'edit',d:'Edit your last message'},
   {c:'new',d:'Start a new chat'},
+  {c:'incognito',d:'A chat that ignores what Bento knows about you'},
   {c:'clear',d:'Wipe this chat'},
   {c:'mode',a:'ask, auto or dont',d:'How much this chat asks you'},
   {c:'story',a:'question',d:'Answer it as a story on the Stage'},
@@ -280,6 +281,7 @@ function chatSlashRun(text){
   else if(c==='paths')chatPathsOpen(currentConv,feed);
   else if(c==='edit')chatEditLast();
   else if(c==='new')newChat();
+  else if(c==='incognito'){if(!incogOn())incogToggle()}
   else if(c==='clear')clearSession();
   else if(c==='mode'){const v={ask:'ask',auto:'auto',dont:'dont',"don't":'dont',account:''}[arg.toLowerCase()];
     if(v===undefined)toast('Say /mode ask, /mode auto or /mode dont');else if(typeof chatModeSet==='function')chatModeSet(v)}

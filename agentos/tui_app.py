@@ -803,6 +803,11 @@ class AgentTUI(App):
             if text:
                 e.input.value = ""
                 self.query_one("#chatlog", RichLog).write(f"\n[b]you[/]  {text}")
+                if text in ("/incognito", "/new"):
+                    from .incognito import WORDS
+                    self.cid, self.plain = None, text == "/incognito"
+                    self.query_one("#chatlog", RichLog).write("[dim]" + (WORDS if self.plain else "A new chat.") + "[/]")
+                    return
                 self.send_chat(text)
 
     def on_button_pressed(self, e: Button.Pressed):
@@ -923,7 +928,7 @@ class AgentTUI(App):
             hdrs = self._cookie_header()
             async with websockets.connect(ws_url, max_size=None, additional_headers=hdrs) as ws:
                 await ws.send(json.dumps({"type": "chat", "text": text, "surface": "tui",
-                                          "conversation_id": self.cid, "model": self.model}))
+                                          "conversation_id": self.cid, "model": self.model, "incognito": getattr(self, "plain", False) and not self.cid}))
                 log.write(f"[b cyan]{self.agent_name}[/]  ")
                 buf = ""
                 started: dict[str, float] = {}   # call_id -> when, for step durations

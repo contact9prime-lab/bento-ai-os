@@ -2954,6 +2954,34 @@ Three things that will bite whoever touches this next:
   tried); it reached `tools/list` before failing on a dummy key. A CLI with no door (none
   today) still gets `team_hint()`.
 
+**A turn is composed of parts, and what it knows comes before the rules** (`agentos/turncontext.py`, `executors.mind_parts`, the end of
+`open_team_door`, `Envelope.told`, `stage.note(text=, shown=)`, xray's "What it was told", `bento context`; `docs/agent.md`, `tests/test_turncontext.py`, measured
+with `packaging/dev/chat-knows/run.py`). Reported as "the chat experience is degraded over a period of time". The context was one string cut at 24,000 characters
+with the knowledge last, and every feature added a paragraph in front: on a home with a company all of it arrived on 14 December, a tenth on the 20th, none from the 24th,
+and nothing said so. With real Claude Code: 5 of 7 right, 97 s, 31 tool calls before; 7 of 7, 37 s, 2 after. Six rules:
+- **A new paragraph goes in as a named part** (`ORDER`, `LEAST`), never by adding to `env.context`. `RULES_LIMIT` is a test: make room, don't raise it.
+- **Whole parts or nothing.** `KEEP` never goes; what did is in `told["left_out"]` and in Logs. `MAX_CONTEXT` is only a last stop.
+- **How to do a rare thing is fetched**: a blueprint's and a model's page are said when the words ask for one, else `show_scene(how=)` answers with it.
+- **Choose by the question's words first** (`relevant`), because most homes have no embedding model; then meaning, then the newest.
+- **What thinks about a goal hears the person every time** (`standing`, in `pursuit.state_text`), not once at the study.
+- `told` is kept on the reply, so "did it know?" is read, never guessed.
+
+**An incognito chat reads nothing personal and teaches nothing** (`agentos/incognito.py`, `conversations.incognito`, `10q-incognito.js`, `/incognito`; `docs/chat.md`,
+`tests/test_incognito.py`). Asked for as "ignore these personalizations, so it can be very rational". Chosen before the first message (`choose`, 409 after), the person's
+only. `PERSONAL` tools are neither offered nor run; a new tool that reads or writes what Bento knows about somebody goes in that set. A new reader of past chats must skip
+`incognito=1` (extraction, lately, gaps and suggest do).
+
+**Go all in turns an ask into a no, never into a yes** (`agentos/pursuitallin.py`, `pursuits.allin`, the top of `fabric._approver.ask`, `PDP._perm_hold`, outcome `allin`,
+`goalAllInCard`; `docs/goals.md#go-all-in`, `tests/test_goal_all_in.py`, live `packaging/dev/goal-allin/run.py` and `missions-alone/real.py --all-in`). Asked for as "do not
+stop, go all in … it keeps on popping". Six rules:
+- **The gate is as strict as before.** Limits come off and its calculations run (pursuitfree); anything else that asks is turned down at once, the agent hears another
+  way (`heard`), and the page lists it (`without`). Never answer yes for the person.
+- **What leaves the computer is `pursuit.held`'s**, before the approver, so posts, messages and money wait as ever. What must be settled before a goal starts is asked too.
+- **No permission hold is made in it**: with nobody asked there is nobody to spare. The speed limit still holds a runaway.
+- **Reached keeps the goal active** (`watching`): said once, looked at every `WATCH_MIN` to `WATCH_MAX`, back to work when the number slips.
+- **Off puts back exactly what was** (`was`), and ending the goal does the same.
+- **The person's own workspace isn't Bento's data** (`approvalcard._not_theirs`): with accounts it is inside `~/.agentos`, so every script naming a file of theirs asked.
+
 **One chat turn, read end to end, had six seams; each is one function now** (`tests/test_chat_stitch.py`).
 Found by reading `server._run_chat` and both phone bridges, then measured live with real Claude Code:
 - **What the built-in lead's prompt carries, a forwarded lead carries** (`agent.memory_text`/`skills_text`/
@@ -2961,8 +2989,7 @@ Found by reading `server._run_chat` and both phone bridges, then measured live w
   soul and no memory, graph, skill list or server list, and no tool to keep anything: the owner's record
   has a reply saying it "recorded these rules in memory", which was the CLI's own files.
   `MIND_DOOR_TOOLS` (remember, recall, forget, kg_add, kg_query) are on the team door, so each is the
-  gate's decision and a ledger row. `mind_rule` is short and near the top; the memory itself goes last
-  (data needs no priority, and `MAX_CONTEXT` cuts from the end). A linked team's or a Zero's task
+  gate's decision and a ledger row. `mind_rule` is short. A linked team's or a Zero's task
   (`taint`/`only`) is given none of it; a schedule reads it and has only the schedule door.
 - **Both leads are told to finish** (`executors.finish_line`, in `SYSTEM_PROMPT` and the door's context
   after the identity). Measured on the owner's record: 21 of 133 Claude Code replies ended on an offer
