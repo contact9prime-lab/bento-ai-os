@@ -7,10 +7,10 @@ explained it well and sent them to Settings, Permissions, Quarantine. Reported a
 for the permissions if missing".
 
 So a hold that stops a goal is a question on that goal (pursuit asks, kind `hold`). That road already goes everywhere a goal
-asks: its page, its chat, any chat about it (chatwaits.py), the Brief, Telegram's buttons, WhatsApp's numbers, the terminal.
+asks: its page, its chat, any chat about it (chatgoal.py), the Brief, Telegram's buttons, WhatsApp's numbers, the terminal.
 
-- **One question for one thing.** Five agents whose code is held is one question about code, and the yes covers what is held
-  for that goal when they say it.
+- **One question for one thing.** Five agents whose code is held is one question about code, and that yes is the goal's, so it covers
+  all five. A yes that remembers something for an agent covers the agents the card named and nobody held since.
 - **The yes takes away the reason.** For code it is the same yes the goal's start screen has (pursuitfree.py: inside its
   limits, sealed where the sandbox works, never what leaves this computer) and the hold is let go. For a tool whose card offered a
   "remember", that remember. For anything else it is let go and asks one at a time again, and the words say which.
@@ -189,11 +189,11 @@ def settle(store, hs: list[dict], free: bool = False, open_: bool = False, flow:
 
 
 def answered(store, p: dict, args: dict, yes: bool) -> list[str]:
-    """A goal's question about a hold was answered, on any face. What is held for the same thing now is what the yes covers: another
-    agent of the goal may have been held since it was asked."""
+    """A goal's question about a hold was answered, on any face. A yes for the goal's code covers whoever of it is held for that now; any
+    other yes covers only what the card named: somebody held since is a question of their own."""
     if not yes:
         return []
-    hs = [h for h in of_goal(store, p) if can_yes(h) and h["what"] == args.get("what")]
+    hs = [h for h in of_goal(store, p) if can_yes(h) and h["what"] == args.get("what") and (args.get("free") or h["id"] in (args.get("holds") or []))]
     return settle(store, hs, bool(args.get("free")), bool(args.get("open")), p["flow"], "a question on its goal")
 
 

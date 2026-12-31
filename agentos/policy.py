@@ -1089,9 +1089,9 @@ _PERM_SKIP = ("quarantined", "steered", "paused", "integrity-hold", "ethics", "a
               "rate", "hard-line", "protected")
 
 
-#: What the agent that was refused hears. The person hears it as a question (holds.py), so nobody needs sending to a settings page.
-HELD_WORDS = ("Don't try it again: every try is refused until they answer. They are asked about it once, with a button, on the goal and in their chat. "
-              "Do what you can without it, and say in your answer what waits for their yes.")
+#: What the agent that was refused hears. The person gets it as a question where a yes can help (holds.py), so nobody is sent to a settings page.
+HELD_WORDS = ("Don't try it again: every try is refused until the person lets it go. On a goal, and under your answer in a chat, they get a button for that. "
+              "Do what you can without it, and say in your answer what you couldn't do without it.")
 
 
 def perm_key(principal, action: str, resource: str) -> str:

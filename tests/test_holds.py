@@ -43,7 +43,7 @@ def test_code_on_hold_is_one_question_and_the_yes_lets_the_goal_run_it(w):
     p = start(w)
     pf.off(w.store, p["flow"])
     d = stuck(w, p)
-    assert d.rule == "quarantined" and "Quarantine" not in d.reason and "once, with a button" in d.reason, "the agent isn't told to send them to a settings page"
+    assert d.rule == "quarantined" and "Quarantine" not in d.reason and "they get a button for that" in d.reason, "the agent isn't told to send them to a settings page"
     stuck(w, p, BO)
     assert len(holds.ask(w.cfg, w.store)) == 1 and holds.ask(w.cfg, w.store) == [], "two agents held for one thing is one question, asked once"
     a = waiting(w, p)[0]
@@ -95,6 +95,18 @@ def test_a_tool_keeps_the_remember_its_card_offered(w):
     assert a["title"] == "Let researcher use acme place note?" and "without asking" in a["body"] and "Permissions" in a["body"]
     pm.answer(w.store, a["id"], True)
     assert w.tb.pdp.decide(ANA, "mcp.use", "mcp:mcp_acme_place_note", {"tool": "mcp_acme_place_note", "risk": "risky", "base_risk": "risky", "flow": p["flow"], "surface": "task", "audit": False}).effect == "allow"
+
+
+def test_a_yes_for_one_agent_isnt_one_for_another_held_since(w):
+    p = start(w)
+    ctx = {"tool": "mcp_acme_place_note", "args": {}, "risk": "risky", "base_risk": "risky", "flow": p["flow"], "surface": "task"}
+    ten = lambda who: [w.tb.pdp.decide(who, "mcp.use", "mcp:mcp_acme_place_note", dict(ctx)) for _ in range(PERM_HOLD_N)]     # noqa: E731
+    ten(ANA)
+    holds.ask(w.cfg, w.store)
+    ten(BO)
+    pm.answer(w.store, waiting(w, p)[0]["id"], True)
+    assert [h["who"] for h in holds.held(w.store)] == ["bo"] and w.tb.pdp.decide(BO, "mcp.use", "mcp:mcp_acme_place_note", dict(ctx)).rule == "quarantined", "the card named researcher"
+    assert len(holds.ask(w.cfg, w.store)) == 1 and waiting(w, p)[0]["title"].startswith("Let bo "), "bo is a question of their own"
 
 
 def test_what_a_rule_refuses_isnt_asked_about(w):
