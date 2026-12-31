@@ -11092,7 +11092,9 @@ def _office_cli(args):
                 for r in v["rooms"]:
                     if r["kind"] == "dept":
                         n = of.houses_of(isl, r["name"], v)
-                        print(f"    {r['name']:<20} {'▮' * n}{'·' * (of.MAX_HOUSES - n)} {n}")
+                        print(f"    {r['name']:<20} {'▮' * n}{'·' * (of.MAX_HOUSES - n)} {n}  {r.get('brings_words', '')}")
+                if v.get("grows_words"):
+                    print(f"    {'For everybody':<20} {v['grows_words']}")
                 if v["office"].get("look") != "island":
                     print("\n  The office is not drawn as a town yet: bento office look island")
                 print("\n  The desktop draws it: Settings → Appearance → Scene → Town, or the Office's look.")

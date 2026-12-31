@@ -195,8 +195,8 @@ Every change is a line in Permissions → What happened, whoever made it.
 
 ![The Towns list beside Rosewall](screenshots/towns-shelf.png)
 
-**Towns** is the list. Seven are ready-made: Emberwick, Lantern Bay, Rosewall, Blossom Vale, Sunstone Wells, Frostlight
-and Copper Reach. Open one and your office stands in it at once. Your people, departments and the houses
+**Towns** is the list. Eight are ready-made: Emberwick, Lantern Bay, Rosewall, Blossom Vale, Sunstone Wells, Frostlight,
+Copper Reach and Highstair. Open one and your office stands in it at once. Your people, departments and the houses
 beside them come along, and **Put back the one before** returns exactly what you had, even after you've
 looked at a few. An opened town is yours: play it, or edit it.
 
@@ -214,6 +214,7 @@ Each stands in a place of its own, with its own sky, its own hour and something 
 | **Sunstone Wells** | A stepped, gold-domed citadel in the dunes late in the afternoon, palms and red rocks |
 | **Frostlight** | A tall timber hall in the snow at night, a lit tree beside it, northern lights over the forest |
 | **Copper Reach** | Copper domes and a brick bell tower on a lagoon in the evening, another city along the far shore |
+| **Highstair** | A hill town under the mountains in winter, at the blue hour, drawn like a photograph |
 
 ![Lantern Bay at dusk: teal roofs on small islands under a striped lighthouse with its beam lit](screenshots/towns-bay.png)
 
@@ -251,6 +252,57 @@ everything you built kept.
 A department's building keeps a little of its own colour, so you can still tell them apart.
 
 ![Towns on a phone: Blossom Vale above, the list below](screenshots/towns-phone.png)
+
+## Highstair, the one that looks like a photograph
+
+Open it from **Towns**. Your departments stand on a terrace over a river, with a hill of houses behind them and the mountains
+close behind that. It opens at 17:37 on a winter evening. The clock works here as in every town, and the light follows it.
+
+![Highstair on the desktop: departments on a terrace, a hill of lit houses, a rope bridge with flags and snowy mountains with the last pink light on them](screenshots/town-highstair.jpg)
+
+What makes it look real:
+
+- **The hill** is laid out by rules about what may stand next to what, so no two gables share a gutter and every stair leads somewhere.
+- **The mountains** are bent before they are cut, and snow lies only where a slope can hold it. The last sun stays on the peaks above the earth's shadow.
+- **The sky** is worked out from the height of the sun, and so is the haze in the distance. The clouds are walked through, not painted.
+- **The river** runs round its rocks and carries its foam along. **The flags** are cloth in the wind, in your departments' colours.
+- **The lens** is a long one from far back, which brings the mountains up behind the town.
+
+![Highstair from behind the great hall, looking down over the roofs to the river as the sky turns orange](screenshots/town-highstair-behind.jpg)
+
+![Highstair in the morning and at night](screenshots/town-highstair-hours.jpg)
+
+It needs a graphics card. Without one you get the same town drawn plainly, with no river or bridge.
+
+<img src="screenshots/town-highstair-phone.jpg" alt="Highstair on a 390px phone screen, the departments below and the mountains above" width="260">
+
+## More departments, more town
+
+Each department brings what its work is about, and more of it as it has more people:
+
+| A department like | Brings |
+|---|---|
+| Design, Creative, Video | A sculpture yard, a garden, a flag |
+| Sales, Shop, Partners | Market stalls, a storehouse, an inn |
+| Research, Data, Strategy | An observatory, a school, a garden |
+| Support, Customer care | A post office, a well, an inn |
+| Marketing, Social, Events | A bandstand, a flag, a fountain |
+| Finance, Legal, Trading | A counting house, a statue, a garden |
+| Engineering, Product, Web | A mill, a smithy, a storehouse |
+| Operations, Logistics, Kitchen | A crane and its crates, a storehouse, a field |
+| People, Hiring, Training | A school, a garden, a well |
+
+Any other name gets one of these too, the same one every time. The town also gets something for everybody: a fountain with the
+second department, a market with the third, a clock tower with the fourth, and so on up to ten. On Highstair, more of the hill is
+built as well. Adding a department moves nothing that already stands, and removing one takes its things away.
+
+They're scenery. The Office's design panel and `bento office island` list what each department brought.
+
+![An island with eight departments: stalls, a crane, a mill, a clock tower and an observatory between the streets](screenshots/town-grown-island.jpg)
+
+![Highstair's square with nine departments: a bandstand, a counting house, a crane, a mill, a monument and a clock tower in the snow](screenshots/town-highstair-square.jpg)
+
+![Highstair turned to its side, with the river bending round the town and the mountains over it](screenshots/town-highstair-side.jpg)
 
 ## Turn it, move over it, walk in it
 

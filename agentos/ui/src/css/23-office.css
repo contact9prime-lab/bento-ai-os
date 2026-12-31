@@ -215,6 +215,7 @@ body.immersive #office-scene:not(.hq) canvas.of-cv3{box-shadow:none;border-radiu
   column-gap:7px;align-items:center;padding:4px 8px 4px 6px;border-radius:9px;background:var(--o3bg);
   border:1px solid var(--o3ln);box-shadow:0 6px 18px rgba(0,0,0,.35);color:#eef0ff;max-width:220px;
   backdrop-filter:none;transition:border-color .2s,box-shadow .2s}
+.of3-card::after,.of3-brain::after,.of3-files::after{content:'';position:absolute;left:50%;top:100%;width:1px;height:var(--up,0px);background:linear-gradient(rgba(255,255,255,.55),rgba(255,255,255,.12))}
 .of3-card>i{grid-row:1/3;width:15px;height:15px;border-radius:5px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
 .of3-card b{font-size:11.5px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .of3-k{grid-column:2;font-size:10.5px;color:#aeb3d6;display:flex;align-items:center;gap:4px;white-space:nowrap}

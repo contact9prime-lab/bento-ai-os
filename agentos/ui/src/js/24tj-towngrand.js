@@ -42,21 +42,21 @@ function grDir(h){
   if(!grOn()||(typeof TG==='object'&&TG&&TG.on)){GR.low=0;return OF3_DIR}
   const full=OF3.fit?OF3.fit.h:10,x=h===undefined?(OF3.view?OF3.view.h:full):h,k=GR.fitting?1:islSmooth(full*.36,full*.86,x);
   GR.low=k;
-  return [1,OF3_DIR[1]+(GR_LOW-OF3_DIR[1])*k,1];
+  return [1,OF3_DIR[1]+((GR.view&&GR.view.low||GR_LOW)-OF3_DIR[1])*k,1];
 }
 function grFrame(t,h,asp,b){
-  const T=OF3.T;let D=h/Math.tan(GR_FOV*Math.PI/360),fov=GR_FOV;
+  const T=OF3.T,lens=GR.view&&GR.view.fov||GR_FOV;let D=h/Math.tan(lens*Math.PI/360),fov=lens;
   // from the side and the back the hills stand where the eye would be, so it comes in front of them and sees wider
-  const s=typeof tuSide==='function'?tuSide():0;if(s&&D>GR_NEAR){D+=(GR_NEAR-D)*s;fov=2*Math.atan(h/D)*180/Math.PI}
+  const s=typeof tuSide==='function'?tuSide():0,close=GR.view&&GR.view.near||GR_NEAR;if(s&&D>close){D+=(close-D)*s;fov=2*Math.atan(h/D)*180/Math.PI}
   if(!OF3.cam||!OF3.cam.isPerspectiveCamera)OF3.cam=new T.PerspectiveCamera(GR_FOV,asp,.5,900);
   const c=OF3.cam;c.fov=fov;c.aspect=asp;c.near=Math.max(.4,D*.05);c.far=D+600;
   c.position.copy(t).addScaledVector(b.d,D);if(s&&GR.farH)c.position.y=Math.max(c.position.y,GR.farH(c.position.x,c.position.z)+2.2);c.lookAt(t);
   // the picture's window is moved up, not tilted: walls stay upright and there is a sky over them
-  if(GR.low>.001)c.setViewOffset(OF3.cw,OF3.ch,0,-OF3.ch/2*GR_SKY*GR.low,OF3.cw,OF3.ch);else if(c.view)c.clearViewOffset();
+  if(GR.low>.001)c.setViewOffset(OF3.cw,OF3.ch,0,-OF3.ch/2*(GR.view&&GR.view.sky||GR_SKY)*GR.low,OF3.cw,OF3.ch);else if(c.view)c.clearViewOffset();
   if(GR.pts)GR.pts.uS.value=OF3.ch*OF3.r.getPixelRatio()/(2*Math.tan(fov*Math.PI/360));
   if(GR.sky)GR.sky.position.copy(c.position);
   // the far shore stays in the mist however far back a tall phone has to stand
-  if(OF3.scene&&OF3.scene.fog){OF3.scene.fog.density=.0098*(GR.view?GR.view.fog:1)*Math.min(1,30/D);if(GR.fog)GR.fog.uFogD.value=OF3.scene.fog.density}
+  if(OF3.scene&&OF3.scene.fog){OF3.scene.fog.density=trOn()?0:.0098*(GR.view?GR.view.fog:1)*Math.min(1,30/D);if(GR.fog)GR.fog.uFogD.value=OF3.scene.fog.density}
 }
 /* Everything in the picture, found by looking: what is near is larger, so it is tried and corrected. */
 function grFit(pts,pad){
@@ -171,10 +171,10 @@ function grHall(bag,pl,m,x,y,z,ry,w,h,d,rise,o){
 /* ---------------- a room's building ----------------
    The same three things as islShell (walls that drop, windows on them, a roof that lifts) and the same
    record in ISL.shells, so when it opens is decided exactly as in every other town. */
-function grForm(q,i,K){return q.r.kind==='lead'?K.lead:q.r.kind==='lounge'?'glass':q.r.kind==='meeting'?K.meet:K.forms[i%K.forms.length]}
+function grForm(q,i,K){if(GR.view&&GR.view.real)return 'slate';return q.r.kind==='lead'?K.lead:q.r.kind==='lounge'?'glass':q.r.kind==='meeting'?K.meet:K.forms[i%K.forms.length]}
 function grShell(S,q,i,col){
   const T=OF3.T,U=OF3_U,r=q.r,W=r.w/U,D=r.h/U,cx=(r.x+r.w/2)/U,cz=(r.y+r.h/2)/U,H=1.42,SET=islSet(),K=gvKit(SET.house),form=grForm(q,i,K),
-    wall=islMix(SET.wall,col,.1),roof=islMix(SET.roof,col,.27),wb=islBag(),rb=islBag(),wp=[],rp=[],t=.12,litWas=GR.lit;
+    wall=islMix(SET.wall,col,.1),roof=islMix(SET.roof,col,GR.view.real?.2:.27),wb=islBag(),rb=islBag(),wp=[],rp=[],t=.12,litWas=GR.lit;
   GR.lit=islBag();
   const faces=[[0,1,'z',1],[0,-1,'z',-1],[1,0,'x',1],[-1,0,'x',-1]],door=faces.reduce((b,f)=>(f[0]*-cx+f[1]*-cz)>(b[0]*-cx+b[1]*-cz)?f:b,faces[0]);
   faces.forEach(f=>{
@@ -269,17 +269,19 @@ function grEmber(S,bag,x,y0,z,k,own){
 function grLand(sh){
   const a=Math.PI*1.25,P=GR.view;let w=sh.walled?islWallAt(sh,a):sh.rmax+4;           // straight behind, as the camera looks
   if(!sh.walled)while(w>sh.hub&&islDist0(sh,Math.cos(a)*w,Math.sin(a)*w)>0)w-=.1;
+  if(P.real&&sh.walled)return trCrag(sh);
   const R=P.r*(ISL.SET.view?GV_BIG:1);
   sh.crag={r:R,q:-(w+R+.5),rise:P.rise};sh.crag.x=TG_F[0]*sh.crag.q;sh.crag.z=TG_F[1]*sh.crag.q;
 }
 /* The hill joins the town by a neck of land; walls and cliffs only where the town has a wall. */
-function grHill(sh,x,z,n){const c=sh.crag;return Math.min(Math.hypot(x-c.x,z-c.z)-c.r+n*(sh.walled?3.2:1.6),islSeg(x,z,0,0,c.x,c.z)-2.1+n)}
+function grHill(sh,x,z,n){const c=sh.crag;if(c.a)return Math.min(trHillDist(sh,x,z),islSeg(x,z,0,0,c.x,c.z)-10.5);return Math.min(Math.hypot(x-c.x,z-c.z)-c.r+n*(sh.walled?3.2:1.6),islSeg(x,z,0,0,c.x,c.z)-2.1+n)}
 function grDist(sh,x,z,n){
   const d=Math.hypot(x,z)-(islWallAt(sh,Math.atan2(z,x))+1.05)+n*1.6;
   return sh.crag?Math.min(d,grHill(sh,x,z,n)):d;
 }
 function grHeight(sh,x,z,d,top){
   const c=sh.crag,r=c?Math.hypot(x-c.x,z-c.z):99;
+  if(c&&c.a){const p=trUF(x,z),y=top+trHillStep(sh,p[0],p[1]);return y-(y+4.4)*Math.pow(islSmooth(-.05,1.15,d),.62)}
   if(!sh.walled){const y=top+c.rise*(1-islSmooth(c.r*.66,c.r*.99,r));return y-(y+1.5)*Math.pow(islSmooth(-.05,.55,d),.8)}
   const n=islNoise(x*1.7,z*1.7)-.5,k=islSmooth(-.05,1.15,d+n*.5);let y=top;
   if(c)y+=c.rise*(1-islSmooth(c.r*.72,c.r*.98,r));
@@ -349,6 +351,7 @@ function grWall(bag,sh,top){
 }
 /* A fir: boughs in tiers, each with the snow lying on it. */
 function grFir(bag,rnd,x,y,z,s){
+  if(trOn()&&TR.u)return trFir(bag,rnd,x,y,z,s*.95);
   const T=OF3.T,n=OF3.hq?9:6,tiers=OF3.hq?5:3,sh=.9+rnd()*.2,g0=islShade(islSet().leaves,.8+rnd()*.35),
     cone=(r,h,yy,c,k,a)=>{const g=new T.ConeGeometry(r,h,n,1,true),p=g.attributes.position;
       for(let i=0;i<p.count;i++)if(p.getY(i)<0){const q=i%2?.84:1.08;p.setX(i,p.getX(i)*q);p.setZ(i,p.getZ(i)*q);p.setY(i,p.getY(i)-(i%2?-.02:.03)*s)}
@@ -451,28 +454,31 @@ function grPools(S,top){
 /* Stone walls round the town, standing over the water: the citadel, and the castle seen from in front. */
 function grWalled(){return !!(ISL.SET&&ISL.SET.grand&&(ISL.set==='citadel'||ISL.set==='castle'))}
 function grBegin(){
-  const T=OF3.T;Object.assign(GR,{view:ISL.SET.grand?gvOf(ISL.SET):null,turn:[],drift:[],beam:null,glow:[],pools:[],panes:[],sky:null,pts:null,pool:null,ember:null,fog:null,lit:islBag()});
+  const T=OF3.T;if(TR.rt)trFree();Object.assign(GR,{view:ISL.SET.grand?gvOf(ISL.SET):null,turn:[],drift:[],beam:null,glow:[],pools:[],panes:[],sky:null,pts:null,pool:null,ember:null,fog:null,lit:islBag()});
   OF3.r.toneMappingExposure=ISL.SET.grand?1.16:1.05;ISL.sea=grWalled()?-2.1:-.22;ISL_FX.u.uSea.value=grWalled()?ISL.sea+.25:0;
   GR.arch=ISL.SET.grand?gvKit(ISL.SET.house).arch:'point';if(GR.view)GR_PALE=GR.view.pale;
   if(!ISL.SET.grand)return;
-  GR.win=new T.MeshBasicMaterial({map:grWinTex(),side:T.DoubleSide,toneMapped:false});
+  if(trOn())trBegin();
+  GR.win=new T.MeshBasicMaterial({map:GR.view.real?trWinTex():grWinTex(),side:T.DoubleSide,toneMapped:false});
   GR.litM=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false});
   OF3.scene.fog=new T.FogExp2('#8a5a86',.0098);
 }
 function grPlace(S,bag,sh,top){
+  if(sh.crag&&sh.crag.a)return trPlace(S,bag,sh,top);
   const P=GR.view,c=sh.crag,y=top+c.rise-.05;if(sh.walled)grWall(bag,sh,top);
   const put=GV_PIECE[ISL.SET.view];if(put){put(S,bag,islM(c.x,y,c.z,Math.PI/4).multiply(new OF3.T.Matrix4().makeScale(GV_BIG,GV_BIG,GV_BIG)),GR.panes,islSet(),y,sh);[[0,3.4,3.2],[-3.2,2.8,2.6],[3.2,2.8,2.6]].forEach(p=>{const v=new OF3.T.Vector3(p[0],0,p[1]).applyMatrix4(islM(c.x,y,c.z,Math.PI/4));grPool(v.x,c.rise+.03,v.z,p[2],.7)})}
   else grCastle(S,bag,sh,top);
   if(P.bridge&&sh.walled)grBridge(bag,sh,top);
 }
 function grEnd(S,sh,top){
+  if(trOn()&&TR.u)return trEnd(S,sh,top);
   S.add(grPanes(GR.panes));if(GR.lit.pos.length)S.add(grLitMesh(GR.lit));
   grSky(S);grFar(S,sh);gvPetals(S,GR.view);grLamps(S);grPools(S,top);
   if(OF3.hq){GR.warm=[[0,2.2,0,16],[sh.crag.x+TG_F[0]*3.4,3.6,sh.crag.z+TG_F[1]*3.4,22]].map(p=>{const l=new OF3.T.PointLight(GR.view.warm,0,13,1.7);l.position.set(p[0],p[1],p[2]);l.userData={full:p[3]};S.add(l);return l})}else GR.warm=[];
 }
 /* Snow that is in the colours, for a picture drawn without the surface shader. */
 function grFrost(bag){
-  if(OF3.hq||!ISL.SET||!ISL.SET.grand||!GR.view.snow||islWeather()!=='snow')return;
+  if(OF3.hq||!ISL.SET||!ISL.SET.grand||!GR.view.snow||islWeather()!=='snow'&&!GR.view.real)return;
   bag.pos.forEach((p,i)=>{const n=bag.nrm[i],c=bag.col[i],k=bag.k[i];for(let j=0;j<k.length;j++){const up=n[j*3+1];if(up<.42||p[j*3+1]<-.15&&k[j]===1)continue;
     let s=islSmooth(.42,.72,up)*(k[j]===2?.7:.92);if(k[j]===1&&c[j*3+1]-c[j*3]<.02)s*=.3;
     c[j*3]+=(.8-c[j*3])*s;c[j*3+1]+=(.85-c[j*3+1])*s;c[j*3+2]+=(.95-c[j*3+2])*s}});
@@ -487,4 +493,5 @@ function grLight(night,top,hor){
   GR.win.color.set('#5b6c8c').lerp(new T.Color('#ffffff'),on);GR.litM.color.set('#a9b8b4').lerp(new T.Color('#ffffff'),on);
   GR.pts.uN.value=.1+on*.9;if(GR.pool)GR.pool.material.opacity=on*.62;if(GR.ember)GR.ember.material.emissiveIntensity=.5+on*2.6;
   GR.warm.forEach(l=>l.intensity=l.userData.full*on);
+  if(trOn()&&TR.u)trLight(night);
 }

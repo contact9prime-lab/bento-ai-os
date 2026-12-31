@@ -91,7 +91,8 @@ LOOK_PARTS = {
     # where you stand and what is behind the town (GV in 24tl-townviews.js); left out, a town is seen from above
     "view": {"bay": "A harbour at dusk under a great light", "rose": "A palace of slim towers, early morning",
              "vale": "The old tree in flower, a spring day", "sands": "A desert citadel, late afternoon",
-             "frost": "A stave hall under northern lights", "copper": "Copper domes on a lagoon, evening"}}
+             "frost": "A stave hall under northern lights", "copper": "Copper domes on a lagoon, evening",
+             "peak": "A hill town under the mountains at the blue hour, drawn like a photograph"}}
 LOOK_COLORS = {"ground": "The ground", "path": "Streets and squares", "wall": "Walls", "roof": "Roofs",
                "water": "The water", "leaves": "Trees and bushes"}
 _HEX = re.compile(r"^#[0-9a-f]{6}$")
@@ -115,6 +116,8 @@ THEMES = {
                   "look": {"house": "gothic", "mark": "ember", "wall": "#c9a29b", "roof": "#2f7f86"}},
     "copper": {"words": ("copper",), "setting": "canals",
                "look": {"view": "copper", "house": "venetian", "mark": "campanile", "tree": "cypress", "wall": "#e6cfae", "roof": "#5f9d8c", "water": "#4a8f86"}},
+    "peak": {"words": ("mountain", "mountains", "himalaya", "alps", "alpine"), "setting": "citadel",
+             "look": {"view": "peak", "house": "timber", "mark": "watchtower", "tree": "pine", "ground": "#8f968a", "path": "#8f877c"}},
 }
 MAX_HOUSES = 12
 ISLAND_DEFAULT: dict = {"houses": {}, "train": True, "trees": "some", "setting": "island"}
@@ -475,7 +478,12 @@ def view(cfg: dict, store) -> dict:
         one = True
         rooms = [r for r in rooms if r["kind"] == "lead"]
         office = {**office, "look": "flat", "pet": "none", "meeting": False, "lounge": False}
-    return {"office": office, "rooms": rooms, "agents": [r for r in roster if r.lower() not in away],
+    depts = [r for r in rooms if r["kind"] == "dept"]
+    for r in depts:
+        r["brings"] = brings(r["name"], len(r["members"]))
+        r["brings_words"] = things(r["brings"])
+    return {"office": office, "rooms": rooms, "agents": [r for r in roster if r.lower() not in away], "grows": grows(len(depts)),
+            "grows_words": things(grows(len(depts))),
             "buddy": one, "zero": is_zero, "brain": _brain_here(cfg, store),
             "looks": LOOKS, "trees": list(TREES), "max_houses": MAX_HOUSES, "settings": SETTINGS,
             "town_look": {"parts": LOOK_PARTS, "colors": LOOK_COLORS},
@@ -564,6 +572,44 @@ def houses_of(isl: dict, dept: str, v: dict) -> int:
             return int(n)
     room = next((r for r in v["rooms"] if r["kind"] == "dept" and r["name"].lower() == dept.lower()), None)
     return min(MAX_HOUSES, 4 + 2 * len((room or {}).get("members") or []))
+
+
+# What a department brings to the town besides its building and houses, read from its name; the first word that fits
+# decides. Asked for as "more objects to the towns, so more departments get added". Drawn by 24tp-towngrow.js.
+KINDS = (
+    (r"marketing|content|social|media|press|growth|communit|event|public", ("stand", "flag", "fountain", "garden")),
+    (r"design|art\b|creativ|brand|studio|ux|video|film|photo", ("sculptures", "garden", "flag", "bench")),
+    (r"sale|shop|store|retail|commerce|partner|business", ("market", "store", "inn", "flag")),
+    (r"research|scien|data|analy|insight|strateg|\blab|quant", ("dome", "school", "bench", "garden")),
+    (r"support|care\b|service|success|customer|help|client", ("post", "well", "bench", "inn")),
+    (r"financ|account|treasur|tax|legal|complian|trad|invest|risk|audit", ("bank", "statue", "bench", "garden")),
+    (r"tech|engineer|product\b|software|develop|build|\bweb|\bapp|^it$", ("mill", "smithy", "store", "bench")),
+    (r"operat|logist|suppl|deliver|warehouse|production|factory|kitchen|bak", ("crane", "store", "farm", "well")),
+    (r"people|human|talent|recruit|train|teach|admin|^hr$", ("school", "garden", "well", "bench")),
+)
+#: what the town itself gets, with the department that brings it
+GROWS = ((2, "fountain"), (3, "market"), (4, "clock"), (5, "inn"), (6, "monument"), (7, "stand"), (8, "garden"), (9, "dome"), (10, "monument"))
+THINGS = {"stand": "a bandstand", "flag": "a flag", "fountain": "a fountain", "garden": "a garden", "sculptures": "a sculpture yard",
+          "bench": "a bench", "market": "market stalls", "store": "a storehouse", "inn": "an inn", "dome": "an observatory", "school": "a school",
+          "post": "a post office", "well": "a well", "bank": "a counting house", "statue": "a statue", "mill": "a mill", "smithy": "a smithy",
+          "crane": "a crane and its crates", "farm": "a field", "clock": "a clock tower", "monument": "a monument"}
+
+
+def brings(name: str, people: int) -> list[str]:
+    """What this department stands in the town: its own thing first, more as it has more people. A name that says
+    nothing gets one of the kinds by its letters, so it is the same one every time."""
+    n = str(name or "").lower().strip()
+    kit = next((k for w, k in KINDS if re.search(w, n)), KINDS[sum(ord(c) * (i + 3) for i, c in enumerate(n)) % len(KINDS)][1])
+    return list(kit[:min(4, 1 + (max(0, people) + 1) // 2)])
+
+
+def grows(departments: int) -> list[str]:
+    return [t for n, t in GROWS if departments >= n]
+
+
+def things(ids) -> str:
+    w = [THINGS[i] for i in ids]
+    return " and ".join([", ".join(w[:-1]), w[-1]] if len(w) > 1 else w)
 
 
 def record(store, detail: str) -> None:

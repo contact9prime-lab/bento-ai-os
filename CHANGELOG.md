@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.153.0 — 2026-12-31
+
+- **Highstair, a town that looks like a photograph.** Asked for as "the town must go through these renders to make it look real". A hill town under the mountains at the blue hour: a sky worked out from the sun, clouds with depth, snow where slopes can hold it, a river that runs round its rocks, cloth flags in your departments' colours, and the last pink light on the peaks. Open it from Towns. Your own town doesn't change until you do.
+- **More departments, more town.** Asked for as "we need to add more objects to the towns". Each department brings what its work is about (Research an observatory, Sales market stalls, Operations a crane), more with more people, and the town gains something for everybody with each one added.
+- In towns seen from in front, name labels no longer cover each other.
+
 ## 0.152.0 — 2026-12-30
 
 - **Claude Code in Bento is on the model you'd get in a terminal.** Reported as "Claude is running on 5.6 Opus locally, but in Bento it's running on 5.5". Claude Code keeps a chat on the model it began with, and Bento carries your chats on, so each one stayed on whatever was newest the day it started. With nothing chosen, Bento now names your own setting or your plan's newest every time. What you chose in Bento still wins.

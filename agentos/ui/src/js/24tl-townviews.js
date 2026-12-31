@@ -34,6 +34,10 @@ var GV={
   copper:{hour:18.2,weather:'clear',pale:'#f7ead2',wall:'#e6cfae',roof:'#5f9d8c',leaves:'#5f7f56',warm:'#ffa85a',r:6.0,rise:.7,aurora:0,fog:.85,bulbs:['#ffd890','#ffc090','#fff0c8','#a8e0d0'],
     keys:{16:['#6f94c8','#ffe0b8','#ffd8a4',2.3,1,.05],18.4:['#4f5a9a','#ffb48a','#ffc090',1.8,.92,.46],20:['#1f2a62','#c07488','#dcb8c8',1.25,.75,.9]},
     far:{hill:.7,mtn:.42,low:'#7f9a72',rock:'#8a8494',cap:'#a8b48c',capAt:[.8,1],tree:'round',trees:.35,cols:['#5f7f56','#6f8f5c','#86a06a'],lights:70,lanterns:10,city:1}},
+  // the hill town at the blue hour (24to): a long lens, its own sky, a picture finished like a photograph
+  peak:{hour:17.62,weather:'clear',real:1,near:62,fov:19,low:.33,sky:.80,exp:1.35,peak:47,rise:12.4,pale:'#a79c8d',wall:'#cbbda6',roof:'#3f454f',leaves:'#33504a',warm:'#ffa552',snow:1,bridge:0,r:8,aurora:0,fog:1,bulbs:['#ffd890'],sand:'#8d877e',
+    table:[[0,'#0b1230','#26345e','#b9bcff',1,1,1],[6.4,'#0f1a40','#3a4a78','#b9bcff',1,1,1],[7.4,'#5f7fc0','#ffd2bc','#ffe0c8',1.6,1,.25],[8.6,'#6f9ad8','#dfe8f4','#fff0dc',2,1,0],[16,'#6f94cc','#ffe2c4','#ffd9a8',2,1,0],[17,'#4a5f9c','#f0b8a0','#ffc090',1.4,1,.35],[17.6,'#22356e','#9a8fb4','#cfc6ff',1.1,1,.86],[18.4,'#101a44','#3a4a80','#b9bcff',1,1,1],[24,'#0b1230','#26345e','#b9bcff',1,1,1]],
+    far:{hill:1.9,mtn:1,low:'#3c5a5c',rock:'#5d5674',cap:'#c9d2ea',capAt:[.52,.86],tree:'fir',trees:1,cols:['#365a58','#5f8286','#a9bccb'],lights:0,lanterns:0}},
 };
 var GV_BIG=1.32;                       // how much larger than life the thing on the hill is
 /* What each house style is made of. `k` is ISL_K's number (3 plaster, 5 stone, 6 wood). */
@@ -43,10 +47,11 @@ var GV_KIT={
   cottage:{k:3,shut:1,quoin:1,arch:'round',forms:['nave','gallery','belfry','dome'],lead:'gallery',meet:'round'},
   cube:{k:3,arch:'round',forms:['terrace','dome','bell','steps'],lead:'steps',meet:'dome'},
   venetian:{k:3,quoin:1,arcade:1,arch:'point',forms:['palazzo','dome','bell','gallery'],lead:'dome',meet:'dome'},
+  slate:{k:3,beams:1,arch:'flat',forms:['slate'],lead:'slate',meet:'slate'},
   cabin:{k:6,logs:1,arch:'flat',forms:['nave','stave','gallery','nave'],lead:'stave',meet:'stave'},
 };
 function gvOf(S){return GV[S&&S.view]||GV.ember}
-function gvKit(st){return GV_KIT[st||islSet().house]||GV_KIT.cottage}
+function gvKit(st){if(GR.view&&GR.view.real)return GV_KIT.slate;return GV_KIT[st||islSet().house]||GV_KIT.cottage}
 /* The hours of a view: the winter evening's own rows, with the ones it names laid over them. */
 function gvKeys(P){return P.table||(P.table=GR_KEYS.map(r=>P.keys&&P.keys[r[0]]?[r[0],...P.keys[r[0]]]:P.hour!==undefined&&!(r[0]%24)?[r[0],'#0e1a44','#3a4676','#b0c0ff',1.2,1,1]:r))}
 /* Lays a view over a setting's row (islSetOf). Colours somebody chose win over the view's. */
@@ -167,6 +172,11 @@ function gvHouse(st,bag,rnd,m,w,d,floors,wall,roof,pane,chim){
 /* ---------------- a department's roof ----------------
    Called by grShell (24tj) for the forms Emberwick doesn't have. `c`: the bags and measures it made. */
 var GV_FORM={
+  // plaster and slate: one wide roof on dark eaves, a smaller one standing on it; your agent's has a tower
+  slate(c){const n=c.lead?3:2;let w=c.LW,d=c.LD,y=0;const m=islM(0,0,0,c.turn);for(let i=0;i<n;i++){const last=i===n-1,h=.62;
+      if(last){trGable(c.rb,m,0,y,0,0,w,d,.52,c.roof,c.wall,.26);[-1,1].forEach(s=>{for(const k of [-.11,.11])grWindow(c.rb,c.rp,m,k*w,y+.07,s*(d/2+.004),s>0?0:Math.PI,.14,.2)});break}
+      const g=islHip(w+.72,d+.72,.5);g.translate(0,y,0);islAdd(c.rb,g,m,c.roof,0,ISL_K.tile);islBox(c.rb,w+.66,.09,d+.66,0,y,0,islMix(c.col,'#2a2220',.35),m,0,6);w*=.62;d*=.66;y+=.2;
+      islBox(c.rb,w,h,d,0,y+h/2,0,c.wall,m,true,3);islBox(c.rb,w+.05,.05,d+.05,0,y+h-.05,0,TR_WOOD,m,0,6);[[0,1,w,0],[0,-1,w,Math.PI],[1,0,d,Math.PI/2],[-1,0,d,-Math.PI/2]].forEach(q=>{const k=Math.max(2,Math.round(q[2]/.42));for(let j=0;j<k;j++){const u=-q[2]/2+(j+.5)*q[2]/k;grWindow(c.rb,c.rp,m,q[0]?q[0]*(w/2+.01):u,y+.18,q[0]?u:q[1]*(d/2+.01),q[3],.16,.3)}});y+=h}},
   // a hipped roof, a lit lantern tower through the middle, dormers all round
   gallery(c){const g=islHip(c.W+.16,c.D+.16,.95);islAdd(c.rb,g,null,c.roof,0,ISL_K.tile);const big=c.lead?1.35:1;
     gvSquare(c.rb,c.rp,null,0,.3,0,.62*big,.75*big,{wall:c.wall,roof:c.roof,rise:1.5});
@@ -201,6 +211,7 @@ function gvParapet(c){islBox(c.rb,c.W+.04,.08,c.D+.04,0,.03,0,islMix(c.wall,'#ff
 function gvWallDress(K,wb,m,along,H,t,n,bay,wall,col,doorAt){
   const hq=OF3.hq,shut=islMix(col,'#3a3f4a',.2);
   if(K.logs)for(let y=.16;y<H-.08;y+=.105)islBox(wb,along+.03,.06,t+.045,0,y,0,(y*100|0)%2?wall:islShade(wall,.78),m,0,6);
+  if(K.beams)[.72,H*.62,H-.1].forEach(y=>islBox(wb,along+.05,.05,t+.06,0,y,0,TR_WOOD,m,0,6));
   if(K.frame){islBox(wb,along+.02,H*.46,t+.03,0,H*.73,0,'#f3e4d6',m,0,3);[H*.5,H*.95].forEach(y=>islBox(wb,along+.04,.05,t+.06,0,y,0,'#5a3f36',m,0,6));for(let k=0;k<=n;k++)islBox(wb,.05,H*.46,t+.05,-along/2+k*bay,H*.73,0,'#5a3f36',m,0,6)}
   for(let k=0;k<n;k++){const x=-along/2+(k+.5)*bay;if(k===doorAt)continue;
     if(K.shut&&hq)[-1,1].forEach(s=>islBox(wb,.075,.52,.025,x+s*.185,.62,t/2+.03,shut,m,0,6));
