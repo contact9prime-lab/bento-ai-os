@@ -111,3 +111,17 @@ def test_a_tree_asked_for_elsewhere_does_not_grow_in_the_square():
     r = _node("""console.log(run(`(()=>{globalThis.islBag=()=>({pos:[],nrm:[],col:[],k:[]});globalThis.islAdd=(b,g)=>{b.pos.push(1);b.col.push(new Float32Array(200000))};
       TR.tree=islBag();TR.land=islBag();const other=islBag();trFir(other,of3Rand(3),0,0,0,1);const a=TR.tree.pos.length;trFir(TR.land,of3Rand(3),4,0,2,1);return JSON.stringify([other.pos.length,a,TR.tree.pos.length,TR.land.pos.length])})()`))""")
     assert r == [2, 0, 2, 0], "a piece of the game keeps its own tree; the town's land has its trees apart"
+
+
+def test_names_go_round_each_other_and_never_hide_one_that_waits():
+    r = _node("""console.log(run(`(()=>{globalThis.grOn=()=>true;GR.low=1;const el={},mk=(k,y,c)=>{const cls=new Set(c?[c]:[]);el[k]={_t:'translate(100px,'+y+'px)',_seen:1,offsetWidth:120,offsetHeight:36,classList:{contains:x=>cls.has(x)},style:{setProperty(){}}}};
+      for(let i=0;i<8;i++)mk('card:'+i,300-i,i===7?'wait':'');OF3.el=el;globalThis.OFFICE={L:{rooms:[...Array(8)].map((_,i)=>({name:'R'+i}))}};trApart();
+      const on=Object.values(el).filter(e=>!e._off),y=on.map(e=>+/,(-?[0-9]+)px/.exec(e._t)[1]).sort((a,b)=>a-b),gap=Math.min(...y.slice(1).map((v,i)=>v-y[i]));
+      const shown=on.length,wait=!el['card:7']._off,lift=300-y[0];OF3.focus='R1';trApart();return JSON.stringify({shown,wait,gap,lift,back:Object.values(el).every(e=>!e._off&&e.style.visibility!=='hidden')})})()`))""")
+    assert r["gap"] >= 40 and 2 < r["shown"] < 8 and r["lift"] <= 140, r
+    assert r["wait"] and r["back"], "the one waiting for you is always there, and all are back once you are inside a room"
+
+
+def test_a_tree_among_one_sided_walls_has_both_sides():
+    r = _node("""console.log(run(`(()=>{const a=trFirGeo(of3Rand(5),6,5),b=trFirGeo(of3Rand(5),6,5,1,true);return JSON.stringify([a.attributes.position.count,b.attributes.position.count,b.userData.c.length])})()`))""")
+    assert r[1] == 2 * r[0] and r[2] == 3 * r[1]

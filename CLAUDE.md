@@ -5441,7 +5441,8 @@ live run `packaging/dev/towns/real.py`). Asked for with a list of ten render tec
 - **Every division in a shader that can meet a zero is guarded**: one NaN at a silhouette became a glowing scratch through the bloom.
 - **Every plot on the hill is settled first and then only as many are built as the company needs** (`share`), so a new department adds houses and moves none.
 - **A tree on the town's land goes in `TR.tree`, any other stays in its bag** (`TR.land`): the game's thumbnails once planted a fir in the Brain. Found by walking, not by a still.
-- **From low down names cover each other**: `trApart` lifts the one behind, with a line to its room, in every grand town.
+- **From low down names cover each other**: `trApart` lifts the one behind, with a line to its room, in every grand town. One that would go over `TR_LIFT` steps aside until you come
+  closer, never one that waits for the person. A tree in a bag of one-sided walls carries both its sides (`trFirGeo` `both`).
 Not seen here: a real graphics card. On software drawing a frame takes 2 to 4 s at 1440x900.
 
 **More departments, more town** (`office.KINDS`/`GROWS`/`THINGS`, `brings`/`grows`, `r.brings` in `view`, `24tp-towngrow.js`; same docs and test). Asked for as "we need to add more

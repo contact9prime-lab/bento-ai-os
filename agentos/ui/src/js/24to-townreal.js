@@ -211,17 +211,19 @@ function trBell(bag,rnd,m){
   const g=islHip(1.15,1.15,1.2);g.translate(-1,3.1,.1);islAdd(bag,g,m,'#3f4550',0,ISL_K.tile);const l=new OF3.T.BoxGeometry(.3,.34,.02);l.translate(-1,2.6,.535);islAdd(GR.lit,l,m,'#ffae58');grGlow(m,-1,2.6,.7,1.6,'#ff9a40');
 }
 /* A fir: whorls of boughs that hang, darker towards the trunk, with what snow has stayed on their ends. */
-function trFirGeo(rnd,rows,per,frost){
+function trFirGeo(rnd,rows,per,frost,both){
   const p=[],n=[],c=[],dark=[.014,.030,.030],mid=[.040,.076,.064],snow=[.70,.76,.86],mix=q=>mid.map((x,j)=>x+(snow[j]-x)*q);
   for(let i=0;i<rows;i++){const t=(i+rnd()*.4)/rows,y=.12+t*1.72,r=(.50*Math.pow(1-t,.92)+.02)*(.86+rnd()*.24),m=Math.max(4,Math.round(per*(1-t*.55)));
     for(let k=0;k<m;k++){const a=(k+rnd()*.8)/m*6.283+i*2.4,ca=Math.cos(a),sa=Math.sin(a),L=r*(.72+rnd()*.45),dr=(.05+.62*L)*(1.1-t*.5),w=.035+L*.21,ux=-sa,uz=ca,sn=(rnd()<.8?.3+rnd()*.65:.08)*(frost||1),y0=y+.06,
         A=[ca*.015,y0,sa*.015],B=[ca*L*.55+ux*w,y0-dr*.52,sa*L*.55+uz*w],C=[ca*L*.55-ux*w,y0-dr*.52,sa*L*.55-uz*w],D=[ca*L,y0-dr*.94,sa*L],E=[ca*L*.55,y0-dr*.3,sa*L*.55],N=[ca*.62,.5,sa*.62];
       [[A,E,B],[A,C,E],[E,D,B],[E,C,D]].forEach((f,j)=>{const cc=[j<2?dark:mix(sn),j<2?(j?mix(sn*.2):mix(sn*.8)):mix(sn*.7),j===1?mix(sn*.8):mix(sn*.2)];f.forEach((v,x)=>{p.push(...v);n.push(...N);c.push(...cc[x])})})}}
+  // in a bag of one-sided walls a bough needs its other side drawn, or the tree is half a tree
+  if(both)[p,n,c].forEach(a=>{for(let i=0,e=a.length;i<e;i+=9)a.push(a[i],a[i+1],a[i+2],a[i+6],a[i+7],a[i+8],a[i+3],a[i+4],a[i+5])});
   const g=new OF3.T.BufferGeometry();g.setAttribute('position',new OF3.T.Float32BufferAttribute(p,3));g.setAttribute('normal',new OF3.T.Float32BufferAttribute(n,3));g.userData.c=c;return g;
 }
 /* A tree on the town's own land goes into TR.tree: boughs are seen from both sides, walls are not. One drawn for
    something else (a piece of the game, a thumbnail) stays in the bag it was asked for: they once all grew out of the Brain. */
-function trFir(bag,rnd,x,y,z,s,rows,per,frost){const b=TR.tree&&bag===TR.land?TR.tree:bag,g=trFirGeo(rnd,rows||17,per||9,frost),c=g.userData.c,m=new OF3.T.Matrix4().makeRotationY(rnd()*6.28).scale(new OF3.T.Vector3(s,s*(1+rnd()*.25),s)).setPosition(x,y,z);islAdd(b,g,m,'#ffffff',0,0);b.col[b.col.length-1].set(c);
+function trFir(bag,rnd,x,y,z,s,rows,per,frost){const b=TR.tree&&bag===TR.land?TR.tree:bag,g=trFirGeo(rnd,rows||17,per||9,frost,b!==TR.tree),c=g.userData.c,m=new OF3.T.Matrix4().makeRotationY(rnd()*6.28).scale(new OF3.T.Vector3(s,s*(1+rnd()*.25),s)).setPosition(x,y,z);islAdd(b,g,m,'#ffffff',0,0);b.col[b.col.length-1].set(c);
   const t=new OF3.T.CylinderGeometry(.03*s,.05*s,.4*s,5);t.translate(x,y+.12*s,z);islAdd(b,t,null,'#2c1f18',0,ISL_K.wood)}
 function trTreeMat(){const m=ISL_FX.mats||(ISL_FX.mats={});return m.boughs||(m.boughs=islSurface(new OF3.T.MeshStandardMaterial({vertexColors:true,roughness:.95,side:OF3.T.DoubleSide})))}
 /* a wall that holds the town up over the river, and the lamps on it */
@@ -498,11 +500,18 @@ function trRender(now){
 
 /* From low down the rooms stand one behind another, and so did their names. The one in front keeps its
    place; what it would cover is lifted clear, with a line down to its room. */
+var TR_LIFT=130;
 function trApart(){
-  if(typeof grOn!=='function'||!grOn()||!(GR.low>.4)||OF3.focus)return;
+  const show=(e,on)=>{if(!!e._off===on){e._off=!on;e.style.visibility=on?'':'hidden'}};
+  if(typeof grOn!=='function'||!grOn()||!(GR.low>.4)||OF3.focus){Object.values(OF3.el||{}).forEach(e=>show(e,true));return}
   const L=[];Object.keys(OF3.el).forEach(k=>{if(!(k.startsWith('card:')||k==='brain'||k==='files'))return;const e=OF3.el[k],m=/translate\((-?\d+)px,(-?\d+)px\)/.exec(e._t||'');if(m&&e._seen&&e.offsetWidth)L.push({e,x:+m[1],y:+m[2],w:e.offsetWidth,h:e.offsetHeight})});
-  L.sort((a,b)=>b.y-a.y);const done=[];
-  L.forEach(q=>{const y0=q.y;for(let n=0,o;n<9&&(o=done.find(p=>Math.abs(p.x-q.x)<(p.w+q.w)/2+4&&q.y>p.y-p.h-4&&q.y-q.h<p.y+4));n++)q.y=o.y-o.h-5;done.push(q);
+  // the stop the tour is at keeps its place, then who waits for you, then who works; the others go round them
+  const here=typeof TT!=='undefined'&&TT.on&&TT.stops[TT.i],at=here&&here.room?OFFICE.L.rooms.findIndex(r=>r.name===here.room):-1,first=q=>at>=0&&q.e===OF3.el['card:'+at]?3:q.e.classList.contains('wait')?2:q.e.classList.contains('busy')?1:0;
+  L.sort((a,b)=>first(b)-first(a)||b.y-a.y);const done=[];
+  L.forEach(q=>{const y0=q.y;for(let n=0,o;n<9&&(o=done.find(p=>Math.abs(p.x-q.x)<(p.w+q.w)/2+4&&q.y>p.y-p.h-4&&q.y-q.h<p.y+4));n++)q.y=o.y-o.h-5;
+    // a name pushed far from its house says nothing: from that far away it steps aside, and is back as you
+    // come closer. Never one that waits for you, or the one the tour is at
+    const off=y0-q.y>TR_LIFT&&first(q)<2;show(q.e,!off);if(off)return;done.push(q);
     const up=y0-q.y;if(up){const t=q.e._t.replace(/,-?\d+px\)/,','+q.y+'px)');q.e.style.transform=t;q.e._t=t}if(q.e._up!==up){q.e._up=up;q.e.style.setProperty('--up',up+'px')}});
 }
 
