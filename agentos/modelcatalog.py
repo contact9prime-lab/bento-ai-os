@@ -99,3 +99,23 @@ def stale_note(today: _dt.date | None = None) -> str:
     return (f"the model catalogue (agentos/modelcatalog.py) was last checked {days} days "
             f"ago, on {CHECKED} — refresh the suggested models from the providers' own "
             f"pages before this release")
+
+
+#: Claude Code's models by family: the alias that always means the newest one, then the versions it
+#: can be held to. 2026-12-31: each full name was run once on 2.1.358 (`claude -p --model <name>`) and
+#: answered as itself; a name that doesn't exist is refused there, so only add one that was run.
+CLAUDE_CODE = (
+    ("Opus", "opus", ("claude-opus-5-6", "claude-opus-5-5", "claude-opus-5", "claude-opus-4-8")),
+    ("Sonnet", "sonnet", ("claude-sonnet-5-6", "claude-sonnet-5-5", "claude-sonnet-5")),
+    ("Fable", "fable", ("claude-fable-5-2", "claude-fable-5")),
+    ("Haiku", "haiku", ("claude-haiku-5-5",)),
+)
+
+
+def claude_code() -> tuple[tuple[str, str], ...]:
+    """((id, name), ...) for the pickers: "Opus (newest)", "Opus 5.6", "Opus 5.5"…"""
+    out = []
+    for family, alias, versions in CLAUDE_CODE:
+        out.append((alias, f"{family} (newest)"))
+        out += [(v, f"{family} {v.split('-', 2)[2].replace('-', '.')}") for v in versions]
+    return tuple(out)

@@ -13,7 +13,7 @@ The menu bar states the pair at all times, so "what is this machine running on" 
 | **Ollama** | the built-in agent, on your own machine | whatever you have pulled |
 | **Anthropic · OpenAI · Google · OpenRouter** | the built-in agent, over that API | pinned + whatever the provider lists |
 | **llama.cpp / LM Studio / vLLM** | the built-in agent, via the custom OpenAI-compatible URL | whatever you pinned |
-| **Claude Code** | Anthropic's CLI, on your Claude subscription | `opus`, `sonnet`, `haiku`, or its own default |
+| **Claude Code** | Anthropic's CLI, on your Claude subscription | the newest Opus, Sonnet, Fable or Haiku, one exact version such as Opus 5.5, or its own default |
 | **Gemini CLI · Codex** | that agent, signed in with your Google / ChatGPT account | its own |
 | **Hermes · OpenClaw** | detected, but Bento cannot drive them yet, so they are not offered as a brain | — |
 
@@ -25,6 +25,13 @@ switching away and back does not lose the choice.
 **Its usual model** means the one Claude Code would start on in a terminal: your own setting there, or the newest your plan has.
 A chat you carry on moves to it as well. Claude Code itself keeps a chat on the model it began with, so Bento names the model
 each time. The chip over an answer says which model gave it.
+
+**Opus (newest)** follows Opus as it moves on. **Opus 5.5** stays on 5.5 until you change it. The same goes for Sonnet, Fable and
+Haiku, and for any specialist or backup you put on Claude Code. You can switch in the middle of a chat, and it keeps what was said.
+If your plan doesn't have a version, Claude Code says so when you use it. On a phone: `/model opus 5.5`. In a terminal:
+`bento brain claude-code "opus 5.5"`.
+
+![The model list beside the message box, with each Claude family's newest and its versions](screenshots/claude-code-versions.png)
 
 ### If it isn't available
 
