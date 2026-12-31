@@ -359,7 +359,7 @@ gives you the outcome first.
 
 ![A goal's Study: one sentence, three findings with their numbers drawn and what each changes, then the subjects](screenshots/goal-study.png)
 
-![The same on a phone](screenshots/goal-study-phone.png)
+![The same Study on a phone: the sentence, then the first finding with its bars](screenshots/goal-study-phone.png)
 
 A number is only shown when it is in the notes. If a summary has one that isn't, you get the notes' own first sentence instead, and no
 picture. What nobody could find out is listed at the end. A study from before this is put into words the first time you open it.

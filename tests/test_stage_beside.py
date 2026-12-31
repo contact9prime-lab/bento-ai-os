@@ -10,7 +10,7 @@ def src(name):
 
 def test_there_is_one_stage_wherever_it_stands():
     s = src("24l-stage.js")
-    assert "function stageBody(){if(stageIsBeside())return SBESIDE.el;" in s, "every repaint asks one function where the Stage is"
+    assert "function stageBody(){if(typeof stageIsBeside==='function'&&stageIsBeside())return SBESIDE.el;const w=typeof WM!=='undefined'" in s, "every repaint asks one function where the Stage is"
     assert "if(stageIsBeside())stageBesideClose(true)" in s.split("async function renderStage")[1][:400], "its window opening brings it along"
     assert "if(stageIsBeside())return false" in src("24w-stagechat.js"), "no second chat beside the chat"
 

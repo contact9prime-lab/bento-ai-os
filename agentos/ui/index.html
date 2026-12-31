@@ -54708,7 +54708,8 @@ async function stageLoadLib(){
     stagePaintIfOpen();
   }catch(e){STAGE.lib={stories:[],boards:[],error:String(e.message||e)};stagePaintIfOpen()}
 }
-function stageBody(){if(stageIsBeside())return SBESIDE.el;const w=WM.wins.get('stage');return w&&w.el.querySelector('.wbody')}
+function stageBody(){if(typeof stageIsBeside==='function'&&stageIsBeside())return SBESIDE.el;const w=typeof WM!=='undefined'&&WM.wins.get('stage');         // a story saved as a page has neither
+  return w&&w.el.querySelector('.wbody')}
 
 function stagePaint(body){
   body=body||stageBody();if(!body)return;
