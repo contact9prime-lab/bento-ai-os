@@ -143,6 +143,7 @@ _ADDED = (("pursuits", "then_title", "TEXT DEFAULT ''"), ("pursuits", "then_why"
           ("pursuit_asks", "allow_id", "TEXT DEFAULT ''"), ("pursuit_asks", "amount", "REAL"), ("pursuit_asks", "under", "TEXT DEFAULT ''"),
           ("pursuit_asks", "told", "INTEGER DEFAULT 0"),
           ("pursuit_steps", "aim_id", "TEXT DEFAULT ''"), ("pursuit_steps", "changed", "TEXT DEFAULT ''"), ("pursuit_steps", "changed_told", "INTEGER DEFAULT 0"), ("pursuit_steps", "off", "TEXT DEFAULT ''"),
+          ("pursuit_study", "told", "TEXT DEFAULT ''"), ("pursuits", "found", "TEXT DEFAULT '{}'"),
           ("pursuits", "turn_from", "TEXT DEFAULT ''"), ("pursuits", "turn_was", "TEXT DEFAULT '{}'"),
           ("pursuits", "rest_until", "REAL DEFAULT 0"), ("pursuits", "rest_why", "TEXT DEFAULT ''"))
 #: What the timeline filters by.

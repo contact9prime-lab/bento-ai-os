@@ -79,6 +79,8 @@ class World:
         return self
 
     async def ask(self, p, system, prompt):
+        if '{"notes": [' in prompt or "know in five seconds" in prompt:      # putting a study into words has tests of its own (test_studysum.py)
+            return "", "not scripted here"
         kind = "clear" if "CLEAR ENOUGH TO START" in prompt else "brief" if "HOW WILL THIS BE DONE" in prompt else "dig" if "dig once more" in prompt else "grow" if "STEP BACK." in prompt else "onward" if "IT IS OVER" in prompt else "study" if "WHAT MUST BE KNOWN" in prompt else "plan" if "Write the working plan" in prompt else "judge" if "JUDGE THIS STEP" in prompt else "next"
         self.asked.append((kind, prompt, self.t))
         got = self.answers[kind]

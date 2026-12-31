@@ -60,7 +60,7 @@ is at this minute.
 | | |
 |---|---|
 | **Now** | What it's doing this minute, what waits for you, what holds it up, and the missions that are out. |
-| **Study** | Each question it had to answer before it acted, what it found, and links to where. |
+| **Study** | [What it found out](goals.md#what-it-found-out): one sentence, the findings with their numbers drawn, and the notes and sources a press away. |
 | **Thinking** | The one thing it's surest of, with **That's wrong**, what it means to do next, and every time it looked: what it saw, weighed up and chose. **All of its thinking** is behind it. |
 | **Missions** | The way there. Pick a smaller goal to see the missions sent for it. **Add one**, **Rethink it** and **Change direction** are here. |
 | **Results** | How far it is, what each mission brought back, and what that taught it. |
@@ -71,7 +71,7 @@ The chat stands beside it, as tall as the window, and scrolls by itself. News on
 
 ![A goal's page: the parts Now, Study, Thinking, Missions, Results, Files and More, with what waits for a yes under Now and the goal's chat beside it](screenshots/goal-parts-now.png)
 
-![Study opened: each question it asked before it acted, with what it found](screenshots/goal-parts-study.png)
+![Study opened: what it says in one sentence, and three findings with their numbers drawn](screenshots/goal-study.png)
 
 <img src="screenshots/goal-parts-phone.png" alt="The same page on a phone, with the parts in a row that scrolls" width="300">
 

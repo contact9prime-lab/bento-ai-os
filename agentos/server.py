@@ -28949,6 +28949,23 @@ async def _pursuit_in_chat(uid: str, p: dict, new: list[dict]) -> None:
     await state["broadcast_user"]({"type": "chat_news", "conversation_id": cid}, uid)
 
 
+#: Studies tried lately, so a page somebody leaves open doesn't ask an AI that isn't answering again and again.
+_SUMMED: dict = {}
+
+
+def _pursuit_sum(uid: str, pid: str) -> bool:
+    e = _pursuit_engine(uid)
+    if pid in e.summing or time.time() - _SUMMED.get((uid, pid), 0) < 900:
+        return pid in e.summing
+    _SUMMED[(uid, pid)] = time.time()
+
+    async def go():
+        with usersmod.as_user(uid), contextlib.suppress(Exception):
+            await e.sum_up(pid)
+    _pursuit_task(go())
+    return True
+
+
 async def _pursuit_look(uid: str, e, pid: str) -> None:
     pm = _pursuit()
     with usersmod.as_user(uid):
@@ -29445,6 +29462,9 @@ async def api_pursuit_do(pid: str, body: dict):
         elif act == "rethink":
             from . import pursuitgrow
             pursuitgrow.ask_for(store, p["id"], now)
+        elif act == "sum":
+            # somebody is reading what it studied, and some of it is still only notes (studysum.py)
+            return {"started": _pursuit_sum(usersmod.current() or "", p["id"])}
         elif act == "wake":
             if p["state"] != "active":
                 raise pm.PursuitError("it isn't working now, so there is nothing to wake")

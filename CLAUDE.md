@@ -727,6 +727,30 @@ the hold in `Agent._call_tool`, `work_on_goal`/`mission_tell` in parts.py, `14h-
   request for the ability with nobody there. The scripted run had passed.
 - Not here yet: acting without a yes within amounts (A3), learning shared to memory and the graph (A4), brainstorms (A5).
 
+**A hold is a question, a chat about a goal is that goal's, and a study is read as a summary** (`agentos/holds.py`, `chatgoal.py`,
+`studysum.py`, ask kind `hold`, `meta.goal`, event `goal_card`, `/api/chat/goal|hold`, `10o-chatgoal.js`, `pursuitStudy` in 14h, `kAmounts`;
+`docs/chat.md#ask-about-a-goal-in-any-chat`, `docs/goals.md#what-it-found-out`, `tests/test_holds.py`, `test_chatgoal.py`, `test_studysum.py`, live
+`packaging/dev/chat-asks/run.py`, `packaging/dev/missions-alone/study.py`). Reported with a trace: asked where the holdup was, chat named the permission
+and the page in Settings. Twelve rules:
+- **A hold that stops a goal is one question on it**, filed where it is made and once a minute (so older ones are asked too), one for one thing however many
+  agents hit it. The yes takes away why it asked (`settle`: pursuitfree for code, the card's own remember, else once), then lets go. What a rule refuses isn't asked.
+- **What came before a person let a permission go doesn't count towards the next hold** (`quarantine_let_go`), or the first ask after a yes held it again.
+- **The agent is told the person is asked** (`policy.HELD_WORDS`, `chatgoal.waits_line`): never "Settings → Quarantine", never an id. No tool answers a hold
+  (`mission_tell` yes reaches a turn or a step only).
+- **Which goal a chat is about is code's** (`named`, `read_of` over the turn's own tool calls), kept in `chat_goals`; two goals in one turn tie nothing. The
+  goal's own chat is never moved, and one the person untied stays untied. Its space moves only from nowhere, and never into a company that isn't open.
+- **The answer keeps the goal's id only.** What waits is read when drawn, one card per goal in a thread, under the newest answer. Its buttons are `pursuitAnswer`'s.
+- **A wish that is a goal they keep is asked about first** (`twin`, `pending`, and `meet` inside goal_save and work_on_goal): once, then their word decides.
+- **A phone gets the first thing that waits again under the answer** (`goalnews.again`), with its buttons or numbers, only for the owner's own turn.
+- **There is ONE Stage** (`stageBody`): in the chat's right column when pressed there and there is room (`24lb-stagebeside.js`), else its window. A BIG picture
+  always takes its window. A new caller passes the pressed button as `from`.
+- **A summary never makes a number up**: `traced` compares every number with the notes; an untraced line becomes the notes' own first sentence, an untraced
+  bar drops the picture. Notes are never changed.
+- **Only new answers are read** (`told` on the row, `found` on the pursuit), eight in an ask, with no tools. Opening Study asks once for an older one
+  (`_pursuit_sum`, 15 minutes between tries). Measured with real Claude Code: 12 notes in 15 s, nothing dropped.
+- **A card's words are bare** (`pursuitstudy.bare`): `**` and backticks in a sentence read as a file opened by mistake.
+- **The first card I made was eleven lines on a phone.** Two sentences and `terms` behind What it allows.
+
 **It acts by itself inside amounts, on paper first, and is woken by what it watches** (part A3: `agentos/pursuitallow.py`, `pursuitwatch.py`,
 `pursuit.held`/`_go`/`to_person`/`CARRY`/`tools_of`, `server._pursuit_carry`/`_pursuit_hands`, `PDP._mission_folder`, `pursuitAllow`/`pursuitMay` in 14h, `bento mission
 allow|disallow|paper|real|stop-at`; `docs/missions.md#let-it-act-without-asking-inside-limits-you-set`, `tests/test_pursuit_allow.py`, live

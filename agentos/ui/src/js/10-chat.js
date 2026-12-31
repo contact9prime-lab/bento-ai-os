@@ -810,7 +810,7 @@ function chatGoalBanner(g){
   const tied=g.own===false;b._tied=tied;b.className='cm-banner goal';b.dataset.goalBanner=g.id;h.textContent=(tied?'This chat is about your goal \u201c':'The chat of your goal \u201c')+g.title+'\u201d';
   // how far it is always shows; the sentence about what this chat is goes where there is room for it (a phone has none)
   m.className='cm-g-more';m.textContent=tied?'Whoever answers here knows its plan.':'What you say here is heard by the goal, and what it sends out shows here.';
-  s.dataset.stands='1';s.textContent=chatGoalStands(g).join(' \u00b7 ');if(s.textContent)s.append(' \u00b7 ');s.append(m);
+  s.dataset.stands='1';s.textContent=chatGoalStands(g).join(' \u00b7 ');if(s.textContent)m.prepend(' \u00b7 ');s.append(m);
   o.className='endbtn';o.type='button';o.textContent='Open the goal';o.onclick=()=>{if(typeof goalOpen==='function')goalOpen(g.id)};
   t.append(h,s);b.append(t,o);
   if(tied){const n=document.createElement('button');n.type='button';n.className='endbtn cm-g-off';n.textContent='Not this goal';n.title='This chat goes on without it';n.onclick=()=>chatGoalUntie(currentConv);b.append(n)}

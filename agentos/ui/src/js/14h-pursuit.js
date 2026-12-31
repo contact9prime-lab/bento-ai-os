@@ -7,7 +7,7 @@
 
    Built from the kit: text nodes only, because the goal, its steps and its beliefs are a model's or a person's words.
    GUI and phone: this. SUI: identical. TUI: `bento goals think` and `bento mission`. State is `var`. */
-var PURSUIT={d:null,sel:'',one:null,asks:'',tab:'',show:'',shown:null,said:'',draft:null,drafting:false,err:'',busy:false,seen:'',since:'',mind:{},shut:{},ran:'',asking:'',box:null};
+var PURSUIT={more:{},summed:'',d:null,sel:'',one:null,asks:'',tab:'',show:'',shown:null,said:'',draft:null,drafting:false,err:'',busy:false,seen:'',since:'',mind:{},shut:{},ran:'',asking:'',box:null};
 
 async function pursuitApi(path,method,body){
   return apiJSON('/api/pursuits'+(path||''),method?{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})}:undefined);
@@ -231,16 +231,61 @@ function pursuitRedirect(title,was,said,pid){
 }
 function pursuitHost(u){try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return u}}
 /* What it found out before it acted, and later for a step: each question with its answer. */
+/* What it studied, as somebody reads it: the one thing it says, the few findings that change something with their numbers drawn, then the
+   subjects. The notes are whole and one press away. Reported as "the findings is all very verbatim, that should be the background": fifty
+   pages of notes stood open one under the other, in the order they were asked. */
+function pursuitSum(d){
+  const k=d.id+'/'+((d.study||{}).done||0);if(PURSUIT.summed===k)return;PURSUIT.summed=k;
+  pursuitApi('/'+encodeURIComponent(d.id)+'/do','POST',{action:'sum'}).catch(()=>{});
+}
+function pursuitAmounts(f){
+  const u=f.unit||'',say=n=>u==='%'?n.toLocaleString()+'%':/^[$\u20ac\u00a3\u20b9]$/.test(u)?u+n.toLocaleString():n.toLocaleString()+(u?' '+u:'');
+  return kAmounts(f.items.map(x=>({n:x.n,label:x.label,words:say(x.n)})),{title:f.title});
+}
+function pursuitPoint(x,by){
+  const from=x.from.map(i=>by.get(i)).filter(Boolean),src=new Set(from.flatMap(q=>q.sources||[])).size;
+  const c=kCard({title:x.title,sub:x.say},x.figure?pursuitAmounts(x.figure):null,x.so?kNote('So: '+x.so,'acc'):null,
+    kBar({},kBtn(src?'Its notes and '+kCount(src,'source','sources'):'Its notes',()=>pursuitNotes(x.title,x.say,from),{size:'sm',kind:'quiet'})));
+  c.dataset.point=x.from.join(',');return c;
+}
+function pursuitSubject(x,by){
+  const qs=x.ids.map(i=>by.get(i)).filter(Boolean),r=kRow({lead:kMark('k_book','','sm'),title:x.name,sub:x.say||qs.slice(0,3).map(q=>q.title||q.q).join(', '),meta:[kChip(kCount(qs.length,'answer','answers'))],on:()=>{
+    const s=kSheet({title:x.name,sub:x.say},kList(qs.map(q=>pursuitAnswerRow(q,()=>s.close()))));s.el.dataset.subject=x.name}});
+  r.dataset.subject=x.name;return r;
+}
+/* one answer: what it is about and what it says, and its notes when pressed */
+function pursuitAnswerRow(q,before){
+  const r=kRow({title:q.title||q.q,sub:q.say||q.short||q.answer,meta:q.figure?[kChip('Has a picture')]:null,on:()=>{if(typeof before==='function')before();pursuitNotes(q.title||q.q,q.say,[q])}});
+  r.dataset.answer=q.id;return r;
+}
+/* the notes themselves, whole: the numbers drawn, what was asked and why, what was written down, where it came from */
+function pursuitNotes(title,say,qs){
+  const many=qs.length>1,s=kSheet({title,sub:say},...qs.map(q=>{
+    const body=kStack(q.figure?pursuitAmounts(q.figure):null,kDoc(q.notes||q.answer||''),(q.sources||[]).length?kLinks('From',q.sources.map(u=>kLink(pursuitHost(u),u))):null,kText('It asked: '+q.q+(q.why?' '+q.why:'')));
+    return many?kFold(q.title||q.q,{open:q===qs[0]},body):body}));
+  s.el.dataset.notes=qs.map(q=>q.id).join(',');
+}
+/* what was here before it studied: doors to it, at the end, because nobody opens this page to read those */
+function pursuitHad(s){
+  const ls=[...(s.goals||[]).map(g=>kInLink('Your goal \u201c'+g.title+'\u201d',()=>goalOpen(g.id)))],n=(s.known||[]).length;
+  return ls.length||n?kFold('What Bento had already',{},n?kLines(s.known):null,ls.length?kLinks('',ls):null):null;
+}
 function pursuitStudy(d){
-  const s=pursuitMind('research')||d.study||{questions:[]},say={todo:'To come',doing:'Finding out\u2026',done:'Answered',none:'Couldn\u2019t find out'},tone={doing:'acc',done:'ok',none:'warn'};
-  return kStack(
-    (s.known||[]).length||(s.goals||[]).length?kCard({title:'What Bento had already'},(s.known||[]).length?kLines(s.known):null,
-      ...(s.goals||[]).map(g=>kBar({},kBtn('Open \u201c'+g.title+'\u201d in Goals',()=>typeof goalOpen==='function'?goalOpen(g.id):openApp('goals'),{size:'sm'})))):null,
-    s.questions.length?kThoughts(s.questions.map((q,i)=>{const k='q'+i,op=PURSUIT.shut[k];
-      return {when:q.where||'',title:q.q,chip:kChip(say[q.state]||q.state,tone[q.state]||''),open:op===undefined?i<2:op,onOpen:x=>{PURSUIT.shut[k]=x},
-        parts:[['What it found',q.answer],['Why it asked',q.answer?q.why:'']],more:(q.sources||[]).length?kLinks('From',q.sources.map(u=>kLink(pursuitHost(u),u))):null}})):
-      kText(d.state==='active'?'It works out what it must know first. That takes a few minutes.':'It hasn\u2019t studied anything yet.'),
-    s.file?kBar({},pursuitFile({title:'What it studied',file:s.file},'Read it as one paper')):null);
+  const s=pursuitMind('research')||d.study||{questions:[]},v=s.sum||{},qs=s.questions||[],by=new Map(qs.map(q=>[q.id,q])),live=qs.filter(q=>q.state==='todo'||q.state==='doing'),done=qs.filter(q=>q.state==='done');
+  if(!qs.length)return kStack(kText(d.state==='active'?'It works out what it must know first. That takes a few minutes.':'It hasn\u2019t studied anything yet.'),pursuitHad(s));
+  if(v.waits&&!live.length)pursuitSum(d);                                 // some of it is only notes yet: put into words while they read
+  const web=qs.filter(q=>q.where==='On the web').length,lost=(v.lost||[]).length,paper=s.file?pursuitFile({title:'What it studied',file:s.file},'All of it as one paper'):null;
+  const say=['From '+kCount(qs.length,'question','questions'),web&&web<qs.length?web+' looked up on the web':'',lost?lost+' nobody could answer':''].filter(Boolean).join(', ')+'.';
+  const top=kSec({title:v.headline||(done.length?'What it found so far':'It is finding out'),sub:v.headline?say:v.waits?say+' Bento is putting it into a few sentences.':say,actions:[paper].filter(Boolean)},
+    live.length?kMeter((qs.length-live.length)/qs.length,'Finding out: '+(qs.length-live.length)+' of '+qs.length):null);
+  top.dataset.study=v.headline?'said':'notes';
+  const points=(v.points||[]).length?kGrid(290,...v.points.map(x=>pursuitPoint(x,by))):null;
+  // before there is a summary, each answer is still one line and its notes are one press away
+  const subj=(v.subjects||[]).length?kSec({title:'By subject',sub:'Press one for the answers, and an answer for its notes and sources.'},kList(v.subjects.map(x=>pursuitSubject(x,by)))):
+    done.length?kSec({title:'The answers'},kList(done.slice(0,PURSUIT.more.study?99:6).map(pursuitAnswerRow)),done.length>6&&!PURSUIT.more.study?kBar({},kBtn('Show all '+done.length,()=>{PURSUIT.more.study=1;pursuitPaint()},{size:'sm'})):null):null;
+  const open=live.length?kSec({title:'Finding out now'},kList(live.slice(0,4).map(q=>({lead:kMark(q.where==='On the web'?'globe':'team','','sm'),title:q.title||q.q,sub:q.why})))):null;
+  const none=lost?kFold('What nobody could find out ('+lost+')',{},kList(v.lost.map(i=>by.get(i)).filter(Boolean).map(pursuitAnswerRow))):null;
+  return kStack(top,points,open,subj,none,pursuitHad(s));
 }
 /* What waits for you: the exact thing, readable in full, and the two answers. */
 /* everything that waits is shown, but its questions come one at a time: three open at once pushed

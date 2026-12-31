@@ -33,7 +33,7 @@ import contextlib
 import json
 import time
 
-from . import goalmission, goalwork, pursuit as pm, pursuitallow as allow, pursuitclear as clear, pursuitfree as free, pursuitgrow as grow, pursuitsteer as steer, pursuitstudy as study, pursuitwatch as watch
+from . import goalmission, goalwork, pursuit as pm, pursuitallow as allow, pursuitclear as clear, pursuitfree as free, pursuitgrow as grow, pursuitsteer as steer, pursuitstudy as study, pursuitwatch as watch, studysum
 
 #: How a run that isn't over reads in fabric_runs.
 RUNNING = ("running", "parked")
@@ -54,6 +54,7 @@ class Engine:
         self.now, self._tell, self.may_act, self.look_up = now, tell, may_act, look_up
         self.speak = None                        # speak(p, agent, prompt) -> its words, with no tools; None: nobody to ask
         self.live: dict[str, dict] = {}          # pid -> what this process is doing for it now
+        self.summing: set[str] = set()           # studies being put into words (sum_up)
         self.fails: dict[str, int] = {}
         self.turning: set[str] = set()           # changes of direction being read now
         self.ending: set[str] = set()            # finished ones whose next aims are being thought about
@@ -688,6 +689,40 @@ class Engine:
                 study.answered(self.store, r, a or f"NOT FOUND. {'Its agents gave no answer to this one.' if ok else 'Its agents could not finish: ' + pm.plain(got.get('fault') or got.get('status'), 200)}", self.now())
             await progress()
         await asyncio.gather(*(on_the_web(r) for r in web), *([by_its_people()] if here else []))
+        if todo:
+            await self.sum_up(pid)
+
+    async def sum_up(self, pid: str) -> bool:
+        """What it studied, in the words and pictures a person reads first (studysum.py). Never holds the work up: what can't be read stays
+        as notes, and the next look tries again. True when something is there that wasn't."""
+        if pid in self.summing:
+            return False
+        self.summing.add(pid)
+        try:
+            new, p = False, pm.get(self.store, pid)
+            todo = studysum.waiting(study.rows(self.store, pid)) if p else []
+            gate = asyncio.Semaphore(2)
+
+            async def some(rows):
+                async with gate:
+                    got = await self._think(p, studysum.prompt(p, rows), lambda x: studysum.read(x, rows), "")
+                    studysum.keep(self.store, rows, got)
+                    return True
+            parts = [todo[i:i + studysum.BATCH] for i in range(0, len(todo), studysum.BATCH)]
+            for got in await asyncio.gather(*(some(x) for x in parts), return_exceptions=True):
+                new = new or got is True
+            p = pm.get(self.store, pid)
+            rows = study.rows(self.store, pid) if p else []
+            if p and studysum.due(p, rows):
+                with contextlib.suppress(NoAnswer):
+                    got = await self._think(p, studysum.whole_prompt(p, rows), lambda x: studysum.read_whole(x, rows), "")
+                    pm._set(self.store, pid, found=json.dumps(got))
+                    new = True
+            if new and p:
+                await self.tell(p)
+            return new
+        finally:
+            self.summing.discard(pid)
 
     async def _act(self, p, s) -> bool:
         await self._study(p, step_id=s["id"])

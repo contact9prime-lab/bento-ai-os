@@ -9785,7 +9785,12 @@ body.dev-touch .cm-banner.goal .cm-g-more{display:none}
 /* on a phone it stays at the head of the thread: over the messages it would lie on their buttons */
 body.dev-touch .cm-banner.goal{position:static}
 /* the Stage beside the chat (24lb-stagebeside.js): the same column a file is read in, wider, with the Stage's own bar left to its window */
-.chatwrap .cprev.stage{width:min(56%,860px)}
+.chatwrap .cprev.stage{width:min(56%,860px);flex:0 1 auto}
+/* the chat keeps enough room to be read and written in, and the line over it stays one line */
+.chatwrap.previewing .cmain{min-width:470px}
+.chatwrap.previewing .cfoot .cpick{overflow:hidden}
+.chatwrap.previewing .cm-banner.goal b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chatwrap.previewing .cm-banner.goal :is(.cm-g-more,.cm-g-off){display:none}
 .cprev.stage .cprev-stage{flex:1;height:auto;min-height:0;container-type:size}
 .cprev.stage .st-top{display:none}
 /* What a chat answer made (10j-chatmade.js): one card per app, mission or file, under the answer. */
@@ -10504,6 +10509,15 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 .k .k-bars-i:hover,.k .k-bars-i:focus-visible{background:var(--k-tone)}
 .k .k-bars-c:hover .k-bars-i:not(:hover)>i{opacity:.45}
 
+/* ---- amounts: a few numbers of one kind, each with its name, a thin bar and the number itself ---- */
+.k .k-amt{margin:0;display:flex;flex-direction:column;gap:10px;min-width:0}
+.k .k-amt figcaption{font-size:var(--fs-sm);color:var(--k-mute)}
+.k .k-amt-l{display:grid;grid-template-columns:minmax(64px,max-content) minmax(40px,1fr) max-content;gap:9px 12px;align-items:center}
+.k .k-amt-l>span{font-size:var(--fs-md);color:var(--k-ink);overflow-wrap:anywhere;max-width:15ch}
+.k .k-amt-l>b{font-size:var(--fs-md);font-weight:650;color:var(--k-ink);font-variant-numeric:tabular-nums;text-align:right}
+.k .k-amt-b{height:10px}
+.k .k-amt-b i{display:block;height:100%;width:var(--share);border-radius:0 4px 4px 0;background:var(--acc)}
+
 /* ---- the people a page is about, standing in its header ---- */
 .k .k-figs{height:100%;min-height:200px;display:flex;align-items:flex-end;justify-content:center;gap:clamp(28px,7cqw,72px);padding:26px 20px 0;
   background:radial-gradient(90% 70% at 50% 100%,color-mix(in srgb,var(--acc) 20%,transparent),transparent 70%),linear-gradient(180deg,color-mix(in srgb,var(--acc) 5%,var(--k-surface)),color-mix(in srgb,var(--acc) 12%,var(--k-surface)))}
@@ -11212,6 +11226,7 @@ body.immersive .win .chatwrap .msg.user:not(.from-machine):not(.own-start) .bubb
 .chatwrap .cfoot>button{position:static;flex:none;width:34px;height:34px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center}
 .chatwrap .cfoot>#attach-btn,.chatwrap .cfoot>#mic:not(.rec){background:none;border:0;box-shadow:none;color:var(--c-mute)}
 .chatwrap .cfoot>#attach-btn:hover,.chatwrap .cfoot>#mic:not(.rec):hover{background:var(--c-tone);color:var(--txt)}
+.chatwrap .cfoot>:is(#attach-btn,#mic,#send){position:static}   /* an id out-ranks the rule above: the mic lay over the pickers in a narrow chat */
 .chatwrap .cfoot>#send{border-radius:50%}
 .cpick{display:flex;align-items:center;gap:2px;min-width:0;flex:1}
 .cpick select,body.immersive .cpick select{appearance:none;-webkit-appearance:none;flex:0 1 auto;min-width:0;max-width:210px;min-height:32px;height:32px;padding:0 10px;border:0;border-radius:9px;background:none;box-shadow:none;color:var(--c-mute);font-size:var(--fs-sm);font-weight:550;text-overflow:ellipsis;cursor:pointer;field-sizing:content}
@@ -14398,6 +14413,14 @@ function kBars(items,o){
   p.append(row);
   return kKids(w,[read,p,kFold('The numbers',{},kLines(items.slice().reverse().map(x=>x.words)))]);
 }
+/* a few amounts of one kind, each with its name and its number: what something costs, how many came, by which way.
+   Items {label, n, words}: `words` is the number as it is said ("33%"). Kept in the order given; for things over time use kBars */
+function kAmounts(items,o){
+  const max=Math.max(...items.map(x=>x.n),0)||1,f=kEl('figure','k-amt'),l=kEl('div','k-amt-l');
+  if((o||{}).title)f.append(kEl('figcaption','',o.title));
+  items.forEach(x=>{const b=kEl('div','k-amt-b'),i=kEl('i');b.style.setProperty('--share',Math.max(1,x.n/max*100)+'%');b.append(i);l.append(kEl('span','',x.label),b,kEl('b','',x.words))});
+  f.append(l);return f;
+}
 /* who a page is about, standing: whole characters from the one painter, each with a name. For kHead's `pic` */
 function kFigures(who){
   return kKids(kEl('div','k-figs'),who.map(x=>{const f=kEl('figure'),i=kEl('img');i.src=x.src;i.alt='';f.append(i,kEl('figcaption','',x.name));return f}));
@@ -14511,6 +14534,7 @@ function kGallery(){
       band:[[0,12,12],[26,20,24],[60,29,34],[89,38,40]].map(([d,low,high])=>({at:d*86400,low,high})),words:['students now. Expected 20 to 24 by today.','Class list, 2 hours ago']}),
     kLoop([{id:'a',label:'Prepare',sub:'6 questions answered',state:'done'},{id:'b',label:'What\u2019s next',sub:'Write to five offices',state:'done'},{id:'c',label:'Act',sub:'Growth is on it',state:'now'},{id:'d',label:'Look back',sub:'Nothing judged yet'}],noop),
     kBars([420,0,380,610,905,300,540].map((n,i)=>({label:'Mon Tue Wed Thu Fri Sat Sun'.split(' ')[i],n,words:'Mon Tue Wed Thu Fri Sat Sun'.split(' ')[i]+': '+n+' steps'})),{say:'Point at a day to read it.'}),
+    kAmounts([['A friend told them',42],['The window',23],['An ad',8]].map(([label,n])=>({label,n,words:n+'%'})),{title:'How people heard of the classes'}),
     kDays([{title:'Today',sub:'Two things',kids:[kLog([{when:'14:20',lead:kMark('k_book','#6d5bd0','sm'),text:'Learned that Dana reorders in June.',more:['From a chat.']},{when:'09:05',lead:kMark('image','#0284c7','sm'),text:'Made a picture of the shelf.'}])]},
       {title:'Yesterday',sub:'One thing',kids:[kLog([{when:'18:40',lead:kMark('k_flag','#16a34a','sm'),text:'The weekly report ran.'}])]}]),
     kLog([{when:'2 h ago',text:'Dropped the paid ad.',more:['Why: the last one brought nobody.']},{when:'yesterday',text:'You changed it: weekday evenings only.',tone:'you'}]),
@@ -29765,7 +29789,7 @@ function chatGoalBanner(g){
   const tied=g.own===false;b._tied=tied;b.className='cm-banner goal';b.dataset.goalBanner=g.id;h.textContent=(tied?'This chat is about your goal \u201c':'The chat of your goal \u201c')+g.title+'\u201d';
   // how far it is always shows; the sentence about what this chat is goes where there is room for it (a phone has none)
   m.className='cm-g-more';m.textContent=tied?'Whoever answers here knows its plan.':'What you say here is heard by the goal, and what it sends out shows here.';
-  s.dataset.stands='1';s.textContent=chatGoalStands(g).join(' \u00b7 ');if(s.textContent)s.append(' \u00b7 ');s.append(m);
+  s.dataset.stands='1';s.textContent=chatGoalStands(g).join(' \u00b7 ');if(s.textContent)m.prepend(' \u00b7 ');s.append(m);
   o.className='endbtn';o.type='button';o.textContent='Open the goal';o.onclick=()=>{if(typeof goalOpen==='function')goalOpen(g.id)};
   t.append(h,s);b.append(t,o);
   if(tied){const n=document.createElement('button');n.type='button';n.className='endbtn cm-g-off';n.textContent='Not this goal';n.title='This chat goes on without it';n.onclick=()=>chatGoalUntie(currentConv);b.append(n)}
@@ -31835,7 +31859,7 @@ function chatGoalTwin(r,g){
   const go=async()=>{
     try{await apiJSON('/api/chat/goal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cid:r.dataset.cid,do:'tie',id:g.id})})}catch(e){return toast(e.message||String(e),{kind:'err'})}
     r._keep={id:g.id};r._sig='';chatGoalRead(r);chatGoalSay(r.dataset.cid,'Carry on with that one.')};
-  const c=kCard({mark:{icon:'k_flag',tint:goalTint(g)},eyebrow:'You already have this goal',title:g.title,sub:[g.now,g.far,g.left].filter(Boolean).join(' \u00b7 ')},
+  const c=kCard({mark:{icon:'k_flag',tint:goalTint(g)},eyebrow:'You already have this goal',title:g.title,sub:[g.state==='active'?'':g.now,g.far,g.left].filter(Boolean).join(' \u00b7 ')},
     kBar({},kBtn('Look at it',()=>goalOpen(g.id),{kind:'quiet'}),kBtn('It\u2019s a different goal',()=>{r.remove();chatGoalSay(r.dataset.cid,'It\'s a different goal. Keep it as a new one.')}),kBtn('Carry on with this one',go,{kind:'primary'})));
   c.dataset.twin=g.id;return c;
 }
@@ -42391,7 +42415,7 @@ function obBrainAsk(){return obShow({step:'model',solo:true})}
 
    Built from the kit: text nodes only, because the goal, its steps and its beliefs are a model's or a person's words.
    GUI and phone: this. SUI: identical. TUI: `bento goals think` and `bento mission`. State is `var`. */
-var PURSUIT={d:null,sel:'',one:null,asks:'',tab:'',show:'',shown:null,said:'',draft:null,drafting:false,err:'',busy:false,seen:'',since:'',mind:{},shut:{},ran:'',asking:'',box:null};
+var PURSUIT={more:{},summed:'',d:null,sel:'',one:null,asks:'',tab:'',show:'',shown:null,said:'',draft:null,drafting:false,err:'',busy:false,seen:'',since:'',mind:{},shut:{},ran:'',asking:'',box:null};
 
 async function pursuitApi(path,method,body){
   return apiJSON('/api/pursuits'+(path||''),method?{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})}:undefined);
@@ -42615,16 +42639,61 @@ function pursuitRedirect(title,was,said,pid){
 }
 function pursuitHost(u){try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return u}}
 /* What it found out before it acted, and later for a step: each question with its answer. */
+/* What it studied, as somebody reads it: the one thing it says, the few findings that change something with their numbers drawn, then the
+   subjects. The notes are whole and one press away. Reported as "the findings is all very verbatim, that should be the background": fifty
+   pages of notes stood open one under the other, in the order they were asked. */
+function pursuitSum(d){
+  const k=d.id+'/'+((d.study||{}).done||0);if(PURSUIT.summed===k)return;PURSUIT.summed=k;
+  pursuitApi('/'+encodeURIComponent(d.id)+'/do','POST',{action:'sum'}).catch(()=>{});
+}
+function pursuitAmounts(f){
+  const u=f.unit||'',say=n=>u==='%'?n.toLocaleString()+'%':/^[$\u20ac\u00a3\u20b9]$/.test(u)?u+n.toLocaleString():n.toLocaleString()+(u?' '+u:'');
+  return kAmounts(f.items.map(x=>({n:x.n,label:x.label,words:say(x.n)})),{title:f.title});
+}
+function pursuitPoint(x,by){
+  const from=x.from.map(i=>by.get(i)).filter(Boolean),src=new Set(from.flatMap(q=>q.sources||[])).size;
+  const c=kCard({title:x.title,sub:x.say},x.figure?pursuitAmounts(x.figure):null,x.so?kNote('So: '+x.so,'acc'):null,
+    kBar({},kBtn(src?'Its notes and '+kCount(src,'source','sources'):'Its notes',()=>pursuitNotes(x.title,x.say,from),{size:'sm',kind:'quiet'})));
+  c.dataset.point=x.from.join(',');return c;
+}
+function pursuitSubject(x,by){
+  const qs=x.ids.map(i=>by.get(i)).filter(Boolean),r=kRow({lead:kMark('k_book','','sm'),title:x.name,sub:x.say||qs.slice(0,3).map(q=>q.title||q.q).join(', '),meta:[kChip(kCount(qs.length,'answer','answers'))],on:()=>{
+    const s=kSheet({title:x.name,sub:x.say},kList(qs.map(q=>pursuitAnswerRow(q,()=>s.close()))));s.el.dataset.subject=x.name}});
+  r.dataset.subject=x.name;return r;
+}
+/* one answer: what it is about and what it says, and its notes when pressed */
+function pursuitAnswerRow(q,before){
+  const r=kRow({title:q.title||q.q,sub:q.say||q.short||q.answer,meta:q.figure?[kChip('Has a picture')]:null,on:()=>{if(typeof before==='function')before();pursuitNotes(q.title||q.q,q.say,[q])}});
+  r.dataset.answer=q.id;return r;
+}
+/* the notes themselves, whole: the numbers drawn, what was asked and why, what was written down, where it came from */
+function pursuitNotes(title,say,qs){
+  const many=qs.length>1,s=kSheet({title,sub:say},...qs.map(q=>{
+    const body=kStack(q.figure?pursuitAmounts(q.figure):null,kDoc(q.notes||q.answer||''),(q.sources||[]).length?kLinks('From',q.sources.map(u=>kLink(pursuitHost(u),u))):null,kText('It asked: '+q.q+(q.why?' '+q.why:'')));
+    return many?kFold(q.title||q.q,{open:q===qs[0]},body):body}));
+  s.el.dataset.notes=qs.map(q=>q.id).join(',');
+}
+/* what was here before it studied: doors to it, at the end, because nobody opens this page to read those */
+function pursuitHad(s){
+  const ls=[...(s.goals||[]).map(g=>kInLink('Your goal \u201c'+g.title+'\u201d',()=>goalOpen(g.id)))],n=(s.known||[]).length;
+  return ls.length||n?kFold('What Bento had already',{},n?kLines(s.known):null,ls.length?kLinks('',ls):null):null;
+}
 function pursuitStudy(d){
-  const s=pursuitMind('research')||d.study||{questions:[]},say={todo:'To come',doing:'Finding out\u2026',done:'Answered',none:'Couldn\u2019t find out'},tone={doing:'acc',done:'ok',none:'warn'};
-  return kStack(
-    (s.known||[]).length||(s.goals||[]).length?kCard({title:'What Bento had already'},(s.known||[]).length?kLines(s.known):null,
-      ...(s.goals||[]).map(g=>kBar({},kBtn('Open \u201c'+g.title+'\u201d in Goals',()=>typeof goalOpen==='function'?goalOpen(g.id):openApp('goals'),{size:'sm'})))):null,
-    s.questions.length?kThoughts(s.questions.map((q,i)=>{const k='q'+i,op=PURSUIT.shut[k];
-      return {when:q.where||'',title:q.q,chip:kChip(say[q.state]||q.state,tone[q.state]||''),open:op===undefined?i<2:op,onOpen:x=>{PURSUIT.shut[k]=x},
-        parts:[['What it found',q.answer],['Why it asked',q.answer?q.why:'']],more:(q.sources||[]).length?kLinks('From',q.sources.map(u=>kLink(pursuitHost(u),u))):null}})):
-      kText(d.state==='active'?'It works out what it must know first. That takes a few minutes.':'It hasn\u2019t studied anything yet.'),
-    s.file?kBar({},pursuitFile({title:'What it studied',file:s.file},'Read it as one paper')):null);
+  const s=pursuitMind('research')||d.study||{questions:[]},v=s.sum||{},qs=s.questions||[],by=new Map(qs.map(q=>[q.id,q])),live=qs.filter(q=>q.state==='todo'||q.state==='doing'),done=qs.filter(q=>q.state==='done');
+  if(!qs.length)return kStack(kText(d.state==='active'?'It works out what it must know first. That takes a few minutes.':'It hasn\u2019t studied anything yet.'),pursuitHad(s));
+  if(v.waits&&!live.length)pursuitSum(d);                                 // some of it is only notes yet: put into words while they read
+  const web=qs.filter(q=>q.where==='On the web').length,lost=(v.lost||[]).length,paper=s.file?pursuitFile({title:'What it studied',file:s.file},'All of it as one paper'):null;
+  const say=['From '+kCount(qs.length,'question','questions'),web&&web<qs.length?web+' looked up on the web':'',lost?lost+' nobody could answer':''].filter(Boolean).join(', ')+'.';
+  const top=kSec({title:v.headline||(done.length?'What it found so far':'It is finding out'),sub:v.headline?say:v.waits?say+' Bento is putting it into a few sentences.':say,actions:[paper].filter(Boolean)},
+    live.length?kMeter((qs.length-live.length)/qs.length,'Finding out: '+(qs.length-live.length)+' of '+qs.length):null);
+  top.dataset.study=v.headline?'said':'notes';
+  const points=(v.points||[]).length?kGrid(290,...v.points.map(x=>pursuitPoint(x,by))):null;
+  // before there is a summary, each answer is still one line and its notes are one press away
+  const subj=(v.subjects||[]).length?kSec({title:'By subject',sub:'Press one for the answers, and an answer for its notes and sources.'},kList(v.subjects.map(x=>pursuitSubject(x,by)))):
+    done.length?kSec({title:'The answers'},kList(done.slice(0,PURSUIT.more.study?99:6).map(pursuitAnswerRow)),done.length>6&&!PURSUIT.more.study?kBar({},kBtn('Show all '+done.length,()=>{PURSUIT.more.study=1;pursuitPaint()},{size:'sm'})):null):null;
+  const open=live.length?kSec({title:'Finding out now'},kList(live.slice(0,4).map(q=>({lead:kMark(q.where==='On the web'?'globe':'team','','sm'),title:q.title||q.q,sub:q.why})))):null;
+  const none=lost?kFold('What nobody could find out ('+lost+')',{},kList(v.lost.map(i=>by.get(i)).filter(Boolean).map(pursuitAnswerRow))):null;
+  return kStack(top,points,open,subj,none,pursuitHad(s));
 }
 /* What waits for you: the exact thing, readable in full, and the two answers. */
 /* everything that waits is shown, but its questions come one at a time: three open at once pushed
@@ -43101,7 +43170,7 @@ function goalRan(msg){
   const [ic,tint]=GSAID.IC[w.kind]||GSAID.IC.said,open=w.mission?e=>missionOpen(w.mission,!!(e&&e.currentTarget&&goalRoot()&&goalRoot().contains(e.currentTarget))):()=>goalOpen(w.goal);
   let el;
   if(w.kind==='out')el=kCard({eyebrow:'Sent out',title:w.title,sub:w.why||'',on:open,label:'Open this mission',mark:{icon:ic,tint}},kText('Starting…'));
-  else if(w.kind==='back')el=kCard({eyebrow:w.whole<0?'Back, not finished':'Back',title:w.title,sub:w.said||'',mark:{icon:ic,tint}},
+  else if(w.kind==='back')el=kCard({eyebrow:w.whole<0?'Back, not finished':'Back',title:w.title,sub:String(w.said||'').replace(/\*\*|`/g,''),mark:{icon:ic,tint}},
     kBar({},...(w.files||[]).slice(0,4).map(f=>kBtn(f.kind==='report'?'Read it':f.name,()=>goalFileOpen({...f,ext:(f.path.split('.').pop()||'').toLowerCase()}),{size:'sm',icon:(GOAL_FILE_IC[f.kind]||GOAL_FILE_IC.data)[0]})),kBtn('See the mission',open,{size:'sm',kind:'quiet'})));
   else if(w.kind==='failed')el=kCard({eyebrow:'Not finished',title:w.title,sub:w.why?w.why.replace(/\.$/,'')+'.':'',mark:{icon:ic,tint}},kBar({},kBtn('See what it did',open,{size:'sm',kind:'quiet'})));
   else if(w.kind==='ask')el=goalRanAsk(w,w.now);
@@ -73060,7 +73129,7 @@ function goalParts(g,acts){
   if(tabs.length>1)box.append(kTabs(tabs,tab,goalTab));
   const pane=kStack();pane.dataset.part=tab;box.append(pane);
   if(tab==='now')goalThought(pane,g);
-  else if(tab==='study')pane.append(kText(live?'What it had to know before it acted, and what it found out. Press one to read it.':'What it found out.'),pursuitStudy(m));
+  else if(tab==='study')pane.append(pursuitStudy(m));
   else if(tab==='think'){const b=goalBelief(g);if(b)pane.append(b);pane.append(pursuitThinks(m))}
   else if(tab==='way')pane.append(goalWay(g,live));
   else if(tab==='came')goalCame(pane,g,live);
