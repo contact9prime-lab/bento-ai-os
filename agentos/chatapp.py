@@ -24,6 +24,8 @@ import re
 import shutil
 from pathlib import Path
 
+from . import chatpaths
+
 #: The app bar a CLI reads beside the file (server.APP_BRIEF, set when the server loads).
 BRIEF = ""
 
@@ -176,7 +178,7 @@ def prepare(store, env, cid: str, text: str, *, studio_blank: bool = False) -> l
         pass
     try:
         # not in App Studio with nothing picked: what is on screen there is a new app
-        prev = None if studio_blank else store.app_for_conversation(cid)
+        prev = None if studio_blank else chatpaths.app_here(store, cid)
         if prev:
             chat_app = execmod.checkout_app(store, prev["id"], env.workspace)
             built = build_of(env.workspace, prev["id"])

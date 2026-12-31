@@ -1267,6 +1267,8 @@ class Store:
         self.db.execute("DELETE FROM conversations WHERE id=?", (cid,))
         with contextlib.suppress(dbcrypt.OperationalError):          # made the first time a chat is about a goal (chatgoal.py)
             self.db.execute("DELETE FROM chat_goals WHERE conversation_id=?", (cid,))
+        with contextlib.suppress(dbcrypt.OperationalError):          # the names given to its paths (chatpaths.py)
+            self.db.execute("DELETE FROM chat_paths WHERE conversation_id=?", (cid,))
         self.db.commit()
 
     # -- messages -----------------------------------------------------------
@@ -1318,6 +1320,8 @@ class Store:
                         "VALUES (?,?,?,?,?)", (uuid.uuid4().hex[:12], cid, pos, time.time(), json.dumps(body)))
         self.db.execute("DELETE FROM message_versions WHERE conversation_id=? AND position>?", (cid, pos))
         self.db.executemany("DELETE FROM messages WHERE id=?", [(m["id"],) for m in tail])
+        # a long chat's summary that reaches into what was taken out would go on telling the brain about it
+        self.db.executemany("UPDATE conversations SET summary='', summary_upto='', summary_msgs=0 WHERE id=? AND summary_upto=?", [(cid, m["id"]) for m in tail])
 
     def rewind(self, cid: str, mid: str) -> dict:
         """Take a message back for editing or asking again. A user message is taken back

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.155.0 — 2026-12-31
+
+- **A chat is a tree you can go back into.** Asked for as "go back up and take another route … like the GitHub branch but in the chat". **Go from here** under any earlier answer takes another way from it, and what came after is kept. An app built in the chat goes back to the version it had there.
+- **⑂ 2 ways** shows the whole chat as a tree beside it, with a picture of the app each way made. Carry on with any of them. It's also one press up from an answer's X-ray, and `/paths`.
+- **Compare two ways side by side**: the app on each (and you can try both), what you asked, what changed, time, tokens and cost, and what sets them apart in your AI's words. **Bring it in** merges one into the other.
+- Try again on an app builds it from how it was before, not on top of the first try.
+- Fixed: a long chat's summary went on remembering what an edit had taken out.
+- `bento paths` in a terminal.
+
 ## 0.154.0 — 2026-12-31
 
 - **Ask any chat what holds a goal up, and answer it there.** Reported as "the chat should be intuitive enough to ask for the permissions if missing". An answer about a goal now ends with how it stands and a button for each thing it waits for: a question, a step, a permission on hold. It works in a new chat, the prompt bar, Telegram and WhatsApp.

@@ -124,7 +124,8 @@ def test_the_chat_path_wires_all_of_it():
     CHATAPP = (ROOT / "agentos/chatapp.py").read_text()
     assert "execmod.new_app_checkout(env.workspace, name_for(text))" in CHATAPP, \
         "not the first 60 characters of the message"
-    assert "store.app_for_conversation(cid)" in CHATAPP and "execmod.chat_app_note" in CHATAPP
+    # the app of the way the chat is on (chatpaths.app_here), which is app_for_conversation where a chat never forked
+    assert "chatpaths.app_here(store, cid)" in CHATAPP and "execmod.chat_app_note" in CHATAPP
     assert '_co["conversation_id"] = cid' in chat
     # committed in `finally`, so a stop after the app was written still installs it
     fin = chat[chat.index("finally:"):chat.index("finally:") + 1500]

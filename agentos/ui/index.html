@@ -11274,6 +11274,64 @@ body.dev-mobile .chatwrap.rdrawer .cright{border-left:0;box-shadow:none}
 @media (prefers-reduced-motion:no-preference){.chatwrap.rdrawer .cright{animation:crin .18s ease-out}@keyframes crin{from{transform:translateX(24px);opacity:0}}}
 /* what the banner of a goal's chat says is beside it now */
 .chatwrap.right:not(.previewing) .cm-banner.goal{display:none}
+/* The paths of a chat (24zq-chatpaths.js): a tree beside the talk. The cards, buttons and words are the kit's; what is here is the
+   tree itself and two columns held side by side. */
+.cpt{flex:1;min-height:0;min-width:0;overflow:auto;background:var(--bg);color:var(--txt);container-type:inline-size}
+.stage-body .st-main:has(>.cpt){display:flex;flex-direction:column;padding:0;min-height:0;overflow:hidden}
+/* one scroller, so a repaint keeps your place */
+.cpt>.k{height:auto;overflow:visible}
+.cpt-tree{position:relative;display:flex;flex-direction:column;gap:2px;--gut:calc(var(--lanes) * 16px + 14px)}
+.cpt-tree[style*="--lanes: 7"],.cpt-tree[style*="--lanes: 8"],.cpt-tree[style*="--lanes: 9"],.cpt-tree[style*="--lanes: 10"]{--gut:calc(var(--lanes) * 11px + 16px)}
+.cpt-lines{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.cpt-row{margin-left:var(--gut);border-radius:var(--r-lg);min-width:0;transition:background var(--d-base) var(--ease-out)}
+.cpt-row:not(.on) .cpt-q b{color:var(--dim)}
+.cpt-row.open{background:var(--bg2);box-shadow:inset 0 0 0 1px var(--line)}
+.cpt .cpt-q{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:44px;padding:9px 12px;border:0;border-radius:var(--r-lg);background:transparent;color:var(--txt);text-align:left;font:inherit;cursor:pointer}
+.cpt .cpt-q:hover{background:color-mix(in srgb,var(--txt) 5%,transparent)}
+.cpt .cpt-q b{font-weight:600;font-size:var(--fs-md);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.cpt-row.open .cpt-q b{-webkit-line-clamp:6}
+.cpt-a{color:var(--dim);font-size:var(--fs-sm);line-height:1.4;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.cpt-tags{display:flex;flex-wrap:wrap;gap:5px;padding:0 12px 8px}
+.cpt-more{display:flex;flex-direction:column;gap:10px;padding:2px 12px 12px}
+.cpt-more .cpt-shot{max-width:360px}
+.cpt-shot{position:relative;aspect-ratio:16/10;border-radius:var(--r-lg);overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+.cpt-shot .k-apppic{position:absolute;inset:0;width:100%;height:100%}
+.cpt .k-apppic img.k-photo{object-fit:cover;object-position:0 0}
+.cpt-ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.cpt-way:only-child{max-width:340px}
+.cpt .cpt-way{border-top:3px solid var(--lane)}
+.cpt-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.cpt-side{display:flex;flex-direction:column;gap:10px;min-width:0;padding-top:10px;border-top:3px solid var(--lane)}
+.cpt-side select{width:100%;min-width:0;font-weight:600}
+.cpt-app{display:flex;flex-direction:column;gap:8px;min-width:0}
+.cpt-answer{font-size:var(--fs-sm)}
+.cpt-answer.cut{max-height:8.4em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+.cpt-answer.tall.cut{max-height:24em}
+.cpt-facts{width:100%;border-collapse:collapse;table-layout:fixed;font-size:var(--fs-sm)}
+.cpt-facts th,.cpt-facts td{text-align:left;vertical-align:top;padding:9px 10px 9px 0;border-top:1px solid var(--line);white-space:pre-line;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.cpt-facts th{width:27%;color:var(--dim);font-weight:500}
+@container (max-width:430px){
+  /* a way is a row here: its picture, and its words beside it */
+  .cpt-ways{grid-template-columns:minmax(0,1fr)}
+  .cpt-way:only-child{max-width:none}
+  .cpt .k-card.cpt-way:has(>.k-pic){display:grid;grid-template-columns:88px minmax(0,1fr);column-gap:12px;align-items:start;border-top:1px solid var(--line);border-left:3px solid var(--lane)}
+  .cpt .k-card.cpt-way>.k-pic{grid-row:1/span 2;margin:0;width:88px;height:66px;aspect-ratio:auto;border-radius:var(--r-md);overflow:hidden;border:0}
+  .cpt-two{gap:10px}
+  .cpt-facts th{display:block;width:auto;padding-bottom:0}
+  .cpt-facts tr{display:grid;grid-template-columns:1fr 1fr;column-gap:10px;border-top:1px solid var(--line)}
+  .cpt-facts th{grid-column:1/-1;border:0}
+  .cpt-facts td{border:0;padding-top:3px}
+}
+/* the newest answer is where you are: nothing to go back to */
+.msg.mlast .mbar .mb-go{display:none}
+/* in the chat: how many ways it has, and that the next question starts another */
+#pathbtn{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+#pathbtn[hidden]{display:none}
+#pathbtn b{font-weight:600}
+#pathband{margin:0 0 8px;padding:10px 12px 8px;display:flex;flex-direction:column;gap:4px;border-radius:var(--r-lg);background:color-mix(in srgb,var(--acc) 9%,var(--bg2))}
+body.dev-mobile #pathbtn .w,body.phone #pathbtn .w{display:none}
+body.phone .stage-body:has(.cpt) .st-top{display:none}
+body.phone #pathbtn,body.dev-mobile #pathbtn{min-height:44px;min-width:44px;justify-content:center}
 /* The Registry's cards, shown the way the Store shows an app: what it looks like first (regCover, 25b-registry.js).
    Its publish and get cards keep 45b-registry.css. Tokens only. */
 .reg .reg-grid{grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
@@ -13787,15 +13845,15 @@ function kMark(icon,tint,size,busy){const m=kEl('span','k-mark'+(size?' '+size:'
 function kAppMark(icon,name,seed,px){const m=kEl('span','k-appmark');m.append(iconTileEl(icon,name,seed,px||40));m.setAttribute('aria-hidden','true');return m}
 
 /* An app, shown: its own mark on its ground, and over it what it looks like once there is a picture. `src` is a shipped
-   one; without it the server takes one (apppic.py) and `app_pic` brings it here (09-websocket.js). */
+   one; without it the server takes one (apppic.py) and `app_pic` brings it here (09-websocket.js). `version` shows it as it was then. */
 function kAppPic(a){
   const p=kEl('span','k-apppic'),m=kAppMark(a.icon,a.name,a.id||a.name);kTint(p,a.tint);p.append(m);
   const put=()=>{const i=kEl('img','k-photo');i.alt='';i.decoding='async';i.onload=()=>{p.classList.add('on')};i.onerror=()=>i.remove();
-    p.querySelectorAll('img.k-photo').forEach(x=>x.remove());p.append(i);i.src=a.src||'/api/apps/'+encodeURIComponent(a.id)+'/picture?v='+encodeURIComponent(a.v||'')+(p._n=(p._n||0)+1)};
-  if(a.id&&!a.src){p.dataset.appPic=a.id;p._put=put}
+    p.querySelectorAll('img.k-photo').forEach(x=>x.remove());p.append(i);i.src=a.src||'/api/apps/'+encodeURIComponent(a.id)+'/picture?'+(a.version?'version='+a.version+'&':'')+'v='+encodeURIComponent(a.v||'')+(p._n=(p._n||0)+1)};
+  if(a.id&&!a.src){p.dataset.appPic=a.id+(a.version?':'+a.version:'');p._put=put}
   put();return p;
 }
-function kAppPicNew(id){document.querySelectorAll('[data-app-pic]').forEach(p=>{if(p.dataset.appPic===id&&p._put)p._put()})}
+function kAppPicNew(id,version){if(version)id+=':'+version;document.querySelectorAll('[data-app-pic]').forEach(p=>{if(p.dataset.appPic===id&&p._put)p._put()})}
 
 function kHead(o){
   // a picture of the thing itself takes the place of its mark and its wash: the words beside it, larger
@@ -28168,7 +28226,8 @@ function handle(ev){
       currentConv=ev.id; officeChatFollow(); loadConvs();
       if(typeof chatModeLoad==='function')chatModeLoad(ev.id);
       break;}
-    case 'app_pic':kAppPicNew(ev.id);break;
+    case 'app_pic':kAppPicNew(ev.id,ev.version);break;
+    case 'chat_paths':chatPathsNews(ev);break;
     case 'chat_mode':
       if(typeof chatModeLoad==='function'&&ev.conversation_id===currentConv)chatModeLoad(currentConv);
       break;
@@ -28373,7 +28432,7 @@ function handle(ev){
       chatGoalLive(ev,_cid,_cur);break;}
     case 'made':{    // what this turn made: Open, and approve where it waits (10j-chatmade.js)
       if(typeof madeLive==='function')madeLive(ev,_cid,_cur);break;}
-    case 'turn_end':{if(typeof csdNews==='function')csdNews(500);
+    case 'turn_end':{if(typeof csdNews==='function')csdNews(500);if(ev.conversation_id)setTimeout(()=>chatPathsNews(ev),400);
       if(!ev.build&&typeof taskDeskDone==='function')taskDeskDone(_cid);   // ask whether to close its desktop
       if(typeof stageTurnEnd==='function')stageTurnEnd(_cid);   // a Go deeper that came back in words
       if(!ev.build&&typeof movementPulse==='function')movementPulse('turnend',ev.conversation_id);
@@ -29034,11 +29093,13 @@ function renderChat(body){
         <button id="ethchip" class="endbtn ethchip" hidden title="This conversation's ethics score" onclick="ethChipOpen()"></button>
         <div class="tb-menu" role="group" aria-label="More for this chat">
           <button id="ttsbtn" class="endbtn" title="Speak replies aloud"></button>
+          <button id="pathsbtn" class="endbtn" title="Every way this chat took, as a tree. Go back to any answer, take another way, compare two" onclick="chatPathsOpen(currentConv,feed)">The ways of this chat</button>
           <button id="phonebtn" class="endbtn" title="Carry this chat on in Telegram or WhatsApp, or send its last answer or its story there" onclick="phoneSend()">Send to my phone</button>
           <button id="tracebtn" class="endbtn" title="Everything this chat did as one JSON file: messages, every run, the gate's decisions, who had which tools (secrets masked). Give it to an AI to find what went wrong." onclick="chatTrace()">Download the record</button>
           <button id="clearses" class="endbtn" title="Wipe this conversation's messages and start fresh">Clear this chat</button>
         </div>
         ${/* what is used now and then is behind one button on every screen: seven controls in a row was the header */''}
+        <button id="pathbtn" class="endbtn" hidden onclick="chatPathsOpen(currentConv,feed)"></button>
         <button id="cr-toggle" class="endbtn" data-ic="k_layout" title="What this chat is about, and its controls" aria-label="What this chat is about, and its controls" aria-pressed="false" onclick="chatRightToggle(this)">▤</button>
         <button id="tb-more" class="endbtn" data-ic="more" title="More" onclick="chatHeadMenu(this)">⋯</button>
       </div>
@@ -29538,6 +29599,7 @@ async function openConv(cid){
   if(typeof bigAttach==='function')bigAttach(cid);       // what was offered or made BIG
   if(typeof stageAttach==='function')stageAttach(cid);   // each answer's story, after its reply
   if(typeof xrayAttach==='function')xrayAttach(cid);     // each answer, taken apart from the records
+  if(typeof chatPathsBar==='function')chatPathsBar(cid,d);      // which of its ways it is on (24zq)
   setRunning(RUNNING.has(cid));
   renderQueue();
   loadConvs();scrollDown(true);   // a conversation opens at its end
@@ -29545,7 +29607,7 @@ async function openConv(cid){
 function newChat(){
   if(typeof taskDeskLeaving==='function')taskDeskLeaving(null);
   currentConv=null;curBody=null;curThink=null;curText='';if(stageIsBeside())stageBesideClose();
-  officeChatFollow();if(chatRightShown())csdLoad(null);
+  officeChatFollow();if(chatRightShown())csdLoad(null);chatPathsBar(null);
   if(feed){feed.innerHTML='';showWelcome()}
   setRunning(false);
   renderQueue();
@@ -30790,6 +30852,7 @@ var CHAT_SLASH=[
   {c:'connect',a:'service',d:'Find a tool to connect, best first'},
   {c:'files',d:'Attach photos or files'},
   {c:'retry',d:'Ask your last question again'},
+  {c:'paths',d:'Every way this chat took: go back, take another, compare'},
   {c:'edit',d:'Edit your last message'},
   {c:'new',d:'Start a new chat'},
   {c:'clear',d:'Wipe this chat'},
@@ -31042,6 +31105,7 @@ function chatSlashRun(text){
   else if(c==='connect')chatConnect(arg);
   else if(c==='files')chatPickFiles();
   else if(c==='retry')chatRetryLast();
+  else if(c==='paths')chatPathsOpen(currentConv,feed);
   else if(c==='edit')chatEditLast();
   else if(c==='new')newChat();
   else if(c==='clear')clearSession();
@@ -31086,6 +31150,7 @@ function chatMoreDecorate(root,d){
     const msg=m._msg;if(!msg||m.querySelector(':scope>.mbar'))return;
     if(msg.role==='user'){
       if(m.classList.contains('from-machine'))return;   // a Zero's or another team's words aren't yours to edit
+      if(m.classList.contains('own-start')&&!vers[String(m.dataset.pos)])return;   // nor is a line Bento wrote about what it did
       const b=m.querySelector('.bubble');
       if(b&&msg.meta&&msg.meta.files)chatFilesSent(b,msg.meta.files);
       m._text=msg.content||'';
@@ -31135,6 +31200,7 @@ function chatBar(m,kind,versions,cur){
     btn('copy','Copy','Copy the answer','copy');
     btn('retry','Try again','Ask the same question again. This answer is kept as a version.','refresh');
     btn('retryon','▾','Try again on another brain, for this one answer');
+    btn('go','Go from here','Back to this answer: what you ask next is another way. What came after is kept.');
   }
   m.appendChild(bar);
   const x=m.querySelector(':scope>.xray-btn');if(x)bar.append(x);
@@ -31210,6 +31276,7 @@ function chatMoreClick(e){
   else if(act==='retry')chatRetry(m.dataset.mid,'');
   else if(act==='retryon')chatRetryMenu(b,m.dataset.mid);
   else if(act==='ver')chatVersion(b.dataset.ver);
+  else if(act==='go')chatPathGo(m.dataset.mid);
 }
 function chatBusy(){if(running){toast('This chat is still answering. Stop it first.');return true}return false}
 async function chatRewind(mid){
@@ -31218,6 +31285,7 @@ async function chatRewind(mid){
     body:JSON.stringify({mid})});
   const d=await r.json().catch(()=>({}));
   if(!r.ok){toast(d.error||'could not take it back');return null}
+  chatPathApp(currentConv,d.app);
   return d;
 }
 /* ask it again: the same words, pictures and files, on `model` for this one turn ('' for the usual brain) */
@@ -31295,6 +31363,7 @@ async function chatVersion(vid){
   const r=await fetch('/api/conversations/'+currentConv+'/versions/'+encodeURIComponent(vid),{method:'POST'});
   const d=await r.json().catch(()=>({}));
   if(!r.ok)return toast(d.error||'could not show that version');
+  chatPathApp(currentConv,d.app);
   openConv(currentConv);
 }
 
@@ -54718,7 +54787,9 @@ function stagePaint(body){
   // a reel plays on through one too (24zp-reels.js), and the room it is made in keeps what is being typed
   if(typeof reelHolds==='function'){if(reelHolds(body))return;reelStop()}
   // and so does the room an ordinary answer stands in (24zo-story.js): what lies over it is drawn again, never it
-  const keep=typeof storyKeep==='function'?storyKeep(body):null;
+  const ways=STAGE.tab==='now'&&STAGE.cur&&STAGE.cur.paths&&typeof chatPathsPaint==='function';         // the whole chat as a tree (24zq-chatpaths.js)
+  const sc=ways&&body.querySelector('.cpt'),top0=sc?sc.scrollTop:0;
+  const keep=!ways&&typeof storyKeep==='function'?storyKeep(body):null;
   if(!keep){if(typeof storyDrop==='function')storyDrop();body.textContent=''}
   const top=sEl('div','st-top');
   const seg=sEl('div','seg st-tabs');
@@ -54743,7 +54814,7 @@ function stagePaint(body){
     top.append(fs);
   }
   // the story's chat on the right (24w-stagechat.js), to ask more about what is on screen
-  const talk=STAGE.tab==='now'&&STAGE.cur&&STAGE.cur.cid&&typeof stageChatPanel==='function';
+  const talk=!ways&&STAGE.tab==='now'&&STAGE.cur&&STAGE.cur.cid&&typeof stageChatPanel==='function';
   if(talk){
     const on=stageChatWanted();
     const cb=sEl('button','st-icon st-chat-b'+(on?' on':''),'✦');cb.append(sEl('span','stg-long',' Chat'));
@@ -54762,6 +54833,7 @@ function stagePaint(body){
   if(STAGE.tab==='reels')reelRoom(main);
   else if(STAGE.tab==='library')stageLibrary(main);
   else if(STAGE.tab==='boards')stageBoards(main);
+  else if(ways){chatPathsPaint(main);const n=main.querySelector('.cpt');if(n)n.scrollTop=top0}
   else{
     stageNow(main);
     const p=talk&&stageChatWanted()?stageChatPanel():null;
@@ -54847,6 +54919,8 @@ function stageNow(main,keep){
     // an X-ray is read from the records, so it can be read again while a run is still going
     const re=sEl('button','stg-b','↻ ');re.append(sEl('span','stg-long','Read again'));re.title='Read the records again';
     re.onclick=()=>stageXray(STAGE.cur.xray,STAGE.cur.question);bar.append(re);
+    if(STAGE.cur.xray.conversation&&typeof chatPathsOpen==='function'){const up=sEl('button','stg-b','');up.append(sEl('span','stg-long','The whole chat'),sEl('span','stg-short','Chat'));up.title='Every way this chat took, as a tree: go back, take another, compare';
+      up.onclick=()=>chatPathsOpen(STAGE.cur.cid,null,STAGE.cur.xray.answer_to||'');bar.append(up)}
     if(STAGE.cur.xray.conversation||STAGE.cur.xray.run){const j=document.createElement('a');j.className='stg-b';
       j.textContent='⤓ JSON';j.title='Everything it did, as one file to read or hand to an AI';j.setAttribute('download','');
       j.href=STAGE.cur.xray.run?'/api/trace/run/'+encodeURIComponent(STAGE.cur.xray.run)
@@ -55781,7 +55855,7 @@ function stageBeside(from){
 }
 function stageBesideTop(){
   const p=SBESIDE.el&&SBESIDE.el.parentElement;if(!p)return;
-  const top=p.querySelector('.cprev-top'),x=!!(STAGE.cur&&STAGE.cur.xray),n=sEl('b','',x?'X-ray of this answer':'On the Stage');n.title=(STAGE.cur&&STAGE.cur.question)||'';
+  const top=p.querySelector('.cprev-top'),x=!!(STAGE.cur&&STAGE.cur.xray),n=sEl('b','',STAGE.cur&&STAGE.cur.paths?'The ways this chat took':x?'X-ray of this answer':'On the Stage');n.title=(STAGE.cur&&STAGE.cur.question)||'';
   const open=sEl('button','endbtn','Open in the Stage');open.type='button';open.title='In a window of its own';open.onclick=stageBesideOut;
   const shut=sEl('button','endbtn','\u00d7');shut.type='button';shut.title='Close';shut.setAttribute('aria-label','Close');shut.onclick=()=>stageBesideClose();
   top.replaceChildren(n,open,shut);
@@ -66298,6 +66372,228 @@ async function reelEvent(ev){
     if(ev.open)stagePaintIfOpen();if(REELS.host&&REELS.host.isConnected&&REELS.host.classList.contains('rl')){const f=document.activeElement,typing=f&&REELS.host.contains(f)&&/INPUT|TEXTAREA/.test(f.tagName)&&f.value!==f.defaultValue&&!ev.done;if(!typing&&(!REELS.cur||REELS.cur===ev.id))reelPaint()}
     else if(ev.done&&!ev.open)toast('Your reel is ready.',{label:'Watch it',go:()=>{REELS.tab='videos';reelOpen(ev.id)}});return}
   if(REELS.cur===ev.id&&REELS.words)REELS.words();
+}
+/* ================= The paths of a chat ==========================================================================
+   Asked for as "the X-ray tree can allow to move back to another version and do something else from the previous version, and you
+   can compare apples to oranges, like the GitHub branch but in the chat". An X-ray takes one answer apart; this is the same look
+   one level up: the whole chat, every way it took, drawn as a tree you can stand anywhere on.
+
+   Three things to do, and each says what it does in a word: Go from here (what you ask next is another way; what came after is kept),
+   Carry on here (that way again, where it ended), Compare (two of them side by side, with the app as it was on each). The app
+   follows: chatpaths.py puts it back to the version it had there.
+
+   It stands where an X-ray stands: beside the chat, in the Stage's window, or full on a phone (24lb). It decides nothing: the tree,
+   the names and what may be combined are chatpaths.view and compare. Text nodes only, every word in it is somebody's message.
+   TUI: `bento paths`. */
+var CPATHS={cid:'',d:null,sel:'',cmp:null,c:null,say:'',seq:0,me:Math.random().toString(36).slice(2,10)};
+var CPATH_HUES=[275,160,40,335,215,100,300,60];
+function cpUrl(cid,x){return '/api/conversations/'+encodeURIComponent(cid)+'/paths'+(x||'')}
+function cpColor(lane){return 'oklch(62% .15 '+CPATH_HUES[lane%CPATH_HUES.length]+')'}
+function cpShown(){return !!(typeof STAGE!=='undefined'&&STAGE.cur&&STAGE.cur.paths&&STAGE.tab==='now'&&stageBody())}
+function cpWays(n){return n===1?'one way':kSpell(n)+' ways'}
+function cpCap(s){return s.charAt(0).toUpperCase()+s.slice(1)}
+
+/* open it for a chat, beside that chat when there is room. `sel` is the turn to have open */
+async function chatPathsOpen(cid,from,sel){
+  cid=cid||currentConv;if(!cid)return toast('Say something first. Every answer is then a place you can come back to.');
+  let d;try{d=await apiJSON(cpUrl(cid))}catch(e){return toast(e.message||String(e),{kind:'err'})}
+  if(!d.turns.length)return toast('Say something first. Every answer is then a place you can come back to.');
+  Object.assign(CPATHS,{cid,d,sel:sel||'',cmp:null,c:null,say:''});
+  STAGE.cur={cid,answer_to:'paths:'+cid,question:d.title||'',parent:null,deeper:{},versions:[],xray:{conversation:cid},paths:true};
+  STAGE.scenes=[{id:'paths',seq:1,scene:{kind:'paths'}}];STAGE.at=0;STAGE.tab='now';STAGE.held=Date.now()+600000;STAGE.playing=false;
+  if(stageBeside(from||feed))return stagePaint();
+  const w=WM.wins.get('stage');if(w){focusWin(w);stagePaint()}else openApp('stage');
+}
+async function chatPathsRead(){
+  const cid=CPATHS.cid,seq=++CPATHS.seq;let d;try{d=await apiJSON(cpUrl(cid))}catch(e){return}
+  if(seq!==CPATHS.seq||cid!==CPATHS.cid)return;
+  CPATHS.d=d;if(CPATHS.cmp)return cpCompare(CPATHS.cmp[0],CPATHS.cmp[1],true);
+  if(cpShown())stagePaint();
+}
+/* the chat moved, on this screen or another, or an answer came */
+function chatPathsNews(ev){
+  if(ev.conversation_id===CPATHS.cid&&cpShown())chatPathsRead();
+  if(ev.type==='chat_paths'&&ev.by!==CPATHS.me&&ev.do!=='name'&&ev.conversation_id===currentConv&&feed&&!running)openConv(currentConv);
+  else if(ev.conversation_id===currentConv)chatPathsBar(currentConv);
+}
+
+/* ---- moving ---- */
+async function cpDo(cid,body){
+  try{return await apiJSON(cpUrl(cid),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,by:CPATHS.me})})}
+  catch(e){toast(e.message||String(e),{kind:'err'});return null}
+}
+/* what the move did to the app, said once */
+function chatPathApp(cid,a){
+  if(!a)return;
+  if(a.stays)toast(a.name+' was changed somewhere else since, so it stays as it is.',{label:'Put it back anyway',ms:12000,go:async()=>{const d=await cpDo(cid,{do:'app',id:a.id});if(d)toast('\u2713 '+a.name+' is as it was there')}});
+  else toast('\u2713 '+a.name+' is as it was there, version '+a.version);
+}
+async function cpMove(cid,what,turn){
+  if(cid===currentConv&&chatBusy())return;
+  const d=await cpDo(cid,{do:what,turn});if(!d)return;
+  CPATHS.sel='';CPATHS.cmp=null;CPATHS.c=null;
+  if(!feed||!stageIsBeside()&&cpShown())openApp('chat');
+  await openConv(cid);chatPathApp(cid,d.app);
+  if(CPATHS.cid===cid&&cpShown())await chatPathsRead();
+  if(what==='go'&&input&&!document.body.classList.contains('dev-mobile'))input.focus();
+}
+/* the button under an answer in the chat */
+async function chatPathGo(mid){
+  if(!mid)return toast('Wait a moment, this answer is still being saved.');
+  await cpMove(currentConv,'go',mid);
+}
+
+/* ---- in the chat: which way it is on ---- */
+async function chatPathsBar(cid,d){
+  const btn=$('#pathbtn'),box=$('#composer');if(!btn||!box)return;
+  const none=()=>{btn.hidden=true;const b=$('#pathband');if(b)b.remove()};
+  if(!cid)return none();
+  if(d&&!Object.keys(d.versions||{}).length)return none();
+  let v;try{v=await apiJSON(cpUrl(cid))}catch(e){return none()}
+  if(cid!==currentConv||!btn.isConnected)return;
+  const kept=v.paths.filter(p=>!p.new),here=v.paths.find(p=>p.new);
+  if(v.many<2)return none();
+  btn.hidden=false;btn.replaceChildren(kIc('k_git',14),sEl('b','',String(kept.length+(here?1:0))),sEl('span','w','ways'));
+  const on=v.paths.find(p=>p.on);btn.title=(here?'You are starting another way':on?'You\u2019re on \u201c'+on.name+'\u201d':'The ways this chat took')+'. See them all';btn.setAttribute('aria-label',btn.title);
+  let b=$('#pathband');if(b)b.remove();
+  if(!here)return;
+  const last=kept.filter(p=>p.end!==here.end).pop();
+  b=kInline(kText('What you ask next starts another way from here. What came after is kept.'),kBar({},
+    last?kBtn('Go back to \u201c'+last.name+'\u201d',()=>cpMove(cid,'switch',last.end),{size:'sm',kind:'quiet'}):null,kBtn('See the ways',()=>chatPathsOpen(cid,feed),{size:'sm'})));
+  b.id='pathband';box.insertBefore(b,$('#combox'));
+}
+
+/* ---- the drawing ---- */
+function chatPathsPaint(main){
+  const d=CPATHS.d,cid=CPATHS.cid,old=main._sc||0,r=sEl('div','cpt');main.append(r);r.dataset.paths=cid;
+  if(CPATHS.cmp)return cpComparePaint(r);
+  const kept=d.paths.filter(p=>!p.new),here=d.paths.find(p=>p.new),on=here||d.paths.find(p=>p.on);
+  const root=kRoot(kPage({},
+    kHead({say:true,eyebrow:d.title||'This chat',title:kept.length<2&&!here?'One way so far.':cpCap(cpWays(kept.length))+(here&&kept.length<2?' so far, and a new one starts here.':' through this chat.'),
+      sub:kept.length<2&&!here?'Press any answer to go back to it and try something else. What you have now is kept.':here?'What you ask next in the chat is another way. Nothing is lost.':on?'You\u2019re on \u201c'+on.name+'\u201d.':''}),
+    kept.length>1||here?cpGrid(kept.map(p=>cpCard(p,cid,!here&&p.on))):null,cpTree(d,cid)));
+  r.append(root);
+}
+function cpGrid(cards){const g=sEl('div','cpt-ways');g.append(...cards);return g}
+function cpPic(a){const f=sEl('div','cpt-shot');f.append(kAppPic({id:a.id,name:a.name,icon:(APPS['ua_'+a.id]||{}).icon,version:a.version}));return f}
+function cpCard(p,cid,on){
+  const pic=p.app?kAppPic({id:p.app.id,name:p.app.name,icon:(APPS['ua_'+p.app.id]||{}).icon,version:p.app.version}):null;
+  const edit=kBtn('',()=>cpRename(p,cid),{size:'sm',kind:'quiet',icon:'k_edit',title:'Give it another name'});edit.setAttribute('aria-label',edit.title);
+  const c=kCard({pic,title:p.name,sub:[kCount(p.turns,'question','questions'),p.app?p.app.name+' v'+p.app.version:''].filter(Boolean).join(' \u00b7 '),mark:pic?null:{icon:'k_git',tint:cpColor(p.lane)},side:edit},
+    kBar({},...(on?[kChip('You\u2019re here','acc')]:[kBtn('Carry on here',()=>cpMove(cid,'switch',p.end),{size:'sm'}),kBtn('Compare',()=>cpWith(p.end),{size:'sm',kind:'quiet'})])));
+  c.classList.add('cpt-way');c.dataset.way=p.key;c.style.setProperty('--lane',cpColor(p.lane));return c;
+}
+function cpRename(p,cid){
+  const i=kInput({value:p.name,label:'What to call it'});
+  const s=kSheet({title:'Name this way',actions:[kBtn('Save',async()=>{const v=i.value.trim();const d=await cpDo(cid,{do:'name',key:p.key,name:v});if(d){s.close();chatPathsRead();chatPathsBar(currentConv)}},{kind:'primary'})]},kField('Name',i));
+  i.focus();i.select();
+}
+/* where the chat stands: the last turn that is on */
+function cpStand(){const t=CPATHS.d.turns.filter(x=>x.on);return t.length?t[t.length-1].id:''}
+/* hold this one against where you are; standing on it, against the other way */
+function cpWith(id){
+  const me=cpStand(),t=CPATHS.d.paths.filter(p=>!p.new);
+  const other=id!==me?me:(t.filter(p=>p.end!==id).pop()||{}).end;
+  if(!other||other===id)return toast('There is only this way so far. Go back to an answer and try another.');
+  cpCompare(id===me?other:id,me);
+}
+
+/* the tree: a row for every question, and the lines drawn over what the rows turned out to be */
+function cpTree(d,cid){
+  const box=sEl('div','cpt-tree'),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','cpt-lines');svg.setAttribute('aria-hidden','true');
+  const lanes=Math.min(d.lanes,10);box.style.setProperty('--lanes',lanes);box.append(svg);
+  const me=cpStand(),rows={},wide=lanes>6?11:16;
+  d.turns.forEach(t=>{const r=cpRow(t,d,cid,me);rows[t.id]=r;box.append(r)});
+  const draw=()=>{
+    if(!box.isConnected)return;
+    svg.replaceChildren();svg.setAttribute('height',box.scrollHeight);svg.setAttribute('width',lanes*wide+16);
+    const x=l=>12+Math.min(l,9)*wide,y=id=>rows[id].offsetTop+20,put=(tag,a)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);Object.entries(a).forEach(([k,v])=>e.setAttribute(k,v));svg.append(e);return e};
+    const by=Object.fromEntries(d.turns.map(t=>[t.id,t]));
+    [...d.turns].sort((a,b)=>a.on-b.on).forEach(t=>{const u=by[t.before];if(!u)return;
+      const x0=x(u.lane),y0=y(u.id),x1=x(t.lane),y1=y(t.id);
+      put('path',{d:x0===x1?`M${x0} ${y0}V${y1}`:`M${x0} ${y0}C${x0} ${y0+22} ${x1} ${y0+10} ${x1} ${y0+34}V${y1}`,fill:'none',stroke:cpColor(t.lane),'stroke-width':t.on?3:1.75,'stroke-linecap':'round',opacity:t.on?1:.5})});
+    d.turns.forEach(t=>{const c=cpColor(t.lane),here=t.id===me;
+      if(here)put('circle',{cx:x(t.lane),cy:y(t.id),r:10,fill:'none',stroke:c,'stroke-width':2,opacity:.55});
+      put('circle',{cx:x(t.lane),cy:y(t.id),r:t.made?6:5,fill:t.on?c:'var(--bg)',stroke:c,'stroke-width':2})});
+  };
+  requestAnimationFrame(draw);const ro=new ResizeObserver(()=>{if(!box.isConnected)ro.disconnect();else draw()});ro.observe(box);
+  return box;
+}
+function cpRow(t,d,cid,me){
+  const open=CPATHS.sel===t.id,r=sEl('div','cpt-row'+(t.on?' on':'')+(open?' open':''));r.dataset.turn=t.id;r.style.setProperty('--lane',cpColor(t.lane));
+  const b=sEl('button','cpt-q');b.type='button';b.setAttribute('aria-expanded',String(open));
+  const end=d.paths.find(p=>p.end===t.id&&!p.new);
+  b.append(sEl('b','',t.q||'\u2026'));if(t.a&&!open)b.append(sEl('span','cpt-a',t.a));
+  b.onclick=()=>{CPATHS.sel=open?'':t.id;stagePaint()};r.append(b);
+  const tags=[t.id===me?kChip('You\u2019re here','acc'):null,t.made&&t.app?kChip(t.app.name+' v'+t.app.version):null,...t.files.slice(0,2).map(f=>kChip(f)),end&&d.many>1&&t.id!==me?kChip('End of \u201c'+end.name+'\u201d'):null].filter(Boolean);
+  if(tags.length){const g=sEl('div','cpt-tags k');g.append(...tags);r.append(g)}
+  if(open){
+    const pic=t.app?cpPic(t.app):null,body=sEl('div','cpt-more k');
+    if(t.more)body.append(kWords(t.more));
+    if(pic){body.append(pic,kText(t.app.name+' as it was here, version '+t.app.version+'.'))}
+    body.append(kBar({},t.id===me?null:end?kBtn('Carry on here',()=>cpMove(cid,'switch',t.id),{size:'sm',kind:'primary',icon:'k_git'}):kBtn('Go from here',()=>cpMove(cid,'go',t.id),{size:'sm',kind:'primary',icon:'k_git',title:'What you ask next is another way. What came after is kept.'}),
+      kBtn('Compare',()=>cpWith(t.id),{size:'sm'}),t.on&&!t.by_bento?kBtn('X-ray',()=>stageXray({conversation:cid,answer_to:t.id},'X-ray \u00b7 '+t.q),{size:'sm',kind:'quiet',title:'Take this answer apart'}):null));
+    r.append(body);
+  }
+  return r;
+}
+
+/* ---- two of them side by side ---- */
+async function cpCompare(a,b,soft){
+  let c;try{c=await apiJSON(cpUrl(CPATHS.cid,'/compare?'+new URLSearchParams({a,b})))}catch(e){CPATHS.cmp=null;CPATHS.c=null;stagePaint();return soft?null:toast(e.message||String(e),{kind:'err'})}
+  if(!CPATHS.cmp||CPATHS.cmp[0]!==a||CPATHS.cmp[1]!==b)CPATHS.say='';
+  CPATHS.cmp=[a,b];CPATHS.c=c;if(cpShown())stagePaint();
+}
+function cpName(s){return s.end&&s.path?s.path:s.turn.q.slice(0,60)||s.path}
+function cpComparePaint(r){
+  const c=CPATHS.c,cid=CPATHS.cid,me=cpStand(),S=[c.a,c.b];
+  const pick=i=>{const opts=[...CPATHS.d.paths.filter(p=>!p.new).map(p=>({value:p.end,label:p.name}))];if(!opts.some(o=>o.value===S[i].turn.id))opts.unshift({value:S[i].turn.id,label:cpName(S[i])});
+    const s=kSelect(opts,S[i].turn.id,v=>{const n=[...CPATHS.cmp];n[i]=v;if(n[0]===n[1])n[1-i]=S[i].turn.id;cpCompare(n[0],n[1])});s.setAttribute('aria-label',i?'The other one':'One of the two');return s};
+  const sides=sEl('div','cpt-two');
+  S.forEach((s,i)=>{const col=sEl('div','cpt-side'),here=s.turn.id===me;col.dataset.side=i?'b':'a';col.style.setProperty('--lane',cpColor(s.turn.lane));
+    col.append(pick(i));
+    if(s.app)col.append(cpApp(s));
+    const w=kWords(s.answer||'No answer here.');w.classList.add('cpt-answer');if(!s.app)w.classList.add('tall');col.append(w);
+    if((s.answer||'').length>(s.app?200:650)){w.classList.add('cut');const m=kBtn('Read it all',()=>{const all=!w.classList.toggle('cut');m.firstChild.textContent=all?'Less':'Read it all'},{size:'sm',kind:'quiet'});col.append(m)}
+    col.append(kBar({},here?kChip('You\u2019re here','acc'):kBtn(s.end?'Carry on here':'Go from here',()=>cpMove(cid,s.end?'switch':'go',s.turn.id),{size:'sm',kind:'primary',icon:'k_git'})));
+    sides.append(col)});
+  const secs=n=>n>=60?Math.floor(n/60)+' min '+Math.round(n%60)+' s':n?(n<10?n.toFixed(1):Math.round(n))+' s':'\u2013',tok=s=>s.read+s.wrote?(s.read+s.wrote).toLocaleString():'\u2013';
+  const facts=[['Asked since they parted',s=>s.asked.length?s.asked.join('\n'):'Nothing more'],['Lines of the app changed',s=>s.changed===null||s.changed===undefined?'':s.changed],['Size of the app',s=>s.size?Math.max(1,Math.round(s.size/1024))+' KB':''],
+    ['Files made',s=>s.files.join(', ')],['Time it took',s=>secs(s.took)],['Tokens',tok],['Cost',s=>s.cost?'$'+s.cost.toFixed(s.cost<.1?3:2):'']];
+  const t=sEl('table','cpt-facts'),tb=document.createElement('tbody');
+  facts.forEach(([n,f])=>{const v=S.map(f);if(!v.some(x=>x!==''&&x!=='\u2013'))return;const tr=document.createElement('tr'),h=sEl('th','',n);h.scope='row';tr.append(h,...v.map(x=>sEl('td','',String(x===''?'\u2013':x))));tb.append(tr)});
+  t.append(tb);
+  const other=S.find(s=>s.turn.id!==me),mine=S.find(s=>s.turn.id===me);
+  const say=CPATHS.say&&CPATHS.say!=='\u2026'?kStack(kNote(CPATHS.say),kText('Written by your AI from both of them.')):kBar({},kBtn(CPATHS.say?'Reading both\u2026':'What sets them apart?',cpSay,{size:'sm',disabled:!!CPATHS.say}));
+  const join=c.can_combine&&other&&mine?kCard({mark:{icon:'k_git'},title:'Or have both',sub:'Brings what \u201c'+cpName(other)+'\u201d changed into '+other.app.name+' where you are now. Saved as a new version, so you can go back.'},
+    kBar({},kBtn('Bring it in',e=>cpCombine(other),{size:'sm'}))):null;
+  r.append(kRoot(kPage({},kHead({say:true,back:{label:'All the ways',on:()=>{CPATHS.cmp=null;CPATHS.c=null;stagePaint()}},eyebrow:c.fork?'They parted after \u201c'+c.fork.q+'\u201d':'Two answers',title:'Side by side.'}),sides,say,t,join)));
+}
+/* the app as it was there: its picture, and a press runs that very version */
+function cpApp(s){
+  const h=sEl('div','cpt-app'),v=s.app.version;
+  const still=()=>{h.replaceChildren(cpPic(s.app),kBar({},kChip(s.app.name+' v'+v),kBtn('Try it',live,{size:'sm',title:'Runs this version here, with the app\u2019s real data'})))};
+  const live=()=>{const f=kFrame('/api/apps/'+encodeURIComponent(s.app.id)+'/page?version='+v,s.app.name+' v'+v,{height:360,title:s.app.name+' version '+v});
+    h.replaceChildren(f,kBar({},kText('It uses the app\u2019s real data.'),kBtn('Close it',still,{size:'sm',kind:'quiet'})))};
+  still();return h;
+}
+async function cpSay(){
+  if(CPATHS.say)return;const [a,b]=CPATHS.cmp;CPATHS.say='\u2026';stagePaint();
+  let d=null,why='';try{d=await apiJSON(cpUrl(CPATHS.cid,'/say'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({a,b})})}catch(e){why=e.message||String(e)}
+  if(!CPATHS.cmp||CPATHS.cmp[0]!==a||CPATHS.cmp[1]!==b)return;
+  CPATHS.say=d?d.text:'';if(why)toast(why,{kind:'err'});if(cpShown())stagePaint();
+}
+async function cpCombine(other){
+  const cid=CPATHS.cid;if(cid===currentConv&&chatBusy())return;
+  const d=await cpDo(cid,{do:'combine',turn:other.turn.id});if(!d)return;
+  CPATHS.cmp=null;CPATHS.c=null;
+  if(!stageIsBeside())openApp('chat');
+  await openConv(cid);
+  if(d.clashes){                       // both changed the same lines: the agent in this chat puts them together, from both files
+    toast('Both changed the same lines, so Bento puts them together.');
+    CMORE.files=[{...d.file,busy:false}];CMORE.verbatim=true;input.value=d.ask;send();
+  }else toast('\u2713 '+d.app.name+' has both now, version '+d.version,{label:'Open it',go:()=>openApp('ua_'+d.app.id)});
+  if(cpShown())chatPathsRead();
 }
 /* ---------------- Reels, what one is made with ----------------
    The music, the person's own styles, a clip or a picture for a line (their own, or made by a service they connected), the

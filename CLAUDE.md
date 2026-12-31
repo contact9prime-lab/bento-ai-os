@@ -751,6 +751,24 @@ and the page in Settings. Twelve rules:
 - **A card's words are bare** (`pursuitstudy.bare`): `**` and backticks in a sentence read as a file opened by mistake.
 - **The first card I made was eleven lines on a phone.** Two sentences and `terms` behind What it allows.
 
+**A chat is a tree of paths, read from the versions Edit and Try again always kept** (`agentos/chatpaths.py`, `/api/conversations/{cid}/paths`, `/paths/compare`,
+`/paths/say`, event `chat_paths`, `24zq-chatpaths.js`, `57-chatpaths.css`, `/api/apps/{aid}/picture|page?version=`, `bento paths`; `docs/chat.md#go-back-and-take-another-way`,
+`tests/test_chatpaths.py`, live `packaging/dev/chat-paths/run.py` and, with real Claude Code, `real.py`). Asked for as "hierarchically explore the chats … like the GitHub branch but
+in the chat". Nine rules:
+- **Nothing is stored for the tree but the names given to a path.** Its shape is `message_versions` with `deeper` inside; the oldest way at a fork keeps its lane, and a path's key is
+  the first message that sets it apart, so switching never moves the drawing.
+- **The app follows the path** (`settle`, called by every route that moves a chat, Edit and Try again included): back to the version it had there, saved as a new version, and only while
+  its newest version is this chat's. Changed elsewhere since, it stays and that is said. Hopping leaves one copy behind, not one a hop (`put`).
+- **A version is the question's that began before it, with no slack.** One second of grace credited an app to the next question, because a queued message comes a tenth of a second
+  later. Only the run with real Claude Code found it.
+- **On a path that made no app, the chat has none** (`app_here`, read by `chatapp.prepare`): what is asked for there is a new one.
+- **Going back ends the CLI's session and drops a summary that reaches past the fork** (`_tail_version`), or the way that was left goes on speaking.
+- **Compare reads, Combine is a three-way merge** from where they parted (`appmerge.three_way`). Clean, it is saved with a line in the chat; a clash changes nothing and goes to the
+  agent as an ordinary message with the other version attached.
+- **Only a person moves a chat.** No tool reaches it, and it is refused while the chat answers.
+- **It is a view of the Stage** (`STAGE.cur.paths`), so it stands beside the chat, in its window or full on a phone like an X-ray. `.cpt` is the one scroller: a repaint keeps your place.
+- Files, memory and what was sent stay. Time travel is the way back for those, and the docs say so. Not here: a phone channel's own tree.
+
 **It acts by itself inside amounts, on paper first, and is woken by what it watches** (part A3: `agentos/pursuitallow.py`, `pursuitwatch.py`,
 `pursuit.held`/`_go`/`to_person`/`CARRY`/`tools_of`, `server._pursuit_carry`/`_pursuit_hands`, `PDP._mission_folder`, `pursuitAllow`/`pursuitMay` in 14h, `bento mission
 allow|disallow|paper|real|stop-at`; `docs/missions.md#let-it-act-without-asking-inside-limits-you-set`, `tests/test_pursuit_allow.py`, live

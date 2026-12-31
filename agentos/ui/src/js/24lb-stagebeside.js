@@ -30,7 +30,7 @@ function stageBeside(from){
 }
 function stageBesideTop(){
   const p=SBESIDE.el&&SBESIDE.el.parentElement;if(!p)return;
-  const top=p.querySelector('.cprev-top'),x=!!(STAGE.cur&&STAGE.cur.xray),n=sEl('b','',x?'X-ray of this answer':'On the Stage');n.title=(STAGE.cur&&STAGE.cur.question)||'';
+  const top=p.querySelector('.cprev-top'),x=!!(STAGE.cur&&STAGE.cur.xray),n=sEl('b','',STAGE.cur&&STAGE.cur.paths?'The ways this chat took':x?'X-ray of this answer':'On the Stage');n.title=(STAGE.cur&&STAGE.cur.question)||'';
   const open=sEl('button','endbtn','Open in the Stage');open.type='button';open.title='In a window of its own';open.onclick=stageBesideOut;
   const shut=sEl('button','endbtn','\u00d7');shut.type='button';shut.title='Close';shut.setAttribute('aria-label','Close');shut.onclick=()=>stageBesideClose();
   top.replaceChildren(n,open,shut);

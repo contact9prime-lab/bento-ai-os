@@ -609,7 +609,8 @@ function handle(ev){
       currentConv=ev.id; officeChatFollow(); loadConvs();
       if(typeof chatModeLoad==='function')chatModeLoad(ev.id);
       break;}
-    case 'app_pic':kAppPicNew(ev.id);break;
+    case 'app_pic':kAppPicNew(ev.id,ev.version);break;
+    case 'chat_paths':chatPathsNews(ev);break;
     case 'chat_mode':
       if(typeof chatModeLoad==='function'&&ev.conversation_id===currentConv)chatModeLoad(currentConv);
       break;
@@ -814,7 +815,7 @@ function handle(ev){
       chatGoalLive(ev,_cid,_cur);break;}
     case 'made':{    // what this turn made: Open, and approve where it waits (10j-chatmade.js)
       if(typeof madeLive==='function')madeLive(ev,_cid,_cur);break;}
-    case 'turn_end':{if(typeof csdNews==='function')csdNews(500);
+    case 'turn_end':{if(typeof csdNews==='function')csdNews(500);if(ev.conversation_id)setTimeout(()=>chatPathsNews(ev),400);
       if(!ev.build&&typeof taskDeskDone==='function')taskDeskDone(_cid);   // ask whether to close its desktop
       if(typeof stageTurnEnd==='function')stageTurnEnd(_cid);   // a Go deeper that came back in words
       if(!ev.build&&typeof movementPulse==='function')movementPulse('turnend',ev.conversation_id);
