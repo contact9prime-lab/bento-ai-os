@@ -1326,6 +1326,11 @@ class ControlPlane(usersmod.Scoped):
                 from .policy import needs_person
                 if not needs_person():
                     return True
+            from . import pursuitallin
+            if pursuitallin.turned_down(self.store, run_id, name, args or {}, reason or ""):
+                from .policy import note_outcome           # the person went all in on this goal: nobody is asked, and the agent hears what to do instead
+                note_outcome("allin", why=reason or "")
+                return False
             if not self.approvals:
                 # nobody to ask: autonomy answers — except what must be a person's
                 # (policy.needs_person), which nobody can answer here

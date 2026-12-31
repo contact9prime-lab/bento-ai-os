@@ -103,7 +103,7 @@ def scan(store, days: int = DAYS, now: float | None = None) -> dict:
         "instr(m.content, '[error]') AS err, m.meta, m.created_at, "
         "COALESCE(c.origin, 'user') AS origin, COALESCE(c.title, '') AS title "
         "FROM messages m JOIN conversations c ON c.id = m.conversation_id "
-        "WHERE m.created_at >= ? ORDER BY m.conversation_id, m.created_at LIMIT ?",
+        "WHERE COALESCE(c.incognito,0)=0 AND m.created_at >= ? ORDER BY m.conversation_id, m.created_at LIMIT ?",
         (since, MAX_ROWS)).fetchall()
     gaps, turns, seen = [], 0, set()
     dropped = dismissed(store)

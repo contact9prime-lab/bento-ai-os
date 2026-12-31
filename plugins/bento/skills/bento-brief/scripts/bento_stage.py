@@ -1424,7 +1424,43 @@ FILE_LINE = ("Asked for a story as a deck, slides, a presentation, a Word docume
              "or from the facts you have (look them up first when they aren't known) in about. A look of their own for reels is format reel_style. Never write a video with code.")
 
 
-def note(cfg: dict, tool: str = "show_scene", surface: str = "", offer: bool = True) -> str:
+#: Said when how to make a blueprint or a model isn't: both are pages of their own, and most questions want neither.
+HOW_LINE = ("Before the first blueprint or model of a chat, when how to make one isn't written here, call show_scene with how: \"blueprint\" or "
+            "how: \"model\". It answers with what one needs, and shows nothing.")
+_WANTS_BP = re.compile(r"blue ?print|cut-?away|cross.?section|exploded|anatomy|x-?ray of|what'?s inside|inside (?:an?|the|of|my)\b|take .{0,40} apart|made of\b"
+                       r"|how (?:is|are|does|do|did|was|were) .{0,60}\b(?:built|made|work|works|structured|organi[sz]ed|put together)\b", re.I)
+_WANTS_MODEL = re.compile(r"\b3-?d\b|\bimagine\b|\bdraw\b|\bscenes?\b|\bmodel of\b|\bdiorama\b|solar system|space ?(?:station|ship)|\bcastle\b|\bpagoda\b"
+                          r"|\b(?:build|design|show) (?:me |us )?(?:a|an|the|my) .{0,30}\b(?:city|town|village|street|garden|island|house|room|temple|bridge|tower|harbou?r|forest|mountain)\b", re.I)
+
+
+def kinds_shown(store, conversation_id: str) -> set[str]:
+    """The kinds of scene this chat has had lately: changing one needs what making one did."""
+    try:
+        return {str(s.get("kind")) for st in stories(store, conversation_id)[-3:] for s in ((x.get("scene") or x) for x in st["scenes"])} if conversation_id else set()
+    except Exception:                                                     # noqa: BLE001
+        return set()
+
+
+def how(kind: str) -> str:
+    """What show_scene answers to `how`."""
+    return BP_LINE + " " + MODEL_LINE if kind == "blueprint" else MODEL_LINE
+
+
+def note(cfg: dict, tool: str = "show_scene", surface: str = "", offer: bool = True, text: str | None = None, shown: set | None = None) -> str:
+    """`_note`, with how to make a blueprint or a model said only when this question or this chat has to do with one. `text` None says it all."""
+    out = _note(cfg, tool, surface, offer)
+    if text is None:
+        return out
+    shown = shown or set()
+    bp = "blueprint" in shown or bool(_WANTS_BP.search(text))
+    if not bp:
+        out = out.replace(BP_LINE.replace("show_scene", tool) + " ", "")
+        if "model" not in shown and not _WANTS_MODEL.search(text):
+            out = out.replace(MODEL_LINE.replace("show_scene", tool), HOW_LINE.replace("show_scene", tool))
+    return out
+
+
+def _note(cfg: dict, tool: str = "show_scene", surface: str = "", offer: bool = True) -> str:
     """What the lead is told, built-in or forwarded (`tool` is the name it calls it by). On a
     phone channel the Stage line said "the person watches your answers on the Stage", which
     was not true there, and Claude Code answered a Nifty question in words: the phone line

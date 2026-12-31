@@ -5782,6 +5782,18 @@ def _goals_cli(args):
             u = pursuit.get(store, " ".join(rest[1:])) if len(rest) > 1 else goalwork.untied(store, g)
             p = goalwork.tie(cfg, store, (u or fail("which mission? bento mission lists them"))["id"], g["id"])
             print(f"✓ “{p['title']}” works from this goal's plan now.")
+        elif act == "all-in":                                # don't stop, don't ask, get it done; `off` puts it back
+            from . import goalwork, pursuitallin
+            p = goalwork.mission(store, g["id"]) or fail("Bento isn't working on that goal by itself yet: bento goals start " + g["id"])
+            if rest[1:] == ["off"]:
+                pursuitallin.turn_off(cfg, store, p["id"])
+                print("✓ Off. Its limits are back, and it asks you again.")
+                return
+            print("  " + pursuitallin.WORDS)
+            if not args.yes and input("  Go all in? [y/N] ").strip().lower() not in ("y", "yes"):
+                return
+            pursuitallin.turn_on(cfg, store, p["id"], via="the terminal")
+            print("✓ All in. It works until this is done, from the server's next minute.")
         elif act in ("pause", "reached", "drop", "carry-on"):
             gm.edit(cfg, store, g["id"], {"state": {"pause": "paused", "drop": "dropped", "carry-on": "active"}.get(act, act)})
             print("✓ " + gm.view(store, gm.get(store, g["id"]), cfg)["standing"]["words"])
@@ -10453,6 +10465,43 @@ def _zero_mind_cli(cfg, rest, soul_file, run):
 def _zero_words(v) -> str:
     from . import zero as zeromod
     return zeromod.via_words(v or "")
+
+
+def _context_cli(args):
+    """`bento context "a question"` — what a chat on this machine would be told with it: each part, how long it is, and whether anything
+    had no room (turncontext.py). Asks no AI and writes nothing. --all prints the text itself."""
+    import asyncio as _aio
+    from . import executors as ex
+    from . import turncontext as tc
+    from .tools import Toolbox
+    cfg, store = _open_store(getattr(args, "user", ""))
+    q = " ".join(args.text or []) or "What should I do today?"
+    engine = ex.resolve_engine(cfg)
+    if engine == "aria":
+        from .agent import Agent
+
+        async def quiet(_e):
+            pass
+        a = Agent(cfg, Toolbox(cfg, store), cfg.get("default_model") or "", quiet, None, surface="gui")
+        a._task_text = q
+        text = _aio.run(a._system(q))
+        told = a.told
+    else:
+        env = ex.envelope_from(cfg, ex.default_workspace(cfg), engine)
+        env.context = ex.context_for("")
+        space = (cfg.get("company") or {}).get("space_id") or ""
+
+        async def go():
+            return await ex.mind_parts(cfg, Toolbox(cfg, store), store, space, "", q)
+        ex.open_team_door(env, cfg, Toolbox(cfg, store), store, None, None, space_id=space, text=q, mind=_aio.run(go()))
+        text, told = env.context, env.told
+    if args.all:
+        print(text)
+        return
+    print(tc.in_words(told))
+    for x in told.get("parts") or []:
+        print(f"  {x['label']:<34}{x['chars']:>7,}")
+    print(f"  {'in all':<34}{told['chars']:>7,} characters" + (f", at most {tc.LIMIT:,}" if told.get("parts") else ""))
 
 
 def _paths_cli(args):
@@ -15986,6 +16035,10 @@ def main():
                                               " · town: what you built in the Town's game | undo")
     p_of.add_argument("--color", default="", help="move: the colour of a NEW department")
     p_of.add_argument("--user", default="", help="whose office, on a machine with users")
+    p_cx = verb("context", help="what a chat is told about you and this machine, part by part")
+    p_cx.add_argument("text", nargs="*", help="a question, as you'd ask it")
+    p_cx.add_argument("--all", action="store_true", help="print the text itself")
+    p_cx.add_argument("--user", default="", help="whose, on a machine with users")
     p_pa = verb("paths", help="a chat as a tree: go back to any answer, take another way, compare two")
     p_pa.add_argument("conv", nargs="?", default="", help="the chat: its id or part of its title (default: the newest)")
     p_pa.add_argument("rest", nargs="*", help="go TURN · switch PATH · name PATH NAME · compare ONE OTHER")
@@ -16156,7 +16209,7 @@ def main():
     p_goal = verb("goals", help="what you want to reach: the plan, today's step, and one word to record it", aliases=("goal",))
     p_goal.add_argument("action", nargs="?", default="list",
                         choices=["list", "today", "show", "plan", "add", "step", "done", "skip", "move", "now", "reopen", "answer", "pick",
-                                 "progress", "start", "tie", "change", "aim", "think", "say", "redirect", "wake", "rethink", "yes", "no", "pause", "carry-on", "reached", "drop", "delete", "box"])
+                                 "progress", "start", "tie", "change", "aim", "think", "say", "redirect", "wake", "rethink", "yes", "no", "pause", "carry-on", "all-in", "reached", "drop", "delete", "box"])
     p_goal.add_argument("rest", nargs="*", help="the goal (a few words of it), then the step, answer or number (change: the new number; aim: a smaller goal; say, redirect: your words; think: thinking, research, data, knows or ran); box: the goal, then what stands for it")
     p_goal.add_argument("--day", default="", help="a date like 2027-03-14, today or tomorrow: the finish, or the step's day")
     p_goal.add_argument("--target", default="", help="add: how you'll know it's reached")
@@ -16592,6 +16645,8 @@ def main():
         _wifi_cli(args)
     elif args.cmd == "timetravel":
         _timetravel_cli(args)
+    elif args.cmd == "context":
+        _context_cli(args)
     elif args.cmd == "paths":
         _paths_cli(args)
     elif args.cmd == "terminal":

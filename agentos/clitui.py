@@ -61,6 +61,7 @@ HELP = f"""{C['b']}Commands{C['r']}
   {C['acc']}/tasks{C['r']}        scheduled jobs
   {C['acc']}/goals{C['r']} {C['acc']}/missions{C['r']} {C['acc']}/projects{C['r']}   what you have going; a number opens one
   {C['acc']}/clear{C['r']}        start a fresh conversation
+  {C['acc']}/incognito{C['r']}    a fresh one that ignores what Bento knows about you
   {C['acc']}/help{C['r']}         this help
   {C['acc']}/quit{C['r']}         exit
 Anything else is sent to the agent, which can act on this machine (with your approval).
@@ -232,6 +233,7 @@ async def run_tui():
                             return
 
                 menu: list = []
+                plain = False                                           # the next chat is an incognito one (incognito.py)
                 while True:
                     try:
                         text = (await _ainput(f"{C['acc']}{C['b']}❯ {C['r']}")).strip()
@@ -260,8 +262,12 @@ async def run_tui():
                             print(_slash.as_text({**r, "text": (r["text"] or "Its picture is on the desktop.").replace("**", ""), "buttons": menu}) + "\n"); continue
                         text = r["say"]
                     menu = []
+                    if text == "/incognito":
+                        from .incognito import WORDS
+                        cid, plain = None, True
+                        print(f"{C['dim']}A new chat. {WORDS} /clear goes back to an ordinary one.{C['r']}\n"); continue
                     if text == "/clear":
-                        cid = None; _banner(await get("/api/system"), model, name); continue
+                        cid, plain = None, False; _banner(await get("/api/system"), model, name); continue
                     if text == "/sys":
                         d = await get("/api/system"); _print_sys(d); continue
                     if text == "/apps":
@@ -283,7 +289,7 @@ async def run_tui():
 
                     print(f"{C['teal']}{C['b']}{name}{C['r']} ", end="")
                     await ws.send(json.dumps({"type": "chat", "text": text, "surface": "tui",
-                                              "conversation_id": cid, "model": model}))
+                                              "conversation_id": cid, "model": model, "incognito": plain and not cid}))
                     await drain_turn()
         except Exception as e:
             print(f"{C['err']}connection error: {e}{C['r']}")

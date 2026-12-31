@@ -1043,7 +1043,8 @@ class Store:
                          ("exec_session", "TEXT DEFAULT ''"),
                          ("channel_ref", "TEXT DEFAULT ''"),    # phonesessions.py
                          ("channel_name", "TEXT DEFAULT ''"),
-                         ("mode", "TEXT DEFAULT ''")):          # policy.CHAT_MODES
+                         ("mode", "TEXT DEFAULT ''"),           # policy.CHAT_MODES
+                         ("incognito", "INTEGER DEFAULT 0")):   # incognito.py
             if col not in ccols:
                 self.db.execute(f"ALTER TABLE conversations ADD COLUMN {col} {ddl}")
         # when a chat was let in or blocked, and by whom; a group may answer only picked people

@@ -310,7 +310,7 @@ function goalOne(page){
   const how=g.to_n!=null&&g.progress_words||'';        // what somebody wants to know first is how far they are
   main.append(kHead({strip:true,back:{label:'Goals',on:goalBack},eyebrow:how?g.title:'',title:how?how.charAt(0).toUpperCase()+how.slice(1)+(/[.!?]$/.test(how)?'':'.'):g.title,sub:how?'':g.target,tint:t,pic:roomPic('goal',g.id,'goal:'+g.id),
     facts:[g.mission&&st.words==='Just started'&&(g.mission.missions||[]).length>1?null:kChip(st.words,st.tone),g.left,g.due_words,g.company_name].filter(Boolean),
-    actions:[kBtn('Show me',()=>lookOpen({kind:'goal',id:g.id}),{icon:'sparkles',size:'sm'}),kBtn('Change the goal',()=>goalEditSheet(g),{icon:'k_edit',size:'sm'}),phoneNewsBtn(g.tells,g.title,goalPaint),coSwitch(g.company_name||'')].filter(Boolean)}));
+    actions:[kBtn('Show me',()=>lookOpen({kind:'goal',id:g.id}),{icon:'sparkles',size:'sm'}),kBtn('Change the goal',()=>goalEditSheet(g),{icon:'k_edit',size:'sm'}),g.mission&&g.mission.allin&&g.mission.state==='active'?goalAllInBtn(g.mission):null,phoneNewsBtn(g.tells,g.title,goalPaint),coSwitch(g.company_name||'')].filter(Boolean)}));
   // what it has so far: under the title, or on a goal Bento works on the tab Files, always the same one
   const shelf=g.mission?null:goalShelf(g);if(shelf)main.append(shelf);
   if(g.busy&&!g.mission&&(g.now||{}).kind!=='bento')main.append(kNote('Bento is working on this now: '+g.busy,'ok'));

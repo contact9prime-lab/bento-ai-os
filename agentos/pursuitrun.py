@@ -33,7 +33,7 @@ import contextlib
 import json
 import time
 
-from . import goalmission, goalwork, pursuit as pm, pursuitallow as allow, pursuitclear as clear, pursuitfree as free, pursuitgrow as grow, pursuitsteer as steer, pursuitstudy as study, pursuitwatch as watch, studysum
+from . import goalmission, goalwork, pursuit as pm, pursuitallin as allin, pursuitallow as allow, pursuitclear as clear, pursuitfree as free, pursuitgrow as grow, pursuitsteer as steer, pursuitstudy as study, pursuitwatch as watch, studysum
 
 #: How a run that isn't over reads in fabric_runs.
 RUNNING = ("running", "parked")
@@ -66,6 +66,8 @@ class Engine:
         self.room = None                         # how many missions work at the same moment, whoever's they are
 
     def _no_later(self, p, minutes, why, now):
+        if allin.is_on(p):
+            return allin.rest(self.store, p, minutes, why, now)
         return pm.no_later(self.store, p, minutes, why, now) if self.restless else (minutes, why)
 
     async def tell(self, p):
@@ -317,9 +319,14 @@ class Engine:
             allow.ask_real(self.store, p, now)
             pm.sleep_until(self.store, p, 24 * 60, "You say whether it goes on with real money", now)
             return
-        if pm.standing(p, [], now)["state"] == "there":               # the number says so: nothing left to decide
-            pm.set_state(self.store, pid, "reached", f"{pm.num_words(p['now_n'])} {p['unit']}".strip() + ".", now)
+        there, count = pm.standing(p, [], now)["state"] == "there", f"{pm.num_words(p['now_n'])} {p['unit']}".strip() + "."
+        if there and allin.is_on(p):                                  # said once, and it keeps watch
+            p = allin.reached(self.store, p, count, now)
+        elif there:                                                   # the number says so: nothing left to decide
+            pm.set_state(self.store, pid, "reached", count, now)
             return
+        elif allin.watching(p) and p["to_n"] is not None:
+            p = allin.slipped(self.store, p, count, now)
         if p["due"] and _day_after(p["due"]) <= now:
             return self._time_is_up(p, now)
         at_work = pm.at_work(self.store, pid)
@@ -379,9 +386,13 @@ class Engine:
             allow.ask_real(self.store, p, now)
         if not d["reachable"]:
             pm.out_of_reach(self.store, p, d["going"] or d["why"], now)
-        if d.get("ask") and not any(a["kind"] == "question" for a in pm.asks(self.store, pid)):      # one at a time
+        if d.get("ask") and allin.is_on(p):                            # all in: it takes its own best answer, and says so
+            allin.assumed(self.store, p, d["ask"], now)
+        elif d.get("ask") and not any(a["kind"] == "question" for a in pm.asks(self.store, pid)):      # one at a time
             pm.add_ask(self.store, pid, "question", d["ask"]["q"], d["ask"]["why"], args=json.dumps({"choices": d["ask"]["choices"]}), now=now)
-        if d["reached"] and self._ask_reached(p, now):
+        if d["reached"] and allin.is_on(p) and not allin.watching(p) and self._ask_reached(p, now):      # with no number it is theirs to say; it keeps watch meanwhile
+            p = allin.reached(self.store, p, "It says so itself, so have a look.", now)
+        elif d["reached"] and not allin.is_on(p) and self._ask_reached(p, now):
             pm.sleep_until(self.store, p, 24 * 60, "You say whether it's reached", now)
             return
         # one that is out already, or ready and only missing a yes, isn't sent out a second time beside itself

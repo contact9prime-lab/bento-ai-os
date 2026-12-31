@@ -214,9 +214,12 @@ async def memory_text(cfg: dict, store, space_id: str = "", conversation_id: str
     without what the person had told it, and kept notes in the CLI's own files instead."""
     mc = (cfg or {}).get("memory") or {}
     mem_text = ""
-    n_user = int(mc.get("inject_user", 15))
+    n_user = int(mc.get("inject_user", 24))
     from . import zeromind
     zctx = None
+    from . import incognito
+    if incognito.on(store, conversation_id):
+        return "", None
     if zeromind.on_hub(cfg):
         # A Zero's memory, graph and soul are on its hub, in its own section: asked for
         # once a turn, and said plainly when the hub can't be reached.
@@ -242,6 +245,9 @@ async def memory_text(cfg: dict, store, space_id: str = "", conversation_id: str
         rest = [m for m in user_mems if not m.get("pinned")]
         take = max(0, n_user - len(pinned))
         picked = rest[:take]
+        from .turncontext import relevant
+        # those that share the question's words first, whether or not a model here can rank them
+        near = relevant(rest, query, (take + 1) // 2, lambda m: m["content"]) if query and take > 0 else []
         if query and take > 0:
             try:
                 from . import knowledge
@@ -250,7 +256,8 @@ async def memory_text(cfg: dict, store, space_id: str = "", conversation_id: str
                     picked = ranked[:take]
             except Exception:
                 pass
-        user_mems = pinned + picked
+        ids = {m["id"] for m in near}
+        user_mems = pinned + near + [m for m in picked if m["id"] not in ids][:max(0, take - len(near))]
     # which scripts are kept, under which heading (scripts.py): looked at before code is written again
     from . import scripts as _scripts
     mem_text += _scripts.note(store, space_id)
@@ -320,7 +327,8 @@ def graph_facts(store, query: str, space_id: str, n: int) -> list[str]:
     """The facts a turn hears: those naming something the question names, then the newest. It
     read every fact in the account and kept the last twelve of a newest-first list, so the lead
     heard the OLDEST facts and never the ones about what it was asked."""
-    words = [w for w in re.findall(r"[\w'-]{3,}", str(query or "").lower()) if w not in _FACT_STOP][:12]
+    from .turncontext import words as _words
+    words = [w for w in _words(query) if w not in _FACT_STOP][:12]            # "Monday's" finds "on Mondays"
     out: list[str] = []
     if words:
         for w in words:
@@ -337,11 +345,15 @@ def graph_facts(store, query: str, space_id: str, n: int) -> list[str]:
     return out[:n]
 
 
-def skills_text(store, tool: str = "`use_skill(name)`") -> str:
-    """The skills installed here, by name, for whoever leads the turn."""
+def skills_text(store, tool: str = "`use_skill(name)`", query: str = "") -> str:
+    """The skills installed here, by name, for whoever leads the turn: past thirty, the ones this question is about are among them."""
     skills = store.list_skills()
     if not skills:
         return ""
+    if len(skills) > 30:
+        from .turncontext import relevant
+        near = relevant(skills, query, 15, lambda s: f"{s['name']} {s['description'] or ''}")
+        skills = near + [s for s in skills if s not in near]
     return (f"\n\nSkills — proven procedures. Load one with {tool} BEFORE starting "
             "a task that matches its description, and follow it:\n" + "\n".join(
                 f"- {s['name']}: {s['description'] or '(no description)'}" for s in skills[:30]))
@@ -356,13 +368,14 @@ def mcp_text(toolbox, how: str = "prefer their tools (mcp_<server>_<tool>)",
     if not conn:
         return ""
     lines = []
+    many = 12 if len(conn) <= 3 else 5                 # ten services with twelve tools each would be a prompt of its own
     for s in conn:
         lines.append(f"- {s['name']} ({len(s['tools'])} tools):")
-        for t in s["tools"][:12]:
+        for t in s["tools"][:many]:
             desc = (t["description"] or "").split("\n")[0][:110]
             lines.append(f"    · {t['name']}" + (f" — {desc}" if desc else ""))
-        if len(s["tools"]) > 12:
-            lines.append(f"    · … {len(s['tools']) - 12} more ({native})")
+        if len(s["tools"]) > many:
+            lines.append(f"    · … {len(s['tools']) - many} more ({native})")
         if s.get("instructions"):
             lines.append(f"    usage notes: {s['instructions'][:400]}")
     return (f"\n\nConnected MCP servers — {how} whenever "
@@ -806,6 +819,7 @@ class Agent:
         # there is no un-reading it, so "the last tool was safe" is not a reason
         # to drop the ceiling back down.
         self.taint: list[dict] = []
+        self.told: dict = {}            # what its prompt held of the person's (turncontext.counts)
         # a conversation between agents: who is already in it, and the task it
         # belongs to (fabric.run_subagent sets both for a specialist; ask_agent reads
         # them from HERE, never from its arguments)
@@ -1081,6 +1095,9 @@ class Agent:
             # ask_agent is a specialist's way to reach a colleague; your agent has
             # delegate and huddle, and offering it a third door would only confuse it
             schemas = [t for t in schemas if t["name"] != "ask_agent"]
+        if self.incognito():
+            from .incognito import PERSONAL
+            schemas = [t for t in schemas if t["name"] not in PERSONAL]
         if not self.flow:
             # a mission's own database exists only inside that mission's run
             schemas = [t for t in schemas if t["name"] not in ("mission_db_query", "mission_db_run")]
@@ -1118,7 +1135,7 @@ class Agent:
         if not isinstance(text, str):      # a message with pictures: its words only
             text = " ".join(str(p.get("text") or "") for p in (text or []) if isinstance(p, dict))
         if (self.principal is not MAIN or self.tool_filter is not None or not self.conversation_id
-                or self.surface not in PERSON_SURFACES or not text):
+                or self.surface not in PERSON_SURFACES or not text or self.incognito()):
             return
         try:
             from . import dispatch
@@ -1141,8 +1158,25 @@ class Agent:
         except Exception:                                            # noqa: BLE001
             self._needs = None
 
+    def incognito(self) -> bool:
+        from . import incognito
+        return self.principal is MAIN and incognito.on(self.toolbox.store, self.conversation_id or "")
+
+    def _system_plain(self, query: str) -> str:
+        """The prompt of an incognito chat (incognito.py): the work rules, the Stage, and nothing about the person."""
+        from . import brand, incognito
+        from . import stage as _stage
+        whole = brand.words(SYSTEM_PROMPT.format(
+            name="Bento", finish=_finish_line(), now=localeinfo.now_string(self.cfg), locale=localeinfo.describe(self.cfg), workspace=self.cfg["workspace"], sandbox="", soul=incognito.NOTE,
+            memories="(none in this chat)\n\n" + _stage.note(self.cfg, text=self._task_text or query or "", shown=_stage.kinds_shown(self.toolbox.store, self.conversation_id)),
+            machine="(not told in an incognito chat)") + ("\n\n" + self.extra_system if self.extra_system else ""))
+        self.told = {"chars": len(whole), "parts": [], "left_out": [], "memories": 0, "facts": 0, "skills": 0, "services": 0, "incognito": True}
+        return whole
+
     async def _system(self, query: str = "") -> str:
         store = self.toolbox.store
+        if self.incognito():
+            return self._system_plain(query)
         from . import zeromind
         mem_text, zctx = await memory_text(self.cfg, store, self.space_id, self.conversation_id or "", query)
         if self.principal is MAIN and zctx is None:
@@ -1220,7 +1254,7 @@ class Agent:
             # The Stage (stage.py): with Answer BIG on, the lead shows what it can; off, it
             # shows when asked. A turn with no chat has nowhere to show anything.
             from . import stage as _stage
-            mem_text += "\n\n" + _stage.note(self.cfg)
+            mem_text += "\n\n" + _stage.note(self.cfg, text=self._task_text or query or "", shown=_stage.kinds_shown(store, self.conversation_id))
         if self.principal is MAIN and self.tool_filter is None:
             # the person's recordings, by name (recordings.py): replayed instead of redone
             with contextlib.suppress(Exception):
@@ -1243,7 +1277,9 @@ class Agent:
             apps_note = _apps.note(self.toolbox.store)
             if apps_note:
                 mem_text += "\n\n" + apps_note
-        mem_text += skills_text(self.toolbox.store) + mcp_text(self.toolbox)
+        from .turncontext import skill_line
+        listed = (skills_text(self.toolbox.store, query=query), mcp_text(self.toolbox))
+        mem_text += skill_line(store, self._task_text or query or "") + listed[0] + listed[1]
         from .tools import jail_gap, sandbox_conf, shares_for
         sb_on, sb_root = sandbox_conf(self.cfg)
         shared = shares_for(self.cfg)
@@ -1284,7 +1320,10 @@ class Agent:
             if notice:
                 base += "\n\n" + notice
         from . import brand
-        return brand.words((base + "\n\n" + self.extra_system) if self.extra_system else base)
+        whole = brand.words((base + "\n\n" + self.extra_system) if self.extra_system else base)
+        from .turncontext import counts
+        self.told = {"chars": len(whole), "parts": [], "left_out": [], **counts({"knows": mem_text, "skills": listed[0], "services": listed[1]})}
+        return whole
 
     async def _checkpoint(self, name: str, args: dict) -> None:
         """Time travel: before a step that changes something, keep what it is about to
@@ -1432,6 +1471,9 @@ class Agent:
         args = strip_forged(name, dict(args or {}), source=self.principal.label)
         if not offered and not self._was_offered(name):
             return await self._not_offered(name, args, call_id)
+        from . import incognito as _incog
+        if name in _incog.PERSONAL and self.incognito():
+            return _incog.REFUSED, False, None, False
         # Once used, a tool stays offered: a turn that ran git_status will
         # want git_commit, and the user's original words named neither.
         self._pinned_tools.add(name)
@@ -1772,6 +1814,9 @@ class Agent:
                           f"you wanted to do and that it needs their yes; they can ask you to try "
                           f"again."
                           + (" The question is on their Brief." if asked.get("brief") else ""))
+            elif asked.get("how") == "allin":
+                from . import pursuitallin
+                output = pursuitallin.heard(asked.get("why") or why)
             elif asked.get("how") == "nobody":
                 output = ("[not done] This needs the person's yes, and nobody is at a screen or on a paired phone, so it "
                           "wasn't done. Finish the work without it. If it can't be finished without it, say so in what you "

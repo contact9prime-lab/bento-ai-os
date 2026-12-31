@@ -302,6 +302,14 @@ def _scene(store, cfg, cid, question, t0, end, meta, reply, runs, ledger, scenes
                    {"label": "wrote", "value": _n(tout), "unit": "tokens"}]
     if cost:
         bfacts.append({"label": "cost", "value": _money(cost)})
+    told = meta.get("told") if isinstance(meta.get("told"), dict) else None
+    if asked and told:
+        from . import turncontext
+        parts.append({"name": "What it was told", "certainty": "known", "role": turncontext.in_words(told), "form": "flow",
+                      "facts": [{"label": k, "value": _n(told.get(k) or 0)} for k in ("memories", "facts", "skills", "services")] + [{"label": "in all", "value": _n(told.get("chars") or 0), "unit": "characters"}],
+                      "parts": _cap([{"name": x["label"], "role": f"{_n(x['chars'])} characters", "certainty": "known"} for x in told.get("parts") or []]
+                                    + [{"name": x, "role": "left out: there was no room", "status": "stopped", "certainty": "known"} for x in told.get("left_out") or []]),
+                      "evidence": "kept with the reply when it was written"})
     own = [a for a in ledger if not a.get("run_id")]
     is_cli = brain in CLI_ENGINES.values()
     if asked:

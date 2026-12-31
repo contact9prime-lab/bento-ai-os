@@ -87,6 +87,7 @@ function renderChat(body){
                 <option value="auto">Auto</option>
                 <option value="dont">Don't ask</option>
               </select>
+              <button id="incogbtn" type="button" class="incogbtn" aria-pressed="false" onclick="incogToggle()">Incognito</button>
             </div>
             <button id="mic" title="dictate (mic)"></button>
             <button id="send" data-ic="send" disabled>➤</button>
@@ -165,7 +166,7 @@ function setRunning(r){running=r;
   $('#spin').classList.toggle('on',r);
   if(r)jarvisOn();else jarvisOff();
   if(!sendBtn)return;
-  input.placeholder=!r?PLACEHOLDER_IDLE:(currentConv&&currentConv===BUILD_CONV)?'An app is being built here. What you send now runs when it ends':PLACEHOLDER_BUSY;
+  input.placeholder=!r?(incogOn()?INCOG_ASK:PLACEHOLDER_IDLE):(currentConv&&currentConv===BUILD_CONV)?'An app is being built here. What you send now runs when it ends':PLACEHOLDER_BUSY;
   syncSend();
 }
 /* One button, two jobs while a turn runs: with something typed it QUEUES that
@@ -261,7 +262,7 @@ function send(){
   // as the next turn. Either way the queue strip is the receipt, so no bubble yet.
   if(!wasRunning)userBubble(text,imgs,more.files);
   ws.send(JSON.stringify({type:'chat',text,images:imgs,files:more.files.map(f=>f.path),conversation_id:currentConv,
-    model:more.model||'',now:!!(SEND_NOW&&wasRunning)}));
+    model:more.model||'',incognito:incogTake(),now:!!(SEND_NOW&&wasRunning)}));
   setTimeout(loadConvs,400);   // the server lists it at once; turn_start can be minutes away (a price card, a long history)
   if(!wasRunning)officeChatMirror(currentConv,text);   // the Office shows this conversation too
   draftClear(currentConv);
@@ -370,6 +371,7 @@ async function loadConvs(){
     el.querySelector('.t').textContent=(RUNNING.has(c.id)?'● ':'')+(ph?(c.phone.label||c.title||'untitled')
       :run?convWhen(c.created_at||c.updated_at,true):(c.title||'untitled'));
     if(run){el.classList.add('convrun');el.title=c.title||''}
+    if(c.incognito){const o=document.createElement('span');o.className='incogt';o.textContent='incognito';o.title=INCOG_WORDS;el.insertBefore(o,el.querySelector('.del'))}
     if(ph&&c.phone.open){const o=document.createElement('span');o.className='onphone';o.textContent='on the phone';
       o.title='The session that chat is in now';el.insertBefore(o,el.querySelector('.del'))}
     if(chatFromMachine(c))el.classList.add('conv-machine',c.origin==='zero'?'zero':'team');
@@ -486,7 +488,7 @@ async function openConv(cid){
   if(typeof chatModeLoad==='function')chatModeLoad(cid);
   const r=await fetch('/api/conversations/'+cid);const d=await r.json();
   if(!feed)return;
-  chatTitle((d.conversation||d).title||'');
+  chatTitle((d.conversation||d).title||'');incogHere(d.incognito);
   curBody=null;curThink=null;curText='';
   feed.innerHTML='';
   const mach=chatMachineOf(d.messages);
@@ -571,7 +573,7 @@ function newChat(){
   currentConv=null;curBody=null;curThink=null;curText='';if(stageIsBeside())stageBesideClose();
   officeChatFollow();if(chatRightShown())csdLoad(null);chatPathsBar(null);
   if(feed){feed.innerHTML='';showWelcome()}
-  setRunning(false);
+  INCOG.next=INCOG.here=false;setRunning(false);
   renderQueue();
   loadConvs();
 }
@@ -608,6 +610,7 @@ function showWelcome(){
   w.innerHTML=`<h1></h1><p>What do you want to get done?</p><div class="wl-goal"></div><div class="chips"></div>`;
   w.firstChild.textContent=chatHello();chatTitle('');
   goalWelcome(w);
+  setTimeout(incogPaint,0);
   // The empty chat is where somebody types their first message. If nothing can
   // answer it, say so HERE, before they do — not as a red exception afterwards.
   if(typeof curExecutor==='function'&&BRAINS.executors&&!curExecutor())

@@ -467,17 +467,36 @@ function pursuitLimitOpts(k,cur){
   return o;
 }
 function pursuitLimitPick(lim,k,on){const s=kSelect(pursuitLimitOpts(k,lim[k]),String(lim[k]),v=>{lim[k]=+v;if(on)on()});s.dataset.limit=k;return s}
+/* Go all in: one switch that takes the daily limit off, stops the cards and keeps it going until it is done (pursuitallin.py) */
+function goalAllInCard(m,done){
+  const a=m.allin||{},lack=a.without||[];
+  const go=kBtn(a.on?'Turn it off':'Go all in',async()=>{const d=await pursuitDo(a.on?'allin-off':'allin','',a.on?'\u2713 Off. Its limits are back, and it asks you again.':'\u2713 All in. It works until this is done.',{},m.id);
+    if(d){if(done)done();goalLoad()}},{kind:a.on?'':'primary',icon:a.on?'':'zap'});
+  go.dataset.allin=a.on?'off':'on';
+  const c=kCard({title:a.on?(a.watching?'All in, and keeping watch':'All in'):a.title||'Go all in',sub:a.on?(a.watching?'It’s reached. Bento checks that it holds, and starts again if it slips.':'No daily limit and no stopping to ask, since '+a.since+'. Posts, messages and money still wait for you.'):a.words||''},
+    lack.length?kSec({title:'It went on without',sub:'Each needs your yes, and nobody asked you. Turn all in off to be asked.'},kList(lack.slice(0,6).map(x=>({title:x.words,sub:x.why})))):null,kBar({},go));
+  c.dataset.allincard=a.on?'on':'off';return c;
+}
+function goalAllIn(m){const sh=kSheet({title:m.title,actions:[kBtn('Close',()=>sh.close(),{kind:'quiet'})]},goalAllInCard(m,()=>sh.close()))}
 function goalLimits(m){
   const lim={tokens_day:m.limits.tokens_day,looks_day:m.limits.looks_day},st={others:false,fresh:false},u=m.used||{};
   const save=kBtn('Save',async()=>{
     try{const d=await apiJSON('/api/limits/goals',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({limits:lim,goal:m.id,others:st.others,new:st.fresh})});
       sh.close();toast('\u2713 '+d.words);goalLoad()}catch(e){toast(e.message||String(e),{kind:'err'})}},{kind:'primary'});
   save.dataset.limit='save';
-  const sh=kSheet({title:'Limits for this goal',sub:'How much of your AI it may use in a day. Only you can change these.',actions:[kBtn('Cancel',()=>sh.close(),{kind:'quiet'}),save]},
+  const on=m.allin&&m.allin.on,open=m.state==='active'||m.state==='paused',held=m.holds||[],fr=m.free||{};
+  if(on)save.hidden=true;
+  const sh=kSheet({title:'Limits for this goal',sub:'Only you can change these.',actions:[kBtn(on?'Close':'Cancel',()=>sh.close(),{kind:'quiet'}),save]},
+    open?goalAllInCard(m,()=>sh.close()):null,
+    held.length?kSec({title:'On hold',sub:'It was asked for again and again, so Bento stopped it. Let go, it may ask you again.'},kList(held.map(h=>({title:h.words,sub:h.why,
+      meta:[kBtn('Let it go',async()=>{const d=await pursuitDo('unhold','','\u2713 Let go.',{id:h.id},m.id);if(d){sh.close();goalLoad()}},{size:'sm'})]})))):null,
+    ...(on?[]:[
+    open&&fr.words?kCheck('Run its calculations without asking me',!fr.asks,async x=>{if(x&&fr.gap&&!await osConfirm('Let its calculations run with your own access?',fr.words,{confirmText:'Let them run'})){sh.close();return}
+      await pursuitDo(x?'free':'ask','',x?'\u2713 It runs them without asking.':'\u2713 It asks before each one.',{},m.id);goalLoad()}):null,
     kField('AI a day',pursuitLimitPick(lim,'tokens_day'),Number(u.tokens||0).toLocaleString()+' tokens used today'),
     kField('How often Bento looks at it',pursuitLimitPick(lim,'looks_day'),(u.looks||0)+' today'),
     kCheck('Also for my other goals',false,x=>{st.others=x}),kCheck('And for goals I start from now on',false,x=>{st.fresh=x}),
-    kText('With no daily limit a goal thinks as often as it needs to. Your AI plan\u2019s own limit still applies, and what it posts, sends or spends still asks you.'));
+    kText('With no daily limit a goal thinks as often as it needs to. Your AI plan\u2019s own limit still applies, and what it posts, sends or spends still asks you.')]));
 }
 function pursuitPlan(d){
   const v={},lim={...d.limits},num=k=>x=>{lim[k]=+x||0;v.limits=lim};

@@ -1,0 +1,8 @@
+/* An incognito chat looks like one at a glance: the switch filled, a dashed box to type in, and a word in the list. */
+.incogbtn{flex:none;border:1px solid transparent;background:transparent;color:var(--dim);font:inherit;font-size:var(--fs-xs);border-radius:var(--r-full);padding:4px 10px;cursor:pointer;white-space:nowrap}
+.incogbtn:hover{color:var(--txt);background:color-mix(in srgb,var(--txt) 6%,transparent)}
+body .chatwrap .incogbtn[aria-pressed="true"]{background:var(--txt);color:var(--bg2);border-color:var(--txt)}
+.chatwrap.incog #combox{border-style:dashed;border-color:color-mix(in srgb,var(--txt) 45%,transparent)}
+#welcome.incog .chips,#welcome.incog .wl-goal{display:none}
+.conv .incogt{flex:none;font-size:var(--fs-2xs);color:var(--dim);border:1px dashed color-mix(in srgb,var(--txt) 35%,transparent);border-radius:var(--r-full);padding:1px 6px}
+body.phone #combox .incogbtn,body.phone .tb-menu .incogbtn,body.dev-mobile .tb-menu .incogbtn{font-size:var(--fs-md);color:var(--txt);min-height:44px;width:100%;text-align:left;padding:4px 14px;border-radius:var(--r-md)}
