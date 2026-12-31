@@ -9784,6 +9784,10 @@ body.dev-touch .cm-banner.goal b{white-space:nowrap;overflow:hidden;text-overflo
 body.dev-touch .cm-banner.goal .cm-g-more{display:none}
 /* on a phone it stays at the head of the thread: over the messages it would lie on their buttons */
 body.dev-touch .cm-banner.goal{position:static}
+/* the Stage beside the chat (24lb-stagebeside.js): the same column a file is read in, wider, with the Stage's own bar left to its window */
+.chatwrap .cprev.stage{width:min(56%,860px)}
+.cprev.stage .cprev-stage{flex:1;height:auto;min-height:0;container-type:size}
+.cprev.stage .st-top{display:none}
 /* What a chat answer made (10j-chatmade.js): one card per app, mission or file, under the answer. */
 .made-row{margin:10px 0 2px;display:flex;flex-direction:column;gap:6px;container-type:inline-size}
 .made-h{font-size:var(--fs-2xs,11px);text-transform:uppercase;letter-spacing:.06em;color:var(--dim);font-weight:600}
@@ -19500,7 +19504,7 @@ function homeSeen(){return !document.body.classList.contains('has-win')}
 /* something Home shows changed: read it again, once for a burst of news */
 function homeNews(ms){
   if(typeof gbNews==='function')gbNews(ms);
-  if(typeof csdNews==='function')csdNews(ms);if(typeof goalRanAsks==='function')goalRanAsks(ms);       // the right side of Chat (10m-chatside.js)
+  if(typeof csdNews==='function')csdNews(ms);if(typeof goalRanAsks==='function')goalRanAsks(ms);if(typeof chatGoalNews==='function')chatGoalNews(ms);       // the right side of Chat (10m-chatside.js)
   if(HOME.t)return;
   HOME.t=setTimeout(()=>{HOME.t=0;homeLoad(true)},ms||500);
 }
@@ -22004,6 +22008,7 @@ function miniFeed(box,opts){
       clearWorking();
       box.appendChild(errBox(ev));scroll();
     },
+    goalCard(ev,cid){clearWorking();chatGoalMini(box,cid,ev.card);scroll()},
     end(ev){clearWorking();actSync();hud=null;if(body&&typeof fileChips==='function')fileChips(body);body=null;think=null;if(opts.onEnd)opts.onEnd(text);text=''},
   };
 }
@@ -22197,7 +22202,8 @@ async function initCopilot(w,panel){
       :(m.meta||{}).goal_work?`<div data-goal-msg="${esc(m.id||'')}"></div>`
       :m.role==='assistant'?(/^\[huddle ·/.test(m.content||'')&&typeof huddleCard==='function'
         ?huddleCard(huddleParse(m.content),null,false,'huddle')
-        :mfWho(((m.meta||{}).speaker)||'')+`<div class="mf-body body">${md(m.content||'')}</div>`):'').join('');
+        :mfWho(((m.meta||{}).speaker)||'')+`<div class="mf-body body">${md(m.content||'')}</div>${chatGoalKeep(m)?`<div data-goal-card="${esc(m.id||'')}"></div>`:''}`):'').join('');
+    box.querySelectorAll('[data-goal-card]').forEach(x=>{const m=msgs.find(y=>y.id===x.dataset.goalCard);x.removeAttribute('data-goal-card');if(m&&panel._cid)chatGoalMini(box,panel._cid,chatGoalKeep(m),x)});
     // what a goal ran is drawn, never read out as an answer (14j-goalran.js)
     box.querySelectorAll('[data-goal-msg]').forEach(x=>{const m=msgs.find(y=>y.id===x.dataset.goalMsg),el=m&&goalRan(m);if(el)x.replaceWith(el);else x.remove()});
     if(typeof fileChips==='function')fileChips(box);
@@ -22212,7 +22218,7 @@ async function initCopilot(w,panel){
   // a panel that gets its height after its messages, or another height, stays at the newest one while you're there
   if(typeof ResizeObserver==='function')new ResizeObserver(()=>{if(STICK.has(feedEl)&&STICK.get(feedEl)!==false)stickDown(feedEl)}).observe(feedEl);
   async function replay(cid){
-    feedEl.innerHTML='';thread=[];from=0;
+    feedEl.innerHTML='';thread=[];from=0;panel._cid=cid;
     if(shared&&OFFICE_CHAT.retitle)OFFICE_CHAT.retitle(cid);
     startersEl.style.display=cid?'none':'';
     if(!cid)return;
@@ -28338,6 +28344,9 @@ function handle(ev){
     case 'needs':{   // the lead asked which service you have an account with (10g-needs.js)
       if(typeof needsLive==='function')needsLive(ev,_cid,_cur);break;}
     case 'goal_said':goalRanLive(ev);break;    // a goal's work, in its chat (14j-goalran.js)
+    case 'goal_card':{   // the goal it is about: how it stands and what waits for you (10o-chatgoal.js)
+      if(_sk&&_sk.goalCard)_sk.goalCard(ev,_cid);
+      chatGoalLive(ev,_cid,_cur);break;}
     case 'made':{    // what this turn made: Open, and approve where it waits (10j-chatmade.js)
       if(typeof madeLive==='function')madeLive(ev,_cid,_cur);break;}
     case 'turn_end':{if(typeof csdNews==='function')csdNews(500);
@@ -28598,7 +28607,8 @@ function handle(ev){
     case 'quarantined':
       // Loud on purpose: something the user installed just stopped working, and the worst
       // version of this feature is one where they find out by the thing being broken.
-      if(ev.kind==='permission')toast('⏸ Held one permission, '+ev.label+'. It was '+(ev.reason||'asked for again and again').slice(0,80)+'. Nothing will ask you about it until you release it.',
+      if(ev.kind==='permission'&&ev.asked){goalRanAsks(200);chatGoalNews(300)}      // its goal asks about it, with the buttons (holds.py)
+      else if(ev.kind==='permission')toast('⏸ Held one permission, '+ev.label+'. It was '+(ev.reason||'asked for again and again').slice(0,80)+'. Nothing will ask you about it until you release it.',
         {kind:'warn',label:'Review',go:()=>openApp('quarantine')});
       else toast('⚠ Quarantined “'+ev.label+'” — '+(ev.reason||'').slice(0,80));
       refreshApp('permissions'); refreshApp('quarantine'); refreshApp('apps'); break;
@@ -29420,6 +29430,7 @@ function chatTrace(){
 async function openConv(cid){
   if(typeof taskDeskLeaving==='function')taskDeskLeaving(cid);   // a running task keeps its own desktop
   if(input&&currentConv!==cid)draftSave(currentConv,input.value);   // park the one you were typing
+  if(stageIsBeside()&&SBESIDE.cid!==cid)stageBesideClose();          // what stood beside the other chat was its own
   currentConv=cid;
   officeChatFollow();document.querySelectorAll('.chatwrap.rdrawer').forEach(w=>w.classList.remove('rdrawer'));       // picked from the sheet: the chat is what they want to see now
   if(chatRightShown())csdLoad(cid);
@@ -29481,6 +29492,7 @@ async function openConv(cid){
   if(typeof chatMoreDecorate==='function')chatMoreDecorate(feed,d);   // Copy, Edit, Try again, versions, what it used
   if(typeof needsRestore==='function')needsRestore(cid,d.messages);   // "which service do you use" buttons
   if(typeof madeRestore==='function')madeRestore();   // what each answer made: Open, approve (10j)
+  if(typeof chatGoalRestore==='function')chatGoalRestore(cid);   // the goal it is about: how it stands and what waits (10o)
   // a turn is live in this conversation: replay its buffered stream and keep streaming
   if(RUNNING.has(cid)){
     startAssistant();
@@ -29508,7 +29520,7 @@ async function openConv(cid){
 }
 function newChat(){
   if(typeof taskDeskLeaving==='function')taskDeskLeaving(null);
-  currentConv=null;curBody=null;curThink=null;curText='';
+  currentConv=null;curBody=null;curThink=null;curText='';if(stageIsBeside())stageBesideClose();
   officeChatFollow();if(chatRightShown())csdLoad(null);
   if(feed){feed.innerHTML='';showWelcome()}
   setRunning(false);
@@ -29750,13 +29762,17 @@ function chatMachineWho(x){
 /* a goal's own chat, open in Chat: whose it is, how far the goal is, and the way to its page. The same thread as beside the goal */
 function chatGoalBanner(g){
   const b=document.createElement('div'),t=document.createElement('div'),h=document.createElement('b'),s=document.createElement('span'),m=document.createElement('span'),o=document.createElement('button');
-  b.className='cm-banner goal';b.dataset.goalBanner=g.id;h.textContent='The chat of your goal \u201c'+g.title+'\u201d';
+  const tied=g.own===false;b._tied=tied;b.className='cm-banner goal';b.dataset.goalBanner=g.id;h.textContent=(tied?'This chat is about your goal \u201c':'The chat of your goal \u201c')+g.title+'\u201d';
   // how far it is always shows; the sentence about what this chat is goes where there is room for it (a phone has none)
-  m.className='cm-g-more';m.textContent='What you say here is heard by the goal, and what it sends out shows here.';
-  s.textContent=[g.far,g.words].filter(Boolean).join(' \u00b7 ');if(s.textContent)s.append(' \u00b7 ');s.append(m);
+  m.className='cm-g-more';m.textContent=tied?'Whoever answers here knows its plan.':'What you say here is heard by the goal, and what it sends out shows here.';
+  s.dataset.stands='1';s.textContent=chatGoalStands(g).join(' \u00b7 ');if(s.textContent)s.append(' \u00b7 ');s.append(m);
   o.className='endbtn';o.type='button';o.textContent='Open the goal';o.onclick=()=>{if(typeof goalOpen==='function')goalOpen(g.id)};
-  t.append(h,s);b.append(t,o);return b;
+  t.append(h,s);b.append(t,o);
+  if(tied){const n=document.createElement('button');n.type='button';n.className='endbtn cm-g-off';n.textContent='Not this goal';n.title='This chat goes on without it';n.onclick=()=>chatGoalUntie(currentConv);b.append(n)}
+  return b;
 }
+/* how the goal stands, for the line over its chat: how far, what it is doing, what waits */
+function chatGoalStands(g){return [g.far,g.words||g.now,g.waits?(g.waits===1?'1 thing waits for you':g.waits+' things wait for you'):''].filter(Boolean)}
 function chatMachineBanner(x,msgs){
   // the brain that answered, only when the reply recorded one (a chip, never a guess)
   const last=[...(msgs||[])].reverse().find(m=>m.role==='assistant'),lm=(last&&last.meta)||{};
@@ -31264,6 +31280,7 @@ function chatPreview(path,ext,chip){
   const wrap=chip&&chip.closest('.chatwrap');
   if(!wrap||!chip.closest('#feed')||wrap.clientWidth<CHAT_PREVIEW_MIN||document.body.classList.contains('dev-mobile'))return false;
   if(typeof FILECHIP_INLINE==='undefined'||!FILECHIP_INLINE.test(ext||''))return false;
+  if(stageIsBeside())stageBesideClose();          // the Stage stood there (24lb)
   let p=wrap.querySelector('.cprev');
   if(!p){p=document.createElement('aside');p.className='cprev';wrap.appendChild(p)}
   p.textContent='';wrap.classList.add('previewing');
@@ -31587,11 +31604,12 @@ function csdGoal(g){
   const st=g.standing,m=g.mission,open=()=>goalOpen(g.id),s=m&&m.status,on=m&&m.state==='active',far=g.progress_words?g.progress_words.charAt(0).toUpperCase()+g.progress_words.slice(1):'';
   const top=kCard({pic:roomPic('goal',g.id,'goal:'+g.id),eyebrow:'Your goal',title:g.title,sub:far?'':g.target||''},st.progress!=null?kMeter(st.progress,far):null,
     kBar({},kChip(st.words,st.tone),g.left?kChip(g.left):null),
-    kBar({},kBtn('Open the goal',open,{size:'sm',icon:'k_flag'}),kBtn('Show me',()=>lookOpen({kind:'goal',id:g.id}),{size:'sm',icon:'sparkles'})));
+    kBar({},kBtn('Open the goal',open,{size:'sm',icon:'k_flag'}),kBtn('Show me',()=>lookOpen({kind:'goal',id:g.id}),{size:'sm',icon:'sparkles'}),(CSIDE.d||{}).about&&CSIDE.d.about.tied?csdOff():null));
   top.dataset.side='goal';
   // what it asks: a plain question or a yes is answered here; what needs its whole card (before it starts, a change of way) is one press away
   const asks=m?(m.waiting||[]):[],beside=new Set((m&&m.missions||[]).flatMap(x=>x.asks||[])),big=a=>a.first||a.kind==='brief'||a.kind==='turn';
-  const here=asks.filter(a=>!big(a)&&!(beside.has(a.id)&&a.kind!=='question')),far2=asks.some(big);
+  const said=document.querySelector('.chatwrap [data-chat-goal="'+CSS.escape(g.id)+'"][data-waits]');         // the chat itself asks it right now: once is enough
+  const here=asks.filter(a=>!said&&!big(a)&&!(beside.has(a.id)&&a.kind!=='question')),far2=asks.some(big);
   const held=far2&&s&&s.ask&&asks.some(a=>big(a)&&a.id===s.ask);            // the card that says it waits has the button: never asked twice
   const ask=[far2&&!held?kAsk({title:'It needs your answer before it goes on'},[kBtn('Answer it',open,{kind:'primary',size:'sm'})]):null,...here.slice(0,1).map(pursuitWaiting),here.length>1?kBar({},kBtn('And '+(here.length-1)+' more',open,{size:'sm',kind:'quiet'})):null].filter(Boolean);
   if(!m&&g.next)ask.push(goalStepCard(g));
@@ -31609,6 +31627,8 @@ function csdGoal(g){
       has?kRow({lead:kMark('folder','','sm'),title:'What it has so far',sub:[has.files?kCount(has.files,'file','files'):'',has.findings?kCount(has.findings,'finding','findings'):''].filter(Boolean).join(', ')||'Nothing yet',on:open}):null,
       g.tells?kRow({lead:kMark(g.tells.muted?'bell_off':'bell','','sm'),title:'News on your phone',sub:g.tells.muted?'Muted':'On',on:()=>phoneNewsSheet(g.tells,g.title,()=>csdNews(50))}):null].filter(Boolean))));
 }
+/* an ordinary chat that turned out to be about a goal: the person can say it isn't */
+function csdOff(){const b=kBtn('Not this goal',()=>chatGoalUntie(CSIDE.cid),{size:'sm',kind:'quiet'});b.dataset.side='off';return b}
 async function csdGo(p){await p;csdNews(30)}
 function csdPart(id,title,...kids){const s=kSec({title},...kids);s.dataset.side=id;return s}
 
@@ -31741,6 +31761,121 @@ async function chatSlashThing(text,into){
   });
   box.replaceChildren(kRoot(kCard({},...body.map(x=>Array.isArray(x)?kList(x):x),kBar({},...bs.map((b,i)=>kBtn(b.label,again(b),{size:'sm',kind:b.brief&&!i?'primary':''})),cslDoor(r.open)))));
   if(!into&&typeof scrollDown==='function')scrollDown();
+}
+/* ================= The goal a chat is about ====================================================================
+   chatgoal.py decides which goal a chat is about and what waits there. This draws it under the answer: how the goal stands, and a
+   button for each thing it waits for (a question, a permission on hold, a step it wants a yes for), so "where is the holdup?" is answered
+   by the thing that ends it. Reported as "the chat should be intuitive enough to ask for the permissions if missing".
+
+   The message keeps only the goal's id. What the card says is read when it is drawn and again when anything changes, so something you
+   answered on another screen stops asking here. Only the newest card about a goal is drawn: five answers about one goal
+   are not five copies of the same question. The buttons are a goal's own (14h pursuitAnswer).
+
+   Built from the kit, text nodes only: a question may be in a web page's words. GUI, phone and SUI: this, in Chat, in every side
+   panel and in the prompt bar's card. TUI: `bento goals show` and `bento brief` ask the same questions. */
+var CGOAL={t:0};
+function chatGoalKeep(m){return m&&m.meta&&m.meta.goal||null}
+function chatGoalKey(k){return k.holds?'holds':k.id}
+/* the row under an answer: empty until it is read, and gone when there is nothing to say */
+function chatGoalRow(cid,keep){
+  const r=kInline();r.hidden=true;r.dataset.chatGoal=chatGoalKey(keep);r.dataset.cid=cid;r._keep=keep;chatGoalRead(r);return r;
+}
+/* put it under `host`, taking the older card about the same goal away */
+function chatGoalPut(box,host,cid,keep){
+  if(!box||!host||!keep||!cid)return null;
+  box.querySelectorAll('[data-chat-goal="'+CSS.escape(chatGoalKey(keep))+'"]').forEach(x=>x.remove());
+  const r=chatGoalRow(cid,keep);
+  const after=host===box?null:[...host.children].find(e=>e.matches('.mused,.mbar,.xray-btn'));
+  if(after)after.before(r);else host.append(r);
+  return r;
+}
+async function chatGoalRead(r){
+  const k=r._keep,q=new URLSearchParams({cid:r.dataset.cid});if(k.holds)q.set('holds',k.holds.join(','));else{q.set('id',k.id);if(k.twin)q.set('twin','true')}
+  let d;try{d=await apiJSON('/api/chat/goal?'+q)}catch(e){return}
+  if(!r.isConnected&&r._sig)return;
+  const sig=JSON.stringify(d);if(sig===r._sig)return;
+  if(r._sig&&r.contains(document.activeElement)&&document.activeElement.value)return;              // not under somebody typing the answer
+  r._sig=sig;chatGoalAbout(r.dataset.cid,d.about);
+  const kids=k.holds?(d.holds||[]).map(h=>chatGoalHold(r,h)):d.goal?[d.twin?chatGoalTwin(r,d.goal):chatGoalCard(d.goal)]:[];
+  const waits=k.holds?kids.length:d.goal&&!d.twin?d.goal.waits.length:0;
+  r.replaceChildren(...kids);r.hidden=!kids.length;if(waits)r.dataset.waits=waits;else delete r.dataset.waits;
+  const box=r.closest('.feed,.cp-feed,#feed');if(box&&typeof stickDown==='function')stickDown(box);
+}
+/* read every one on screen again, once however many said so */
+function chatGoalNews(ms){
+  if(CGOAL.t)return;CGOAL.t=setTimeout(()=>{CGOAL.t=0;document.querySelectorAll('[data-chat-goal]').forEach(chatGoalRead)},ms||400);
+}
+
+/* how the goal stands, in one line, and what it waits for */
+function chatGoalCard(g){
+  const n=g.waits.length+g.more,open=()=>goalOpen(g.id);
+  const c=kCard({mark:{icon:'k_flag',tint:goalTint(g)},eyebrow:n?(n===1?'Your goal waits for you':'Your goal waits for you on '+n+' things'):'Your goal',title:g.title,sub:[g.far,g.left].filter(Boolean).join(' \u00b7 ')},
+    n?null:kText(g.line?g.now+'. '+g.line:g.now+'.'),...g.waits.map(w=>chatGoalWait(w,g)),
+    kBar({},g.more?kBtn(g.more===1?'And 1 more':'And '+g.more+' more',open,{size:'sm'}):null,kBtn('Open the goal',open,{size:'sm',kind:'quiet'})));
+  return c;
+}
+function chatGoalWait(w,g){
+  if(w.brief){const b=w.brief,o=b.options||[];
+    const a=kAsk({title:b.title},o.slice().reverse().map((x,i)=>kBtn(x,async()=>{await briefAct(b.id,'decide',x);chatGoalNews(60)},i===o.length-1?{kind:'primary'}:{})));a.dataset.ask=b.id;return a}
+  const a=w.ask;
+  // what needs its whole page (before it starts, how it would be done, a change of direction) is answered there
+  if(a.first||a.kind==='brief'||a.kind==='turn'){const k=kAsk({title:a.title,sub:a.first?'It asks this before it starts.':''},[kBtn('Read it and answer',()=>goalOpen(g.id),{kind:'primary'})]);k.dataset.ask=a.id;return k}
+  return pursuitWaiting(a);
+}
+/* a permission of this chat's own that is on hold: a yes lets it go, and the agent is told to carry on */
+function chatGoalHold(r,h){
+  const say=async yes=>{
+    try{await apiJSON('/api/chat/hold',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cid:r.dataset.cid,id:h.id,yes})})}
+    catch(e){toast(e.message||String(e),{kind:'err'});return chatGoalRead(r)}
+    if(yes){r.remove();toast('\u2713 Let go. It carries on.');chatGoalSay(r.dataset.cid,'You may do that now. Carry on.')}else{r.replaceChildren(kText('It stays on hold. You can let it go any time in Permissions.'));r._sig='no'}};
+  const a=kAsk({title:h.title,sub:h.body},[kBtn('Keep it on hold',()=>say(false)),kBtn('Yes, carry on',()=>say(true),{kind:'primary'})]);a.dataset.ask=h.id;return a;
+}
+/* what they want is a goal they keep already: that one, or a new one */
+function chatGoalTwin(r,g){
+  const go=async()=>{
+    try{await apiJSON('/api/chat/goal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cid:r.dataset.cid,do:'tie',id:g.id})})}catch(e){return toast(e.message||String(e),{kind:'err'})}
+    r._keep={id:g.id};r._sig='';chatGoalRead(r);chatGoalSay(r.dataset.cid,'Carry on with that one.')};
+  const c=kCard({mark:{icon:'k_flag',tint:goalTint(g)},eyebrow:'You already have this goal',title:g.title,sub:[g.now,g.far,g.left].filter(Boolean).join(' \u00b7 ')},
+    kBar({},kBtn('Look at it',()=>goalOpen(g.id),{kind:'quiet'}),kBtn('It\u2019s a different goal',()=>{r.remove();chatGoalSay(r.dataset.cid,'It\'s a different goal. Keep it as a new one.')}),kBtn('Carry on with this one',go,{kind:'primary'})));
+  c.dataset.twin=g.id;return c;
+}
+/* the answer goes into the chat it was asked in, as the person's own message */
+function chatGoalSay(cid,text){
+  if(typeof currentConv!=='undefined'&&currentConv===cid&&$('#input')){
+    if(typeof running!=='undefined'&&running)return toast('It is still answering. Say it again in a moment.');
+    $('#input').value=text;send();return}
+  if(typeof ws!=='undefined'&&ws&&ws.readyState===1)ws.send(JSON.stringify({type:'chat',conversation_id:cid,text,surface:'gui'}));
+}
+
+/* ---- the line over the chat ---- */
+/* the chat now is, or no longer is, about a goal: the line over it says so without the chat being opened again */
+function chatGoalAbout(cid,about){
+  if(typeof feed==='undefined'||!feed||typeof currentConv==='undefined'||currentConv!==cid)return;
+  const old=feed.querySelector('[data-goal-banner]'),sig=JSON.stringify(about||null);
+  if(old&&old._sig===sig)return;
+  if(!about){if(old&&old._tied)old.remove();return}
+  const b=chatGoalBanner(about);b._sig=sig;if(old)old.replaceWith(b);else feed.prepend(b);
+  if(typeof csdNews==='function')csdNews(60);
+}
+async function chatGoalUntie(cid){
+  try{const d=await apiJSON('/api/chat/goal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cid,do:'untie'})});chatGoalAbout(cid,d.about);
+    toast('This chat isn\u2019t about that goal any more.');if(typeof csdNews==='function')csdNews(60)}catch(e){toast(e.message||String(e),{kind:'err'})}
+}
+/* a reopened chat: the newest answer about each goal gets its card */
+function chatGoalRestore(cid){
+  if(typeof feed==='undefined'||!feed)return;
+  feed.querySelectorAll('.msg.assistant').forEach(m=>{const k=chatGoalKeep(m._msg);if(k)chatGoalPut(feed,m,cid,k)});
+}
+/* live: the answer being drawn is the last one */
+function chatGoalLive(ev,cid,inChat){
+  if(!inChat||typeof feed==='undefined'||!feed)return;
+  const msgs=feed.querySelectorAll('.msg.assistant'),m=(ev.message_id&&feed.querySelector('.msg.assistant[data-mid="'+CSS.escape(ev.message_id)+'"]'))||msgs[msgs.length-1];
+  chatGoalPut(feed,m,cid,ev.card);
+}
+/* in a side panel or the prompt bar's card. A goal's own page has all of it beside its chat */
+function chatGoalMini(box,cid,keep,host){
+  if(!box||(typeof goalRoot==='function'&&goalRoot()&&goalRoot().contains(box)))return;
+  chatGoalPut(box,host||box,cid,keep);
 }
 /* ================= settings app ================= */
 /* ---- preference primitives: every row is label+description left, control right ---- */
@@ -42549,11 +42684,11 @@ function pursuitBrief(d,a){
   c.dataset.brief=d.id;return c;
 }
 /* the two answers in words, wherever it is asked */
-function pursuitYesNo(kind){return {action:['Yes, do it','No'],step:['Yes, go ahead','Not this'],measure:['Yes, count that','No'],real:['Use real money','Stay on paper'],more:['Carry on now','Wait until tomorrow'],finish:['Yes, it\u2019s reached','Not yet'],app:['Yes, build it','Not now'],unsure:['Yes, it happened','No, it didn\u2019t']}[kind]||['Yes','No']}
+function pursuitYesNo(kind){return {action:['Yes, do it','No'],step:['Yes, go ahead','Not this'],measure:['Yes, count that','No'],real:['Use real money','Stay on paper'],hold:['Yes, let it','Keep it on hold'],more:['Carry on now','Wait until tomorrow'],finish:['Yes, it\u2019s reached','Not yet'],app:['Yes, build it','Not now'],unsure:['Yes, it happened','No, it didn\u2019t']}[kind]||['Yes','No']}
 function pursuitSay(a){
   return async(yes,text)=>{
     if(PURSUIT.busy)return;PURSUIT.busy=true;
-    try{const d=await pursuitApi('/asks/'+encodeURIComponent(a.id),'POST',{yes,text});toast(yes===false?'Noted. It works around that.':a.kind==='action'?'\u2713 Doing it now.':a.kind==='app'?'\u2713 Building it. You can watch in this goal\u2019s chat.':'\u2713 Noted.');
+    try{const d=await pursuitApi('/asks/'+encodeURIComponent(a.id),'POST',{yes,text});toast(yes===false?'Noted. It works around that.':a.kind==='action'?'\u2713 Doing it now.':a.kind==='hold'?'\u2713 Let go. It carries on.':a.kind==='app'?'\u2713 Building it. You can watch in this goal\u2019s chat.':'\u2713 Noted.');
       if(typeof briefLoad==='function')briefLoad();await pursuitDrawn(d)}
     catch(e){toast(e.message||String(e),{kind:'err'});pursuitPaint()}finally{PURSUIT.busy=false}};
 }
@@ -42566,7 +42701,9 @@ function pursuitYes(a,small){
   const always=a.kind==='more'?kBtn('Stop asking me this',()=>say(true,'Yes, and stop asking me this'),{kind:'quiet'}):null;if(always)always.dataset.ask='always';
   // setting up used the day's AI: not counting it is theirs to choose, here where it bites
   const apart=a.kind==='more'&&a.setup?kBtn('Don\u2019t count setting up',()=>say(true,a.setup),{kind:'quiet'}):null;if(apart)apart.dataset.ask='setup';
-  return [read,a.allow?kBtn('Allow this kind\u2026',()=>pursuitAllow(a),{kind:'quiet'}):null,always,apart,kBtn(w[1],()=>say(false)),yes];
+  // exactly what a yes covers, for whoever wants to know before saying it
+  const terms=a.terms?kBtn('What it allows',()=>{const sh=kSheet({title:a.title,sub:a.sub,actions:[kBtn(w[1],()=>{sh.close();say(false)}),kBtn(w[0],()=>{sh.close();say(true)},{kind:'primary'})]},kWords(a.terms,true))},{kind:'quiet'}):null;
+  return [read,terms,a.allow?kBtn('Allow this kind\u2026',()=>pursuitAllow(a),{kind:'quiet'}):null,always,apart,kBtn(w[1],()=>say(false)),yes];
 }
 function pursuitAnswer(a){
   if(a.kind!=='question'&&a.kind!=='onward')return kBar({},...pursuitYes(a));
@@ -42997,7 +43134,7 @@ function goalRanAsks(ms){
 }
 /* a new line while the chat is open: once, wherever that thread is on screen */
 function goalRanLive(ev){
-  const w=(ev.message.meta||{}).goal_work||{};if(w.kind==='said')goalRanAsks(60);
+  const w=(ev.message.meta||{}).goal_work||{};if(w.kind==='said')goalRanAsks(60);chatGoalNews(200);
   const add=box=>{if(!box||box.querySelector('[data-said="'+CSS.escape(ev.message.id)+'"]'))return;const last=box.lastElementChild;if(w.kind==='said'&&w.ask&&last&&last.dataset.goalAsk===w.ask)return;       // its card is right above and is about to say it
     const el=goalRan(ev.message);if(!el)return;
     const first=box.querySelector('.cp-empty,.empty');if(first)first.remove();box.append(el);stickDown(box)};
@@ -54377,12 +54514,15 @@ function stageEvent(ev){
     STAGE.scenes=[{id:ev.id,seq:ev.seq,scene:ev.scene}];STAGE.at=0;STAGE.tab='now';STAGE.held=0;
     stageQuestion();
   }
-  const w=typeof WM!=='undefined'&&WM.wins.get('stage');
+  const big=ev.scene&&ev.scene.kind==='big';if(big&&stageIsBeside())stageBesideClose(true);          // a finished picture takes the whole Stage
+  const w=stageBody();
   if(!w&&!stageAuto()){return}
   // follow the story as it arrives, unless the person just stepped back to look
   if(Date.now()>STAGE.held)STAGE.at=STAGE.scenes.findIndex(s=>s.id===ev.id);
   if(STAGE.at<0)STAGE.at=STAGE.scenes.length-1;
-  if(!w){openApp('stage');}
+  // while you're in the chat it was asked in, it stands beside it (24lb); else in its own window
+  if(!w&&!big&&currentConv===ev.conversation_id&&stageBeside()){STAGE.tab='now';stagePaint()}
+  else if(!w){openApp('stage');}
   else{STAGE.tab='now';stagePaint();}
   if(Date.now()>STAGE.held)stageSay(ev.scene);
 }
@@ -54394,7 +54534,7 @@ function stageFill(ev){
   if(ev.models){stagePaintIfOpen();return}     // real models were found for its solids: the drawing is mounted again with them
   document.querySelectorAll('.bp-art').forEach(art=>{if(art._bp&&art._bp.sc===old)bpRefill(art._bp,ev.scene)});
 }
-function stagePaintIfOpen(){const w=typeof WM!=='undefined'&&WM.wins.get('stage');if(w)stagePaint()}
+function stagePaintIfOpen(){if(stageBody())stagePaint()}
 function stageToApp(aid,ev){
   let frames=document.querySelectorAll('iframe[src^="/api/apps/'+aid+'/page"]');
   const post=()=>document.querySelectorAll('iframe[src^="/api/apps/'+aid+'/page"]').forEach(f=>{
@@ -54423,8 +54563,10 @@ function stageSay(sc){
 }
 
 /* ---------- opening a story ---------- */
-async function stageOpen(cid,answer_to,at){
+async function stageOpen(cid,answer_to,at,from){
   try{await stageFetch(cid,answer_to,at);
+    if((from||stageIsBeside())&&!STAGE.scenes.some(s=>s.scene.kind==='big')&&stageBeside(from)){STAGE.tab='now';STAGE.held=Date.now()+15000;return stagePaint()}
+    if(stageIsBeside())stageBesideClose(true);
     STAGE.tab='now';STAGE.held=Date.now()+15000;if(!WM.wins.get('stage'))openApp('stage');if(typeof bigArrive==='function')bigArrive();
     const w=WM.wins.get('stage');if(w){focusWin(w);stagePaint()}else openApp('stage');
   }catch(e){toast('could not open that story: '+(e.message||e))}
@@ -54434,7 +54576,7 @@ async function stageOpen(cid,answer_to,at){
 function stageChip(cid,answer_to,n){
   const el=sEl('div','handoff stage-chip');
   el.append(sEl('span','ho-what','▶ Shown on the Stage'),sEl('span','ho-note',n+' scene'+(n===1?'':'s')));
-  const b=sEl('button','ho-go','Play');b.onclick=()=>stageOpen(cid,answer_to,0);el.append(b);
+  const b=sEl('button','ho-go','Play');b.onclick=()=>stageOpen(cid,answer_to,0,b);el.append(b);
   el.dataset.key=cid+':'+answer_to;return el;
 }
 function stageChipUpdate(cid,answer_to,n){
@@ -54480,9 +54622,12 @@ async function stageAttach(cid){
 var STAGE_KIND={chart:'Chart',map:'Map',numbers:'Key numbers',timeline:'Timeline',steps:'How it works',
   table:'Table',image:'Picture',video:'Video',film:'Film',blueprint:'Blueprint',model:'3D model',big:'Picture'};
 var STAGE_HUE={chart:255,map:200,numbers:280,timeline:170,steps:320,table:225,image:30,video:350,film:265,blueprint:205,model:32};
+/* it isn't on any screen any more: nothing plays on */
+function stageQuiet(){stageMusic(false,true);STAGE.playing=false;if(typeof bigStop==='function')bigStop();if(typeof reelStop==='function')reelStop()}
 async function renderStage(body,w){
   body.classList.add('stage-body');
-  if(w&&w.app&&!w.app.onClose)w.app.onClose=()=>{stageMusic(false,true);STAGE.playing=false;if(typeof bigStop==='function')bigStop();if(typeof reelStop==='function')reelStop()};
+  if(w&&w.app&&!w.app.onClose)w.app.onClose=()=>{if(!stageIsBeside())stageQuiet()};
+  if(stageIsBeside())stageBesideClose(true);                            // opened on its own: it comes along (24lb)
   if(!STAGE.lib)stageLoadLib();
   stagePaint(body);
 }
@@ -54494,7 +54639,7 @@ async function stageLoadLib(){
     stagePaintIfOpen();
   }catch(e){STAGE.lib={stories:[],boards:[],error:String(e.message||e)};stagePaintIfOpen()}
 }
-function stageBody(){const w=WM.wins.get('stage');return w&&w.el.querySelector('.wbody')}
+function stageBody(){if(stageIsBeside())return SBESIDE.el;const w=WM.wins.get('stage');return w&&w.el.querySelector('.wbody')}
 
 function stagePaint(body){
   body=body||stageBody();if(!body)return;
@@ -55533,6 +55678,62 @@ async function stageFilm(art,sc){
   };
   again.onclick=()=>{again.hidden=true;show(0)};
   size();show(0);requestAnimationFrame(frame);
+}
+/* ================= The Stage beside the chat ===================================================================
+   Asked for as "when I am clicking on the chat X-ray, that should load the X-ray and Stage on the right, and it should have an option
+   to open it in its own app, which should be the case on mobile". Pressing X-ray under an answer opened another window over the chat
+   it was about.
+
+   So an X-ray, a story and a scene that arrives while you are in a chat stand in the column on its right, where a file it names
+   is already shown (10i chatPreview), with the answer still beside them. One press opens it in the Stage. There is ONE Stage
+   (STAGE, stageBody): beside the chat or in its window, never both, so the window says where it went and brings it back.
+
+   A phone and a narrow window have no room for two things: there it opens in the Stage, as before. TUI: `bento stage xray`. */
+var SBESIDE={wrap:null,el:null,cid:''};
+function stageIsBeside(){return !!(SBESIDE.el&&SBESIDE.el.isConnected)}
+/* the chat there is room beside: the one `from` is in, or the one in front */
+function stageBesideRoom(from){
+  const wrap=from&&from.closest?from.closest('.chatwrap'):typeof feed!=='undefined'&&feed&&feed.isConnected&&(WM.wins.get('chat')||{el:document.createElement('i')}).el.classList.contains('active')?feed.closest('.chatwrap'):null;
+  return wrap&&wrap.isConnected&&wrap.clientWidth>=CHAT_PREVIEW_MIN&&!document.body.classList.contains('dev-mobile')&&!document.body.classList.contains('phone')?wrap:null;
+}
+/* make the place for it. False when there is no room: the caller opens the Stage instead */
+function stageBeside(from){
+  if(stageIsBeside()){stageBesideTop();return true}
+  const wrap=stageBesideRoom(from);if(!wrap)return false;
+  const old=wrap.querySelector('.cprev');if(old)old.remove();
+  const p=sEl('aside','cprev stage');p.setAttribute('aria-label','The Stage, beside the chat');
+  const top=sEl('div','cprev-top'),body=sEl('div','stage-body cprev-stage');p.append(top,body);
+  wrap.append(p);wrap.classList.add('previewing');
+  Object.assign(SBESIDE,{wrap,el:body,cid:typeof currentConv!=='undefined'?currentConv:''});
+  stageBesideTop();
+  const w=WM.wins.get('stage');if(w)stageAway(w);
+  return true;
+}
+function stageBesideTop(){
+  const p=SBESIDE.el&&SBESIDE.el.parentElement;if(!p)return;
+  const top=p.querySelector('.cprev-top'),x=!!(STAGE.cur&&STAGE.cur.xray),n=sEl('b','',x?'X-ray of this answer':'On the Stage');n.title=(STAGE.cur&&STAGE.cur.question)||'';
+  const open=sEl('button','endbtn','Open in the Stage');open.type='button';open.title='In a window of its own';open.onclick=stageBesideOut;
+  const shut=sEl('button','endbtn','\u00d7');shut.type='button';shut.title='Close';shut.setAttribute('aria-label','Close');shut.onclick=()=>stageBesideClose();
+  top.replaceChildren(n,open,shut);
+}
+/* its own window, with exactly what was showing */
+function stageBesideOut(){
+  stageBesideClose(true);STAGE.held=Date.now()+15000;
+  const w=WM.wins.get('stage');if(w){focusWin(w);stagePaint()}else openApp('stage');
+}
+function stageBesideClose(moving){
+  const {wrap,el}=SBESIDE;if(!el)return;
+  Object.assign(SBESIDE,{wrap:null,el:null,cid:''});
+  if(!moving)stageQuiet();else{if(typeof bigStop==='function')bigStop();if(typeof storyDrop==='function')storyDrop()}
+  if(el.parentElement)el.parentElement.remove();if(wrap)wrap.classList.remove('previewing');
+  if(!moving&&WM.wins.get('stage'))stagePaint();
+}
+/* the window while the Stage is beside the chat: where it is, and the way back */
+function stageAway(w){
+  const b=w.el.querySelector('.wbody');if(!b)return;
+  if(typeof bigStop==='function')bigStop();if(typeof reelStop==='function')reelStop();if(typeof storyDrop==='function')storyDrop();
+  const e=sEl('div','st-empty'),go=sEl('button','pact','Show it here');go.type='button';go.onclick=stageBesideOut;
+  e.append(sEl('div','st-empty-h','It\u2019s beside your chat now'),go);b.replaceChildren(e);
 }
 /* ================= task desktops: one desktop per running task =================
    Asked for as "use desktops for different chats, and scroll between them, given we can
@@ -63344,7 +63545,7 @@ function bpTour(st){
 function bpTourStop(st){if(st.tour){clearTimeout(st.tour);st.tour=null}}
 
 /* ---------- X-ray: this machine's own record of an answer or a run, as a blueprint ---------- */
-async function stageXray(q,label){
+async function stageXray(q,label,from){
   let d;
   try{d=await apiJSON('/api/stage/xray?'+new URLSearchParams(q).toString())}
   catch(e){toast('could not X-ray it: '+(e.message||e));return}
@@ -63352,13 +63553,14 @@ async function stageXray(q,label){
   STAGE.cur={cid:q.conversation||d.conversation_id||'',answer_to:'xray:'+(q.answer_to||q.run||''),
     question:label||d.scene.subject||'',parent:null,deeper:{},versions:[],xray:q};
   STAGE.scenes=[{id:'xray',seq:1,scene:d.scene}];STAGE.at=0;STAGE.tab='now';STAGE.held=Date.now()+600000;
+  if((from||stageIsBeside())&&stageBeside(from))return stagePaint();          // beside the chat it was pressed in (24lb)
   const w=typeof WM!=='undefined'&&WM.wins.get('stage');
   if(w){focusWin(w);stagePaint()}else openApp('stage');
 }
 function xrayButton(q,label){
   const b=sEl('button','xray-btn','⌖ X-ray');
   b.title='Take this apart: who did what, every decision the gate made, what it cost';
-  b.onclick=e=>{e.stopPropagation();stageXray(q,label)};return b;
+  b.onclick=e=>{e.stopPropagation();stageXray(q,label,b)};return b;
 }
 /* It goes in the row with Copy and Try again (10i chatBar takes it in when that row is made later). */
 function xrayPut(msgEl,b){(msgEl.querySelector(':scope>.mbar')||msgEl).append(b)}
@@ -63406,6 +63608,7 @@ async function xrayLive(cid,msgEl){
 var STAGE_CHAT={el:null,cid:'',open:null,key:'',want:null,counts:{},names:{},lastAt:null};
 
 function stageChatWanted(){
+  if(stageIsBeside())return false;                                      // the chat is right there
   if(typeof bigIsFull==='function'&&bigIsFull())return !!BIGV.chat;      // a picture that fills the screen keeps it until asked
   if(STAGE_CHAT.open!==null)return STAGE_CHAT.open;
   let v=null;try{v=localStorage.getItem('stage.chat')}catch(e){}

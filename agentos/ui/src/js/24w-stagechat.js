@@ -23,6 +23,7 @@
 var STAGE_CHAT={el:null,cid:'',open:null,key:'',want:null,counts:{},names:{},lastAt:null};
 
 function stageChatWanted(){
+  if(stageIsBeside())return false;                                      // the chat is right there
   if(typeof bigIsFull==='function'&&bigIsFull())return !!BIGV.chat;      // a picture that fills the screen keeps it until asked
   if(STAGE_CHAT.open!==null)return STAGE_CHAT.open;
   let v=null;try{v=localStorage.getItem('stage.chat')}catch(e){}

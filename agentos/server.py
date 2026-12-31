@@ -3753,6 +3753,47 @@ async def api_chat_made(body: dict):
                                     app_manifest=_app_manifest)}
 
 
+@app.get("/api/chat/goal")
+async def api_chat_goal(cid: str, id: str = "", twin: bool = False, holds: str = ""):
+    """What an answer's card about a goal shows now (chatgoal.show): how the goal stands and what waits for the person, or the
+    permissions of this chat that are on hold. With nothing named, the goal this chat is about."""
+    from . import chatgoal
+    store, cfg = state["store"], state["cfg"]
+    out = chatgoal.show(cfg, store, cid, {"id": id, "twin": twin, "holds": [h for h in holds.split(",") if h][:12]}) if id or holds else {}
+    return {**out, "about": chatgoal.banner(cfg, store, cid)}
+
+
+@app.post("/api/chat/goal")
+async def api_chat_goal_tie(body: dict):
+    """The person says which goal this chat is about: {cid, do: tie|untie, id}."""
+    from . import chatgoal
+    store, cfg, b = state["store"], state["cfg"], body or {}
+    cid = str(b.get("cid") or "")
+    if b.get("do") == "untie":
+        chatgoal.untie(store, cid)
+    elif not chatgoal.tie(cfg, store, cid, str(b.get("id") or ""), by_person=True):
+        return JSONResponse({"error": "that goal or this chat is no longer here"}, status_code=404)
+    return {"about": chatgoal.banner(cfg, store, cid)}
+
+
+@app.post("/api/chat/hold")
+async def api_chat_hold(body: dict, request: Request):
+    """A permission this chat ran into that is on hold: yes takes away why it asked and lets it go (holds.settle), no keeps it. The
+    person's own answer on their own screen; no tool reaches it."""
+    from . import holds
+    store, b = state["store"], body or {}
+    if _principal_of(request).kind != "user":
+        return JSONResponse({"error": "only you can answer this"}, status_code=403)
+    hs = [h for h in holds.held(store) if h["id"] == b.get("id") and h["conversation_id"] == b.get("cid") and holds.can_yes(h)]
+    if not hs:
+        return JSONResponse({"error": "that was answered already"}, status_code=409)
+    if b.get("yes") is True:
+        for h in hs:
+            state["pdp"].forget_rate(h["kind"], h["key"])
+        holds.settle(store, hs, via="a question in a chat")
+    return {"ok": True}
+
+
 @app.post("/api/files/which")
 async def api_files_which(body: dict):
     """The files a reply names that exist where this person may reach: what Chat turns
@@ -6314,6 +6355,11 @@ async def api_conversation(cid: str):
             from . import goalsession
             out["goal"] = g
             goalsession.stand(store, out["messages"])
+    with contextlib.suppress(Exception):                                  # and so does an ordinary chat that is about one (chatgoal.py)
+        from . import chatgoal
+        b = chatgoal.banner(state["cfg"], store, cid)
+        if b:
+            out["goal"] = {**(out.get("goal") or {}), **b}
     return out
 
 
@@ -12430,8 +12476,15 @@ def _perm_held(principal: Principal, key: str, stats: dict, qid: str):
     words = perm_words(key)
     store.log("policy", f"held one permission ({words}): {stats['reason']}",
               {"principal": principal.label, "rule": "quarantined", "quarantine": qid, "permission": key, **stats})
+    # a goal it stops is asked about it, with the buttons that settle it (holds.py). The toast is for a hold no goal can ask about
+    asked = []
     with contextlib.suppress(Exception):
-        asyncio.create_task(state["broadcast"]({"type": "quarantined", "id": qid, "kind": "permission",
+        from . import holds
+        asked = holds.ask(state["cfg"], store)
+        if asked:
+            _pursuits_from_chat()
+    with contextlib.suppress(Exception):
+        asyncio.create_task(state["broadcast"]({"type": "quarantined", "id": qid, "kind": "permission", "asked": len(asked),
                                                 "label": words, "reason": stats["reason"]}))
 
 
@@ -28799,6 +28852,9 @@ async def _pursuits_tick(uid: str) -> None:
         for rid in e.stops():                                        # a step stopped on any face
             state["fabric"].cancel(rid)
         _pursuit_realigned(store)
+        from . import holds
+        holds.ask(state["cfg"], store)                               # a permission on hold that stops a goal is a question on it
+        holds.drop_settled(store)
         for p in pm.listing(store, "active"):                        # one step never uses up the day
             if pm.heavy(store, p, time.time()):
                 _pursuit_heard(p, "heavy:" + p["id"] + str(int(time.time())), pm.HEAVY_WORDS)
@@ -30859,6 +30915,7 @@ async def _run_chat(cid: str, data: dict):
 
     turn_errors: list[str] = []      # what the turn said went wrong (fallback.unavailable reads it)
     user_mid = answer_mid = ""       # the two messages this turn saved: Edit and Try again name them
+    typed = text                     # what the person wrote, without the words added for their files
     made_items: list = []            # what the turn made, for the row under its answer (chatmade.py)
     _turn_t0 = time.time()           # a search for services made in this turn (needs.found)
     from . import making as _making
@@ -30946,6 +31003,12 @@ async def _run_chat(cid: str, data: dict):
                 entry["images"] = images
             history.append(entry)
         store.touch_conversation(cid)
+
+        # which goal this chat is about, and whether what they want is one they already keep (chatgoal.py)
+        if not data.get("_goal") and user_mid:
+            with contextlib.suppress(Exception):
+                from . import chatgoal
+                chatgoal.hear(cfg, store, cid, typed)
 
         # '@subagent task' addresses a team member directly — it runs INSIDE this chat,
         # streaming its steps like a normal turn, and still shows up in Observability
@@ -31485,12 +31548,18 @@ async def _run_chat(cid: str, data: dict):
                 from . import chatmade as _chatmade
                 made_items = _chatmade.made(store, cid, _turn_t0, result.get("content") or "",
                                             _output_roots())
+        goal_card = None                 # the goal this is about: how it stands and what waits, as buttons (chatgoal.py)
+        if not fb_next and not data.get("_goal"):
+            with contextlib.suppress(Exception):
+                from . import chatgoal
+                goal_card = chatgoal.after(cfg, store, cid, typed, result.get("steps"))
         try:
             if fb_next:
                 raise _FallingBack()
             answer_mid = store.add_message(cid, "assistant", header + result["content"],
                               {"steps": result["steps"],
                                **({"made": made_items} if made_items else {}),
+                               **({"goal": goal_card} if goal_card else {}),
                                # how long it took, for the line under the answer (10i-chatmore.js)
                                "seconds": round(time.time() - _turn_t0, 1),
                                **({"needs": needs_pub} if needs_pub else {}),
@@ -31555,6 +31624,9 @@ async def _run_chat(cid: str, data: dict):
         if made_items and answer_mid:
             with contextlib.suppress(Exception):
                 await evsend({"type": "made", "items": made_items, "message_id": answer_mid})
+        if goal_card and answer_mid:
+            with contextlib.suppress(Exception):
+                await evsend({"type": "goal_card", "card": goal_card, "message_id": answer_mid})
         with contextlib.suppress(Exception):
             # `background`: Bento started this turn itself (a look at a goal), so nobody waits for it
             await evsend({"type": "turn_end", "message_id": answer_mid, "user_message_id": user_mid,

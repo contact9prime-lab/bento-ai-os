@@ -21,6 +21,8 @@ KIT_APPS = {
     "28-workboard.js": "wk-",
     # the right side of a chat
     "10m-chatside.js": "csd-",
+    # and the goal it is about, under its answers
+    "10o-chatgoal.js": "cgoal-",
     "27e-projects.js": "pj-",
     "17b-kg.js": "kg-",
     # Missions: its list and catalogue, one mission, flows, history, shortcuts and hot corners

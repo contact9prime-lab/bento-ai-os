@@ -908,6 +908,9 @@ class TelegramBridge(usersmod.Scoped):
             await self.send_stage(cid, reply, chat_id)
             await self.send(reply, chat_id)
             await self.send_files(reply, chat_id)
+            w = phoneturn.waits(self.store, self.cfg, "telegram", str(chat_id), cid, out["meta"])
+            if w:                        # what its goal waits for, with the buttons that answer it
+                await self.send_brief(w["text"], w["rows"], chat_id)
             from . import reelroom, users as _um
             reelroom.follow(self.store, _um.current() or "", cid, t_ask, self, "telegram", str(chat_id))
             await self.send_talk(_pg.close(cid, tap), chat_id)

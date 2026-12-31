@@ -538,6 +538,7 @@ function chatPreview(path,ext,chip){
   const wrap=chip&&chip.closest('.chatwrap');
   if(!wrap||!chip.closest('#feed')||wrap.clientWidth<CHAT_PREVIEW_MIN||document.body.classList.contains('dev-mobile'))return false;
   if(typeof FILECHIP_INLINE==='undefined'||!FILECHIP_INLINE.test(ext||''))return false;
+  if(stageIsBeside())stageBesideClose();          // the Stage stood there (24lb)
   let p=wrap.querySelector('.cprev');
   if(!p){p=document.createElement('aside');p.className='cprev';wrap.appendChild(p)}
   p.textContent='';wrap.classList.add('previewing');

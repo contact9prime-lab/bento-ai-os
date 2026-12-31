@@ -47,11 +47,12 @@ function csdGoal(g){
   const st=g.standing,m=g.mission,open=()=>goalOpen(g.id),s=m&&m.status,on=m&&m.state==='active',far=g.progress_words?g.progress_words.charAt(0).toUpperCase()+g.progress_words.slice(1):'';
   const top=kCard({pic:roomPic('goal',g.id,'goal:'+g.id),eyebrow:'Your goal',title:g.title,sub:far?'':g.target||''},st.progress!=null?kMeter(st.progress,far):null,
     kBar({},kChip(st.words,st.tone),g.left?kChip(g.left):null),
-    kBar({},kBtn('Open the goal',open,{size:'sm',icon:'k_flag'}),kBtn('Show me',()=>lookOpen({kind:'goal',id:g.id}),{size:'sm',icon:'sparkles'})));
+    kBar({},kBtn('Open the goal',open,{size:'sm',icon:'k_flag'}),kBtn('Show me',()=>lookOpen({kind:'goal',id:g.id}),{size:'sm',icon:'sparkles'}),(CSIDE.d||{}).about&&CSIDE.d.about.tied?csdOff():null));
   top.dataset.side='goal';
   // what it asks: a plain question or a yes is answered here; what needs its whole card (before it starts, a change of way) is one press away
   const asks=m?(m.waiting||[]):[],beside=new Set((m&&m.missions||[]).flatMap(x=>x.asks||[])),big=a=>a.first||a.kind==='brief'||a.kind==='turn';
-  const here=asks.filter(a=>!big(a)&&!(beside.has(a.id)&&a.kind!=='question')),far2=asks.some(big);
+  const said=document.querySelector('.chatwrap [data-chat-goal="'+CSS.escape(g.id)+'"][data-waits]');         // the chat itself asks it right now: once is enough
+  const here=asks.filter(a=>!said&&!big(a)&&!(beside.has(a.id)&&a.kind!=='question')),far2=asks.some(big);
   const held=far2&&s&&s.ask&&asks.some(a=>big(a)&&a.id===s.ask);            // the card that says it waits has the button: never asked twice
   const ask=[far2&&!held?kAsk({title:'It needs your answer before it goes on'},[kBtn('Answer it',open,{kind:'primary',size:'sm'})]):null,...here.slice(0,1).map(pursuitWaiting),here.length>1?kBar({},kBtn('And '+(here.length-1)+' more',open,{size:'sm',kind:'quiet'})):null].filter(Boolean);
   if(!m&&g.next)ask.push(goalStepCard(g));
@@ -69,6 +70,8 @@ function csdGoal(g){
       has?kRow({lead:kMark('folder','','sm'),title:'What it has so far',sub:[has.files?kCount(has.files,'file','files'):'',has.findings?kCount(has.findings,'finding','findings'):''].filter(Boolean).join(', ')||'Nothing yet',on:open}):null,
       g.tells?kRow({lead:kMark(g.tells.muted?'bell_off':'bell','','sm'),title:'News on your phone',sub:g.tells.muted?'Muted':'On',on:()=>phoneNewsSheet(g.tells,g.title,()=>csdNews(50))}):null].filter(Boolean))));
 }
+/* an ordinary chat that turned out to be about a goal: the person can say it isn't */
+function csdOff(){const b=kBtn('Not this goal',()=>chatGoalUntie(CSIDE.cid),{size:'sm',kind:'quiet'});b.dataset.side='off';return b}
 async function csdGo(p){await p;csdNews(30)}
 function csdPart(id,title,...kids){const s=kSec({title},...kids);s.dataset.side=id;return s}
 

@@ -6792,7 +6792,10 @@ class Toolbox(usersmod.Scoped):
                         steps: list | None = None, company: str = "", unit: str = "", from_n=None, to_n=None,
                         shown_as: str = "", _conv: str = "") -> str:
         """Keep a goal of the person's, with its plan (goals.py)."""
-        from . import goals
+        from . import chatgoal, goals
+        kept = chatgoal.meet(self.store, _conv, title, target)      # they may keep this one already: asked once, before a second is made
+        if kept:
+            return kept
         taken = {g["conversation_id"] for g in goals.listing(self.store)}
         try:
             got = goals.create(self.cfg, self.store, title, target=target, due=due, start=start, why=why, plan=steps or [],

@@ -137,3 +137,11 @@ body.dev-touch .cm-banner.goal b{white-space:nowrap;overflow:hidden;text-overflo
 body.dev-touch .cm-banner.goal .cm-g-more{display:none}
 /* on a phone it stays at the head of the thread: over the messages it would lie on their buttons */
 body.dev-touch .cm-banner.goal{position:static}
+/* the Stage beside the chat (24lb-stagebeside.js): the same column a file is read in, wider, with the Stage's own bar left to its window */
+.chatwrap .cprev.stage{width:min(56%,860px);flex:0 1 auto}
+/* the chat keeps enough room to be read and written in, and the line over it stays one line */
+.chatwrap.previewing .cmain{min-width:470px}
+.chatwrap.previewing .cm-banner.goal b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chatwrap.previewing .cm-banner.goal :is(.cm-g-more,.cm-g-off){display:none}
+.cprev.stage .cprev-stage{flex:1;height:auto;min-height:0;container-type:size}
+.cprev.stage .st-top{display:none}

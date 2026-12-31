@@ -97,6 +97,11 @@ def tag(store, convs: list[dict]) -> list[dict]:
         goal = goalsmod.chat_index(store)
     except Exception:
         goal = {}
+    try:
+        from . import chatgoal
+        tied = chatgoal.tied_index(store)       # an ordinary chat that is about a goal is found with that goal's too
+    except Exception:
+        tied = {}
     out = []
     for c in convs:
         home = home_of(c, apps, proj, goal)
@@ -107,6 +112,9 @@ def tag(store, convs: list[dict]) -> list[dict]:
         tabs = [home] + (["huddles"] if c["id"] in hud and home != "huddles" else [])
         if c.get("channel_ref") and "channels" not in tabs:
             tabs.append("channels")     # a desktop chat carried on from a phone is found there too
+        if c["id"] in tied and not c.get("goal") and "goals" not in tabs:
+            c = {**c, "about_goal": tied[c["id"]]}
+            tabs.append("goals")
         out.append({**c, "tab": home, "tabs": tabs})
     return out
 

@@ -880,7 +880,7 @@ function bpTour(st){
 function bpTourStop(st){if(st.tour){clearTimeout(st.tour);st.tour=null}}
 
 /* ---------- X-ray: this machine's own record of an answer or a run, as a blueprint ---------- */
-async function stageXray(q,label){
+async function stageXray(q,label,from){
   let d;
   try{d=await apiJSON('/api/stage/xray?'+new URLSearchParams(q).toString())}
   catch(e){toast('could not X-ray it: '+(e.message||e));return}
@@ -888,13 +888,14 @@ async function stageXray(q,label){
   STAGE.cur={cid:q.conversation||d.conversation_id||'',answer_to:'xray:'+(q.answer_to||q.run||''),
     question:label||d.scene.subject||'',parent:null,deeper:{},versions:[],xray:q};
   STAGE.scenes=[{id:'xray',seq:1,scene:d.scene}];STAGE.at=0;STAGE.tab='now';STAGE.held=Date.now()+600000;
+  if((from||stageIsBeside())&&stageBeside(from))return stagePaint();          // beside the chat it was pressed in (24lb)
   const w=typeof WM!=='undefined'&&WM.wins.get('stage');
   if(w){focusWin(w);stagePaint()}else openApp('stage');
 }
 function xrayButton(q,label){
   const b=sEl('button','xray-btn','⌖ X-ray');
   b.title='Take this apart: who did what, every decision the gate made, what it cost';
-  b.onclick=e=>{e.stopPropagation();stageXray(q,label)};return b;
+  b.onclick=e=>{e.stopPropagation();stageXray(q,label,b)};return b;
 }
 /* It goes in the row with Copy and Try again (10i chatBar takes it in when that row is made later). */
 function xrayPut(msgEl,b){(msgEl.querySelector(':scope>.mbar')||msgEl).append(b)}

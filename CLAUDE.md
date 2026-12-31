@@ -7,6 +7,13 @@ rediscover, not style preferences.
 
 ## How work lands here (the owner's standing instructions)
 
+- **The user experience is the pinnacle, together with the best functionality.** The owner's rule for every session and
+  every requirement, and the bar work is judged by first. Before building a screen, say who is looking at it, what they want to
+  know or do in the first five seconds, and what they do next; then build that. Three tests before anything is called done:
+  **the answer comes first** (a sentence, a number or a picture made from the real data), **the raw material is behind a press**
+  (notes, sources, tables, logs: kept whole, never the page), and **whatever can be answered is answered where it is said** (a button
+  there, never "go to Settings"). Said after a Study tab showed an agent's notes word for word ("not thought from the
+  perspective of how the user experience should be") and a chat explained a missing permission without offering it.
 - **A finished feature or fix ends in a pull request, without being asked.** Commit, push,
   and open the PR against `master` as the last step of the work. A branch whose PR has
   merged is restarted from the latest `master`, never stacked on the merged history.

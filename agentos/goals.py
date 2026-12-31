@@ -1231,7 +1231,7 @@ def work_prompt(store, goal: dict, s: dict, cfg: dict, now: float | None = None)
 # Something wanted with an end to it. Whole phrases: "I want to see the logs" is not a goal.
 OUTCOME = re.compile(
     r"\b(my goal|a goal|goals?:|resolution|i want to (be able to|become|learn|lose|gain|save|run|earn|grow|launch|start|build up|"
-    r"get (to|into|from|my|our|better)|reach|hit|finish|pass|quit|stop|write a book|find|raise|sell|double|publish)|"
+    r"get (to|into|from|my|our|better|\d+)|reach|hit|finish|pass|quit|stop|write a book|find|raise|sell|double|publish)|"
     r"(help me|get me|get us) (to |there|reach|become|learn|lose|save|pass|grow|get )|"
     r"we (want|need) to (reach|grow|hit|launch|raise|double|sell|open|find))\b", re.I)
 BY_WHEN = re.compile(
@@ -1305,8 +1305,12 @@ def line(cfg: dict, store, message: str, conversation_id: str = "", space_id: st
     """What the lead hears about goals for this message, said before who does the work."""
     from . import goalguide
     ensure(store)
-    here = next((g for g in listing(store) if g["conversation_id"] and g["conversation_id"] == conversation_id
-                 and g["state"] in ("active", "paused")), None)
+    from . import chatgoal
+    wish = chatgoal.pending(store, conversation_id)                   # what they want sounds like a goal they keep: that is asked first
+    if wish:
+        return chatgoal.twin_line(store, conversation_id, wish)
+    here = chatgoal.of(store, conversation_id)
+    here = here if here and here["state"] in ("active", "paused") else None
     near = [here] if here else about(store, message, space_id)
     if near:
         out = ("\n\nTHIS IS ABOUT A GOAL THE PERSON KEEPS" + ("" if len(near) == 1 else " (one of these)") + ":\n"
@@ -1314,6 +1318,7 @@ def line(cfg: dict, store, message: str, conversation_id: str = "", space_id: st
                + "".join("\nWhat their page shows them now, for " + g["title"] + ":\n" + goalguide.words(goalguide.focus(store, g)) for g in near[:1] if g["state"] == "active" and not from_outside(store, g["id"]))
                + "".join(uses_note(cfg, store, g, toolbox, prefix) for g in near[:1])
                + "".join(_no_mission(cfg, store, g, prefix) for g in near[:1])
+               + "".join(chatgoal.waits_line(cfg, store, g, conversation_id) for g in near[:1] if here or len(near) == 1)
                + "\nHELP, don't assign. Never answer with a task and stop: do your part of it first and bring it ready to use. When something is theirs to "
                  "choose (a name, a language, a price), offer three or four real ones and say which you'd take and why. When they ask what you'd recommend, answer "
                  "with your pick in the first sentence, then record it as the answer if they agree. Do small thinking yourself: don't hand a question like that to somebody else. "

@@ -44,7 +44,7 @@ function goalRanAsks(ms){
 }
 /* a new line while the chat is open: once, wherever that thread is on screen */
 function goalRanLive(ev){
-  const w=(ev.message.meta||{}).goal_work||{};if(w.kind==='said')goalRanAsks(60);
+  const w=(ev.message.meta||{}).goal_work||{};if(w.kind==='said')goalRanAsks(60);chatGoalNews(200);
   const add=box=>{if(!box||box.querySelector('[data-said="'+CSS.escape(ev.message.id)+'"]'))return;const last=box.lastElementChild;if(w.kind==='said'&&w.ask&&last&&last.dataset.goalAsk===w.ask)return;       // its card is right above and is about to say it
     const el=goalRan(ev.message);if(!el)return;
     const first=box.querySelector('.cp-empty,.empty');if(first)first.remove();box.append(el);stickDown(box)};

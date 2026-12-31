@@ -300,11 +300,11 @@ function pursuitBrief(d,a){
   c.dataset.brief=d.id;return c;
 }
 /* the two answers in words, wherever it is asked */
-function pursuitYesNo(kind){return {action:['Yes, do it','No'],step:['Yes, go ahead','Not this'],measure:['Yes, count that','No'],real:['Use real money','Stay on paper'],more:['Carry on now','Wait until tomorrow'],finish:['Yes, it\u2019s reached','Not yet'],app:['Yes, build it','Not now'],unsure:['Yes, it happened','No, it didn\u2019t']}[kind]||['Yes','No']}
+function pursuitYesNo(kind){return {action:['Yes, do it','No'],step:['Yes, go ahead','Not this'],measure:['Yes, count that','No'],real:['Use real money','Stay on paper'],hold:['Yes, let it','Keep it on hold'],more:['Carry on now','Wait until tomorrow'],finish:['Yes, it\u2019s reached','Not yet'],app:['Yes, build it','Not now'],unsure:['Yes, it happened','No, it didn\u2019t']}[kind]||['Yes','No']}
 function pursuitSay(a){
   return async(yes,text)=>{
     if(PURSUIT.busy)return;PURSUIT.busy=true;
-    try{const d=await pursuitApi('/asks/'+encodeURIComponent(a.id),'POST',{yes,text});toast(yes===false?'Noted. It works around that.':a.kind==='action'?'\u2713 Doing it now.':a.kind==='app'?'\u2713 Building it. You can watch in this goal\u2019s chat.':'\u2713 Noted.');
+    try{const d=await pursuitApi('/asks/'+encodeURIComponent(a.id),'POST',{yes,text});toast(yes===false?'Noted. It works around that.':a.kind==='action'?'\u2713 Doing it now.':a.kind==='hold'?'\u2713 Let go. It carries on.':a.kind==='app'?'\u2713 Building it. You can watch in this goal\u2019s chat.':'\u2713 Noted.');
       if(typeof briefLoad==='function')briefLoad();await pursuitDrawn(d)}
     catch(e){toast(e.message||String(e),{kind:'err'});pursuitPaint()}finally{PURSUIT.busy=false}};
 }
@@ -317,7 +317,9 @@ function pursuitYes(a,small){
   const always=a.kind==='more'?kBtn('Stop asking me this',()=>say(true,'Yes, and stop asking me this'),{kind:'quiet'}):null;if(always)always.dataset.ask='always';
   // setting up used the day's AI: not counting it is theirs to choose, here where it bites
   const apart=a.kind==='more'&&a.setup?kBtn('Don\u2019t count setting up',()=>say(true,a.setup),{kind:'quiet'}):null;if(apart)apart.dataset.ask='setup';
-  return [read,a.allow?kBtn('Allow this kind\u2026',()=>pursuitAllow(a),{kind:'quiet'}):null,always,apart,kBtn(w[1],()=>say(false)),yes];
+  // exactly what a yes covers, for whoever wants to know before saying it
+  const terms=a.terms?kBtn('What it allows',()=>{const sh=kSheet({title:a.title,sub:a.sub,actions:[kBtn(w[1],()=>{sh.close();say(false)}),kBtn(w[0],()=>{sh.close();say(true)},{kind:'primary'})]},kWords(a.terms,true))},{kind:'quiet'}):null;
+  return [read,terms,a.allow?kBtn('Allow this kind\u2026',()=>pursuitAllow(a),{kind:'quiet'}):null,always,apart,kBtn(w[1],()=>say(false)),yes];
 }
 function pursuitAnswer(a){
   if(a.kind!=='question'&&a.kind!=='onward')return kBar({},...pursuitYes(a));

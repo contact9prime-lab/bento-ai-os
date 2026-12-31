@@ -1265,6 +1265,8 @@ class Store:
         self.db.execute("DELETE FROM stage_scenes WHERE conversation_id=?", (cid,))
         self.db.execute("DELETE FROM memories WHERE scope='session' AND conversation_id=?", (cid,))
         self.db.execute("DELETE FROM conversations WHERE id=?", (cid,))
+        with contextlib.suppress(dbcrypt.OperationalError):          # made the first time a chat is about a goal (chatgoal.py)
+            self.db.execute("DELETE FROM chat_goals WHERE conversation_id=?", (cid,))
         self.db.commit()
 
     # -- messages -----------------------------------------------------------
@@ -2486,6 +2488,12 @@ class Store:
             "AND released_at IS NULL ORDER BY created_at DESC LIMIT 1",
             (principal_kind, principal_id)).fetchone()
         return dict(row) if row else None
+
+    def quarantine_let_go(self, principal_kind: str, principal_id: str) -> float:
+        """When a person last let this go, 0 when never. What it did before that was judged already."""
+        row = self.db.execute("SELECT MAX(released_at) FROM quarantine WHERE principal_kind=? AND principal_id=?",
+                              (principal_kind, principal_id)).fetchone()
+        return float((row and row[0]) or 0)
 
     def quarantine_exempt(self, principal_kind: str, principal_id: str) -> bool:
         """Did the user say 'allow this forever'? That decision outlives the incident, which

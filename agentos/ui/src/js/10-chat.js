@@ -475,6 +475,7 @@ function chatTrace(){
 async function openConv(cid){
   if(typeof taskDeskLeaving==='function')taskDeskLeaving(cid);   // a running task keeps its own desktop
   if(input&&currentConv!==cid)draftSave(currentConv,input.value);   // park the one you were typing
+  if(stageIsBeside()&&SBESIDE.cid!==cid)stageBesideClose();          // what stood beside the other chat was its own
   currentConv=cid;
   officeChatFollow();document.querySelectorAll('.chatwrap.rdrawer').forEach(w=>w.classList.remove('rdrawer'));       // picked from the sheet: the chat is what they want to see now
   if(chatRightShown())csdLoad(cid);
@@ -536,6 +537,7 @@ async function openConv(cid){
   if(typeof chatMoreDecorate==='function')chatMoreDecorate(feed,d);   // Copy, Edit, Try again, versions, what it used
   if(typeof needsRestore==='function')needsRestore(cid,d.messages);   // "which service do you use" buttons
   if(typeof madeRestore==='function')madeRestore();   // what each answer made: Open, approve (10j)
+  if(typeof chatGoalRestore==='function')chatGoalRestore(cid);   // the goal it is about: how it stands and what waits (10o)
   // a turn is live in this conversation: replay its buffered stream and keep streaming
   if(RUNNING.has(cid)){
     startAssistant();
@@ -563,7 +565,7 @@ async function openConv(cid){
 }
 function newChat(){
   if(typeof taskDeskLeaving==='function')taskDeskLeaving(null);
-  currentConv=null;curBody=null;curThink=null;curText='';
+  currentConv=null;curBody=null;curThink=null;curText='';if(stageIsBeside())stageBesideClose();
   officeChatFollow();if(chatRightShown())csdLoad(null);
   if(feed){feed.innerHTML='';showWelcome()}
   setRunning(false);
@@ -805,13 +807,17 @@ function chatMachineWho(x){
 /* a goal's own chat, open in Chat: whose it is, how far the goal is, and the way to its page. The same thread as beside the goal */
 function chatGoalBanner(g){
   const b=document.createElement('div'),t=document.createElement('div'),h=document.createElement('b'),s=document.createElement('span'),m=document.createElement('span'),o=document.createElement('button');
-  b.className='cm-banner goal';b.dataset.goalBanner=g.id;h.textContent='The chat of your goal \u201c'+g.title+'\u201d';
+  const tied=g.own===false;b._tied=tied;b.className='cm-banner goal';b.dataset.goalBanner=g.id;h.textContent=(tied?'This chat is about your goal \u201c':'The chat of your goal \u201c')+g.title+'\u201d';
   // how far it is always shows; the sentence about what this chat is goes where there is room for it (a phone has none)
-  m.className='cm-g-more';m.textContent='What you say here is heard by the goal, and what it sends out shows here.';
-  s.textContent=[g.far,g.words].filter(Boolean).join(' \u00b7 ');if(s.textContent)s.append(' \u00b7 ');s.append(m);
+  m.className='cm-g-more';m.textContent=tied?'Whoever answers here knows its plan.':'What you say here is heard by the goal, and what it sends out shows here.';
+  s.dataset.stands='1';s.textContent=chatGoalStands(g).join(' \u00b7 ');if(s.textContent)s.append(' \u00b7 ');s.append(m);
   o.className='endbtn';o.type='button';o.textContent='Open the goal';o.onclick=()=>{if(typeof goalOpen==='function')goalOpen(g.id)};
-  t.append(h,s);b.append(t,o);return b;
+  t.append(h,s);b.append(t,o);
+  if(tied){const n=document.createElement('button');n.type='button';n.className='endbtn cm-g-off';n.textContent='Not this goal';n.title='This chat goes on without it';n.onclick=()=>chatGoalUntie(currentConv);b.append(n)}
+  return b;
 }
+/* how the goal stands, for the line over its chat: how far, what it is doing, what waits */
+function chatGoalStands(g){return [g.far,g.words||g.now,g.waits?(g.waits===1?'1 thing waits for you':g.waits+' things wait for you'):''].filter(Boolean)}
 function chatMachineBanner(x,msgs){
   // the brain that answered, only when the reply recorded one (a chip, never a guess)
   const last=[...(msgs||[])].reverse().find(m=>m.role==='assistant'),lm=(last&&last.meta)||{};
