@@ -1,0 +1,58 @@
+/* The paths of a chat (24zq-chatpaths.js): a tree beside the talk. The cards, buttons and words are the kit's; what is here is the
+   tree itself and two columns held side by side. */
+.cpt{flex:1;min-height:0;min-width:0;overflow:auto;background:var(--bg);color:var(--txt);container-type:inline-size}
+.stage-body .st-main:has(>.cpt){display:flex;flex-direction:column;padding:0;min-height:0;overflow:hidden}
+/* one scroller, so a repaint keeps your place */
+.cpt>.k{height:auto;overflow:visible}
+.cpt-tree{position:relative;display:flex;flex-direction:column;gap:2px;--gut:calc(var(--lanes) * 16px + 14px)}
+.cpt-tree[style*="--lanes: 7"],.cpt-tree[style*="--lanes: 8"],.cpt-tree[style*="--lanes: 9"],.cpt-tree[style*="--lanes: 10"]{--gut:calc(var(--lanes) * 11px + 16px)}
+.cpt-lines{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.cpt-row{margin-left:var(--gut);border-radius:var(--r-lg);min-width:0;transition:background var(--d-base) var(--ease-out)}
+.cpt-row:not(.on) .cpt-q b{color:var(--dim)}
+.cpt-row.open{background:var(--bg2);box-shadow:inset 0 0 0 1px var(--line)}
+.cpt .cpt-q{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:44px;padding:9px 12px;border:0;border-radius:var(--r-lg);background:transparent;color:var(--txt);text-align:left;font:inherit;cursor:pointer}
+.cpt .cpt-q:hover{background:color-mix(in srgb,var(--txt) 5%,transparent)}
+.cpt .cpt-q b{font-weight:600;font-size:var(--fs-md);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.cpt-row.open .cpt-q b{-webkit-line-clamp:6}
+.cpt-a{color:var(--dim);font-size:var(--fs-sm);line-height:1.4;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.cpt-tags{display:flex;flex-wrap:wrap;gap:5px;padding:0 12px 8px}
+.cpt-more{display:flex;flex-direction:column;gap:10px;padding:2px 12px 12px}
+.cpt-more .cpt-shot{max-width:360px}
+.cpt-shot{position:relative;aspect-ratio:16/10;border-radius:var(--r-lg);overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+.cpt-shot .k-apppic{position:absolute;inset:0;width:100%;height:100%}
+.cpt .k-apppic img.k-photo{object-fit:cover;object-position:0 0}
+.cpt-ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.cpt-way:only-child{max-width:340px}
+.cpt .cpt-way{border-top:3px solid var(--lane)}
+.cpt-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.cpt-side{display:flex;flex-direction:column;gap:10px;min-width:0;padding-top:10px;border-top:3px solid var(--lane)}
+.cpt-side select{width:100%;min-width:0;font-weight:600}
+.cpt-app{display:flex;flex-direction:column;gap:8px;min-width:0}
+.cpt-answer{font-size:var(--fs-sm)}
+.cpt-answer.cut{max-height:8.4em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+.cpt-answer.tall.cut{max-height:24em}
+.cpt-facts{width:100%;border-collapse:collapse;table-layout:fixed;font-size:var(--fs-sm)}
+.cpt-facts th,.cpt-facts td{text-align:left;vertical-align:top;padding:9px 10px 9px 0;border-top:1px solid var(--line);white-space:pre-line;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.cpt-facts th{width:27%;color:var(--dim);font-weight:500}
+@container (max-width:430px){
+  /* a way is a row here: its picture, and its words beside it */
+  .cpt-ways{grid-template-columns:minmax(0,1fr)}
+  .cpt-way:only-child{max-width:none}
+  .cpt .k-card.cpt-way:has(>.k-pic){display:grid;grid-template-columns:88px minmax(0,1fr);column-gap:12px;align-items:start;border-top:1px solid var(--line);border-left:3px solid var(--lane)}
+  .cpt .k-card.cpt-way>.k-pic{grid-row:1/span 2;margin:0;width:88px;height:66px;aspect-ratio:auto;border-radius:var(--r-md);overflow:hidden;border:0}
+  .cpt-two{gap:10px}
+  .cpt-facts th{display:block;width:auto;padding-bottom:0}
+  .cpt-facts tr{display:grid;grid-template-columns:1fr 1fr;column-gap:10px;border-top:1px solid var(--line)}
+  .cpt-facts th{grid-column:1/-1;border:0}
+  .cpt-facts td{border:0;padding-top:3px}
+}
+/* the newest answer is where you are: nothing to go back to */
+.msg.mlast .mbar .mb-go{display:none}
+/* in the chat: how many ways it has, and that the next question starts another */
+#pathbtn{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+#pathbtn[hidden]{display:none}
+#pathbtn b{font-weight:600}
+#pathband{margin:0 0 8px;padding:10px 12px 8px;display:flex;flex-direction:column;gap:4px;border-radius:var(--r-lg);background:color-mix(in srgb,var(--acc) 9%,var(--bg2))}
+body.dev-mobile #pathbtn .w,body.phone #pathbtn .w{display:none}
+body.phone .stage-body:has(.cpt) .st-top{display:none}
+body.phone #pathbtn,body.dev-mobile #pathbtn{min-height:44px;min-width:44px;justify-content:center}

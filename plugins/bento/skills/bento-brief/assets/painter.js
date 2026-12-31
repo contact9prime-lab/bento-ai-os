@@ -222,7 +222,9 @@ function stagePaint(body){
   // a reel plays on through one too (24zp-reels.js), and the room it is made in keeps what is being typed
   if(typeof reelHolds==='function'){if(reelHolds(body))return;reelStop()}
   // and so does the room an ordinary answer stands in (24zo-story.js): what lies over it is drawn again, never it
-  const keep=typeof storyKeep==='function'?storyKeep(body):null;
+  const ways=STAGE.tab==='now'&&STAGE.cur&&STAGE.cur.paths&&typeof chatPathsPaint==='function';         // the whole chat as a tree (24zq-chatpaths.js)
+  const sc=ways&&body.querySelector('.cpt'),top0=sc?sc.scrollTop:0;
+  const keep=!ways&&typeof storyKeep==='function'?storyKeep(body):null;
   if(!keep){if(typeof storyDrop==='function')storyDrop();body.textContent=''}
   const top=sEl('div','st-top');
   const seg=sEl('div','seg st-tabs');
@@ -247,7 +249,7 @@ function stagePaint(body){
     top.append(fs);
   }
   // the story's chat on the right (24w-stagechat.js), to ask more about what is on screen
-  const talk=STAGE.tab==='now'&&STAGE.cur&&STAGE.cur.cid&&typeof stageChatPanel==='function';
+  const talk=!ways&&STAGE.tab==='now'&&STAGE.cur&&STAGE.cur.cid&&typeof stageChatPanel==='function';
   if(talk){
     const on=stageChatWanted();
     const cb=sEl('button','st-icon st-chat-b'+(on?' on':''),'✦');cb.append(sEl('span','stg-long',' Chat'));
@@ -266,6 +268,7 @@ function stagePaint(body){
   if(STAGE.tab==='reels')reelRoom(main);
   else if(STAGE.tab==='library')stageLibrary(main);
   else if(STAGE.tab==='boards')stageBoards(main);
+  else if(ways){chatPathsPaint(main);const n=main.querySelector('.cpt');if(n)n.scrollTop=top0}
   else{
     stageNow(main);
     const p=talk&&stageChatWanted()?stageChatPanel():null;
@@ -351,6 +354,8 @@ function stageNow(main,keep){
     // an X-ray is read from the records, so it can be read again while a run is still going
     const re=sEl('button','stg-b','↻ ');re.append(sEl('span','stg-long','Read again'));re.title='Read the records again';
     re.onclick=()=>stageXray(STAGE.cur.xray,STAGE.cur.question);bar.append(re);
+    if(STAGE.cur.xray.conversation&&typeof chatPathsOpen==='function'){const up=sEl('button','stg-b','');up.append(sEl('span','stg-long','The whole chat'),sEl('span','stg-short','Chat'));up.title='Every way this chat took, as a tree: go back, take another, compare';
+      up.onclick=()=>chatPathsOpen(STAGE.cur.cid,null,STAGE.cur.xray.answer_to||'');bar.append(up)}
     if(STAGE.cur.xray.conversation||STAGE.cur.xray.run){const j=document.createElement('a');j.className='stg-b';
       j.textContent='⤓ JSON';j.title='Everything it did, as one file to read or hand to an AI';j.setAttribute('download','');
       j.href=STAGE.cur.xray.run?'/api/trace/run/'+encodeURIComponent(STAGE.cur.xray.run)

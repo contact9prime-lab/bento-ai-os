@@ -27,13 +27,51 @@ Point at a message to see its buttons. The newest answer keeps them in view.
 Nothing is lost when you edit or try again. The question shows **‹ 2/2 ›**, and the arrows
 switch between the versions, each with its own answer and everything that came after it.
 
-What an earlier answer *did* stays done: a file it wrote, a memory it kept. To take those
-back, use [Time travel](timetravel.md).
+An app built in the chat goes back too: try again and it's built from how it was before. What
+else an earlier answer *did* stays done: a file it wrote, a memory it kept. To take those back,
+use [Time travel](timetravel.md).
 
 When the brain is an agent app such as Claude Code, the app's own session is started again
 after an edit, a try again or a switch, and it is told the conversation as it now reads.
 
 ↑ in an empty box edits your last message.
+
+## Go back and take another way
+
+Point at any earlier answer and press **Go from here**. The chat stands at that answer again, and
+what you ask next is another way. Everything that came after is kept.
+
+If you were building an app, the app goes back to the version it had there. Your later versions are
+still in its history. An app you changed somewhere else since is left alone, and you're told.
+
+**⑂ 2 ways** at the top of the chat shows the whole chat as a tree. It's also in **⋯**, as `/paths`,
+and under any answer's X-ray as **The whole chat**.
+
+![A chat about a class planner as a tree: two ways, each with a picture of the app it made, and a line for every question](screenshots/chat-paths-tree.png)
+
+- **Go from here** takes another way from that answer.
+- **Carry on here** takes up a way again where it ended.
+- **Compare** puts two of them side by side.
+- The pencil gives a way a name of its own.
+
+Compare shows the app as it was on each, what you asked since they parted, how much of the app
+changed, and the time, tokens and cost. **Try it** runs that very version beside the other one, with
+the app's real data. **What sets them apart?** asks your AI to put it in a few sentences.
+
+![Two ways side by side: the calm list and the colourful board, each with its answer and its numbers](screenshots/chat-paths-compare.png)
+
+**Bring it in** gives you both: what the other way changed goes into the app where you are now, as a
+new version. If both changed the same lines, Bento gets both versions and puts them together in the
+chat.
+
+On a phone the tree fills the screen, and a way is a row with its picture.
+
+![The tree on a phone](screenshots/chat-paths-phone.png)
+
+Files, memories and messages that were sent stay as they are. Only you can move a chat: no agent can.
+
+From a terminal: `bento paths` prints the newest chat's tree, and `bento paths CHAT go TURN`,
+`switch`, `name` and `compare` do the rest.
 
 ## Attach files
 
@@ -75,6 +113,7 @@ Type `/` for the list.
 | `/connect service` | find a tool to connect |
 | `/files` | attach files |
 | `/retry` | ask your last question again |
+| `/paths` | every way this chat took |
 | `/edit` | edit your last message |
 | `/new`, `/clear` | a new chat, or wipe this one |
 | `/mode ask`, `auto`, `dont` | how much this chat asks you |

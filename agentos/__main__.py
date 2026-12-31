@@ -10455,6 +10455,50 @@ def _zero_words(v) -> str:
     return zeromod.via_words(v or "")
 
 
+def _paths_cli(args):
+    """`bento paths` — a chat as a tree of the ways it took (chatpaths.py), standing it at an earlier answer, carrying on with another way,
+    naming one and holding two side by side. Works with the server down; don't move a chat that is answering."""
+    from . import chatpaths as cp
+    _cfg, store = _open_store(getattr(args, "user", ""))
+    want, rest = args.conv, list(args.rest or [])
+    convs = store.list_conversations(300)
+    conv = next((c for c in convs if c["id"] == want), None) or next((c for c in convs if want and want.lower() in (c["title"] or "").lower()), None) or (convs[0] if convs and not want else None)
+    if not conv:
+        print("no chat like that. bento paths with nothing after it shows the newest one")
+        sys.exit(2)
+    cid, act = conv["id"], rest[0] if rest else "show"
+    try:
+        if act == "show":
+            print(f"{conv['title'] or 'Untitled'}  ({cid})")
+            print(cp.text(store, cid))
+            return
+        ends = {p["name"].lower(): p["end"] for p in cp.view(store, cid)["paths"]}
+        at = lambda x: ends.get(x.lower(), x)                              # noqa: E731  a path by its name, or a turn by its id
+        if act in ("go", "switch") and len(rest) == 2:
+            cp.go(store, cid, rest[1]) if act == "go" else cp.switch(store, cid, at(rest[1]))
+            got = cp.settle(store, cid)
+            print(cp.text(store, cid))
+            if got:
+                print(f"{got['name']} was changed somewhere else since, so it stays as it is." if got.get("stays") else f"{got['name']} is as it was there (v{got['version']}, saved as v{got['saved']}).")
+        elif act == "name" and len(rest) == 3:
+            key = next((p["key"] for p in cp.view(store, cid)["paths"] if p["name"].lower() == rest[1].lower()), rest[1])
+            print("named: " + cp.name(store, cid, key, rest[2]))
+        elif act == "compare" and len(rest) == 3:
+            c = cp.compare(store, cid, at(rest[1]), at(rest[2]))
+            if c["fork"]:
+                print("They parted after: " + c["fork"]["q"])
+            for s in (c["a"], c["b"]):
+                print(f"\n{s['path'] or s['turn']['q']}" + (f"  [{s['app']['name']} v{s['app']['version']}]" if s["app"] else ""))
+                print("  asked: " + ("; ".join(s["asked"]) or "nothing more") + f"\n  took {s['took']:.0f} s, {s['read'] + s['wrote']:,} tokens" + (f", {s['changed']} lines changed" if s.get("changed") is not None else ""))
+                print("  " + s["answer"][:600].replace("\n", "\n  "))
+        else:
+            print("bento paths [CHAT] · CHAT go TURN · CHAT switch PATH · CHAT name PATH NAME · CHAT compare ONE OTHER")
+            sys.exit(2)
+    except cp.PathError as e:
+        print(str(e))
+        sys.exit(2)
+
+
 def _timetravel_cli(args):
     """`bento timetravel` — the checkpoints kept before each step that changed something,
     what going back to one would undo (`plan`, the same computation the desktop's
@@ -15942,6 +15986,10 @@ def main():
                                               " · town: what you built in the Town's game | undo")
     p_of.add_argument("--color", default="", help="move: the colour of a NEW department")
     p_of.add_argument("--user", default="", help="whose office, on a machine with users")
+    p_pa = verb("paths", help="a chat as a tree: go back to any answer, take another way, compare two")
+    p_pa.add_argument("conv", nargs="?", default="", help="the chat: its id or part of its title (default: the newest)")
+    p_pa.add_argument("rest", nargs="*", help="go TURN · switch PATH · name PATH NAME · compare ONE OTHER")
+    p_pa.add_argument("--user", default="", help="whose chat, on a machine with users")
     p_tt = verb("timetravel", help="rewind files, memory and the graph to before an agent's step")
     p_tt.add_argument("action", nargs="?", default="list", choices=["list", "plan", "rewind"])
     p_tt.add_argument("id", nargs="?", default="", help="plan/rewind: the checkpoint id from `list`")
@@ -16544,6 +16592,8 @@ def main():
         _wifi_cli(args)
     elif args.cmd == "timetravel":
         _timetravel_cli(args)
+    elif args.cmd == "paths":
+        _paths_cli(args)
     elif args.cmd == "terminal":
         from .termcli import terminal_cli
         sys.exit(terminal_cli(args))
