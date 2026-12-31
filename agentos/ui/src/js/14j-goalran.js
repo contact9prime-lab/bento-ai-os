@@ -11,7 +11,7 @@ function goalRan(msg){
   const [ic,tint]=GSAID.IC[w.kind]||GSAID.IC.said,open=w.mission?e=>missionOpen(w.mission,!!(e&&e.currentTarget&&goalRoot()&&goalRoot().contains(e.currentTarget))):()=>goalOpen(w.goal);
   let el;
   if(w.kind==='out')el=kCard({eyebrow:'Sent out',title:w.title,sub:w.why||'',on:open,label:'Open this mission',mark:{icon:ic,tint}},kText('Starting…'));
-  else if(w.kind==='back')el=kCard({eyebrow:w.whole<0?'Back, not finished':'Back',title:w.title,sub:w.said||'',mark:{icon:ic,tint}},
+  else if(w.kind==='back')el=kCard({eyebrow:w.whole<0?'Back, not finished':'Back',title:w.title,sub:String(w.said||'').replace(/\*\*|`/g,''),mark:{icon:ic,tint}},
     kBar({},...(w.files||[]).slice(0,4).map(f=>kBtn(f.kind==='report'?'Read it':f.name,()=>goalFileOpen({...f,ext:(f.path.split('.').pop()||'').toLowerCase()}),{size:'sm',icon:(GOAL_FILE_IC[f.kind]||GOAL_FILE_IC.data)[0]})),kBtn('See the mission',open,{size:'sm',kind:'quiet'})));
   else if(w.kind==='failed')el=kCard({eyebrow:'Not finished',title:w.title,sub:w.why?w.why.replace(/\.$/,'')+'.':'',mark:{icon:ic,tint}},kBar({},kBtn('See what it did',open,{size:'sm',kind:'quiet'})));
   else if(w.kind==='ask')el=goalRanAsk(w,w.now);
@@ -44,7 +44,7 @@ function goalRanAsks(ms){
 }
 /* a new line while the chat is open: once, wherever that thread is on screen */
 function goalRanLive(ev){
-  const w=(ev.message.meta||{}).goal_work||{};if(w.kind==='said')goalRanAsks(60);
+  const w=(ev.message.meta||{}).goal_work||{};if(w.kind==='said')goalRanAsks(60);chatGoalNews(200);
   const add=box=>{if(!box||box.querySelector('[data-said="'+CSS.escape(ev.message.id)+'"]'))return;const last=box.lastElementChild;if(w.kind==='said'&&w.ask&&last&&last.dataset.goalAsk===w.ask)return;       // its card is right above and is about to say it
     const el=goalRan(ev.message);if(!el)return;
     const first=box.querySelector('.cp-empty,.empty');if(first)first.remove();box.append(el);stickDown(box)};

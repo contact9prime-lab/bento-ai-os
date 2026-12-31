@@ -133,6 +133,11 @@ its scripts off.
 
 ![A report the answer wrote, shown beside the conversation](screenshots/chat/chat-preview-desk.png)
 
+The **X-ray** of an answer and a story from the [Stage](stage.md) stand in the same place, with the chat still beside them. **Open in the
+Stage** gives them a window of their own. In a narrow window and on a phone they open in the Stage straight away.
+
+![An X-ray of an answer standing on the right of the chat it was pressed in](screenshots/chat-xray-beside.png)
+
 ## What an answer made
 
 When a turn makes an app, a mission or a file, there's a card for each right under the answer, so you can
@@ -197,6 +202,28 @@ the goal sends out and gets back shows in both.
 ![Chat with the Goals tab open: a goal's own chat, with how far the goal is and the way back to it](screenshots/chat-goals-tab.png)
 
 What a goal asks you waits here as a card, and you answer it on the card. Once it is answered, here or anywhere else, the card says what you said.
+
+## Ask about a goal in any chat
+
+"How are the pottery classes going?" "What's the holdup?" Ask it anywhere: a new chat, the prompt bar, Telegram, WhatsApp.
+
+- **The chat becomes that goal's.** From then on whoever answers there knows its plan, and a line at the top, or the right side,
+  says which goal it is about and how it stands. Name another goal and it moves to that one. **Not this goal** takes it off.
+- **The answer ends with what waits for you, as buttons**: a question it has, a step it wants a yes for, a permission it is missing. You
+  answer right there. Up to three are shown, and the rest are on the goal's page.
+- **You already have this goal?** Say something you want to reach that sounds like a goal you keep, and Bento says so before it makes
+  a second one. Pick **Carry on with this one** or **It's a different goal**.
+
+![Asked where the holdup is, the answer is two sentences and under it the goal waits on two things, each with its buttons](screenshots/chat-goal-waits.png)
+
+### A permission that is on hold
+
+When agents ask for the same thing ten times in ten minutes and nobody is there, Bento puts that permission on hold, so it stops asking.
+If that stops a goal, the goal asks you once: *Let this goal run code?* One yes lets it go and takes away the reason it kept asking.
+**What it allows** says exactly what the yes covers. A no keeps it on hold, and you aren't asked about it again that day.
+
+The same question is on the goal's page, in your Brief, on your phone and in `bento brief`. An agent can't answer it for you. A
+permission you turned down with a rule isn't asked about at all.
 
 ## When you've already said it
 

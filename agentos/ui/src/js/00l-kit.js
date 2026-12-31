@@ -679,6 +679,14 @@ function kBars(items,o){
   p.append(row);
   return kKids(w,[read,p,kFold('The numbers',{},kLines(items.slice().reverse().map(x=>x.words)))]);
 }
+/* a few amounts of one kind, each with its name and its number: what something costs, how many came, by which way.
+   Items {label, n, words}: `words` is the number as it is said ("33%"). Kept in the order given; for things over time use kBars */
+function kAmounts(items,o){
+  const max=Math.max(...items.map(x=>x.n),0)||1,f=kEl('figure','k-amt'),l=kEl('div','k-amt-l');
+  if((o||{}).title)f.append(kEl('figcaption','',o.title));
+  items.forEach(x=>{const b=kEl('div','k-amt-b'),i=kEl('i');b.style.setProperty('--share',Math.max(1,x.n/max*100)+'%');b.append(i);l.append(kEl('span','',x.label),b,kEl('b','',x.words))});
+  f.append(l);return f;
+}
 /* who a page is about, standing: whole characters from the one painter, each with a name. For kHead's `pic` */
 function kFigures(who){
   return kKids(kEl('div','k-figs'),who.map(x=>{const f=kEl('figure'),i=kEl('img');i.src=x.src;i.alt='';f.append(i,kEl('figcaption','',x.name));return f}));
@@ -792,6 +800,7 @@ function kGallery(){
       band:[[0,12,12],[26,20,24],[60,29,34],[89,38,40]].map(([d,low,high])=>({at:d*86400,low,high})),words:['students now. Expected 20 to 24 by today.','Class list, 2 hours ago']}),
     kLoop([{id:'a',label:'Prepare',sub:'6 questions answered',state:'done'},{id:'b',label:'What\u2019s next',sub:'Write to five offices',state:'done'},{id:'c',label:'Act',sub:'Growth is on it',state:'now'},{id:'d',label:'Look back',sub:'Nothing judged yet'}],noop),
     kBars([420,0,380,610,905,300,540].map((n,i)=>({label:'Mon Tue Wed Thu Fri Sat Sun'.split(' ')[i],n,words:'Mon Tue Wed Thu Fri Sat Sun'.split(' ')[i]+': '+n+' steps'})),{say:'Point at a day to read it.'}),
+    kAmounts([['A friend told them',42],['The window',23],['An ad',8]].map(([label,n])=>({label,n,words:n+'%'})),{title:'How people heard of the classes'}),
     kDays([{title:'Today',sub:'Two things',kids:[kLog([{when:'14:20',lead:kMark('k_book','#6d5bd0','sm'),text:'Learned that Dana reorders in June.',more:['From a chat.']},{when:'09:05',lead:kMark('image','#0284c7','sm'),text:'Made a picture of the shelf.'}])]},
       {title:'Yesterday',sub:'One thing',kids:[kLog([{when:'18:40',lead:kMark('k_flag','#16a34a','sm'),text:'The weekly report ran.'}])]}]),
     kLog([{when:'2 h ago',text:'Dropped the paid ad.',more:['Why: the last one brought nobody.']},{when:'yesterday',text:'You changed it: weekday evenings only.',tone:'you'}]),

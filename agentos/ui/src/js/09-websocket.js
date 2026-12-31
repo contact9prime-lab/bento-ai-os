@@ -809,6 +809,9 @@ function handle(ev){
     case 'needs':{   // the lead asked which service you have an account with (10g-needs.js)
       if(typeof needsLive==='function')needsLive(ev,_cid,_cur);break;}
     case 'goal_said':goalRanLive(ev);break;    // a goal's work, in its chat (14j-goalran.js)
+    case 'goal_card':{   // the goal it is about: how it stands and what waits for you (10o-chatgoal.js)
+      if(_sk&&_sk.goalCard)_sk.goalCard(ev,_cid);
+      chatGoalLive(ev,_cid,_cur);break;}
     case 'made':{    // what this turn made: Open, and approve where it waits (10j-chatmade.js)
       if(typeof madeLive==='function')madeLive(ev,_cid,_cur);break;}
     case 'turn_end':{if(typeof csdNews==='function')csdNews(500);
@@ -1069,7 +1072,8 @@ function handle(ev){
     case 'quarantined':
       // Loud on purpose: something the user installed just stopped working, and the worst
       // version of this feature is one where they find out by the thing being broken.
-      if(ev.kind==='permission')toast('⏸ Held one permission, '+ev.label+'. It was '+(ev.reason||'asked for again and again').slice(0,80)+'. Nothing will ask you about it until you release it.',
+      if(ev.kind==='permission'&&ev.asked){goalRanAsks(200);chatGoalNews(300)}      // its goal asks about it, with the buttons (holds.py)
+      else if(ev.kind==='permission')toast('⏸ Held one permission, '+ev.label+'. It was '+(ev.reason||'asked for again and again').slice(0,80)+'. Nothing will ask you about it until you release it.',
         {kind:'warn',label:'Review',go:()=>openApp('quarantine')});
       else toast('⚠ Quarantined “'+ev.label+'” — '+(ev.reason||'').slice(0,80));
       refreshApp('permissions'); refreshApp('quarantine'); refreshApp('apps'); break;

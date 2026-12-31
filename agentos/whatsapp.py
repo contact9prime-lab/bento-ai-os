@@ -1158,6 +1158,9 @@ class WhatsAppBridge(usersmod.Scoped):
         await self.send(reply, wa_id)
         await self.send_files(reply, wa_id)
         await self.send_stage(cid, reply, wa_id)
+        w = phoneturn.waits(self.store, self.cfg, "whatsapp", str(wa_id), cid, out["meta"])
+        if w:                            # what its goal waits for, answered with a number
+            await self.send(w["text"], wa_id)
         from . import reelroom, users as _um
         reelroom.follow(self.store, _um.current() or "", cid, t_ask, self, "whatsapp", wa_id)
         await self.broadcast({"type": "whatsapp_out", "conversation_id": cid,

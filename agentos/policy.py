@@ -1089,6 +1089,11 @@ _PERM_SKIP = ("quarantined", "steered", "paused", "integrity-hold", "ethics", "a
               "rate", "hard-line", "protected")
 
 
+#: What the agent that was refused hears. The person gets it as a question where a yes can help (holds.py), so nobody is sent to a settings page.
+HELD_WORDS = ("Don't try it again: every try is refused until the person lets it go. On a goal, and under your answer in a chat, they get a button for that. "
+              "Do what you can without it, and say in your answer what you couldn't do without it.")
+
+
 def perm_key(principal, action: str, resource: str) -> str:
     """The one permission a decision is about: who, what, and on what thing. A tool's resource
     carries its arguments ("tool:run_python {…}"), so only the tool's name is kept: asking for
@@ -2063,8 +2068,7 @@ class PDP(usersmod.Scoped):
             if dec.effect == "deny":
                 return dec
             return Decision("deny", f"This permission is held ({perm_words(key)}): "
-                                    f"{held.get('reason') or 'it was asked for again and again'}. "
-                                    "Nothing asks you about it until you release it in Permissions → Quarantine.",
+                                    f"{held.get('reason') or 'it was asked for again and again'}. " + HELD_WORDS,
                             rule="quarantined")
         if dec.effect not in ("ask", "deny") or dec.rule in _PERM_SKIP:
             return dec
@@ -2077,13 +2081,22 @@ class PDP(usersmod.Scoped):
         now = time.time()
         self._rate.record(label, now, PERM_HOLD_S)
         n = self._rate.count(label, now, PERM_HOLD_S)
+        if n >= PERM_HOLD_N:                       # what came before the person let it go doesn't count against it
+            try:
+                since = self.store.quarantine_let_go(PERM_KIND, key)
+            except Exception:                                    # noqa: BLE001
+                since = 0.0
+            n = self._rate.count(label, now, min(PERM_HOLD_S, max(0.0, now - since))) if since else n
         if n < PERM_HOLD_N:
             return dec
         asked = "asked for or refused"
         reason = f"{asked} {n} times in {PERM_HOLD_S // 60} minutes"
         stats = {"count": n, "window": PERM_HOLD_S, "allowed": PERM_HOLD_N, "class": "permission",
                  "action": action, "resource": resource[:300], "principal": principal.label,
-                 "tool": ctx.get("tool", ""), "reason": reason, "run_id": ctx.get("run_id", "")}
+                 "tool": ctx.get("tool", ""), "reason": reason, "run_id": ctx.get("run_id", ""),
+                 # what holds.py asks the person: where it happened, whether a yes would change anything, and which
+                 "flow": ctx.get("flow") or "", "conversation_id": ctx.get("conversation_id") or "", "effect": dec.effect, "why": str(dec.reason or "")[:240],
+                 **({"offer": dec.grant_offer} if dec.effect == "ask" and dec.grant_offer and not dec.grant_offer.get("sealed") else {})}
         try:
             qid = self.store.quarantine_add(PERM_KIND, key, reason, label=perm_words(key),
                                             kind="permission", evidence=stats)
@@ -2096,15 +2109,14 @@ class PDP(usersmod.Scoped):
                 self.on_perm_trip(principal, key, stats, qid)
             except Exception:                                    # noqa: BLE001
                 pass
-        return Decision("deny", f"This permission is now held ({perm_words(key)}): it was {reason}. "
-                                "You won't be asked about it again until you release it in "
-                                "Permissions → Quarantine, where you can also remember a yes.",
+        return Decision("deny", f"This permission is now held ({perm_words(key)}): it was {reason}. " + HELD_WORDS,
                         rule="quarantined")
 
     def _perm_held(self, key: str) -> dict | None:
         """Is this one permission held? Cached against the store's quarantine counter."""
         uid = self._who()
-        ver = getattr(self.store, "quarantine_version", 0)
+        outside = getattr(self.store, "outside_writes", None)       # let go from a terminal: seen at once
+        ver = (getattr(self.store, "quarantine_version", 0), outside() if outside else 0)
         if self._perm_qv.get(uid) != ver:
             self._perm_q = {k: v for k, v in self._perm_q.items() if not k.startswith(uid + "|")}
             self._perm_qv[uid] = ver

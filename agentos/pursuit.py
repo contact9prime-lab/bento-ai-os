@@ -143,6 +143,7 @@ _ADDED = (("pursuits", "then_title", "TEXT DEFAULT ''"), ("pursuits", "then_why"
           ("pursuit_asks", "allow_id", "TEXT DEFAULT ''"), ("pursuit_asks", "amount", "REAL"), ("pursuit_asks", "under", "TEXT DEFAULT ''"),
           ("pursuit_asks", "told", "INTEGER DEFAULT 0"),
           ("pursuit_steps", "aim_id", "TEXT DEFAULT ''"), ("pursuit_steps", "changed", "TEXT DEFAULT ''"), ("pursuit_steps", "changed_told", "INTEGER DEFAULT 0"), ("pursuit_steps", "off", "TEXT DEFAULT ''"),
+          ("pursuit_study", "told", "TEXT DEFAULT ''"), ("pursuits", "found", "TEXT DEFAULT '{}'"),
           ("pursuits", "turn_from", "TEXT DEFAULT ''"), ("pursuits", "turn_was", "TEXT DEFAULT '{}'"),
           ("pursuits", "rest_until", "REAL DEFAULT 0"), ("pursuits", "rest_why", "TEXT DEFAULT ''"))
 #: What the timeline filters by.
@@ -1020,6 +1021,13 @@ def take_back(store, pid: str, sid: str) -> int:
     return len(rows)
 
 
+def drop_ask(store, aid: str, now: float | None = None) -> None:
+    """A question that no longer needs an answer: it was settled somewhere else."""
+    store.db.execute("UPDATE pursuit_asks SET state='dropped' WHERE id=? AND state='waiting'", (aid,))
+    store.db.commit()
+    _unfile(store, aid)
+
+
 def stop_step(store, pid: str, why: str, now: float, drop: bool = False, sid: str = "", over: bool = False) -> dict | None:
     """One mission stops, for the reason given: the one named, else the newest at work. Its run is cancelled by the server's
     next tick (Engine.stops), whichever face said so. `drop` also drops what of it still waited for a yes. `over`: its work is
@@ -1413,7 +1421,7 @@ def _file(store, pid: str, aid: str) -> None:
     if not p or not a:
         return
     opts = {"action": ["Yes, do it", "No"], "finish": ["Yes, it's reached", "Not yet"], "step": ["Yes, go ahead", "No, not this"],
-            "turn": ["Yes, go that way", "No, keep it as it was"], "measure": ["Yes, count that", "No, not like that"], "brief": ["Yes, do it that way", "No, with what it has"],
+            "hold": ["Yes, let it", "No, keep it on hold"], "turn": ["Yes, go that way", "No, keep it as it was"], "measure": ["Yes, count that", "No, not like that"], "brief": ["Yes, do it that way", "No, with what it has"],
             "more": ["Yes, carry on now", "No, wait until tomorrow", MORE_ALWAYS, *([MORE_SETUP] if setup_offer(store, p, a) else [])]}.get(a["kind"], [])
     if a["kind"] in ("question", "onward"):
         opts = [str(c) for c in a["args"].get("choices") or []][:4]
@@ -1502,6 +1510,8 @@ def answer(store, aid: str, yes: bool | None, text: str = "", now: float | None 
         st, line_ = ("answered", "You gave it more looks for today." if a["args"].get("looks") else "You gave it more AI for today.") if yes else ("refused", "You said it goes on tomorrow.")
     elif a["kind"] == "real":
         st, line_ = ("answered", "You said yes to real money.") if yes else ("refused", "You said to stay on paper." + (f" {t}" if t else ""))
+    elif a["kind"] == "hold":                                 # a permission on hold (holds.py): the yes takes away why it asked
+        st, line_ = ("answered", f"You said yes: {a['title']}") if yes else ("refused", f"You kept it on hold: {a['title']}" + (f" {t}" if t else ""))
     elif a["kind"] == "turn":
         st, line_ = ("answered", "You said yes to the change of direction.") if yes else ("refused", ("You put the goal back the way it was." if a["args"].get("was") else "You kept it as it was.") + (f" {t}" if t else ""))
     elif a["kind"] == "app":                                  # an app the goal offered (goalapp.py): the server builds it on a yes
@@ -1556,6 +1566,9 @@ def answer(store, aid: str, yes: bool | None, text: str = "", now: float | None 
                 note(store, p["id"], "you", "You changed it: " + limit_words(k + "_day", 0) + " for this goal. Limits on its page puts it back.", now)
             wake(store, p["id"], "You gave it more for today", now)
         return ask_get(store, aid)
+    if a["kind"] == "hold" and yes:
+        from . import holds
+        holds.answered(store, get(store, a["pid"]) or {}, a["args"], True)
     if a["kind"] == "real" and yes:
         from . import pursuitallow
         pursuitallow.set_paper(store, a["pid"], False, now)
@@ -2300,7 +2313,7 @@ def stands(store, p: dict, d: dict, now: float) -> dict:
         if status.get("card"):
             put("yes", "It waits for your yes: " + status.get("line", ""), since=status.get("since"), go={"label": "See it", "do": "card", "arg": status["card"]})
         say = {"question": "It waits for your answer", "measure": "It waits for your answer", "finish": "It waits for your answer", "brief": "It waits for your yes to how it would do this",
-               "turn": "It waits for you to check what it understood", "action": "It waits for your yes", "step": "It waits for your yes", "real": "It waits for your yes", "unsure": "It needs you to say whether this happened"}
+               "turn": "It waits for you to check what it understood", "action": "It waits for your yes", "step": "It waits for your yes", "real": "It waits for your yes", "hold": "It is held up", "unsure": "It needs you to say whether this happened"}
         beside = {x: m["id"] for m in d.get("missions") or [] for x in m.get("asks") or []}    # a mission's own yes is beside that mission
         for a in d.get("waiting") or []:
             if a["kind"] == "more":
@@ -2522,7 +2535,7 @@ def ask_view(p: dict, a: dict, now: float, store=None) -> dict:
     from . import pursuitallow
     allow = pursuitallow.suggest(a["tool"], a["args"], a["risk"]) if a["kind"] == "action" and a["state"] == "waiting" and a["tool"] and pursuitallow.can(a["tool"], a["risk"]) else None
     return {**({"allow": allow} if allow else {}), **({"choices": a["args"].get("choices") or []} if a["kind"] in ("question", "onward") else {}), **({"first": True} if a["args"].get("clear") else {}), "id": a["id"], "pid": p["id"], "mission": p["title"], "kind": "unsure" if a["state"] == "unsure" else a["kind"], "title": a["title"], "sub": a["body"],
-            "body": para(body, 4000), "risk": a["risk"], "ago": ago_words(a["at"], now), "since": a["at"], **({"setup": MORE_SETUP} if a["kind"] == "more" and setup_offer(store, p, a) else {}),
+            "body": para(body, 4000), "risk": a["risk"], "ago": ago_words(a["at"], now), "since": a["at"], **({"terms": a["args"]["terms"]} if a["args"].get("terms") else {}), **({"setup": MORE_SETUP} if a["kind"] == "more" and setup_offer(store, p, a) else {}),
             **({"turn": {k: a["args"].get(k) for k in ("by", "understood", "approach", "stops", "starts", "next", "effect", "goal_words", "keeps", "step_title", "step", "unread", "back", "was")} | {"rows": [{k: r.get(k) for k in ("id", "kind", "title", "do", "how", "note", "going")} for r in a["args"].get("rows") or []], "road": [{k: x.get(k) for k in ("title", "state", "done_when", "due")} for x in a["args"].get("road") or []]}}
                if a["kind"] == "turn" else {})}
 

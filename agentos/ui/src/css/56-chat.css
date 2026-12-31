@@ -85,6 +85,7 @@ body.immersive .win .chatwrap .msg.user:not(.from-machine):not(.own-start) .bubb
 .chatwrap .cfoot>button{position:static;flex:none;width:34px;height:34px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center}
 .chatwrap .cfoot>#attach-btn,.chatwrap .cfoot>#mic:not(.rec){background:none;border:0;box-shadow:none;color:var(--c-mute)}
 .chatwrap .cfoot>#attach-btn:hover,.chatwrap .cfoot>#mic:not(.rec):hover{background:var(--c-tone);color:var(--txt)}
+.chatwrap .cfoot>:is(#attach-btn,#mic,#send){position:static}   /* an id out-ranks the rule above: the mic lay over the pickers in a narrow chat */
 .chatwrap .cfoot>#send{border-radius:50%}
 .cpick{display:flex;align-items:center;gap:2px;min-width:0;flex:1}
 .cpick select,body.immersive .cpick select{appearance:none;-webkit-appearance:none;flex:0 1 auto;min-width:0;max-width:210px;min-height:32px;height:32px;padding:0 10px;border:0;border-radius:9px;background:none;box-shadow:none;color:var(--c-mute);font-size:var(--fs-sm);font-weight:550;text-overflow:ellipsis;cursor:pointer;field-sizing:content}

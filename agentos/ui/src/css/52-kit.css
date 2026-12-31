@@ -651,6 +651,15 @@ body.dev-touch .k .k-fold>summary{min-height:44px}
 .k .k-bars-i:hover,.k .k-bars-i:focus-visible{background:var(--k-tone)}
 .k .k-bars-c:hover .k-bars-i:not(:hover)>i{opacity:.45}
 
+/* ---- amounts: a few numbers of one kind, each with its name, a thin bar and the number itself ---- */
+.k .k-amt{margin:0;display:flex;flex-direction:column;gap:10px;min-width:0}
+.k .k-amt figcaption{font-size:var(--fs-sm);color:var(--k-mute)}
+.k .k-amt-l{display:grid;grid-template-columns:minmax(64px,max-content) minmax(40px,1fr) max-content;gap:9px 12px;align-items:center}
+.k .k-amt-l>span{font-size:var(--fs-md);color:var(--k-ink);overflow-wrap:anywhere;max-width:15ch}
+.k .k-amt-l>b{font-size:var(--fs-md);font-weight:650;color:var(--k-ink);font-variant-numeric:tabular-nums;text-align:right}
+.k .k-amt-b{height:10px}
+.k .k-amt-b i{display:block;height:100%;width:var(--share);border-radius:0 4px 4px 0;background:var(--acc)}
+
 /* ---- the people a page is about, standing in its header ---- */
 .k .k-figs{height:100%;min-height:200px;display:flex;align-items:flex-end;justify-content:center;gap:clamp(28px,7cqw,72px);padding:26px 20px 0;
   background:radial-gradient(90% 70% at 50% 100%,color-mix(in srgb,var(--acc) 20%,transparent),transparent 70%),linear-gradient(180deg,color-mix(in srgb,var(--acc) 5%,var(--k-surface)),color-mix(in srgb,var(--acc) 12%,var(--k-surface)))}
