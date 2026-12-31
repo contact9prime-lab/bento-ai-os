@@ -24,6 +24,7 @@ var CHAT_SLASH=[
   {c:'connect',a:'service',d:'Find a tool to connect, best first'},
   {c:'files',d:'Attach photos or files'},
   {c:'retry',d:'Ask your last question again'},
+  {c:'paths',d:'Every way this chat took: go back, take another, compare'},
   {c:'edit',d:'Edit your last message'},
   {c:'new',d:'Start a new chat'},
   {c:'clear',d:'Wipe this chat'},
@@ -276,6 +277,7 @@ function chatSlashRun(text){
   else if(c==='connect')chatConnect(arg);
   else if(c==='files')chatPickFiles();
   else if(c==='retry')chatRetryLast();
+  else if(c==='paths')chatPathsOpen(currentConv,feed);
   else if(c==='edit')chatEditLast();
   else if(c==='new')newChat();
   else if(c==='clear')clearSession();
@@ -320,6 +322,7 @@ function chatMoreDecorate(root,d){
     const msg=m._msg;if(!msg||m.querySelector(':scope>.mbar'))return;
     if(msg.role==='user'){
       if(m.classList.contains('from-machine'))return;   // a Zero's or another team's words aren't yours to edit
+      if(m.classList.contains('own-start')&&!vers[String(m.dataset.pos)])return;   // nor is a line Bento wrote about what it did
       const b=m.querySelector('.bubble');
       if(b&&msg.meta&&msg.meta.files)chatFilesSent(b,msg.meta.files);
       m._text=msg.content||'';
@@ -369,6 +372,7 @@ function chatBar(m,kind,versions,cur){
     btn('copy','Copy','Copy the answer','copy');
     btn('retry','Try again','Ask the same question again. This answer is kept as a version.','refresh');
     btn('retryon','▾','Try again on another brain, for this one answer');
+    btn('go','Go from here','Back to this answer: what you ask next is another way. What came after is kept.');
   }
   m.appendChild(bar);
   const x=m.querySelector(':scope>.xray-btn');if(x)bar.append(x);
@@ -444,6 +448,7 @@ function chatMoreClick(e){
   else if(act==='retry')chatRetry(m.dataset.mid,'');
   else if(act==='retryon')chatRetryMenu(b,m.dataset.mid);
   else if(act==='ver')chatVersion(b.dataset.ver);
+  else if(act==='go')chatPathGo(m.dataset.mid);
 }
 function chatBusy(){if(running){toast('This chat is still answering. Stop it first.');return true}return false}
 async function chatRewind(mid){
@@ -452,6 +457,7 @@ async function chatRewind(mid){
     body:JSON.stringify({mid})});
   const d=await r.json().catch(()=>({}));
   if(!r.ok){toast(d.error||'could not take it back');return null}
+  chatPathApp(currentConv,d.app);
   return d;
 }
 /* ask it again: the same words, pictures and files, on `model` for this one turn ('' for the usual brain) */
@@ -529,6 +535,7 @@ async function chatVersion(vid){
   const r=await fetch('/api/conversations/'+currentConv+'/versions/'+encodeURIComponent(vid),{method:'POST'});
   const d=await r.json().catch(()=>({}));
   if(!r.ok)return toast(d.error||'could not show that version');
+  chatPathApp(currentConv,d.app);
   openConv(currentConv);
 }
 

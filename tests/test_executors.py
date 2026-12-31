@@ -579,8 +579,10 @@ def test_a_builtin_app_with_source_is_told_where_to_look():
     assert "never `agentos/ui/index.html`" in note
 
 
-def test_context_is_capped_and_stripped():
+def test_context_is_capped_and_stripped(monkeypatch):
     """It lands in a system prompt and comes from the UI."""
+    # a security notice another test raised within the hour is said here too, and isn't what is measured
+    monkeypatch.setattr("agentos.secevents.agent_note", lambda: "")
     env = ex.Envelope(workspace="/tmp/ws",
                              context="a" * 9000 + "\x00\x07bad" + "b" * ex.MAX_CONTEXT).sanitized()
     assert len(env.context) <= ex.MAX_CONTEXT

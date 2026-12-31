@@ -6377,7 +6377,97 @@ async def api_conversation_rewind(cid: str, body: dict):
         return JSONResponse({"error": str(e.args[0] if e.args else e)}, status_code=404)
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
-    return {"ok": True, **got}
+    return {"ok": True, **got, "app": await _path_app(cid)}
+
+
+async def _path_app(cid: str) -> dict | None:
+    """The chat is on another path now: its app goes back to what it was there (chatpaths.settle), and its windows hear it."""
+    from . import chatpaths
+    try:
+        got = chatpaths.settle(state["store"], cid)
+    except Exception as e:                                                # noqa: BLE001  the chat moved all the same
+        state["store"].log("system", f"an app could not be put back for another path of its chat: {str(e)[:160]}")
+        return None
+    if got and got.get("saved"):
+        await state["broadcast_user"]({"type": "apps"}, usersmod.current())
+    return got
+
+
+@app.get("/api/conversations/{cid}/paths")
+async def api_chat_paths(cid: str):
+    """The whole chat as a tree of paths (chatpaths.py): every turn, every way taken from it, and the app as it was at each."""
+    from . import chatpaths
+    return {**chatpaths.view(state["store"], cid), "busy": cid in state["turns"], "title": (state["store"].get_conversation(cid) or {}).get("title") or ""}
+
+
+@app.get("/api/conversations/{cid}/paths/compare")
+async def api_chat_paths_compare(cid: str, a: str, b: str):
+    """Two points of a chat side by side: what happened on each since they parted, and the app at each."""
+    from . import chatpaths
+    try:
+        return chatpaths.compare(state["store"], cid, a, b)
+    except chatpaths.PathError as e:
+        return JSONResponse({"error": str(e)}, status_code=404)
+
+
+@app.post("/api/conversations/{cid}/paths")
+async def api_chat_paths_do(cid: str, body: dict, request: Request):
+    """Move a chat: {do: go, turn} stands it at the end of a turn, {do: switch, turn} carries on where a path ended, {do: name, key, name},
+    {do: app, id, version} puts the app back although it was changed elsewhere, {do: combine, turn} brings another way's changes into the
+    app here. The person's own act: no tool reaches it. Refused while the chat is answering."""
+    from . import chatpaths
+    store, b = state["store"], body or {}
+    if _principal_of(request).kind != "user":
+        return JSONResponse({"error": "only you can move a chat"}, status_code=403)
+    do, turn = b.get("do"), str(b.get("turn") or "")
+    if do != "name" and cid in state["turns"]:
+        return JSONResponse({"error": "This chat is still answering. Stop it first."}, status_code=409)
+    try:
+        if do == "name":
+            out = {"name": chatpaths.name(store, cid, str(b.get("key") or ""), str(b.get("name") or ""))}
+        elif do in ("go", "switch"):
+            out = {**getattr(chatpaths, do)(store, cid, turn), "app": await _path_app(cid)}
+        elif do == "app":
+            here = chatpaths._here(store, cid)
+            if not here or here["id"] != b.get("id"):
+                raise chatpaths.PathError("that app isn't on this path")
+            out = {"saved": chatpaths.put(store, cid, here["id"], here["version"])}
+            await state["broadcast_user"]({"type": "apps"}, usersmod.current())
+        elif do == "combine":
+            was = (chatpaths.app_here(store, cid) or {}).get("html") or ""
+            out = chatpaths.combine(store, cid, turn)
+            if out.get("clashes"):
+                f = chatfiles.save(state["cfg"], f"{out['app']['name']} v{out['version']}.html", out.pop("html").encode("utf-8"))
+                out["file"] = f
+            else:
+                _review_after_agent_save(out["app"]["id"], was)
+                await state["broadcast_user"]({"type": "apps"}, usersmod.current())
+        else:
+            return JSONResponse({"error": "nothing to do"}, status_code=400)
+    except (chatpaths.PathError, ValueError, OSError) as e:
+        return JSONResponse({"error": str(e)}, status_code=409)
+    await state["broadcast_user"]({"type": "chat_paths", "conversation_id": cid, "do": do, "by": str(b.get("by") or "")[:24]}, usersmod.current())
+    return {"ok": True, **out}
+
+
+@app.post("/api/conversations/{cid}/paths/say")
+async def api_chat_paths_say(cid: str, body: dict):
+    """What sets two points apart, in a few sentences by the machine's brain with no tools. Asked for with a press; decides nothing."""
+    from . import chatpaths
+    from . import executors as execmod
+    from .policy import Principal
+    store, b = state["store"], body or {}
+    try:
+        c = chatpaths.compare(store, cid, str(b.get("a") or ""), str(b.get("b") or ""))
+    except chatpaths.PathError as e:
+        return JSONResponse({"error": str(e)}, status_code=404)
+    page = lambda s: (store.get_app_version(s["app"]["id"], s["app"]["version"]) or {}).get("html") or "" if s["app"] else ""     # noqa: E731
+    text, who, why = await execmod.ask_fenced(state["cfg"], state["toolbox"], [{"role": "system", "content": chatpaths.SAY_SYSTEM},
+                                              {"role": "user", "content": chatpaths.say_prompt(c, page(c["a"]), page(c["b"]))}],
+                                              principal=Principal("system", "paths"), timeout=150)
+    if not text:
+        return JSONResponse({"error": why or "no answer came back"}, status_code=502)
+    return {"text": text.strip()[:1400], "by": who}
 
 
 @app.post("/api/conversations/{cid}/versions/{vid}")
@@ -6392,7 +6482,7 @@ async def api_conversation_version(cid: str, vid: str):
         return JSONResponse({"error": str(e.args[0] if e.args else e)}, status_code=404)
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=409)
-    return {"ok": True, **got, "messages": store.get_messages(cid),
+    return {"ok": True, **got, "app": await _path_app(cid), "messages": store.get_messages(cid),
             "versions": {str(k): v for k, v in store.versions(cid).items()}}
 
 
@@ -9899,7 +9989,7 @@ async def api_app_services(aid: str):
 
 @app.get("/api/apps/{aid}/page")
 async def api_app_page(aid: str, request: Request, surface: str = "", size: str = "",
-                       draft: str = ""):
+                       draft: str = "", version: int = 0):
     from fastapi.responses import HTMLResponse
     a = state["store"].get_app(aid)
     if not a:
@@ -9912,6 +10002,11 @@ async def api_app_page(aid: str, request: Request, surface: str = "", size: str 
             return JSONResponse({"error": "that preview has expired, run it again"},
                                 status_code=404)
         a = {**a, "html": d["html"]}
+    elif version:                       # an older version, tried beside another way of its chat (chatpaths.py): the same app, with its real data
+        old = state["store"].get_app_version(aid, version)
+        if not old:
+            return JSONResponse({"error": "that version isn't kept any more"}, status_code=404)
+        a = {**a, "html": old["html"]}
     # mint the app's runtime identity token (revocation lives in grants, not token expiry,
     # since the PDP reads live grants — the token only says WHO is calling)
     tok = secrets.token_urlsafe(24)
@@ -9936,21 +10031,23 @@ _APP_PICS: dict = {"want": {}, "task": None}
 
 
 @app.get("/api/apps/{aid}/picture")
-async def api_app_picture(aid: str, request: Request):
-    """What the app looks like (apppic.py). Not taken yet: 202, and the page hears `app_pic` when it is."""
+async def api_app_picture(aid: str, request: Request, version: int = 0):
+    """What the app looks like (apppic.py), or one of its versions. Not taken yet: 202, and the page hears `app_pic` when it is."""
     from fastapi.responses import FileResponse
     from . import apppic, cdpbrowser
     from . import profile as _prof
     a = state["store"].get_app(aid)
     if not a:
         return JSONResponse({"error": "not found"}, status_code=404)
+    if version:
+        a = state["store"].get_app_version(aid, version) or {}
     home, html = Path(state["store"].path).parent, a.get("html") or ""
-    p = apppic.path(home, aid, html)
+    p = apppic.path(home, apppic.named(aid, version), html)
     if p.is_file():
         return FileResponse(p, media_type="image/webp", headers={"Cache-Control": "private, max-age=86400"})
     if not html or apppic.failed(aid, html) or _prof.resolve(state.machine_cfg()) == "lite" or not cdpbrowser.binary(state["cfg"]):
         return JSONResponse({"error": "no picture of this one"}, status_code=404)
-    _APP_PICS["want"][(usersmod.current(), aid)] = f"http://127.0.0.1:{request.url.port or 80}"
+    _APP_PICS["want"][(usersmod.current(), aid, version)] = f"http://127.0.0.1:{request.url.port or 80}"
     if not _APP_PICS["task"] or _APP_PICS["task"].done():
         _APP_PICS["task"] = asyncio.create_task(_app_pics_take())
     return JSONResponse({"wait": True}, status_code=202)
@@ -9966,24 +10063,24 @@ async def _app_pics_take():
         base = [_APP_PICS["want"].pop(k) for k in mine][0]
         with usersmod.as_user(uid):
             store, jobs, toks = state["store"], [], []
-            for _, aid in mine:
-                a = store.get_app(aid)
+            for _, aid, ver in mine:
+                a = store.get_app_version(aid, ver) if ver else store.get_app(aid)
                 if not a or not a.get("html"):
                     continue
                 tok = secrets.token_urlsafe(24)
                 state["app_tokens"][tok] = {"app_id": aid, "issued": time.time(), "uid": uid, "sid": ""}
                 toks.append(tok)
-                jobs.append((aid, a["html"], _compose_app_page(a["html"], APP_RUNTIME % (aid, tok, "desktop", "m"))))
+                jobs.append((aid, a["html"], _compose_app_page(a["html"], APP_RUNTIME % (aid, tok, "desktop", "m")), ver))
             try:
                 got = await apppic.take([j[2] for j in jobs], base, cdpbrowser.binary(state["cfg"]))
-                for (aid, html, _), data in zip(jobs, got):
+                for (aid, html, _, ver), data in zip(jobs, got):
                     if data:
-                        apppic.keep(Path(store.path).parent, aid, html, data)
-                        await state["broadcast_user"]({"type": "app_pic", "id": aid}, uid)
+                        apppic.keep(Path(store.path).parent, apppic.named(aid, ver), html, data)
+                        await state["broadcast_user"]({"type": "app_pic", "id": aid, "version": ver}, uid)
                     else:
                         apppic.note_failed(aid, html)
             except Exception as e:                                # noqa: BLE001
-                for aid, html, _ in jobs:
+                for aid, html, _, _ in jobs:
                     apppic.note_failed(aid, html)
                 store.log("system", f"an app's picture could not be taken: {str(e)[:160]}")
             finally:

@@ -27,6 +27,7 @@ from pathlib import Path
 DIR = ".app-pictures"
 W, H = 960, 600
 QUALITY = 82
+VERSIONS_KEPT = 40
 #: what a page being photographed may ask with (OPTIONS is the browser's own preflight for a GET that carries the token)
 LOOK = ("GET", "HEAD", "OPTIONS")
 #: an app that couldn't be photographed isn't tried again until its code changes
@@ -41,6 +42,11 @@ def path(home: Path, aid: str, html: str) -> Path:
     return Path(home) / DIR / f"{re.sub(r'[^A-Za-z0-9_-]', '', aid)}-{key(html)}.webp"
 
 
+def named(aid: str, version: int = 0) -> str:
+    """What a picture is kept under: the app as it is now, or one of its versions (compared in a chat's paths)."""
+    return f"{aid}_v{int(version)}" if version else aid
+
+
 def keep(home: Path, aid: str, html: str, data: bytes) -> Path:
     """Save one, and drop this app's older ones."""
     p = path(home, aid, html)
@@ -52,11 +58,16 @@ def keep(home: Path, aid: str, html: str, data: bytes) -> Path:
     tmp = p.with_suffix(".part")
     tmp.write_bytes(data)
     os.replace(tmp, p)
+    if "_v" in p.name:                       # a version's picture is only wanted while somebody compares
+        for old in sorted(p.parent.glob("*_v*.webp"), key=lambda x: x.stat().st_mtime)[:-VERSIONS_KEPT]:
+            with contextlib.suppress(OSError):
+                old.unlink()
     return p
 
 
 def forget(home: Path, aid: str) -> None:
-    for old in (Path(home) / DIR).glob(re.sub(r"[^A-Za-z0-9_-]", "", aid) + "-*.webp"):
+    plain = re.sub(r"[^A-Za-z0-9_-]", "", aid)
+    for old in [*(Path(home) / DIR).glob(plain + "-*.webp"), *(Path(home) / DIR).glob(plain + "_v*.webp")]:
         with contextlib.suppress(OSError):
             old.unlink()
 

@@ -55,11 +55,13 @@ function renderChat(body){
         <button id="ethchip" class="endbtn ethchip" hidden title="This conversation's ethics score" onclick="ethChipOpen()"></button>
         <div class="tb-menu" role="group" aria-label="More for this chat">
           <button id="ttsbtn" class="endbtn" title="Speak replies aloud"></button>
+          <button id="pathsbtn" class="endbtn" title="Every way this chat took, as a tree. Go back to any answer, take another way, compare two" onclick="chatPathsOpen(currentConv,feed)">The ways of this chat</button>
           <button id="phonebtn" class="endbtn" title="Carry this chat on in Telegram or WhatsApp, or send its last answer or its story there" onclick="phoneSend()">Send to my phone</button>
           <button id="tracebtn" class="endbtn" title="Everything this chat did as one JSON file: messages, every run, the gate's decisions, who had which tools (secrets masked). Give it to an AI to find what went wrong." onclick="chatTrace()">Download the record</button>
           <button id="clearses" class="endbtn" title="Wipe this conversation's messages and start fresh">Clear this chat</button>
         </div>
         ${/* what is used now and then is behind one button on every screen: seven controls in a row was the header */''}
+        <button id="pathbtn" class="endbtn" hidden onclick="chatPathsOpen(currentConv,feed)"></button>
         <button id="cr-toggle" class="endbtn" data-ic="k_layout" title="What this chat is about, and its controls" aria-label="What this chat is about, and its controls" aria-pressed="false" onclick="chatRightToggle(this)">▤</button>
         <button id="tb-more" class="endbtn" data-ic="more" title="More" onclick="chatHeadMenu(this)">⋯</button>
       </div>
@@ -559,6 +561,7 @@ async function openConv(cid){
   if(typeof bigAttach==='function')bigAttach(cid);       // what was offered or made BIG
   if(typeof stageAttach==='function')stageAttach(cid);   // each answer's story, after its reply
   if(typeof xrayAttach==='function')xrayAttach(cid);     // each answer, taken apart from the records
+  if(typeof chatPathsBar==='function')chatPathsBar(cid,d);      // which of its ways it is on (24zq)
   setRunning(RUNNING.has(cid));
   renderQueue();
   loadConvs();scrollDown(true);   // a conversation opens at its end
@@ -566,7 +569,7 @@ async function openConv(cid){
 function newChat(){
   if(typeof taskDeskLeaving==='function')taskDeskLeaving(null);
   currentConv=null;curBody=null;curThink=null;curText='';if(stageIsBeside())stageBesideClose();
-  officeChatFollow();if(chatRightShown())csdLoad(null);
+  officeChatFollow();if(chatRightShown())csdLoad(null);chatPathsBar(null);
   if(feed){feed.innerHTML='';showWelcome()}
   setRunning(false);
   renderQueue();

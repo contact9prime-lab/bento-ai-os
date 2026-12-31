@@ -592,6 +592,9 @@ ledger row that was refused and the rule that refused it.
 
 From a chat it stands on the right, beside the answer, and **Open in the Stage** gives it a window of its own. A phone opens it in the Stage.
 
+**The whole chat** in its bar goes one level up: every way the chat took, as a tree you can go back
+into ([Chat](chat.md#go-back-and-take-another-way)).
+
 Missions → History and the Run Inspector have the same button for a mission's run. Nothing in an X-ray
 is guessed: each part is a row, and what the record can't see is said. Claude Code's own reads and
 searches inside its session never pass Bento's gate, so the X-ray says so instead of leaving a gap.
