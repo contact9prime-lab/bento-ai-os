@@ -4,7 +4,7 @@
 
 A throwaway home gets a company with that many departments; the town is opened on a real server and each picture is drawn once,
 by hand, because a machine with no graphics card takes seconds for one. `s*.png` is the screen, `c*.png` the picture alone.
-BAD lines are failures. Needs BENTO_PY (the Python Bento runs on) and Playwright on PYTHONPATH."""
+BAD lines are failures. With --phone use --quality low: that is what a phone draws. Needs BENTO_PY (the Python Bento runs on) and Playwright on PYTHONPATH."""
 import argparse
 import base64
 import json

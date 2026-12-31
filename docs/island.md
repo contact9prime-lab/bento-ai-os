@@ -272,9 +272,9 @@ What makes it look real:
 
 ![Highstair in the morning and at night](screenshots/town-highstair-hours.jpg)
 
-It needs a graphics card. Without one you get the same town drawn plainly, with no river or bridge.
+It needs a computer with a graphics card. A phone, or a computer without one, gets the same town drawn plainly, with no river or bridge.
 
-<img src="screenshots/town-highstair-phone.jpg" alt="Highstair on a 390px phone screen, the departments below and the mountains above" width="260">
+<img src="screenshots/town-highstair-phone.jpg" alt="Highstair as a 390px phone draws it: the same hill of houses, plainer, without the river" width="260">
 
 ## More departments, more town
 
