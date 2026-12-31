@@ -282,7 +282,7 @@ by name and with what the app would do. Nothing is built before your yes.
 A goal Bento works on uses your AI, so it has limits for a day: how much AI, and how often Bento looks at it.
 **Limits** on the goal's page opens them.
 
-![Limits for this goal: AI a day and how often Bento looks, each with No daily limit, and two ticks for other goals and new ones](screenshots/goal-limits-sheet.png)
+![Limits for a goal: Go all in on top, what is on hold with Let it go, then AI a day and how often Bento looks](screenshots/goal-limits-sheet.png)
 
 - **Pick a size, or No daily limit.** Small, Standard and Large for AI; 24 or 96 times a day for looks.
 - **Also for my other goals** changes every goal you have going. **And for goals I start from now on** keeps it for new ones.

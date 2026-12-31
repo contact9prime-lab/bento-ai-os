@@ -77,6 +77,8 @@ def turn_on(cfg: dict, store, pid: str, now: float | None = None, via: str = "it
                 pm.answer(store, a["id"], True, "", now)
         elif a["kind"] == "question" and not a["args"].get("clear") and not a["args"].get("aims"):      # what it asked while it worked: its own best answer from here
             pm.drop_ask(store, a["id"], now)
+            store.db.execute("UPDATE pursuit_asks SET answer=? WHERE id=?", ("Bento decided: " + ((a["args"].get("choices") or ["its best guess"])[0]) + ".", a["id"]))
+            store.db.commit()
             assumed(store, p, {"q": a["title"], "choices": a["args"].get("choices") or []}, now)
     mine = [h for h in holds.of_goal(store, p) if holds.can_yes(h)]
     holds.settle(store, mine, via="Go all in")

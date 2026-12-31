@@ -14710,7 +14710,7 @@ function kGauges(list){
 function kHolds(rows,o){
   o=o||{};const h=kEl('div','k-holds'+(rows.length?'':' none'));
   if(!rows.length){if(!o.clear)return null;h.append(kIc('check',16),kEl('span','',o.clear));return h}
-  h.append(kEl('div','k-eyebrow','Held up by'));
+  h.append(kEl('div','k-eyebrow',rows.some(r=>r.tone==='warn')?'Held up by':'Worth knowing'));
   rows.forEach(r=>{const li=kEl('div','k-holds-r '+(r.tone==='warn'?'warn':'quiet')),w=kEl('div','k-holds-w');
     w.append(kEl('span','',r.words));if(r.when){const t=kEl('span','k-holds-t');t.append(r.when);w.append(t)}
     li.append(kIc(r.tone==='warn'?'k_alert':'k_info',18),w);if(r.btn)li.append(r.btn);if(r.id)li.dataset.held=r.id;h.append(li)});

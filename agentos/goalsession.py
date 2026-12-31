@@ -106,7 +106,7 @@ def ended(a: dict | None) -> str:
     if st in ("waiting", "unsure"):
         return ""
     if st == "dropped":
-        return "No longer needed."
+        return text or "No longer needed."                       # all in, it settled the question itself and says how (pursuitallin.py)
     if st == "expired":
         return "Nobody answered in time."
     if kind == "question":

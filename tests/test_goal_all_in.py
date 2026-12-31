@@ -152,6 +152,16 @@ def test_it_decides_a_question_itself_and_is_back_soon(store):
     assert "Which day suits?" in engine.prompt and "Saturday" in engine.prompt
 
 
+def test_a_question_that_was_open_says_what_it_decided(store):
+    from agentos import goalsession
+    p = goal(store)
+    aid = pm.add_ask(store, p["id"], "question", "Which evening?", "", args=json.dumps({"choices": ["Saturday", "Tuesday"]}), now=T)
+    must = pm.add_ask(store, p["id"], "question", "How much may be lost?", "", args=json.dumps({"clear": True}), now=T)
+    al.turn_on(CFG, store, p["id"], T + 5)
+    assert goalsession.ended(pm.ask_get(store, aid)) == "Bento decided: Saturday."
+    assert [a["id"] for a in pm.asks(store, p["id"])] == [must], "what must be settled before it starts is still theirs to say"
+
+
 def test_reached_is_said_once_and_it_keeps_watch_and_starts_again(store):
     p = goal(store)
     al.turn_on(CFG, store, p["id"], T)
