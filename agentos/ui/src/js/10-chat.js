@@ -696,6 +696,7 @@ async function setBrain(executor,model){
   const d=await r.json().catch(()=>({}));
   if(!r.ok||d.error){toast(d.error||'could not change the brain');await loadBrains();return false}
   BRAINS={executors:d.executors||[],current:d.current||{},engine:d.engine};
+  delete FWD_MODEL[executor];          // what the last answer ran on isn't what the next one will
   await loadConfig();await loadModels();
   paintBrainChips();
   toast('✓ '+(d.message||'brain changed'));

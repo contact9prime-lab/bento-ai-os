@@ -94,7 +94,7 @@ function tieBrainSelect(t){
     const eng=x.engine==='aria'?'aria':x.id;
     if(x.engine==='aria')(x.models||[]).slice(0,30).forEach(m=>opts.push(`<option value="aria|${esc(m.id)}"${cur==='aria|'+m.id?' selected':''}>${esc(x.name.split(' —')[0]+' · '+(m.name||m.id))}</option>`));
     else{opts.push(`<option value="${esc(eng)}|"${cur===eng+'|'?' selected':''}>${esc(x.name)}</option>`);
-      (x.models||[]).filter(m=>m.id).slice(0,8).forEach(m=>opts.push(`<option value="${esc(eng)}|${esc(m.id)}"${cur===eng+'|'+m.id?' selected':''}>${esc(x.name+' · '+(m.name||m.id))}</option>`))}
+      (x.models||[]).filter(m=>m.id).slice(0,30).forEach(m=>opts.push(`<option value="${esc(eng)}|${esc(m.id)}"${cur===eng+'|'+m.id?' selected':''}>${esc(x.name+' · '+(m.name||m.id))}</option>`))}
   });
   if(!TIES.brains)opts.push('<option disabled>loading…</option>');
   return `<select class="tie-brain" data-tie="brain" data-k="${esc(tieKey(t))}" aria-label="What its work runs on here">${opts.join('')}</select>`;

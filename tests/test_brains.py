@@ -95,7 +95,10 @@ def test_an_agent_executor_offers_models_and_never_invents_a_catalogue():
     ids = [m["id"] for m in cc["models"]]
     assert ids[0] == "", "the honest default — whatever it is signed in to use"
     assert "opus" in ids and "sonnet" in ids and "haiku" in ids
-    # documented aliases only; nothing claiming to be a fetched list
+    # each family's newest, then the versions it can be held to
+    names = [m["name"] for m in cc["models"]]
+    assert names[1:4] == ["Opus (newest)", "Opus 5.6", "Opus 5.5"] and "Sonnet 5.5" in names and "Haiku 5.5" in names
+    assert len(set(ids)) == len(ids) == len(set(names))
     assert all(len(i) < 40 for i in ids)
 
 
@@ -185,3 +188,19 @@ def test_executor_model_reads_the_config_key_not_a_guess():
     c = cfg(executors={"claude_code": {"model": "opus"}})
     assert execmod.executor_model(c, "claude-code") == "opus"
     assert execmod.executor_model(c, "hermes") == ""
+
+
+def test_claude_code_can_be_held_to_a_version():
+    """Reported as "for the Claude Code, I don't have an option to select the model with the versions"."""
+    from agentos import fabric, modelcatalog
+    c = cfg()
+    ok, said = execmod.set_brain(c, "claude-code", "claude-opus-5-5", MODELS)
+    assert ok and said.endswith("Opus 5.5") and execmod.executor_model(c, "claude-code") == "claude-opus-5-5"
+    assert execmod.set_brain(c, "claude-code", "sonnet 5.5", MODELS)[0] and execmod.executor_model(c, "claude-code") == "claude-sonnet-5-5"
+    assert not execmod.set_brain(c, "claude-code", "opus 9.9", MODELS)[0] and execmod.executor_model(c, "claude-code") == "claude-sonnet-5-5"
+    env = execmod.Envelope(workspace="/tmp/ws", model="claude-opus-5-5", session_id="S1")
+    cmd = execmod.build_command("hi", env)
+    assert cmd[cmd.index("--model") + 1] == "claude-opus-5-5", "a chat that is carried on moves to it as well"
+    for family, alias, versions in modelcatalog.CLAUDE_CODE:
+        assert versions and all(v.startswith(f"claude-{alias}-") for v in versions), family
+    assert "claude-opus-5-5" in {i for i, _ in execmod.AGENT_MODELS["claude-code"]} and callable(fabric._check_model)

@@ -244,7 +244,7 @@ async def test_claude_codes_own_models_are_listed_and_chosen_from_the_phone(tmp_
     _models(monkeypatch, ["ollama/qwen"])
 
     await _run(console, "/model")
-    assert "claude-code" in tg.sent[-1] and "fable" in tg.sent[-1] and "→ claude-code" in tg.sent[-1]
+    assert "claude-code" in tg.sent[-1] and "Fable (newest)" in tg.sent[-1] and "Opus 5.5" in tg.sent[-1] and "→ claude-code" in tg.sent[-1]
     await _run(console, "/status")
     assert "model: claude-code" in tg.sent[-1], "never the provider model that is not in use"
 
@@ -257,6 +257,9 @@ async def test_claude_codes_own_models_are_listed_and_chosen_from_the_phone(tmp_
 
     await _run(console, "/model claude-code opus")         # an agent and its model, by name
     assert execmod.executor_model(tg.cfg, "claude-code") == "opus"
+    await _run(console, "/model opus 5.5")                 # one version, as it is written on screen
+    assert execmod.executor_model(tg.cfg, "claude-code") == "claude-opus-5-5"
+    await _run(console, "/model claude-code opus")
     await _run(console, "/model claude-code gpt-9")
     assert "not one of this machine's models" in tg.sent[-1]
     assert execmod.executor_model(tg.cfg, "claude-code") == "opus", "nothing changed"

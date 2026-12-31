@@ -793,9 +793,9 @@ def brain_cmd(executor: str | None, model: str | None):
                 if e["install_cmd"]:
                     print(f"      install: {e['install_cmd']}")
                 continue
-            names = ", ".join(m["id"] or "(its own default)" for m in e["models"][:8])
+            names = ", ".join(m["id"] or "(its own default)" for m in e["models"][:16])
             print(f"      models: {names}"
-                  + (f" … +{len(e['models']) - 8}" if len(e["models"]) > 8 else ""))
+                  + (f" … +{len(e['models']) - 16}" if len(e["models"]) > 16 else ""))
         print()
         print("set it with:  bento brain <executor> [model]")
         return
