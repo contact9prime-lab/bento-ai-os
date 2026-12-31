@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.153.1 — 2026-12-31
+
+For developers: `packaging/dev/reel/daily/peak.py` films Highstair for the daily video, with a camera that goes where it is told and several browsers sharing the work. Nothing in the app changed.
+
 ## 0.153.0 — 2026-12-31
 
 - **Highstair, a town that looks like a photograph.** Asked for as "the town must go through these renders to make it look real". A hill town under the mountains at the blue hour: a sky worked out from the sun, clouds with depth, snow where slopes can hold it, a river that runs round its rocks, cloth flags in your departments' colours, and the last pink light on the peaks. Open it from Towns. Your own town doesn't change until you do.

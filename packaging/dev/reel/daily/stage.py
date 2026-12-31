@@ -28,6 +28,8 @@ PEOPLE = [("Product", "violet", [("iris", "Lead designer"), ("otto", "Illustrato
           ("Marketing", "amber", [("bo", "Head of marketing"), ("nora", "Copywriter")]),
           ("Research", "sky", [("dana", "Researcher"), ("finn", "Analyst")]),
           ("Engineering", "rose", [("kai", "Lead engineer"), ("mila", "Engineer")])]
+if os.environ.get("FILM_PEOPLE"):                             # a film with a town of its own size
+    PEOPLE = json.loads(os.environ["FILM_PEOPLE"])
 ASK = "Launch is Friday. Get us ready."
 TASKS = {"iris": "Check the launch page and list anything that looks off.",
          "otto": "Draw the picture for the launch post.",
