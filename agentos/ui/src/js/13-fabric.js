@@ -28,7 +28,7 @@ async function cliBrainChoices(){
   let d;try{d=await apiJSON('/api/brains')}catch(e){return []}
   const out=[];
   (d.executors||[]).filter(e=>e.kind==='agent'&&e.available).forEach(e=>(e.models||[]).forEach(m=>
-    out.push({id:e.id+'/'+(m.id||'default'),name:e.name+' · '+(m.id||'its own setting')})));
+    out.push({id:e.id+'/'+(m.id||'default'),name:e.name+' · '+(m.id?m.name||m.id:'its own setting')})));
   return out;
 }
 async function brainChoices(){

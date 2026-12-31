@@ -3456,6 +3456,12 @@ empty choice ("whatever it is set to"). AgentOS does not fetch or invent a
 catalogue for it; what the run actually woke up on comes back from the run
 itself (`engine_info`) and that is what the chip shows.
 
+**Claude Code's versions are in the catalogue, each one run before it is listed** (`modelcatalog.CLAUDE_CODE`, `claude_code()`, `executors.model_named`; `docs/models.md`,
+`tests/test_brains.py`). Reported as "for the Claude Code, I don't have an option to select the model with the versions": the list had only its aliases. Per family, the
+alias ("newest") and then full names. It has no listing command, so at a release run `claude -p ok --model <name> --output-format json` for each new name and add the ones
+whose `modelUsage` names it. A resumed chat takes the change (`--model` with `--resume`), and its `modelUsage` then lists every model it ever used, so what answered is read
+from the run's first event, never from there.
+
 **Setup offers a free AI to somebody who has none** (`brainsetup.FREE`/`free_guide`/`free_openrouter`/`add_backup`,
 the `free` way in 14e-ob-brain.js, `free`/`backup` on `/api/setup/check-key`, `bento setup`; `docs/getting-started.md`,
 `tests/test_free_brain.py`). Asked for as "a lot easier for people who don't have an LLM: sign up in a cloud service which

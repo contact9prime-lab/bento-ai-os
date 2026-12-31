@@ -33,7 +33,7 @@ lists only the models that executor can actually run:
 | Ollama | local models on this machine | whatever is pulled |
 | Anthropic / OpenAI / Google / OpenRouter | cloud APIs, billed per token | pinned + whatever the provider lists |
 | llama.cpp / LM Studio / vLLM | the `custom` OpenAI-compatible base URL | whatever you pinned |
-| Claude Code | Anthropic's CLI answers the turn, on your subscription | `opus`, `sonnet`, `haiku`, or its own default |
+| Claude Code | Anthropic's CLI answers the turn, on your subscription | `opus`, `sonnet`, `fable`, `haiku` (always the newest), a version such as `claude-opus-5-5`, or its own default |
 | Gemini CLI / Codex | another installed agent answers the turn | its own configuration |
 | Hermes / OpenClaw | detected only: Bento cannot drive them yet, and a turn to one is refused in a sentence | — |
 

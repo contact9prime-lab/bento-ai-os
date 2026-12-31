@@ -40,6 +40,7 @@ import uuid
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from . import modelcatalog
 from . import parts as _parts
 # Tools we offer to hand over, in the CLI's own vocabulary. Deliberately a short
 # list of the ones that make sense for delegated work — an executor that could
@@ -1938,11 +1939,10 @@ PROVIDER_EXECUTORS = (
 # guessed here, because a forwarded run reports the real model back
 # (`engine_info`) and that is what the chip shows.
 AGENT_MODELS = {
-    # `claude --help` (2.1.325): "an alias for the latest model (e.g. 'fable', 'opus', or
-    # 'sonnet')". An alias follows the newest model of its family, so the list needs no
-    # refresh when a version number moves.
-    "claude-code": (("", "its usual model"),
-                    ("fable", "fable"), ("opus", "opus"), ("sonnet", "sonnet"), ("haiku", "haiku")),
+    # `claude --help` (2.1.358): "an alias for the latest model (e.g. 'fable', 'opus', or
+    # 'sonnet') or a model's full name". An alias follows the newest of its family; a full name
+    # stays on that version. Both are offered, each family's newest first.
+    "claude-code": (("", "its usual model"), *modelcatalog.claude_code()),
     # The model slugs each CLI's own documentation uses for `--model` (`agy models`);
     # newer ones arrive through the empty choice, which is whatever the CLI is set to.
     "antigravity-cli": (("", "its usual model"),
@@ -2079,6 +2079,12 @@ def brains(cfg: dict, models: list[dict], engine: str = "") -> dict:
             "engine": engine}
 
 
+def model_named(models: list[dict], said: str) -> str:
+    """The id of the model somebody named, by its id or by the name on screen ("opus 5.5"), or ''."""
+    said = " ".join(str(said or "").split()).lower()
+    return next((m["id"] for m in models if m["id"] and said in (m["id"].lower(), str(m.get("name") or "").lower())), "")
+
+
 def set_brain(cfg: dict, executor: str, model: str,
               models: list[dict]) -> tuple[bool, str]:
     """Point this machine at one executor and one of ITS models, in one write.
@@ -2097,13 +2103,16 @@ def set_brain(cfg: dict, executor: str, model: str,
         return False, ex["reason"] or f"{ex['name']} cannot answer on this machine yet"
     offered = [m["id"] for m in ex["models"]]
     if model and model not in offered:
+        model = model_named(ex["models"], model) or model
+    if model and model not in offered:
         return False, f"{ex['name']} does not offer {model!r}"
     if ex["kind"] == "agent":
         cfg["engine"] = ex["engine"]
         cfg.setdefault("executors", {}).setdefault(_exec_conf_key(ex["engine"]), {})["model"] = model
         # A bare "<name> · <model>" phrase, framed by whoever is speaking: the CLI
         # says "answering with …", the toast prefixes a tick, the ledger logs it.
-        return True, f"{ex['name']}" + (f" · {model}" if model else " · its own default")
+        said = next((m["name"] for m in ex["models"] if m["id"] == model), model)
+        return True, f"{ex['name']}" + (f" · {said}" if model else " · its own default")
     # A provider answers through the built-in loop, so choosing one is also
     # choosing to stop forwarding — otherwise picking a model would change
     # nothing, which was the bug this whole shape exists to remove.

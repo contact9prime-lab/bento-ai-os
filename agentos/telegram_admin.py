@@ -628,6 +628,7 @@ class Console:
         `<executor> [model]`, a provider's model id, a model of the agent that is answering now,
         or a part of one of those that fits only one. An empty executor means nothing fitted.
         """
+        from . import executors as execmod
         ex = {e["id"]: e for e in state["executors"] if e["available"]}
         first, _, rest = arg.strip().partition(" ")
         rest = rest.strip()
@@ -638,6 +639,8 @@ class Console:
                 return first, e["model"] if e["model"] in ids else "", []
             if rest in ids:
                 return first, rest, []
+            if (named := execmod.model_named(e["models"], rest)):
+                return first, named, []
             near = [i for i in ids if i and rest.lower() in i.lower()]
             return (first, near[0], []) if len(near) == 1 else ("", "", [f"{first} {i}" for i in near])
         want = arg.strip()
@@ -647,6 +650,8 @@ class Console:
         now = ex.get(state["current"]["executor"])
         if now and now["kind"] == "agent":
             rows += [(m["id"], now["id"], m["id"]) for m in now["models"] if m["id"]]
+            if (named := execmod.model_named(now["models"], want)):
+                return now["id"], named, []
         for label, eid, mid in rows:
             if label == want:
                 return eid, mid, []
@@ -670,7 +675,7 @@ class Console:
                     continue
                 on = e["id"] == cur["executor"]
                 if e["kind"] == "agent":
-                    names = ", ".join(m["id"] or "default" for m in e["models"])
+                    names = ", ".join(m["name"] if m["id"] else "default" for m in e["models"])
                     rows.append(("→ " if on else "  ") + f"{e['id']}  ({names})")
                     continue
                 for m in e["models"][:30]:

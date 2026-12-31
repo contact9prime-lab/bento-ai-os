@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.156.0 — 2026-12-31
+
+- **Pick Claude Code's exact version.** Reported as "for the Claude Code, I don't have an option to select the model with the versions". The list now has each family's newest and its versions: Opus 5.6, 5.5, 5 and 4.8, Sonnet 5.6, 5.5 and 5, Fable 5.2 and 5, Haiku 5.5. It's the same list for the chat, a specialist, a backup, `/model opus 5.5` on a phone and `bento brain` in a terminal.
+- The menu bar shows the version you just chose, not the one that gave the last answer.
+
 ## 0.155.0 — 2026-12-31
 
 - **A chat is a tree you can go back into.** Asked for as "go back up and take another route … like the GitHub branch but in the chat". **Go from here** under any earlier answer takes another way from it, and what came after is kept. An app built in the chat goes back to the version it had there.
