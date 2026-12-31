@@ -300,9 +300,8 @@ def test_the_how_to_gets_a_picture_and_a_video_and_the_note_comes_first():
     came back as one timeline; told first and by kind, it searched YouTube and Wikimedia and
     showed steps, a picture, a video and a table."""
     assert "YouTube video (search the web" in stage.BIG_LINE
-    door = (ROOT / "agentos/executors.py").read_text()
-    seg = door[door.index("stage_note = \"\""):][:900]
-    assert "+ stage_note + dept_note" in seg
+    from agentos.turncontext import ORDER
+    assert ORDER.index("stage") < ORDER.index("company") < ORDER.index("team"), "told before the lists"
 
 
 # ---------------------------------------------------------------------------

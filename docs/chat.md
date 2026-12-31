@@ -104,6 +104,24 @@ the Store's Connectors tab, and a server that wants a sign-in opens its sign-in 
 
 From a terminal: `bento mcp find github` prints the same list.
 
+## Incognito
+
+Sometimes you want an answer from somebody who doesn't know you: a second look at a plan, or a number you hope is right.
+Press **Incognito** in the box you type in, before the first message. On a phone it's under ⋯.
+
+![A new incognito chat, saying it knows nothing about you and will remember nothing](screenshots/chat/incognito-desk.png)
+
+- **It's told nothing personal.** No soul, memory, facts, skills, goals, company or team, and it has no tool to look them up.
+- **It learns nothing.** Nothing from it goes into your memory, and your other chats can't look it up.
+- **It reasons from the question.** It gives the case for and against, says how sure it is, and asks when one thing about you would change the answer.
+- **The rest works as usual.** The web, files, the Stage, and every question before a step that needs your yes.
+- It stays in your list of chats, marked *incognito*, until you delete it. A chat that has begun can't be switched, so pressing it there starts a new one.
+
+Asked "Someone offers me 300 to teach a class this Sunday, should I say yes?", the ordinary chat said no, because the
+person never books on a Sunday. The incognito one said yes for up to six hours' work, and worked out what 300 comes to an hour.
+
+On Telegram and WhatsApp, send `/incognito`. `/new` goes back to an ordinary chat.
+
 ## Commands
 
 Type `/` for the list.
@@ -116,6 +134,7 @@ Type `/` for the list.
 | `/paths` | every way this chat took |
 | `/edit` | edit your last message |
 | `/new`, `/clear` | a new chat, or wipe this one |
+| `/incognito` | a new chat that ignores what Bento knows about you |
 | `/mode ask`, `auto`, `dont` | how much this chat asks you |
 | `/story question` | answer it as a story on the Stage |
 | `/huddle` | ask a few agents together |

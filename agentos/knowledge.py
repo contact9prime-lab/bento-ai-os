@@ -315,6 +315,9 @@ CLI_LEARN = True
 async def extract_from_turn(cfg: dict, store, cid: str, user_text: str,
                             assistant_text: str, broadcast=None):
     """Fire-and-forget after a chat turn. Must never raise into the caller."""
+    from . import incognito
+    if incognito.on(store, cid):
+        return                      # an incognito chat teaches this machine nothing
     mc = _mem_cfg(cfg)
     if not mc.get("auto_extract", True):
         return

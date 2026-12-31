@@ -59,7 +59,7 @@ function csdGoal(g){
   if(!m)(g.questions||[]).slice(0,1).forEach(q=>ask.push(goalQuestionCard(g,q)));
   const say=m?kNow({small:true,tone:(PURSUIT_NOW[s.state]||PURSUIT_NOW.asleep)[0],icon:(PURSUIT_NOW[s.state]||PURSUIT_NOW.asleep)[1],eyebrow:'Right now',title:s.title,line:s.line||'',
     actions:[held?kBtn('Read it and answer',open,{size:'sm',kind:'primary'}):null,on?kBtn('Pause',()=>csdGo(pursuitDo('pause','','Paused. It does nothing until you say carry on.',{},m.id)),{size:'sm',icon:'k_pause'}):m.state==='paused'?kBtn('Carry on',()=>csdGo(pursuitDo('resume','','\u2713 Working again.',{},m.id)),{size:'sm',kind:'primary'}):null,
-      m.limits?kBtn('Limits',()=>goalLimits(m),{size:'sm',kind:'quiet'}):null].filter(Boolean)}):null;
+      on&&m.allin?goalAllInBtn(m):null,m.limits?kBtn('Limits',()=>goalLimits(m),{size:'sm',kind:'quiet'}):null].filter(Boolean)}):null;
   if(say)say.dataset.side='now';
   const sent=m?[...new Map([...(m.missions||[]),...(m.sent||[])].map(x=>[x.id,x])).values()]:[],aims=(g.aims||[]).filter(a=>a.state!=='done'),done=(g.aims||[]).length-aims.length,has=g.has&&g.has.counts;
   return kStack(top,ask.filter(Boolean).length?csdPart('asks','Needs you',...ask):null,say,

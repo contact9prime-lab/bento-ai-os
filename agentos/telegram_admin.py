@@ -50,6 +50,7 @@ COMMANDS = [
     ("/logs", "[n|search]", "the operator diary, newest last"),
     ("/perms", "", "who has been granted what"),
     ("/new", "[name]", "start a new session; the one before is kept"),
+    ("/incognito", "", "a new session that ignores what I know about you and learns nothing"),
     ("/sessions", "", "your sessions in this chat, with a button to go back to each"),
     ("/resume", "<number|name>", "go back to an earlier session"),
     ("/clear", "", "wipe this session's messages"),
@@ -77,11 +78,11 @@ def office_name_of(cfg: dict) -> str:
 
 # What every enabled chat may use. Administration is not in here: a command the
 # client offers and the bot then refuses is worse than one that was never shown.
-_EVERYONE = {"/help", "/status", "/clear", "/new", "/sessions", "/resume"}
+_EVERYONE = {"/help", "/status", "/clear", "/new", "/incognito", "/sessions", "/resume"}
 
 
 #: Handled by the bridge itself, before the console ever sees them.
-_BRIDGE_OWNED = {"start", "clear", "new", "sessions", "resume"}
+_BRIDGE_OWNED = {"start", "clear", "new", "incognito", "sessions", "resume"}
 #: "/word" or "/word@thisbot" and nothing else — a command being tried, not prose.
 _BARE_COMMAND = re.compile(r"^/[A-Za-z0-9_]{1,32}(@[A-Za-z0-9_]+)?$")
 

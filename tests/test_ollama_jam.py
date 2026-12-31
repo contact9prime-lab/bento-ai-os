@@ -112,7 +112,7 @@ def test_nothing_a_turn_waits_on_calls_the_unbounded_ranking():
         assert "knowledge.semantic_rank(" not in inspect.getsource(mod), mod.__name__
     from agentos import server
     src = inspect.getsource(server._run_chat)
-    assert src.index("reading what I know about you") < src.index("mind=await execmod.mind_note(")
+    assert src.index("reading what I know about you") < src.index("mind=await execmod.mind_parts(")
 
 
 def test_a_window_that_had_to_grow_is_kept_for_that_model(monkeypatch):

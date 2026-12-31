@@ -156,14 +156,14 @@ def _plain_main(lines: list[str]) -> dict:
     return _cut(lines, a, len(lines)) if a else {}
 
 
-def read(text: str, path: str = "", lang: str = "") -> dict:
+def read(text: str, path: str = "", lang: str = "", base: str = "") -> dict:
     """{lang, lines, about, steps, facts, main}. `facts` is [{k, v, tone}], the same rows every time."""
     from . import approvalcard
     text = str(text or "")
     lang = lang or lang_of(path) or "Python"
     lines = text.splitlines()
     got = _python(text) if lang == "Python" else None
-    words = approvalcard.does(text)
+    words = approvalcard.does(text, base)
     sites = list(dict.fromkeys(h.split(":")[0] for h in re.findall(r"https?://([A-Za-z0-9.:-]+\.[A-Za-z]{2,})", text)))[:4]
     if got is None:
         got = {"libs": [], "about": "", "steps": [], "reads": [], "saves": [], "progs": [], "deletes": False, "online": False, "main": _plain_main(lines)}

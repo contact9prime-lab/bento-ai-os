@@ -2697,6 +2697,9 @@ class Toolbox(usersmod.Scoped):
         """One scene of the answer onto the person's Stage (agentos/stage.py). The chat is
         the agent's (`_conv`, injected by the loop), never the model's."""
         from . import stage as stagemod
+        asks = str(spec.pop("how", "") or "")
+        if asks in ("blueprint", "model") and not (spec.get("parts") or spec.get("solids")):
+            return stagemod.how(asks)
         try:
             scene, dropped = stagemod.clean({"kind": kind, "title": title, **spec})
             if scene.get("asset") and not self.store.asset_get(scene["asset"]):
@@ -10324,16 +10327,17 @@ STAGE_TOOL_SCHEMAS = [
         "name": "show_scene",
         "description": "Show ONE scene of your answer on the person's Stage while you answer: "
                        "chart, map (places, or countries with a value), numbers "
-                       "(a few key figures), timeline, steps (a chain: this leads to that), table, image, video "
+                       "(a few key figures), timeline, steps, table, image, video "
                        "(YouTube), film (a short 3D animation, for what moves or gets built), blueprint (a thing "
                        "taken apart) or model (a place or a thing in 3D). Once per scene, in story order. "
                        "Numbers need a source, or illustrative: true.",
         "parameters": {"type": "object", "properties": {
             "kind": {"type": "string", "enum": ["chart", "map", "numbers", "timeline", "steps", "table",
                                                 "image", "video", "film", "blueprint", "model"]},
+            "how": {"type": "string", "enum": ["blueprint", "model"]},
             "title": {"type": "string", "description": "a few words"},
-            "caption": {"type": "string", "description": "one or two sentences: what to notice"},
-            "say": {"type": "string", "description": "read aloud instead"},
+            "caption": {"type": "string", "description": "a sentence or two"},
+            "say": {"type": "string", "description": "read aloud"},
             "source": {"type": "string", "description": "where numbers came from"},
             "illustrative": {"type": "boolean", "description": "the numbers are only an example"},
             "chart_type": {"type": "string", "enum": ["line", "area", "bar", "scatter", "pie"]},

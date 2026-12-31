@@ -340,7 +340,7 @@ DEFAULTS = {
     "memory": {
         "auto_extract": True,
         "model": "",              # a small/fast model works well here, e.g. "ollama/qwen3:4b"
-        "inject_user": 15,        # how many user memories go into the system prompt
+        "inject_user": 24,        # how many user memories go into the system prompt
         "inject_session": 10,     # how many session memories go into the system prompt
         "inject_facts": 12,       # how many knowledge-graph facts go into the system prompt
         "embed_model": "",        # Ollama embedding model for semantic recall; empty = auto-detect

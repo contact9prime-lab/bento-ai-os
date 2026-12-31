@@ -11274,6 +11274,14 @@ body.dev-mobile .chatwrap.rdrawer .cright{border-left:0;box-shadow:none}
 @media (prefers-reduced-motion:no-preference){.chatwrap.rdrawer .cright{animation:crin .18s ease-out}@keyframes crin{from{transform:translateX(24px);opacity:0}}}
 /* what the banner of a goal's chat says is beside it now */
 .chatwrap.right:not(.previewing) .cm-banner.goal{display:none}
+/* An incognito chat looks like one at a glance: the switch filled, a dashed box to type in, and a word in the list. */
+.incogbtn{flex:none;border:1px solid transparent;background:transparent;color:var(--dim);font:inherit;font-size:var(--fs-xs);border-radius:var(--r-full);padding:4px 10px;cursor:pointer;white-space:nowrap}
+.incogbtn:hover{color:var(--txt);background:color-mix(in srgb,var(--txt) 6%,transparent)}
+body .chatwrap .incogbtn[aria-pressed="true"]{background:var(--txt);color:var(--bg2);border-color:var(--txt)}
+.chatwrap.incog #combox{border-style:dashed;border-color:color-mix(in srgb,var(--txt) 45%,transparent)}
+#welcome.incog .chips,#welcome.incog .wl-goal{display:none}
+.conv .incogt{flex:none;font-size:var(--fs-2xs);color:var(--dim);border:1px dashed color-mix(in srgb,var(--txt) 35%,transparent);border-radius:var(--r-full);padding:1px 6px}
+body.phone #combox .incogbtn,body.phone .tb-menu .incogbtn,body.dev-mobile .tb-menu .incogbtn{font-size:var(--fs-md);color:var(--txt);min-height:44px;width:100%;text-align:left;padding:4px 14px;border-radius:var(--r-md)}
 /* The paths of a chat (24zq-chatpaths.js): a tree beside the talk. The cards, buttons and words are the kit's; what is here is the
    tree itself and two columns held side by side. */
 .cpt{flex:1;min-height:0;min-width:0;overflow:auto;background:var(--bg);color:var(--txt);container-type:inline-size}
@@ -14702,7 +14710,7 @@ function kGauges(list){
 function kHolds(rows,o){
   o=o||{};const h=kEl('div','k-holds'+(rows.length?'':' none'));
   if(!rows.length){if(!o.clear)return null;h.append(kIc('check',16),kEl('span','',o.clear));return h}
-  h.append(kEl('div','k-eyebrow','Held up by'));
+  h.append(kEl('div','k-eyebrow',rows.some(r=>r.tone==='warn')?'Held up by':'Worth knowing'));
   rows.forEach(r=>{const li=kEl('div','k-holds-r '+(r.tone==='warn'?'warn':'quiet')),w=kEl('div','k-holds-w');
     w.append(kEl('span','',r.words));if(r.when){const t=kEl('span','k-holds-t');t.append(r.when);w.append(t)}
     li.append(kIc(r.tone==='warn'?'k_alert':'k_info',18),w);if(r.btn)li.append(r.btn);if(r.id)li.dataset.held=r.id;h.append(li)});
@@ -29125,6 +29133,7 @@ function renderChat(body){
                 <option value="auto">Auto</option>
                 <option value="dont">Don't ask</option>
               </select>
+              <button id="incogbtn" type="button" class="incogbtn" aria-pressed="false" onclick="incogToggle()">Incognito</button>
             </div>
             <button id="mic" title="dictate (mic)"></button>
             <button id="send" data-ic="send" disabled>➤</button>
@@ -29203,7 +29212,7 @@ function setRunning(r){running=r;
   $('#spin').classList.toggle('on',r);
   if(r)jarvisOn();else jarvisOff();
   if(!sendBtn)return;
-  input.placeholder=!r?PLACEHOLDER_IDLE:(currentConv&&currentConv===BUILD_CONV)?'An app is being built here. What you send now runs when it ends':PLACEHOLDER_BUSY;
+  input.placeholder=!r?(incogOn()?INCOG_ASK:PLACEHOLDER_IDLE):(currentConv&&currentConv===BUILD_CONV)?'An app is being built here. What you send now runs when it ends':PLACEHOLDER_BUSY;
   syncSend();
 }
 /* One button, two jobs while a turn runs: with something typed it QUEUES that
@@ -29299,7 +29308,7 @@ function send(){
   // as the next turn. Either way the queue strip is the receipt, so no bubble yet.
   if(!wasRunning)userBubble(text,imgs,more.files);
   ws.send(JSON.stringify({type:'chat',text,images:imgs,files:more.files.map(f=>f.path),conversation_id:currentConv,
-    model:more.model||'',now:!!(SEND_NOW&&wasRunning)}));
+    model:more.model||'',incognito:incogTake(),now:!!(SEND_NOW&&wasRunning)}));
   setTimeout(loadConvs,400);   // the server lists it at once; turn_start can be minutes away (a price card, a long history)
   if(!wasRunning)officeChatMirror(currentConv,text);   // the Office shows this conversation too
   draftClear(currentConv);
@@ -29408,6 +29417,7 @@ async function loadConvs(){
     el.querySelector('.t').textContent=(RUNNING.has(c.id)?'● ':'')+(ph?(c.phone.label||c.title||'untitled')
       :run?convWhen(c.created_at||c.updated_at,true):(c.title||'untitled'));
     if(run){el.classList.add('convrun');el.title=c.title||''}
+    if(c.incognito){const o=document.createElement('span');o.className='incogt';o.textContent='incognito';o.title=INCOG_WORDS;el.insertBefore(o,el.querySelector('.del'))}
     if(ph&&c.phone.open){const o=document.createElement('span');o.className='onphone';o.textContent='on the phone';
       o.title='The session that chat is in now';el.insertBefore(o,el.querySelector('.del'))}
     if(chatFromMachine(c))el.classList.add('conv-machine',c.origin==='zero'?'zero':'team');
@@ -29524,7 +29534,7 @@ async function openConv(cid){
   if(typeof chatModeLoad==='function')chatModeLoad(cid);
   const r=await fetch('/api/conversations/'+cid);const d=await r.json();
   if(!feed)return;
-  chatTitle((d.conversation||d).title||'');
+  chatTitle((d.conversation||d).title||'');incogHere(d.incognito);
   curBody=null;curThink=null;curText='';
   feed.innerHTML='';
   const mach=chatMachineOf(d.messages);
@@ -29609,7 +29619,7 @@ function newChat(){
   currentConv=null;curBody=null;curThink=null;curText='';if(stageIsBeside())stageBesideClose();
   officeChatFollow();if(chatRightShown())csdLoad(null);chatPathsBar(null);
   if(feed){feed.innerHTML='';showWelcome()}
-  setRunning(false);
+  INCOG.next=INCOG.here=false;setRunning(false);
   renderQueue();
   loadConvs();
 }
@@ -29646,6 +29656,7 @@ function showWelcome(){
   w.innerHTML=`<h1></h1><p>What do you want to get done?</p><div class="wl-goal"></div><div class="chips"></div>`;
   w.firstChild.textContent=chatHello();chatTitle('');
   goalWelcome(w);
+  setTimeout(incogPaint,0);
   // The empty chat is where somebody types their first message. If nothing can
   // answer it, say so HERE, before they do — not as a red exception afterwards.
   if(typeof curExecutor==='function'&&BRAINS.executors&&!curExecutor())
@@ -30856,6 +30867,7 @@ var CHAT_SLASH=[
   {c:'paths',d:'Every way this chat took: go back, take another, compare'},
   {c:'edit',d:'Edit your last message'},
   {c:'new',d:'Start a new chat'},
+  {c:'incognito',d:'A chat that ignores what Bento knows about you'},
   {c:'clear',d:'Wipe this chat'},
   {c:'mode',a:'ask, auto or dont',d:'How much this chat asks you'},
   {c:'story',a:'question',d:'Answer it as a story on the Stage'},
@@ -31109,6 +31121,7 @@ function chatSlashRun(text){
   else if(c==='paths')chatPathsOpen(currentConv,feed);
   else if(c==='edit')chatEditLast();
   else if(c==='new')newChat();
+  else if(c==='incognito'){if(!incogOn())incogToggle()}
   else if(c==='clear')clearSession();
   else if(c==='mode'){const v={ask:'ask',auto:'auto',dont:'dont',"don't":'dont',account:''}[arg.toLowerCase()];
     if(v===undefined)toast('Say /mode ask, /mode auto or /mode dont');else if(typeof chatModeSet==='function')chatModeSet(v)}
@@ -31710,7 +31723,7 @@ function csdGoal(g){
   if(!m)(g.questions||[]).slice(0,1).forEach(q=>ask.push(goalQuestionCard(g,q)));
   const say=m?kNow({small:true,tone:(PURSUIT_NOW[s.state]||PURSUIT_NOW.asleep)[0],icon:(PURSUIT_NOW[s.state]||PURSUIT_NOW.asleep)[1],eyebrow:'Right now',title:s.title,line:s.line||'',
     actions:[held?kBtn('Read it and answer',open,{size:'sm',kind:'primary'}):null,on?kBtn('Pause',()=>csdGo(pursuitDo('pause','','Paused. It does nothing until you say carry on.',{},m.id)),{size:'sm',icon:'k_pause'}):m.state==='paused'?kBtn('Carry on',()=>csdGo(pursuitDo('resume','','\u2713 Working again.',{},m.id)),{size:'sm',kind:'primary'}):null,
-      m.limits?kBtn('Limits',()=>goalLimits(m),{size:'sm',kind:'quiet'}):null].filter(Boolean)}):null;
+      on&&m.allin?goalAllInBtn(m):null,m.limits?kBtn('Limits',()=>goalLimits(m),{size:'sm',kind:'quiet'}):null].filter(Boolean)}):null;
   if(say)say.dataset.side='now';
   const sent=m?[...new Map([...(m.missions||[]),...(m.sent||[])].map(x=>[x.id,x])).values()]:[],aims=(g.aims||[]).filter(a=>a.state!=='done'),done=(g.aims||[]).length-aims.length,has=g.has&&g.has.counts;
   return kStack(top,ask.filter(Boolean).length?csdPart('asks','Needs you',...ask):null,say,
@@ -31971,6 +31984,31 @@ function chatGoalMini(box,cid,keep,host){
   if(!box||(typeof goalRoot==='function'&&goalRoot()&&goalRoot().contains(box)))return;
   chatGoalPut(box,host||box,cid,keep);
 }
+/* An incognito chat (incognito.py): it answers on the question alone and learns nothing. Chosen before the first message, because a
+   chat that has begun was already answered by somebody who knew you: pressing it there starts a new one. It stands with the brain and
+   the mode, so a phone has it behind ⋯. Faces: GUI and SUI here; `/incognito` on Telegram and WhatsApp; TUI: `/incognito` in `bento chat`. */
+var INCOG={next:false,here:false,list:{}};
+var INCOG_WORDS='Incognito: it ignores what it knows about you, and learns nothing from this chat.';
+var INCOG_ASK='Incognito. Ask anything';
+function incogOn(){return currentConv?INCOG.here:INCOG.next}
+/* a chat was opened, or none is: which kind it is */
+function incogHere(on){INCOG.here=!!on;if(currentConv)INCOG.next=false;incogPaint()}
+function incogPaint(){
+  const on=incogOn(),b=document.getElementById('incogbtn'),w=document.querySelector('.chatwrap');
+  if(w)w.classList.toggle('incog',on);
+  if(b){b.setAttribute('aria-pressed',on);b.title=on?INCOG_WORDS:'A chat that ignores what Bento knows about you, and learns nothing'}
+  if(typeof input!=='undefined'&&input&&!running)input.placeholder=on?INCOG_ASK:PLACEHOLDER_IDLE;
+  const h=document.getElementById('welcome');if(!h||currentConv)return;
+  h.classList.toggle('incog',on);
+  const say=h.querySelector('p');if(say)say.textContent=on?'I know nothing about you in this chat, and I\u2019ll remember nothing from it. Ask me anything.':'What do you want to get done?';
+}
+function incogToggle(){
+  if(!currentConv){INCOG.next=!INCOG.next;incogPaint();if(input)input.focus();return}
+  const want=!INCOG.here;INCOG.next=want;newChat();INCOG.next=want;incogPaint();
+  toast(want?'A new incognito chat. The one before is kept.':'A new chat that knows you again.');if(input)input.focus();
+}
+/* taken by the first message of a chat */
+function incogTake(){const on=!currentConv&&INCOG.next;if(on){INCOG.next=false;INCOG.here=true}return on}
 /* ================= settings app ================= */
 /* ---- preference primitives: every row is label+description left, control right ---- */
 function pGroup(title,rows,o){
@@ -42945,17 +42983,36 @@ function pursuitLimitOpts(k,cur){
   return o;
 }
 function pursuitLimitPick(lim,k,on){const s=kSelect(pursuitLimitOpts(k,lim[k]),String(lim[k]),v=>{lim[k]=+v;if(on)on()});s.dataset.limit=k;return s}
+/* Go all in: one switch that takes the daily limit off, stops the cards and keeps it going until it is done (pursuitallin.py) */
+function goalAllInCard(m,done){
+  const a=m.allin||{},lack=a.without||[];
+  const go=kBtn(a.on?'Turn it off':'Go all in',async()=>{const d=await pursuitDo(a.on?'allin-off':'allin','',a.on?'\u2713 Off. Its limits are back, and it asks you again.':'\u2713 All in. It works until this is done.',{},m.id);
+    if(d){if(done)done();goalLoad()}},{kind:a.on?'':'primary',icon:a.on?'':'zap'});
+  go.dataset.allin=a.on?'off':'on';
+  const c=kCard({title:a.on?(a.watching?'All in, and keeping watch':'All in'):a.title||'Go all in',sub:a.on?(a.watching?'It’s reached. Bento checks that it holds, and starts again if it slips.':'No daily limit and no stopping to ask, since '+a.since+'. Posts, messages and money still wait for you.'):a.words||''},
+    lack.length?kSec({title:'It went on without',sub:'Each needs your yes, and nobody asked you. Turn all in off to be asked.'},kList(lack.slice(0,6).map(x=>({title:x.words,sub:x.why})))):null,kBar({},go));
+  c.dataset.allincard=a.on?'on':'off';return c;
+}
+function goalAllIn(m){const sh=kSheet({title:m.title,actions:[kBtn('Close',()=>sh.close(),{kind:'quiet'})]},goalAllInCard(m,()=>sh.close()))}
 function goalLimits(m){
   const lim={tokens_day:m.limits.tokens_day,looks_day:m.limits.looks_day},st={others:false,fresh:false},u=m.used||{};
   const save=kBtn('Save',async()=>{
     try{const d=await apiJSON('/api/limits/goals',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({limits:lim,goal:m.id,others:st.others,new:st.fresh})});
       sh.close();toast('\u2713 '+d.words);goalLoad()}catch(e){toast(e.message||String(e),{kind:'err'})}},{kind:'primary'});
   save.dataset.limit='save';
-  const sh=kSheet({title:'Limits for this goal',sub:'How much of your AI it may use in a day. Only you can change these.',actions:[kBtn('Cancel',()=>sh.close(),{kind:'quiet'}),save]},
+  const on=m.allin&&m.allin.on,open=m.state==='active'||m.state==='paused',held=m.holds||[],fr=m.free||{};
+  if(on)save.hidden=true;
+  const sh=kSheet({title:'Limits for this goal',sub:'Only you can change these.',actions:[kBtn(on?'Close':'Cancel',()=>sh.close(),{kind:'quiet'}),save]},
+    open?goalAllInCard(m,()=>sh.close()):null,
+    held.length?kSec({title:'On hold',sub:'It was asked for again and again, so Bento stopped it. Let go, it may ask you again.'},kList(held.map(h=>({title:h.words,sub:h.why,
+      meta:[kBtn('Let it go',async()=>{const d=await pursuitDo('unhold','','\u2713 Let go.',{id:h.id},m.id);if(d){sh.close();goalLoad()}},{size:'sm'})]})))):null,
+    ...(on?[]:[
+    open&&fr.words?kCheck('Run its calculations without asking me',!fr.asks,async x=>{if(x&&fr.gap&&!await osConfirm('Let its calculations run with your own access?',fr.words,{confirmText:'Let them run'})){sh.close();return}
+      await pursuitDo(x?'free':'ask','',x?'\u2713 It runs them without asking.':'\u2713 It asks before each one.',{},m.id);goalLoad()}):null,
     kField('AI a day',pursuitLimitPick(lim,'tokens_day'),Number(u.tokens||0).toLocaleString()+' tokens used today'),
     kField('How often Bento looks at it',pursuitLimitPick(lim,'looks_day'),(u.looks||0)+' today'),
     kCheck('Also for my other goals',false,x=>{st.others=x}),kCheck('And for goals I start from now on',false,x=>{st.fresh=x}),
-    kText('With no daily limit a goal thinks as often as it needs to. Your AI plan\u2019s own limit still applies, and what it posts, sends or spends still asks you.'));
+    kText('With no daily limit a goal thinks as often as it needs to. Your AI plan\u2019s own limit still applies, and what it posts, sends or spends still asks you.')]));
 }
 function pursuitPlan(d){
   const v={},lim={...d.limits},num=k=>x=>{lim[k]=+x||0;v.limits=lim};
@@ -73022,7 +73079,7 @@ function goalOne(page){
   const how=g.to_n!=null&&g.progress_words||'';        // what somebody wants to know first is how far they are
   main.append(kHead({strip:true,back:{label:'Goals',on:goalBack},eyebrow:how?g.title:'',title:how?how.charAt(0).toUpperCase()+how.slice(1)+(/[.!?]$/.test(how)?'':'.'):g.title,sub:how?'':g.target,tint:t,pic:roomPic('goal',g.id,'goal:'+g.id),
     facts:[g.mission&&st.words==='Just started'&&(g.mission.missions||[]).length>1?null:kChip(st.words,st.tone),g.left,g.due_words,g.company_name].filter(Boolean),
-    actions:[kBtn('Show me',()=>lookOpen({kind:'goal',id:g.id}),{icon:'sparkles',size:'sm'}),kBtn('Change the goal',()=>goalEditSheet(g),{icon:'k_edit',size:'sm'}),phoneNewsBtn(g.tells,g.title,goalPaint),coSwitch(g.company_name||'')].filter(Boolean)}));
+    actions:[kBtn('Show me',()=>lookOpen({kind:'goal',id:g.id}),{icon:'sparkles',size:'sm'}),kBtn('Change the goal',()=>goalEditSheet(g),{icon:'k_edit',size:'sm'}),g.mission&&g.mission.allin&&g.mission.state==='active'?goalAllInBtn(g.mission):null,phoneNewsBtn(g.tells,g.title,goalPaint),coSwitch(g.company_name||'')].filter(Boolean)}));
   // what it has so far: under the title, or on a goal Bento works on the tab Files, always the same one
   const shelf=g.mission?null:goalShelf(g);if(shelf)main.append(shelf);
   if(g.busy&&!g.mission&&(g.now||{}).kind!=='bento')main.append(kNote('Bento is working on this now: '+g.busy,'ok'));
@@ -73561,12 +73618,13 @@ function goalPaper(m){
   return m.paper?kBar({},kNote('On paper. Orders are written down and nothing is spent. '+m.paper_words),!m.ready?null:kBtn('Use real money',async()=>{if(await osConfirm('Use real money?','Each order asks you first, until you allow a kind. Practice results stay marked as practice.',{confirmText:'Use real money'}))pursuitDo('real','','It asks you before each order.')},{size:'sm',kind:'quiet'})):null;
 }
 function goalLimitsBtn(m){const b=kBtn('Limits',()=>goalLimits(m),{size:'sm',kind:'quiet'});b.dataset.limit='open';return b}
+function goalAllInBtn(m){const a=m.allin||{},b=kBtn(a.on?(a.watching?'All in \u00b7 keeping watch':'All in'):'Go all in',()=>goalAllIn(m),{size:'sm',icon:a.on?'check':'zap'});b.dataset.allin='open';b.setAttribute('aria-pressed',!!a.on);return b}
 function goalPause(){return kBtn('Pause',()=>pursuitDo('pause','','Paused. It does nothing until you say carry on.'),{size:'sm',kind:'quiet',icon:'k_pause'})}
 /* a button on something that holds it up goes to the thing: the question on this page, its limits, the mission, the research */
 function goalHeldGo(g,m,h){
   const a=h.go;if(!a)return null;
   const find=()=>{const r=goalRoot();return r&&(r.querySelector('[data-ask="'+a.arg+'"]')||(a.at?r.querySelector('[data-onnow] [data-mission="'+a.at+'"],[data-atwork] [data-mission="'+a.at+'"]'):null))};
-  const on={resume:()=>pursuitDo('resume','','\u2713 Working again.'),limits:()=>goalLimits(m),research:()=>goalTab('study'),mission:()=>missionOpen(a.arg,true),
+  const on={resume:()=>pursuitDo('resume','','\u2713 Working again.'),limits:()=>goalLimits(m),allin:()=>goalAllIn(m),research:()=>goalTab('study'),mission:()=>missionOpen(a.arg,true),
     ask:()=>{if(kSeek(find()))return;PURSUIT.asks=m.id;GOALS.tab='now';goalPaint();if(kSeek(find()))return;GOALS.tab='way';GOALS.stop='';goalPaint();kSeek(find())}}[a.do];
   return on?kBtn(a.label,on,{size:'sm',kind:h.tone==='warn'?'':'quiet'}):null;
 }
@@ -73584,7 +73642,7 @@ function goalPulse(g,m,inside){
   const c=kNow({small:true,tone,icon,title:s.title,line:yes?'\u201c'+yes.x.title+'\u201d: '+s.line:inside?'':many&&outs.length?outs.length+' missions are out for this goal.':s.line,links:yes?kLinks('',[kInLink('Open this mission',()=>missionOpen(yes.x.id,true),'What it was sent to do, and what it did')]):null,box:s.card?pursuitCardBox(s.card):inside||null,facts:[s.since&&on?kClock(s.since,s.state==='yes'||s.state==='question'?'Waiting ':'For '):'',s.also,PURSUIT.since&&s.state==='asleep'?'New since you looked: '+PURSUIT.since:''].filter(Boolean),
     actions:[...(yes?pursuitYes(yes.ask,true):[]),see,on&&s.state==='asleep'?kBtn('Wake it now',()=>pursuitDo('wake','','It\u2019s looking now.'),{size:'sm'}):null,
       nx&&nx.can&&nx.at?kBtn('Do it now',()=>pursuitDo(nx.yours?'wake':'next-now',nx.title,'It\u2019s on it.'),{size:'sm'}):null,
-      on?goalPause():m.state==='paused'?kBtn('Carry on',()=>pursuitDo('resume','','\u2713 Working again.'),{size:'sm',kind:'primary'}):null].filter(Boolean),held});
+      on&&m.limits?goalLimitsBtn(m):null,on?goalPause():m.state==='paused'?kBtn('Carry on',()=>pursuitDo('resume','','\u2713 Working again.'),{size:'sm',kind:'primary'}):null].filter(Boolean),held});
   c.dataset.pulse=s.state;if(yes)c.dataset.ask=yes.ask.id;return c;
 }
 /* the yes the goal waits for, when it is one of its missions': {ask, x: the mission} */

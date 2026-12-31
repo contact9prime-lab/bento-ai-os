@@ -6300,6 +6300,9 @@ async def api_new_conversation(body: dict | None = None):
     # conversation decides the turn's space, so it has to be decided here too.
     space = str(b.get("space_id") or "") or spacemod.active_for(state["cfg"], surface)
     cid = state["store"].create_conversation(title, origin=origin, space_id=space)
+    if b.get("incognito") is True:
+        from . import incognito
+        incognito.mark(state["store"], cid)
     # Only the account that created it: a conversation lives in that user's own
     # database, so announcing it to every socket would put a stranger's new chat
     # in another person's sidebar.
@@ -6346,7 +6349,8 @@ async def api_phone_session(body: dict):
 async def api_conversation(cid: str):
     store = state["store"]
     # versions: what Edit and Try again kept at each position, for the ‹ 1/2 › switcher
-    out = {"messages": store.get_messages(cid),
+    from . import incognito
+    out = {"messages": store.get_messages(cid), "incognito": incognito.on(store, cid),
            "versions": {str(k): v for k, v in store.versions(cid).items()}}
     with contextlib.suppress(Exception):                                  # a goal's own chat says so, and leads back to it
         from . import goals as goalsmod
@@ -6549,6 +6553,16 @@ async def api_set_conversation_mode(cid: str, body: dict):
             + (" (the account's)" if where == "account" else ""))
     await state["broadcast"]({"type": "chat_mode", "conversation_id": cid, "mode": now, "from": where})
     return {"ok": True, "mode": now, "from": where}
+
+
+@app.put("/api/conversations/{cid}/incognito")
+async def api_set_conversation_incognito(cid: str, body: dict):
+    """An incognito chat (incognito.py), chosen by the person before its first message. No tool reaches this."""
+    from . import incognito
+    why = incognito.LATE if cid in state["turns"] else incognito.choose(state["store"], cid, bool((body or {}).get("on")))      # a turn that has begun counts
+    if why:
+        return JSONResponse({"error": why}, status_code=404 if why.startswith("no such") else 409)
+    return {"ok": True, "incognito": incognito.on(state["store"], cid), "words": incognito.WORDS}
 
 
 @app.delete("/api/conversations/{cid}")
@@ -29583,6 +29597,20 @@ async def api_pursuit_do(pid: str, body: dict):
         elif act == "disallow":
             if not pursuitallow.off(store, p["id"], str(b.get("id") or ""), now=now):
                 raise pm.PursuitError("that isn't allowed any more already")
+        elif act == "unhold":
+            # one permission of this goal's agents that was held: let go by the person, on the goal itself (holds.py)
+            from . import holds
+            h = next((x for x in holds.of_goal(store, p) if x["id"] == str(b.get("id") or "")), None)
+            if not h or not store.quarantine_release(h["id"], "once"):
+                raise pm.PursuitError("that isn't on hold any more")
+            pm.note(store, p["id"], "you", f"You let go of what was on hold: {holds.phrase(h)}.", now)
+            holds.drop_settled(store, now)
+            pm.wake(store, p["id"], "You let go of a hold", now)
+        elif act in ("allin", "allin-off"):
+            # the person's switch for "don't stop, don't ask, get it done" (pursuitallin.py)
+            from . import pursuitallin
+            (pursuitallin.turn_on if act == "allin" else pursuitallin.turn_off)(state["cfg"], store, p["id"], now)
+            _pursuits_soon(usersmod.current() or "")
         elif act in ("free", "ask"):
             # its calculations: one yes for the mission, or a question each time (pursuitfree.py)
             from . import pursuitfree
@@ -29594,7 +29622,7 @@ async def api_pursuit_do(pid: str, body: dict):
         elif act == "floor":
             pursuitallow.set_floor(store, p["id"], str(b.get("read") or ""), str(b.get("path") or ""), b.get("low"), now)
         else:
-            raise pm.PursuitError("pause, resume, wake, rethink, end, reached, say, redirect, back, next, skip, confirms, paper, real, disallow, floor, free or ask")
+            raise pm.PursuitError("pause, resume, wake, rethink, end, reached, say, redirect, back, next, skip, confirms, paper, real, disallow, floor, free, ask, unhold, allin or allin-off")
     except pm.PursuitError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
     return _pursuit_changed(p, act)
@@ -31068,6 +31096,7 @@ async def _run_chat(cid: str, data: dict):
     if engine != "aria":
         model = engine
     result = {"content": "", "steps": [], "tokens": {"input": 0, "output": 0}}
+    told: dict = {}      # what the brain knew when it answered (turncontext.py)
     exec_sid = ""        # the executor session this reply was given in (carry_over)
     # Nothing set to answer is a state of the machine, not a failure of the
     # turn: say so in a sentence with a door, before anything is saved, billed
@@ -31353,7 +31382,8 @@ async def _run_chat(cid: str, data: dict):
                 env, cfg, toolbox, store, evsend, approver, conversation_id=cid, surface=_surface,
                 space_id=_space, text=text,
                 # what the built-in lead's prompt carries: memory, graph, skills, servers
-                mind=await execmod.mind_note(cfg, toolbox, store, _space, cid, text))
+                mind=await execmod.mind_parts(cfg, toolbox, store, _space, cid, text))
+            told = env.told                          # what it knew when it answered, for the X-ray (turncontext.py)
             run = execmod.Run(engine=model)
             turns[cid] = {"agent": None, "task": asyncio.current_task(),
                           "model": model, "executor": run, "uid": owner}
@@ -31593,6 +31623,7 @@ async def _run_chat(cid: str, data: dict):
             if _wants:                       # where it will be, said before it is there
                 await evsend({"type": "making", "kind": _wants, "message": _making.SAYS[_wants]})
             result = await agent.run(history)
+            told = agent.told
     except asyncio.CancelledError:
         # force-stopped (user abort escalation / shutdown): keep whatever streamed,
         # still close the turn cleanly below
@@ -31669,7 +31700,8 @@ async def _run_chat(cid: str, data: dict):
         if not fb_next and not data.get("_goal"):
             with contextlib.suppress(Exception):
                 from . import chatgoal
-                goal_card = chatgoal.after(cfg, store, cid, typed, result.get("steps"))
+                from . import incognito
+                goal_card = None if incognito.on(store, cid) else chatgoal.after(cfg, store, cid, typed, result.get("steps"))
         try:
             if fb_next:
                 raise _FallingBack()
@@ -31688,6 +31720,7 @@ async def _run_chat(cid: str, data: dict):
                                # the session that saw this reply: what the next turn
                                # resumes, and where it knows it must start telling
                                **({"exec_session": exec_sid} if exec_sid else {}),
+                               **({"told": told} if told else {}),
                                **({"engine_model": result["engine_model"]}
                                   if result.get("engine_model") else {}),
                                **({"model": model} if model and not result.get("engine") else {}),
@@ -33434,6 +33467,9 @@ async def ws_endpoint(ws: WebSocket):
                         state["cfg"], _surface)
                     cid = state["store"].create_conversation(title, origin=origin,
                                                              space_id=_space)
+                    if data.get("incognito") is True:
+                        from . import incognito
+                        incognito.mark(state["store"], cid)
                     await send({"type": "conversation", "id": cid, "title": title,
                                 "origin": origin, "space_id": _space})
                 # claim before the task starts, stamped with the owner so a

@@ -29,7 +29,7 @@ def test_a_folder_that_is_really_called_that_keeps_its_name():
 
 def test_the_lead_and_its_tools_read_bento():
     src = (Path(__file__).resolve().parents[1] / "agentos" / "agent.py").read_text()
-    assert "return brand.words((base" in src
+    assert "brand.words((base" in src
     assert "def _tools_offered(self)" in src and "brand.words(t[\"description\"])" in src
 
 

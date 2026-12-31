@@ -313,10 +313,16 @@ The same reading is used everywhere your own agent answers, whichever AI is behi
 | A schedule | yes | yes, read only | no | yes | no, each run starts fresh |
 | A specialist handed a piece of work | its own | yes | the thread it was called from | on request | the task it was given |
 | A linked team's or a Zero's task | no | no | no | no | no |
+| An [incognito chat](chat.md#incognito) | no | no | its own turns | no | yes |
+| A goal Bento works on, each time it thinks | the company's principles | what is pinned and what fits the goal | no | what fits the goal | its own record |
 | An app's own AI (`appLLM`, `appChat`) | no | no | no | no | only what the app sends |
 
-- Memory is searched for what fits your message. When there are more than fifteen memories, pinned
-  ones always go in and the rest are the closest matches.
+- Memory is searched for what fits your message. When there are more than twenty-four memories, pinned
+  ones always go in, then those that share your words, then the closest in meaning, then the newest.
+- What Bento knows about you is said before its own rules, and is never left out for lack of room. When something
+  has to go, a whole part of the rules goes, and Logs says which.
+- **See it for yourself.** ⌖ X-ray under an answer has *What it was told*. In a terminal,
+  `bento context "When do invoices go out?"` lists each part and its size, and `--all` prints the text.
 - After each turn a small pass keeps what was worth keeping: facts about you, facts about the
   project you're in, this chat's working notes, and links for the graph. It also corrects a memory
   you contradicted.

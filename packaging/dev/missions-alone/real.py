@@ -8,7 +8,7 @@ asked to sort 24 notes, the lead did it in its own turn in 21 s.) The records ar
 back, how many tokens each took (that is what the daily limit is set from), and whether anything
 went out without a yes. `--case shut` is a goal about a market that is closed when it starts, with a plan
 already kept in Goals: it has to read that plan and study now, never sleep until the market opens (reported
-with exactly that). Add `--from-goal` to press Start on that goal instead of saying it in chat. `--say "words"` runs any other request, with no
+with exactly that). Add `--all-in` to go all in as soon as it starts (it counts the cards that came up: none should). Add `--from-goal` to press Start on that goal instead of saying it in chat. `--say "words"` runs any other request, with no
 files (the money case: "I have $100…", no broker connected, so nothing can be bought). `--change "words" N` rewrites the
 goal's finish to those words and that number as soon as a mission is out, and says yes to what it says happens to each mission. The last line is the page in words, as `bento mission show` prints it."""
 import asyncio
@@ -99,8 +99,16 @@ async def main():
                 return
             pid, end, shown = rows[0]["id"], time.time() + MINUTES * 60, set()
             change = sys.argv[sys.argv.index("--change") + 1:][:2] if "--change" in sys.argv else []
+            went, seen_cards = "--all-in" not in sys.argv, set()
             while time.time() < end:
                 v = does.api(f"/api/pursuits/{pid}")
+                if not went and v["state"] == "active":
+                    went = bool(does.api(f"/api/pursuits/{pid}/do", {"action": "allin"}))
+                    print(f"  {time.strftime('%H:%M:%S')} ALL IN", flush=True)
+                for c in [v["status"].get("card")] if v["status"].get("card") else []:
+                    if str(c) not in seen_cards:
+                        seen_cards.add(str(c))
+                        print(f"  {time.strftime('%H:%M:%S')} A CARD CAME UP: {v['status'].get('line')}", flush=True)
                 out = [m for m in v["missions"] if m["standing"]["state"] in ("working", "yes")]
                 if change and out:
                     print(f"  {time.strftime('%H:%M:%S')} THE GOAL CHANGES to “{change[0]}” with {len(out)} out: {[m['title'] for m in out]}", flush=True)
@@ -124,6 +132,8 @@ async def main():
                     break
                 await asyncio.sleep(4)
         v = does.api(f"/api/pursuits/{pid}")
+        if "--all-in" in sys.argv:
+            print(f"  all in: {len(seen_cards)} cards came up, {len(v['waiting'])} wait for the person {[(a['kind'], a['title'][:60]) for a in v['waiting']]}, went on without {[x['words'] for x in v['allin']['without']]}", flush=True)
         for a in v["aims"]:
             print(f"  smaller goal {a['state']:<6}{a['title'][:70]}  {a['words'] or a['done_when']}" + (f"  → {a['came'][:140]}" if a["came"] else ""), flush=True)
         for m in v["missions"]:

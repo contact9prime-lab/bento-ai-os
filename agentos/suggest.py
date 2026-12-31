@@ -328,7 +328,7 @@ def _person_messages(store, since: float, limit: int = 700) -> list:
         "SELECT m.id, m.conversation_id AS cid, m.role, substr(m.content, 1, 600) AS head, "
         "substr(m.content, -260) AS tail, m.created_at, COALESCE(c.origin,'user') AS origin "
         "FROM messages m JOIN conversations c ON c.id = m.conversation_id "
-        "WHERE m.created_at >= ? ORDER BY m.created_at DESC LIMIT ?", (since, limit)).fetchall()
+        "WHERE COALESCE(c.incognito,0)=0 AND m.created_at >= ? ORDER BY m.created_at DESC LIMIT ?", (since, limit)).fetchall()
     return [dict(r) for r in rows if str(r["origin"]) not in gapsmod.SKIP_ORIGINS
             and not str(r["origin"]).startswith("build")]
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.157.0 — 2026-12-31
+
+- **Chat knows you again.** Reported as "the chat experience is degraded over a period of time, I'm not sure why". Bento's own rules had grown until your memory, facts, skills and connected services no longer fitted behind them, so since about 24 December Claude Code was told none of it. What it knows now comes before the rules and is never cut. The same seven questions went from 5 right to 7, from 97 seconds of waiting to 37, and from 31 look-ups to 2.
+- Memories and skills are picked for the question even with no local model to rank them, and a skill you name ("the weekly numbers") is used.
+- **Goals hear you too.** Something you say in any chat ("never on a Sunday") now reaches a goal's thinking each time it thinks. It was read once, when the goal began.
+- An answer's X-ray says what it was told, and `bento context "question"` shows it in a terminal.
+- **Incognito chat.** Asked for as "an incognito mode to ignore these personalizations, so it can be very rational". It's told nothing about you, learns nothing, and argues both sides. It stands beside the model in the chat box, and it's `/incognito` on Telegram and WhatsApp.
+- **Go all in on a goal.** Asked for as "do not stop, go all in to get me my results, it keeps on popping". No daily limit and no pop-ups. It decides small things itself and tells you, goes on without what it may not do, and keeps watch once it's reached. Posts, messages and money still wait for you.
+- **Limits** on a goal's page now also shows what's on hold, with a button to let it go.
+- Fixed: a script that only named your own workspace was said to reach Bento's own data, so it asked every time.
+
 ## 0.156.0 — 2026-12-31
 
 - **Pick Claude Code's exact version.** Reported as "for the Claude Code, I don't have an option to select the model with the versions". The list now has each family's newest and its versions: Opus 5.6, 5.5, 5 and 4.8, Sonnet 5.6, 5.5 and 5, Fable 5.2 and 5, Haiku 5.5. It's the same list for the chat, a specialist, a backup, `/model opus 5.5` on a phone and `bento brain` in a terminal.
