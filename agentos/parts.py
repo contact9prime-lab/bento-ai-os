@@ -176,6 +176,11 @@ async def work_on_goal(tb, _conv: str = "", **a) -> str:
     on = next((p for p in pursuit.listing(tb.store) if p["title"].lower() == pursuit.plain(a.get("title"), 90).lower() and goalwork._open(p)), None)
     if on:
         return f"[error] “{on['title']}” is already being worked on (mission {on['flow']}). Use mission_tell to change it."
+    if _conv and not _pursuit_draft(a, tb.cfg, tb.store).get("goal_id"):       # not one it would be tied to anyway
+        from . import chatgoal
+        kept = chatgoal.meet(tb.store, _conv, str(a.get("title") or ""), str(a.get("target") or ""))
+        if kept:
+            return kept
     try:
         p = pursuit.create(tb.cfg, tb.store, {**_pursuit_draft(a, tb.cfg, tb.store), "conversation_id": _conv, "wanted": pursuit.said_in(tb.store, _conv)})
     except pursuit.PursuitError as e:

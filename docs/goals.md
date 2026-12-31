@@ -347,6 +347,23 @@ how often Bento looks (every week, every day, or never on its own). **Look now**
 
 There are no streaks and no points. A missed step is a reason to change the plan.
 
+## What it found out
+
+Before it acts, Bento studies: up to a few dozen questions, answered on the web and by your agents. **Study** on the goal's page
+gives you the outcome first.
+
+- **One sentence**: what it all says about reaching your goal.
+- **Three to five findings**, each with the numbers it rests on drawn, and what it changes in what Bento does.
+- **By subject**: the rest in a few groups. Press a group for its answers, and an answer for the notes.
+- **The notes and sources** are kept whole, one press away. **All of it as one paper** opens the lot.
+
+![A goal's Study: one sentence, three findings with their numbers drawn and what each changes, then the subjects](screenshots/goal-study.png)
+
+![The same Study on a phone: the sentence, then the first finding with its bars](screenshots/goal-study-phone.png)
+
+A number is only shown when it is in the notes. If a summary has one that isn't, you get the notes' own first sentence instead, and no
+picture. What nobody could find out is listed at the end. A study from before this is put into words the first time you open it.
+
 ## What it has
 
 A goal's page keeps this in one place: [Files, Built, Findings and Remembered](goal-thinking.md#what-it-has),

@@ -242,11 +242,13 @@ def thoughts(store, p: dict, now: float, limit: int = 20) -> list[dict]:
 # ---- what it stands on --------------------------------------------------------------------------
 
 def research(cfg: dict | None, store, p: dict) -> dict:
-    from . import pursuitstudy
-    v = pursuitstudy.view(cfg, store, p)
+    from . import pursuitstudy, studysum
+    v, by = pursuitstudy.view(cfg, store, p), {r["id"]: r for r in pursuitstudy.rows(store, p["id"])}
     for q in v["questions"]:
         q["sources"] = list(dict.fromkeys(u.rstrip(".,;") for u in _URL.findall(q["answer"] or "")))[:8]
-    return v
+        t = studysum.told(by[q["id"]])
+        q.update(notes=pursuitstudy.notes(q["answer"]) if q["sources"] else q["answer"], title=t.get("title") or "", say=t.get("say") or q["short"], figure=t.get("figure"))
+    return {**v, "sum": studysum.view(p, list(by.values()))}
 
 
 def folder(cfg: dict, p: dict) -> Path:
@@ -302,7 +304,9 @@ def part(cfg: dict, store, p: dict, which: str = "now", now: float | None = None
         return "\n".join(out + ([f"NEXT: {nxt['title']}. {nxt['sub']}"] if nxt else [])) or "It hasn't decided anything yet."
     if which == "research":
         v = research(cfg, store, p)
-        return "\n".join([f"{v['done']} of {v['all']} questions answered."] + [f"- {q['q']}\n    {q['answer'] or ('not answered yet' if q['state'] not in ('done', 'none') else 'nothing found')}" for q in v["questions"]]
+        from . import pursuitstudy, studysum
+        said = studysum.text(p, pursuitstudy.rows(store, p["id"]))
+        return "\n".join(([said, "", "The notes behind it:"] if said else []) + [f"{v['done']} of {v['all']} questions answered."] + [f"- {q['q']}\n    {q['answer'] or ('not answered yet' if q['state'] not in ('done', 'none') else 'nothing found')}" for q in v["questions"]]
                          + ([f"Written up in {v['file']}"] if v["file"] else []))
     if which == "data":
         v = data(cfg, store, p)

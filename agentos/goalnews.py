@@ -789,6 +789,22 @@ def _message(g: list, channel: str, store, own: bool = True) -> dict:
     return {"text": f"{mark} {last['of']}\n\n{body}", "rows": [], "opts": [], "kind": last["kind"], "heard": f"You told them about “{last['of']}” ({last['refs'][0]}): {said}"}
 
 
+def again(store, channel: str, chat: str, items: list[str], now: float | None = None) -> dict | None:
+    """The first of these questions once more, with its buttons or numbers, under an answer about its goal: "what's the holdup?" asked from a
+    phone is answered where it was asked. {text, rows}, or None when none of them is a question this phone can answer."""
+    ensure(store)
+    now = time.time() if now is None else now
+    asked = [n for n in news(store, now) if n["kind"] == "ask" and not n.get("asks") and n["item"] in items]
+    asked.sort(key=lambda n: items.index(n["item"]))
+    if not asked:
+        return None
+    m = _message(asked[:1], channel, store)
+    more = len(items) - 1
+    _put(store, asked[0], channel, "sent", now, f"{int(now * 1000)}-again", str(chat), m["heard"])
+    store.db.commit()
+    return {"text": m["text"] + (f"\n\n{more} more wait{'s' if more == 1 else ''} on this goal. They come after this one." if more > 0 else ""), "rows": m["rows"]}
+
+
 # -- what the person does with it -----------------------------------------------------------------
 
 def by_number(store, channel: str, chat: str, text: str, now: float | None = None) -> dict | None:

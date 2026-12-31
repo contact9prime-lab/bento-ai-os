@@ -226,7 +226,9 @@ def paper(cfg: dict, store, p: dict, known: list[dict]) -> str:
     rel = f"missions/{p['flow']}/00-what-is-known.md"
     at, home = os.path.join(ws, rel), os.path.join(ws, f"missions/{p['flow']}")
     qs = [r for r in rows(store, p["id"]) if r["state"] in ("done", "none")]
-    body = [f"# What is known: {p['title']}", ""]
+    from . import studysum
+    said = studysum.text(pm.get(store, p["id"]) or p, rows(store, p["id"]))
+    body = [f"# What is known: {p['title']}", ""] + ([said, "", "# The notes", ""] if said else [])
     body += [x for r in qs for x in (f"## {r['q']}", "", f"_{PLACES[r['place']]}" + (", not found_" if r["state"] == "none" else "_"), "", r["answer"].strip(), "")]
     body += ["# What Bento had already", ""] + [x for k in known for x in (f"## {k['title']}", "", k["text"], "")] if known else []
     try:
@@ -243,13 +245,23 @@ def paper(cfg: dict, store, p: dict, known: list[dict]) -> str:
         return ""
 
 
+def bare(text: str) -> str:
+    """Words without the marks they were written in: a card that says **not run** reads as a file somebody opened by mistake."""
+    return re.sub(r"\*\*|__(?=\S)|(?<=\S)__|`", "", re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", str(text or "")))
+
+
+def notes(answer: str) -> str:
+    """The notes without the list of addresses they end on: the page has those as links of their own."""
+    t = str(answer or "")
+    cut = re.search(r"(?im)(^|(?<=[.!?)])\s)\W*sources?\W*:\W*(?=https?://|$)", t)
+    return t[:cut.start()].strip() if cut and cut.start() > 4 else t
+
+
 def first_words(answer: str, n: int = 220) -> str:
     """The start of an answer as a person reads it: whole sentences, with none of the marks it was written in."""
-    t = re.sub(r"```.*?```", " ", str(answer or ""), flags=re.S)
-    t = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", t)
+    t = re.sub(r"```.*?```", " ", notes(answer), flags=re.S)
     t = re.sub(r"(?m)^\s*(?:#{1,6}|[-*+]|\d+[.)]|>)\s+", "", t)
-    t = re.sub(r"\*\*|__|`", "", t)
-    return pm.whole(t, n)
+    return pm.whole(bare(t), n)
 
 
 def view(cfg: dict | None, store, p: dict) -> dict:

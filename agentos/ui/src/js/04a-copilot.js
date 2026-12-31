@@ -249,6 +249,7 @@ function miniFeed(box,opts){
       clearWorking();
       box.appendChild(errBox(ev));scroll();
     },
+    goalCard(ev,cid){clearWorking();chatGoalMini(box,cid,ev.card);scroll()},
     end(ev){clearWorking();actSync();hud=null;if(body&&typeof fileChips==='function')fileChips(body);body=null;think=null;if(opts.onEnd)opts.onEnd(text);text=''},
   };
 }
@@ -442,7 +443,8 @@ async function initCopilot(w,panel){
       :(m.meta||{}).goal_work?`<div data-goal-msg="${esc(m.id||'')}"></div>`
       :m.role==='assistant'?(/^\[huddle ·/.test(m.content||'')&&typeof huddleCard==='function'
         ?huddleCard(huddleParse(m.content),null,false,'huddle')
-        :mfWho(((m.meta||{}).speaker)||'')+`<div class="mf-body body">${md(m.content||'')}</div>`):'').join('');
+        :mfWho(((m.meta||{}).speaker)||'')+`<div class="mf-body body">${md(m.content||'')}</div>${chatGoalKeep(m)?`<div data-goal-card="${esc(m.id||'')}"></div>`:''}`):'').join('');
+    box.querySelectorAll('[data-goal-card]').forEach(x=>{const m=msgs.find(y=>y.id===x.dataset.goalCard);x.removeAttribute('data-goal-card');if(m&&panel._cid)chatGoalMini(box,panel._cid,chatGoalKeep(m),x)});
     // what a goal ran is drawn, never read out as an answer (14j-goalran.js)
     box.querySelectorAll('[data-goal-msg]').forEach(x=>{const m=msgs.find(y=>y.id===x.dataset.goalMsg),el=m&&goalRan(m);if(el)x.replaceWith(el);else x.remove()});
     if(typeof fileChips==='function')fileChips(box);
@@ -457,7 +459,7 @@ async function initCopilot(w,panel){
   // a panel that gets its height after its messages, or another height, stays at the newest one while you're there
   if(typeof ResizeObserver==='function')new ResizeObserver(()=>{if(STICK.has(feedEl)&&STICK.get(feedEl)!==false)stickDown(feedEl)}).observe(feedEl);
   async function replay(cid){
-    feedEl.innerHTML='';thread=[];from=0;
+    feedEl.innerHTML='';thread=[];from=0;panel._cid=cid;
     if(shared&&OFFICE_CHAT.retitle)OFFICE_CHAT.retitle(cid);
     startersEl.style.display=cid?'none':'';
     if(!cid)return;

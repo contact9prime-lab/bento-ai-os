@@ -168,7 +168,7 @@ function goalParts(g,acts){
   if(tabs.length>1)box.append(kTabs(tabs,tab,goalTab));
   const pane=kStack();pane.dataset.part=tab;box.append(pane);
   if(tab==='now')goalThought(pane,g);
-  else if(tab==='study')pane.append(kText(live?'What it had to know before it acted, and what it found out. Press one to read it.':'What it found out.'),pursuitStudy(m));
+  else if(tab==='study')pane.append(pursuitStudy(m));
   else if(tab==='think'){const b=goalBelief(g);if(b)pane.append(b);pane.append(pursuitThinks(m))}
   else if(tab==='way')pane.append(goalWay(g,live));
   else if(tab==='came')goalCame(pane,g,live);

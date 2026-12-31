@@ -93,6 +93,12 @@ async def answer(store, cfg: dict, toolbox, *, cid: str, text: str, surface: str
         # available, the next one on the person's list (fallback.py), as at the desk.
         engine, model, exec_model = execmod.resolve_engine(cfg), cfg.get("default_model") or "", ""
         tried: list = []
+        from . import chatgoal
+        if mine:                    # the goal this is about, as at the desk; a phone's chat is about whichever was named last
+            try:
+                chatgoal.hear(cfg, store, cid, text)
+            except Exception:       # noqa: BLE001
+                pass
         # a question or a step this phone was just sent (goalnews.py) isn't in the conversation
         from . import goalnews as _news
         # only the owner answers what a goal said: in a group it talks in, somebody else's words are theirs (`mine`)
@@ -126,9 +132,31 @@ async def answer(store, cfg: dict, toolbox, *, cid: str, text: str, surface: str
             model, exec_model = (nxt["model"], "") if engine == "aria" else (model, nxt.get("model") or "")
         _usage.turn(store, cfg, out["model"], out["tokens"], surface=surface, conversation_id=cid,
                       cost_usd=out.get("cost_usd"))
-        return {"reply": out["said"] or NO_TEXT, "steps": out["steps"], "meta": out["meta"]}
+        card = None
+        if mine:
+            try:
+                card = chatgoal.after(cfg, store, cid, text, out["steps"])
+            except Exception:       # noqa: BLE001
+                pass
+        return {"reply": out["said"] or NO_TEXT, "steps": out["steps"], "meta": {**out["meta"], **({"goal": card} if card else {})}}
     finally:
         _k.turn_ended()
+
+
+def waits(store, cfg: dict, channel: str, chat: str, cid: str, meta: dict) -> dict | None:
+    """What goes after an answer about a goal: the thing it waits for, with the buttons or numbers that answer it."""
+    from . import chatgoal, goalnews
+    keep = (meta or {}).get("goal") or {}
+    if not keep.get("id") or keep.get("twin"):
+        return None
+    try:
+        got = chatgoal.card(cfg, store, keep["id"], cid) or {"waits": []}
+        keys = ["mission:" + w["ask"]["id"] for w in got["waits"] if w.get("ask")]
+        by = {i["key"]: i["id"] for i in store.brief_items(limit=80) if i["state"] in ("open", "later")}
+        items = [by[k] for k in keys if k in by] + [w["brief"]["id"] for w in got["waits"] if w.get("brief")]
+        return goalnews.again(store, channel, chat, items) if items else None
+    except Exception:                                                # noqa: BLE001
+        return None
 
 
 async def brief_answer(bridge, bid: str, action: str, choice: str = "", who=None) -> str:

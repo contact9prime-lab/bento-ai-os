@@ -87,12 +87,15 @@ function stageEvent(ev){
     STAGE.scenes=[{id:ev.id,seq:ev.seq,scene:ev.scene}];STAGE.at=0;STAGE.tab='now';STAGE.held=0;
     stageQuestion();
   }
-  const w=typeof WM!=='undefined'&&WM.wins.get('stage');
+  const big=ev.scene&&ev.scene.kind==='big';if(big&&stageIsBeside())stageBesideClose(true);          // a finished picture takes the whole Stage
+  const w=stageBody();
   if(!w&&!stageAuto()){return}
   // follow the story as it arrives, unless the person just stepped back to look
   if(Date.now()>STAGE.held)STAGE.at=STAGE.scenes.findIndex(s=>s.id===ev.id);
   if(STAGE.at<0)STAGE.at=STAGE.scenes.length-1;
-  if(!w){openApp('stage');}
+  // while you're in the chat it was asked in, it stands beside it (24lb); else in its own window
+  if(!w&&!big&&currentConv===ev.conversation_id&&stageBeside()){STAGE.tab='now';stagePaint()}
+  else if(!w){openApp('stage');}
   else{STAGE.tab='now';stagePaint();}
   if(Date.now()>STAGE.held)stageSay(ev.scene);
 }
@@ -104,7 +107,7 @@ function stageFill(ev){
   if(ev.models){stagePaintIfOpen();return}     // real models were found for its solids: the drawing is mounted again with them
   document.querySelectorAll('.bp-art').forEach(art=>{if(art._bp&&art._bp.sc===old)bpRefill(art._bp,ev.scene)});
 }
-function stagePaintIfOpen(){const w=typeof WM!=='undefined'&&WM.wins.get('stage');if(w)stagePaint()}
+function stagePaintIfOpen(){if(stageBody())stagePaint()}
 function stageToApp(aid,ev){
   let frames=document.querySelectorAll('iframe[src^="/api/apps/'+aid+'/page"]');
   const post=()=>document.querySelectorAll('iframe[src^="/api/apps/'+aid+'/page"]').forEach(f=>{
@@ -133,8 +136,10 @@ function stageSay(sc){
 }
 
 /* ---------- opening a story ---------- */
-async function stageOpen(cid,answer_to,at){
+async function stageOpen(cid,answer_to,at,from){
   try{await stageFetch(cid,answer_to,at);
+    if((from||stageIsBeside())&&!STAGE.scenes.some(s=>s.scene.kind==='big')&&stageBeside(from)){STAGE.tab='now';STAGE.held=Date.now()+15000;return stagePaint()}
+    if(stageIsBeside())stageBesideClose(true);
     STAGE.tab='now';STAGE.held=Date.now()+15000;if(!WM.wins.get('stage'))openApp('stage');if(typeof bigArrive==='function')bigArrive();
     const w=WM.wins.get('stage');if(w){focusWin(w);stagePaint()}else openApp('stage');
   }catch(e){toast('could not open that story: '+(e.message||e))}
@@ -144,7 +149,7 @@ async function stageOpen(cid,answer_to,at){
 function stageChip(cid,answer_to,n){
   const el=sEl('div','handoff stage-chip');
   el.append(sEl('span','ho-what','▶ Shown on the Stage'),sEl('span','ho-note',n+' scene'+(n===1?'':'s')));
-  const b=sEl('button','ho-go','Play');b.onclick=()=>stageOpen(cid,answer_to,0);el.append(b);
+  const b=sEl('button','ho-go','Play');b.onclick=()=>stageOpen(cid,answer_to,0,b);el.append(b);
   el.dataset.key=cid+':'+answer_to;return el;
 }
 function stageChipUpdate(cid,answer_to,n){
@@ -190,9 +195,12 @@ async function stageAttach(cid){
 var STAGE_KIND={chart:'Chart',map:'Map',numbers:'Key numbers',timeline:'Timeline',steps:'How it works',
   table:'Table',image:'Picture',video:'Video',film:'Film',blueprint:'Blueprint',model:'3D model',big:'Picture'};
 var STAGE_HUE={chart:255,map:200,numbers:280,timeline:170,steps:320,table:225,image:30,video:350,film:265,blueprint:205,model:32};
+/* it isn't on any screen any more: nothing plays on */
+function stageQuiet(){stageMusic(false,true);STAGE.playing=false;if(typeof bigStop==='function')bigStop();if(typeof reelStop==='function')reelStop()}
 async function renderStage(body,w){
   body.classList.add('stage-body');
-  if(w&&w.app&&!w.app.onClose)w.app.onClose=()=>{stageMusic(false,true);STAGE.playing=false;if(typeof bigStop==='function')bigStop();if(typeof reelStop==='function')reelStop()};
+  if(w&&w.app&&!w.app.onClose)w.app.onClose=()=>{if(!stageIsBeside())stageQuiet()};
+  if(stageIsBeside())stageBesideClose(true);                            // opened on its own: it comes along (24lb)
   if(!STAGE.lib)stageLoadLib();
   stagePaint(body);
 }
@@ -204,7 +212,8 @@ async function stageLoadLib(){
     stagePaintIfOpen();
   }catch(e){STAGE.lib={stories:[],boards:[],error:String(e.message||e)};stagePaintIfOpen()}
 }
-function stageBody(){const w=WM.wins.get('stage');return w&&w.el.querySelector('.wbody')}
+function stageBody(){if(typeof stageIsBeside==='function'&&stageIsBeside())return SBESIDE.el;const w=typeof WM!=='undefined'&&WM.wins.get('stage');         // a story saved as a page has neither
+  return w&&w.el.querySelector('.wbody')}
 
 function stagePaint(body){
   body=body||stageBody();if(!body)return;
@@ -2127,7 +2136,7 @@ function bpTour(st){
 function bpTourStop(st){if(st.tour){clearTimeout(st.tour);st.tour=null}}
 
 /* ---------- X-ray: this machine's own record of an answer or a run, as a blueprint ---------- */
-async function stageXray(q,label){
+async function stageXray(q,label,from){
   let d;
   try{d=await apiJSON('/api/stage/xray?'+new URLSearchParams(q).toString())}
   catch(e){toast('could not X-ray it: '+(e.message||e));return}
@@ -2135,13 +2144,14 @@ async function stageXray(q,label){
   STAGE.cur={cid:q.conversation||d.conversation_id||'',answer_to:'xray:'+(q.answer_to||q.run||''),
     question:label||d.scene.subject||'',parent:null,deeper:{},versions:[],xray:q};
   STAGE.scenes=[{id:'xray',seq:1,scene:d.scene}];STAGE.at=0;STAGE.tab='now';STAGE.held=Date.now()+600000;
+  if((from||stageIsBeside())&&stageBeside(from))return stagePaint();          // beside the chat it was pressed in (24lb)
   const w=typeof WM!=='undefined'&&WM.wins.get('stage');
   if(w){focusWin(w);stagePaint()}else openApp('stage');
 }
 function xrayButton(q,label){
   const b=sEl('button','xray-btn','⌖ X-ray');
   b.title='Take this apart: who did what, every decision the gate made, what it cost';
-  b.onclick=e=>{e.stopPropagation();stageXray(q,label)};return b;
+  b.onclick=e=>{e.stopPropagation();stageXray(q,label,b)};return b;
 }
 /* It goes in the row with Copy and Try again (10i chatBar takes it in when that row is made later). */
 function xrayPut(msgEl,b){(msgEl.querySelector(':scope>.mbar')||msgEl).append(b)}

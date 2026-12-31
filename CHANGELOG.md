@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.154.0 — 2026-12-31
+
+- **Ask any chat what holds a goal up, and answer it there.** Reported as "the chat should be intuitive enough to ask for the permissions if missing". An answer about a goal now ends with how it stands and a button for each thing it waits for: a question, a step, a permission on hold. It works in a new chat, the prompt bar, Telegram and WhatsApp.
+- **A permission on hold asks you once.** Agents that asked ten times with nobody there were put on hold, and nothing ever asked again. The goal now asks *Let this goal run code?* on its page, in your Brief and on your phone. One yes lets it go and takes away the reason.
+- **A chat moves to the goal it's about.** Its plan is known from then on and its status is on top. Say something you already have as a goal, and Bento says so before it makes a second one.
+- **X-ray and Stage stories open beside the chat**, with a button for a window of their own. A phone opens them in the Stage.
+- **A goal's Study is a summary first.** Reported as "the findings is all very verbatim". One sentence, three to five findings with their numbers drawn and what each changes, then the subjects. The notes and sources are one press away, and a number that isn't in the notes is never shown.
+
 ## 0.153.0 — 2026-12-31
 
 - **Highstair, a town that looks like a photograph.** Asked for as "the town must go through these renders to make it look real". A hill town under the mountains at the blue hour: a sky worked out from the sun, clouds with depth, snow where slopes can hold it, a river that runs round its rocks, cloth flags in your departments' colours, and the last pink light on the peaks. Open it from Towns. Your own town doesn't change until you do.

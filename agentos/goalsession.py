@@ -62,7 +62,8 @@ def gist(text: str, n: int = 420) -> str:
     said = pm.said_whole(text or "")[2]
     lines = [x.strip() for x in said.splitlines() if x.strip()]
     rows = [x for x in lines if x.startswith("|")]
-    out = " ".join(x.lstrip("#>*- ").strip() for x in lines if not x.startswith("|"))
+    from .pursuitstudy import bare
+    out = " ".join(bare(x).lstrip("#>*- ").strip() for x in lines if not x.startswith("|"))
     if not out.strip() and rows:
         k = max(1, len(rows) - 2)
         out = f"A table of {k} row{'' if k == 1 else 's'}."

@@ -29,6 +29,10 @@ def about(store, cid: str) -> dict:
         g = goals.chat_index(store).get(cid)
         if g:
             return {**out, "kind": "goal", "id": g["id"]}
+        from . import chatgoal
+        g = chatgoal.of(store, cid)                # an ordinary chat that is about one (chatgoal.py)
+        if g:
+            return {**out, "kind": "goal", "id": g["id"], "tied": True}
     origin = str(row["origin"] or "")
     if origin.startswith("copilot:ua_") and store.get_app(origin[11:]):
         return {**out, "kind": "app", "id": origin[11:]}

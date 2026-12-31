@@ -287,7 +287,7 @@ def test_versions_and_a_story_that_holds_its_own():
 def test_the_theater_and_its_music():
     js, css = JS.read_text(), (ROOT / "agentos/ui/src/css/31-stage.css").read_text()
     assert "STAGE_CHORDS" in js and "localStorage.getItem('stage.music')==='1'" in js, "off until turned on"
-    assert "w.app.onClose=()=>{stageMusic(false,true)" in js, "the music stops with the window"
+    assert "w.app.onClose=()=>{if(!stageIsBeside())stageQuiet()}" in js, "the music stops with the window"
     # nothing inside a drawing animates forever: Chrome on Wayland painted the map twice
     import re
     for rule in re.findall(r"\.st-[a-z-]+\{[^}]*animation:[^}]*infinite[^}]*\}", css):
