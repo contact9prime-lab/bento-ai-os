@@ -10327,14 +10327,14 @@ STAGE_TOOL_SCHEMAS = [
         "name": "show_scene",
         "description": "Show ONE scene of your answer on the person's Stage while you answer: "
                        "chart, map (places, or countries with a value), numbers "
-                       "(a few key figures), timeline, steps (a chain: this leads to that), table, image, video "
+                       "(a few key figures), timeline, steps, table, image, video "
                        "(YouTube), film (a short 3D animation, for what moves or gets built), blueprint (a thing "
                        "taken apart) or model (a place or a thing in 3D). Once per scene, in story order. "
                        "Numbers need a source, or illustrative: true.",
         "parameters": {"type": "object", "properties": {
             "kind": {"type": "string", "enum": ["chart", "map", "numbers", "timeline", "steps", "table",
                                                 "image", "video", "film", "blueprint", "model"]},
-            "how": {"type": "string", "enum": ["blueprint", "model"], "description": "asks how to make one; shows nothing"},
+            "how": {"type": "string", "enum": ["blueprint", "model"]},
             "title": {"type": "string", "description": "a few words"},
             "caption": {"type": "string", "description": "one or two sentences: what to notice"},
             "say": {"type": "string", "description": "read aloud instead"},

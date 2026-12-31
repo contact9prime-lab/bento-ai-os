@@ -1457,6 +1457,15 @@ def own_folder(cfg: dict, store, flow: str, real: str, kinds=None) -> bool:
 
 #: What a mission may save in its folder after reading the web: things to read, never something that runs.
 NOTES = {".md", ".txt", ".csv", ".tsv", ".json", ".yaml", ".yml", ".log"}
+#: A page is one of them when nothing in it runs and nothing is loaded from elsewhere (an address it loads can carry words out). Links are fine.
+PAGES = {".html", ".htm", ".svg", ".css"}
+_RUNS = re.compile(r"<\s*(?:script|iframe|frame|object|embed|form|base|link|meta[^>]*http-equiv|foreignobject|use\b[^>]*//)|[\s\"'/]on[a-z]+\s*=|(?:java|vb)script\s*:|@import|data\s*:\s*text/html"
+                   r"|(?:src|srcset|poster|background|data|action|formaction|xlink:href|ping)\s*=\s*[\"']?\s*(?:[a-z][a-z0-9+.-]*:)?//|<image[^>]*href|url\(\s*[\"']?\s*(?:[a-z][a-z0-9+.-]*:)?//|&#|\\\\[0-9a-f]", re.I)
+
+
+def only_to_read(path: str, text) -> bool:
+    """A page with no script, no form and nothing from another address."""
+    return Path(str(path)).suffix.lower() in PAGES and isinstance(text, str) and len(text) < 400_000 and not _RUNS.search(text)
 
 
 def is_brief_item(item: dict) -> bool:

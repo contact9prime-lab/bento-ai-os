@@ -26,8 +26,9 @@ LIMIT = 40_000
 RULES_LIMIT = 19_000
 #: never left out, in the order they are said
 KEEP = ("base", "you", "request", "knows", "reply", "who")
-#: the others, in the order they are said; `LEAST` is the order they go in when there is no room
-ORDER = (*KEEP, "company", "team", "skills", "services", "apps", "stage", "missions", "machine", "windows", "finding", "linked", "zero", "pool", "recordings")
+#: all of them, in the order they are said (how to show an answer is near the top: said last, a how-to came back as one timeline); `LEAST` is
+#: the order they go in when there is no room
+ORDER = ("base", "you", "request", "knows", "who", "reply", "stage", "company", "team", "skills", "services", "apps", "missions", "machine", "windows", "finding", "linked", "zero", "pool", "recordings")
 LEAST = ("recordings", "pool", "windows", "apps", "linked", "machine", "zero", "finding", "stage", "missions", "services", "team", "skills", "company")
 LABELS = {"base": "Where it is and what it can touch", "you": "Who it is", "request": "About this request", "knows": "What it knows", "reply": "How to work and answer", "who": "Who does the work",
           "company": "Your company", "team": "Your team", "skills": "Skills", "services": "Connected services", "apps": "What your apps can do", "stage": "Files and the Stage", "missions": "Missions and schedules",

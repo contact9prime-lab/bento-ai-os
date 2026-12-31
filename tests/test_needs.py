@@ -245,7 +245,7 @@ def test_both_leads_read_it_first_and_find_tools_says_the_same():
     door = (ROOT / "agentos" / "executors.py").read_text()
     a, b = door.index("def open_team_door("), door.index("def _pool_note(")
     body = door[a:b]
-    assert body.index("_needs.line(") < body.index("route = _ways.line("), "a recorded way goes in front of it"
+    assert body.index("_needs.line(") < body.index("asked = _ways.line("), "a recorded way goes in front of it"
     assert "_needs.general_note(prefix)" in door and "+ _needs.general_note()" in agent, "any kind of work"
     assert "find_services" in door[door.index("CAPABILITY_DOOR_TOOLS ="):door.index("CAPABILITY_DOOR_TOOLS =") + 200]
     assert '"delegate" in door and not only and text' in body, "never a linked team's or a Zero's task"

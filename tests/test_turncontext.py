@@ -54,7 +54,7 @@ def test_everything_it_knows_arrives_and_before_the_rules(home):
     for x in ("Maya teaches wheel basics", "Never book anything on a Sunday", "Maya —teaches→ Wheel basics"):
         assert x in sent, x
     order = [p["key"] for p in env.told["parts"]]
-    assert order.index("knows") < order.index("who") < order.index("stage") and order[:2] == ["base", "you"]
+    assert order.index("knows") < order.index("who") < order.index("reply") < order.index("stage") < order.index("company") and order[:2] == ["base", "you"]
     assert env.told["memories"] == 24 and env.told["facts"] >= 1 and env.told["skills"] == 30 and not env.told["left_out"]
     assert "24 memories" in tc.in_words(env.told)
 

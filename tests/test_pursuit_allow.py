@@ -433,7 +433,7 @@ def test_after_reading_the_web_a_mission_still_saves_its_notes_and_nothing_else(
         return pdp.decide_tool(who, tool, {"path": path, "content": "x"}, "risky", base_risk=tb.base_risk(tool, {"path": path, "content": "x"}), surface="task", taint=taint, flow=flow)
     good = f"missions/{p['flow']}/notes.md"
     assert ask(good).effect == "allow" and ask(str(tmp_path / good)).effect == "allow"
-    for bad in ("notes.md", f"missions/{p['flow']}/../other/notes.md", f"missions/{p['flow']}/.hidden/a.md", f"missions/{p['flow']}/run.sh", f"missions/{p['flow']}/page.html", "missions/another/notes.md"):
+    for bad in ("notes.md", f"missions/{p['flow']}/../other/notes.md", f"missions/{p['flow']}/.hidden/a.md", f"missions/{p['flow']}/run.sh", f"missions/{p['flow']}/page.htmlx", "missions/another/notes.md"):
         d = ask(bad)
         assert d.effect == "ask" and d.rule == "taint", bad
     assert ask(good, flow="").rule == "taint" and ask(good, flow="another").rule == "taint"
@@ -444,7 +444,7 @@ def test_after_reading_the_web_a_mission_still_saves_its_notes_and_nothing_else(
     script = f"missions/{p['flow']}/run.sh"
     pursuitfree.on(w.store, p["flow"])
     assert ask(script).effect == "allow"
-    for bad in ("run.sh", f"missions/{p['flow']}/../other/run.sh", f"missions/{p['flow']}/.hidden/run.sh", f"missions/{p['flow']}/out/run.sh", f"missions/{p['flow']}/page.html", "missions/another/run.sh"):
+    for bad in ("run.sh", f"missions/{p['flow']}/../other/run.sh", f"missions/{p['flow']}/.hidden/run.sh", f"missions/{p['flow']}/out/run.sh", f"missions/{p['flow']}/page.htmlx", "missions/another/run.sh"):
         assert ask(bad).rule == "taint", bad
     assert ask(script, flow="").rule == "taint" and ask(script, flow="another").rule == "taint"
     w.cfg["security"] = {"taint": "strict"}

@@ -1860,10 +1860,12 @@ class PDP(usersmod.Scoped):
                     return g
         return None
 
-    def _mission_folder(self, flow: str, resource: str) -> bool:
+    def _mission_folder(self, flow: str, resource: str, args: dict | None = None) -> bool:
         from . import pursuit
         try:
-            return pursuit.own_folder(self.cfg, self.store, flow, _fs_real(resource, self.cfg.get("workspace", ""))[3:])
+            real = _fs_real(resource, self.cfg.get("workspace", ""))[3:]
+            page = pursuit.only_to_read(real, (args or {}).get("content"))
+            return pursuit.own_folder(self.cfg, self.store, flow, real, pursuit.PAGES if page else None)
         except Exception:                                            # can't tell: the ceiling stands
             return False
 
@@ -2311,7 +2313,7 @@ class PDP(usersmod.Scoped):
         # a mission that works by itself saving notes in the one folder the person gave it when they
         # started it. Only this ceiling is lifted: the mission's own grant still has to allow it below.
         own = bool(taint and watched and mode == "ask" and not standing and action == "fs.write" and ctx.get("flow")
-                   and ctx.get("tool") == "write_file" and self._mission_folder(str(ctx["flow"]), resource))
+                   and ctx.get("tool") == "write_file" and self._mission_folder(str(ctx["flow"]), resource, ctx.get("args")))
         if standing:
             ctx["_standing"] = standing
         elif own:

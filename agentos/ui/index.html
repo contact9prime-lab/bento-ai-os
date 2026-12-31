@@ -29616,10 +29616,10 @@ async function openConv(cid){
 }
 function newChat(){
   if(typeof taskDeskLeaving==='function')taskDeskLeaving(null);
-  currentConv=null;curBody=null;curThink=null;curText='';if(stageIsBeside())stageBesideClose();INCOG.next=INCOG.here=false;
+  currentConv=null;curBody=null;curThink=null;curText='';if(stageIsBeside())stageBesideClose();
   officeChatFollow();if(chatRightShown())csdLoad(null);chatPathsBar(null);
   if(feed){feed.innerHTML='';showWelcome()}
-  setRunning(false);
+  INCOG.next=INCOG.here=false;setRunning(false);
   renderQueue();
   loadConvs();
 }

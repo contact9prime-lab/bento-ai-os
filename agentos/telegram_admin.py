@@ -82,7 +82,7 @@ _EVERYONE = {"/help", "/status", "/clear", "/new", "/incognito", "/sessions", "/
 
 
 #: Handled by the bridge itself, before the console ever sees them.
-_BRIDGE_OWNED = {"start", "clear", "new", "sessions", "resume"}
+_BRIDGE_OWNED = {"start", "clear", "new", "incognito", "sessions", "resume"}
 #: "/word" or "/word@thisbot" and nothing else — a command being tried, not prose.
 _BARE_COMMAND = re.compile(r"^/[A-Za-z0-9_]{1,32}(@[A-Za-z0-9_]+)?$")
 

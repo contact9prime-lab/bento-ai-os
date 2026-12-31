@@ -358,9 +358,9 @@ def test_the_door_has_the_memory_tools_and_says_where_memory_lives():
     assert "Never keep it in your own memory files" in rule
     src = (Path(__file__).parent.parent / "agentos/executors.py").read_text()
     door = src[src.index("def open_team_door("):src.index("def _pool_note(")]
-    assert door.index("finish_line()") < door.index("stage_note + dept_note"), \
-        "near the top: a rule at the end of a long context is the one not followed"
-    assert door.rstrip().endswith("capability_note() + mind\n    return token")
+    from agentos.turncontext import KEEP, ORDER
+    assert ORDER.index("knows") < ORDER.index("reply") < ORDER.index("company"), "near the top: a rule at the end of a long context is the one not followed"
+    assert {"knows", "reply"} <= set(KEEP) and "_tc.compose(" in door, "and what it knows is never what gets left out"
 
 
 def test_both_leads_are_told_to_finish_the_job():
