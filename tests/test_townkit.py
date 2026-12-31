@@ -212,7 +212,7 @@ def test_every_ready_made_town_fits_by_the_games_own_rule():
                 json.dumps({"table": town.table(), "towns": {k: v[0] for k, v in towns.items()}}))
     assert out == []
     # the castle is a place to put your own town in: opening it keeps what somebody built
-    assert [k for k, (p, _) in towns.items() if townkit.is_look(p)] == ["emberwick"]
+    assert [k for k, (p, _) in towns.items() if townkit.is_look(p)] == ["emberwick", "highstair"]
     for k, (p, _) in towns.items():
         if townkit.is_look(p):
             continue

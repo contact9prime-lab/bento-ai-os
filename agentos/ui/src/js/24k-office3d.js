@@ -1098,8 +1098,8 @@ function of3DrawNow(){
   of3BoardPaint();
   if(OF3.island)islTick(now);
   tuShadow(now);
-  OF3.r.render(OF3.scene,OF3.cam);OF3.at=performance.now();
-  of3Overlay(now);
+  if(typeof trOn==='function'&&trOn()&&TR.u)trRender(now);else OF3.r.render(OF3.scene,OF3.cam);
+  OF3.at=performance.now();of3Overlay(now);
   OF3.dirty=false;
 }
 /* Is anything in the 3D view still moving? The Office's loop asks officeMoving() for
@@ -1396,6 +1396,7 @@ function of3Overlay(now){
   if(c){const q=of3Project(of3W(c.x+c.w/2,c.y,OF3_SLAB+.75));
     of3Place(of3Door(of3El('files','of3-files',`FILES${O.newFiles?` <em>${O.newFiles}</em>`:''}`),'Files your agents made',of3FilesOpen),q.x,q.y)}
   Object.entries(OF3.el).forEach(([k,e])=>{if(!e._seen&&!k.startsWith('card:')){e.remove();delete OF3.el[k]}});
+  if(typeof trApart==='function')trApart();
 }
 /* A card over every room: its name, how many are in it, how many are working, and
    their faces. A department of thirty is four desks and this card. */

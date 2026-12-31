@@ -516,6 +516,7 @@ _STARTERS = {
     "sunstone-wells": ("Sunstone Wells", "Sand, clay walls and flat roofs round a cool square.", "desert", _square, 2),
     "frostlight": ("Frostlight", "Log houses with red roofs in deep snow.", "snow", _fields, 2),
     "copper-reach": ("Copper Reach", "A city on green canals, copper roofs and gardens round a monument.", "copper", _gardens, 3),
+    "highstair": ("Highstair", "A hill town under the mountains at the blue hour, drawn like a photograph.", "peak", None, 0),
 }
 
 

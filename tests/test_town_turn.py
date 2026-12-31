@@ -84,7 +84,7 @@ def test_it_opens_from_the_front_as_it_always_did():
               + "const a=tuDir([1,.45,1]),s0=tuSide();OF3.yaw=Math.PI;const b=tuDir([1,.45,1]);console.log(JSON.stringify([a,s0,b,tuSide()]))")
     assert r[0] == [1, .45, 1] and r[1] == 0
     assert r[2][0] == pytest.approx(-1) and r[2][2] == pytest.approx(-1) and r[2][1] > .45 and r[3] == 1, "from behind a little higher, to see over the castle"
-    assert "if(s&&D>GR_NEAR)" in GRAND, "and in front of the hills, which stood where the eye would have been"
+    assert "close=GR.view&&GR.view.near||GR_NEAR;if(s&&D>close)" in GRAND, "and in front of the hills, which stood where the eye would have been"
     assert "tuHome()" in OFFICE3D and "TU.free=false" in _fn(TURN, "tuHome"), "the whole-town button is the front again, and the next drag turns"
 
 

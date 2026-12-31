@@ -292,6 +292,7 @@ function islHouse(st,bag,panes,rnd,x,y0,z,rot,w,d,floors,wall,roof,room,within){
   // where a chimney ends, so it can smoke while this district is at work (24tb)
   const chim=(px,py,pz)=>{if(room&&typeof ISL_FX==='object'){const v=new T.Vector3(px,py,pz).applyMatrix4(m);ISL_FX.chims.push({room,x:v.x,y:v.y,z:v.z})}};
   const pane=(px,py,pz,face,big)=>panes.push({m:m.clone().multiply(new T.Matrix4().makeTranslation(px,py,pz)).multiply(new T.Matrix4().makeRotationY(face)).multiply(new T.Matrix4().makeScale(1,big||1,1)),room});
+  if(GR.view&&GR.view.real&&islSet().grand&&TR.tree)return trHouse(bag,rnd,m,{r:['g','t','t','f'][Math.floor(rnd()*4)],h:Math.min(3,floors)},w*1.3,d*1.25,.3,{pane,chim});
   if(st==='gothic'||st==='timber'&&islSet().grand)return grHouse(bag,panes,rnd,m,w,d,floors,wall,roof,pane,chim);
   if(islSet().grand)return gvHouse(st,bag,rnd,m,w,d,floors,wall,roof,pane,chim);
   if(st==='cube'){            // the islands: white cubes, flat roofs, a dome in the district's colour
@@ -565,7 +566,7 @@ function islWorld(S,still,L,v){
     const M=line.length,r=line.map((p,i)=>{const a=i/M*Math.PI*2;let rr=Math.hypot(p[0],p[1]);
       while(rr<40&&islCore(sh,Math.cos(a)*rr,Math.sin(a)*rr)<.15)rr+=.08;return rr});
     let w=r.slice();for(let pass=0;pass<4;pass++)w=w.map((x,i)=>Math.max(r[i],(w[(i+M-1)%M]+x*2+w[(i+1)%M])/4));
-    sh.wallR=w.map(x=>x+.25);
+    sh.wallR=w.map(x=>x+.25+(typeof trOn==='function'&&islSetOf(isl).view==='peak'?1.7:0));      // room outside the districts for what departments bring
   }
   if(grand)grLand(sh);
   if(setName==='forest'&&!grand){
@@ -579,7 +580,7 @@ function islWorld(S,still,L,v){
   const dist=(x,z)=>islDist(sh,x,z);
   const height=(x,z)=>{const d=dist(x,z);if(sh.crag)return grHeight(sh,x,z,d,top);const k=islSmooth(-.05,.55,d);return top-(top+1.5)*Math.pow(k,.8)};
   ISL.height=height;
-  const bag=islBag(),obst=[];
+  const bag=islBag(),obst=[];TR.land=bag;
   // extent of the town (what the camera frames) and of the ground (what is drawn)
   let x0=-4,x1=4,z0=-4,z1=4;
   sh.rooms.forEach(q=>{x0=Math.min(x0,q.dx-3,q.cx-4);x1=Math.max(x1,q.dx+3,q.cx+4);z0=Math.min(z0,q.dz-3,q.cz-4);z1=Math.max(z1,q.dz+3,q.cz+4)});
@@ -675,6 +676,7 @@ function islWorld(S,still,L,v){
       islHouse(SET.house,bag,panes,rnd,x,height(x,z)-.04,z,rot,.6+rnd()*.3,.54+rnd()*.24,low?1:Math.min(hi,1+Math.floor(rnd()*(made===1?2:hi))),wall,roof,r);
     }
   });
+  if(typeof gwTown==='function')gwTown(S,{bag,sh,free,lowAt,spots,obst,top,height,SET,onPath,offRail});      // what each department brings (24tp)
   // the canal city fills every free street with houses; the others leave fields and woods
   if(setName==='canals'){
     for(let tries=0,made=0;tries<2600&&made<70;tries++){
@@ -744,13 +746,13 @@ function islWorld(S,still,L,v){
     const bm=islM(Math.cos(gate)*(gw+.86),top-.05,Math.sin(gate)*(gw+.86),-gate);
     islBox(bag,1.1,.06,.5,0,0,0,'#8a6a4f',bm);
   }
-  if(grand){grPlace(S,bag,sh,top);if(GR.view.snow)grFirs(bag,rnd,free,top,obst,spots,lowAt)}
+  if(grand){grPlace(S,bag,sh,top);if(GR.view.snow&&!GR.view.real)grFirs(bag,rnd,free,top,obst,spots,lowAt)}
   // ---- street lamps round the plaza and along each street; halos come on at dusk ----
   ISL.halos=[];
   {
     const at=[];for(let i=0;i<10;i++){const a=i/10*Math.PI*2+.31;at.push([Math.cos(a)*(sh.plaza-.1),Math.sin(a)*(sh.plaza-.1)])}
     sh.rooms.forEach(q=>{const l=Math.hypot(q.cx,q.cz)||1;[.55,.78].forEach(f=>at.push([q.cx*f+(-q.cz/l)*.5,q.cz*f+(q.cx/l)*.5]))});
-    if(SET.grand)grBulbs(S,at.slice(0,10),top);
+    if(SET.grand&&!GR.view.real)grBulbs(S,at.slice(0,10),top);
     const lamps=at.filter(p=>height(p[0],p[1])>top-.02);
     const head=new T.InstancedMesh(new T.SphereGeometry(.045,12,8),new T.MeshBasicMaterial({color:'#fff1c9',toneMapped:false}),Math.max(1,lamps.length));
     lamps.forEach((p,i)=>{const pole=new T.CylinderGeometry(.018,.025,.62,8);pole.translate(p[0],top+.31,p[1]);islAdd(bag,pole,null,'#3a3f4a');
@@ -889,7 +891,7 @@ function islWorld(S,still,L,v){
       uSunCol:{value:new T.Color('#fff2d6')},uNight:{value:0},uFoam:{value:SET.foam},uRain:{value:0},uNz:fx.uNz,uCover:fx.uCover,uDay:fx.uDay,uWind:fx.uWind,uMist:fx.uMist,uMistCol:fx.uMistCol,uFogD:{value:0},uFogC:{value:new T.Color('#8a5a86')}};
     if(SET.grand)GR.fog=u;
     const mat=new T.ShaderMaterial({uniforms:u,vertexShader:ISL_WATER_V,fragmentShader:OF3.hq?islWaterF():islWaterLite()});
-    const sea=new T.Mesh(new T.PlaneGeometry(400,400),mat);sea.rotation.x=-Math.PI/2;sea.position.y=ISL.sea;sea.userData.keep=1;S.add(sea);
+    const sea=new T.Mesh(new T.PlaneGeometry(400,400),mat);sea.rotation.x=-Math.PI/2;sea.position.y=ISL.sea;sea.userData.keep=1;S.add(sea);ISL.seaMesh=sea;
     ISL.water=u;
   }
   // ---- light: a sky, a sun and the bounce from the ground, all set by the hour (islLight) ----
@@ -903,6 +905,7 @@ function islWorld(S,still,L,v){
   sun.target.position.set(off[0],0,off[1]);
   ISL.lights={hemi,sun,span,off};
   islLight();
+  if(typeof trReady==='function')trReady(S);
   islControls();
 }
 /* A gondola: long, black, curled at both ends; the one that carries work has its gondolier. */
@@ -954,8 +957,8 @@ function islLight(){
   if(SET.grand)grLight(night,top,hor);
   if(ISL.lamp)ISL.lamp.material.emissiveIntensity=.3+night*3;
   if(ISL.shellPane)ISL.shellPane.emissiveIntensity=Math.max(0,night-.15)*1.4;
-  (ISL.halos||[]).forEach(h=>h.material.opacity=Math.max(0,night-.25)*.9);
-  if(ISL.heads)ISL.heads.material.color.set(night>.3?'#fff1c9':'#c9ccd4');
+  (ISL.halos||[]).forEach(h=>h.material.opacity=typeof trOn==='function'&&trOn()?0:Math.max(0,night-.25)*.9);
+  if(ISL.heads&&!(typeof trOn==='function'&&trOn()))ISL.heads.material.color.set(night>.3?'#fff1c9':'#c9ccd4');
   islLightWeather();
   ISL.hourShown=Math.floor(h*4);ISL.busySig='';
   islWindows();
@@ -1062,7 +1065,7 @@ function islWanted(){
 function islDesignHTML(v){
   const isl=(v.office&&v.office.island)||{},max=v.max_houses||12,cur=islSetName(isl),sets=v.settings||{};
   const rows=v.rooms.filter(r=>r.kind==='dept').map(r=>{const n=officeHouses(isl,r);
-    return `<div class="of-row isl-row"><span class="isl-dn">${esc(r.name)}</span>
+    return `<div class="of-row isl-row"><span class="isl-dn">${esc(r.name)}${r.brings_words?`<small>${esc(r.brings_words)}</small>`:''}</span>
       <button class="endbtn isl-hb" data-ih="${esc(r.name)}" data-d="-1" aria-label="One house fewer in ${esc(r.name)}"${n<=0?' disabled':''}>−</button>
       <b class="isl-n" aria-label="${n} houses">${n}</b>
       <button class="endbtn isl-hb" data-ih="${esc(r.name)}" data-d="1" aria-label="One more house in ${esc(r.name)}"${n>=max?' disabled':''}>+</button></div>`}).join('');

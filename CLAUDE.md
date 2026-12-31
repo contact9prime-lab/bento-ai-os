@@ -5430,6 +5430,26 @@ worlds, with your agents inside … install or put in our own town … customize
 Measured: script 0.56 ms a frame with 31 people and 28 buildings. A headless machine draws the full look at under one frame a second, so drive the
 controls with `--quality low` and take only the pictures in high.
 
+**A town can be drawn the way a photograph is taken** (`24to-townreal.js`, `real:1` on a view in `GV`: `peak`, the ready-made Highstair; `docs/island.md`, `tests/test_town_real.py`,
+live run `packaging/dev/towns/real.py`). Asked for with a list of ten render techniques and "the town must go through these renders to make it look real". Nine rules:
+- **It is one view, and the others are untouched** (`trOn`). It needs `OF3.hq`; without it the same hill is drawn by 24tj's plain path, with no bridge, since there is no far bank.
+- **The scene is drawn into a buffer with its depth and finished after** (`trRender`): sky light from a height map of the town (`trHeights`), window light (`trWarmth`), air, clouds,
+  bloom. So no material of three.js was changed. Anything new that must cast window light is a `GR.panes` or `GR.glow` entry before `trReady`.
+- **Physics is plain functions tested in Node**: `trCollapse`/`trFits` (which house beside which), `trSky`/`trSunAt`, `trFlow`, `trClothStep`. A new tile needs its line in `trFits`.
+- **The sun's height decides everything** (`trLight`, called by grLight): never a colour typed for an hour. `ISL.base` is what the weather bends afterwards.
+- **A slope taken from the card's own texture blending is stripes** (256 steps between texels): `nN` reads texels by hand, and rock noise is worked out with its slope (`nD`).
+- **Every division in a shader that can meet a zero is guarded**: one NaN at a silhouette became a glowing scratch through the bloom.
+- **Every plot on the hill is settled first and then only as many are built as the company needs** (`share`), so a new department adds houses and moves none.
+- **A tree on the town's land goes in `TR.tree`, any other stays in its bag** (`TR.land`): the game's thumbnails once planted a fir in the Brain. Found by walking, not by a still.
+- **From low down names cover each other**: `trApart` lifts the one behind, with a line to its room, in every grand town. One that would go over `TR_LIFT` steps aside until you come
+  closer, never one that waits for the person. A tree in a bag of one-sided walls carries both its sides (`trFirGeo` `both`).
+Not seen here: a real graphics card. On software drawing a frame takes 2 to 4 s at 1440x900.
+
+**More departments, more town** (`office.KINDS`/`GROWS`/`THINGS`, `brings`/`grows`, `r.brings` in `view`, `24tp-towngrow.js`; same docs and test). Asked for as "we need to add more
+objects to the towns, so more departments get added". What a department brings is decided on the server, so the page, the design panel and `bento office island` agree; the page only
+finds the spot. Spots are taken after the houses, from their own dice, so nothing that stood there moves. They go on the lawn beside the department's own street first: that lawn grew
+with every department and stood empty. A new thing needs its word in THINGS, a painter (`TG_DRAW` or `GW_DRAW`) and a size; the test compares all three.
+
 **The Town is turned, moved over and walked in, and from the front it is unchanged** (`24tm-townturn.js`, `24tn-townwalk.js`, `37f`/`37g` css,
 water in `24tb`; `docs/island.md`, `tests/test_town_turn.py`, live run `packaging/dev/towns/walk.py [--town emberwick] [--phone]`). Asked for as "I am
 not able to rotate on the town and the experience is a bit slow … I dont want the town to change", "water in the town is still" and "I am not able to
