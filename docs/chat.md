@@ -66,7 +66,7 @@ chat.
 
 On a phone the tree fills the screen, and a way is a row with its picture.
 
-![The tree on a phone](screenshots/chat-paths-phone.png)
+![The same tree filling a phone screen: each way is a row with its picture and its buttons](screenshots/chat-paths-phone.png)
 
 Files, memories and messages that were sent stay as they are. Only you can move a chat: no agent can.
 
