@@ -68,7 +68,7 @@ per machine:
 - **Google.** Google Cloud → APIs & Services → Credentials → *Create OAuth
   client*, type **Desktop app**. Enable the **Gmail API** and the **Google
   Calendar API** for the project. Paste the client id and the client secret
-  (Google issues one for desktop clients and documents it as not secret; the
+  (Google issues one for desktop clients and documents it as not secret; Bento keeps it in the machine's vault; the
   OS still masks it). While the app is in *Testing*, add your own address
   under Audience → Test users — that is enough for a personal install.
 - **Microsoft.** Microsoft Entra → App registrations → *New*: accounts in any

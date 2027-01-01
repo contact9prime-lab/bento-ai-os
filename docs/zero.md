@@ -9,7 +9,7 @@ that, what you ask it is worked on by the hub's team, and any file they make com
 
 ## Make one
 
-1. On the hub, open *Settings → Network → Set machines up → Make a Zero*.
+1. On the hub, open *Settings → Network & Teams → Set machines up → Make a Zero*.
 2. If the Zero won't be on the same network as the hub, paste a Tailscale auth key
    ([make one here](https://login.tailscale.com/admin/settings/keys)). Leave it empty when they
    share a network.
@@ -193,7 +193,8 @@ Teams and Zeros shows each Zero's version, marked when it's behind the hub, with
 the hub itself updates, it looks at its Zeros, and *When this hub updates* decides what happens:
 
 - **Ask me to update the Zeros** (the default): a toast with *Update it*, once per version.
-- **Update the Zeros too**: each one is asked straight away, and a ledger row says so.
+- **Update the Zeros too**: each one is asked straight away, and a ledger row says so. Nobody pressed
+  anything, so a Zero then installs only a signed release. An unsigned one waits for a person.
 - **Leave the Zeros alone.**
 
 ![Network: when this hub updates, its Zeros are asked first; a Zero on an older Bento is marked, with Update](screenshots/zero-update.png)
@@ -276,7 +277,7 @@ memory is.
 
 ## The three faces
 
-- **Desktop:** *Settings → Network → Set machines up*: Make a Zero (for the person signed in), Standard setup, Its agents, and a *via* label and the owner on each machine
+- **Desktop:** *Settings → Network & Teams → Set machines up*: Make a Zero (for the person signed in), Standard setup, Its agents, and a *via* label and the owner on each machine
   heard. On the Zero itself, the light desktop above.
 - **Terminal:** `bento pool zero`, `bento pool standard`, `bento pool hub`, and `bento link`
   shows the standing folder for each Zero.

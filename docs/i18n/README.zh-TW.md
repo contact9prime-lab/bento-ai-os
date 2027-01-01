@@ -44,7 +44,7 @@ bento demo warehouse --scripted
 Bento 是一套自我託管的 AI 桌面，跑在你自己的硬體上。它有真正的視窗、檔案和終端機，由代理驅動，
 這些代理會在你同意後採取真實的行動。大腦可以是透過 [Ollama](https://ollama.com) 執行的在地模型、
 雲端模型（Claude、OpenAI、OpenRouter 或任何 OpenAI 相容端點），也可以是你已經裝好的代理：
-**Claude Code、Gemini CLI 或 Codex**。團隊裡不同的代理可以各自跑在不同的大腦上。
+**Claude Code、Antigravity CLI 或 Codex**。團隊裡不同的代理可以各自跑在不同的大腦上。
 
 每天早上，它會留給你一份待處理事項的 Brief（簡報）。你可以在漫畫風格的 Office（辦公室）裡看你的代理工作。
 只有在你允許時它才會讀你的郵件和行事曆，而且它能透過手機、Telegram 和 WhatsApp 找到你。
@@ -59,14 +59,14 @@ Bento 是一套自我託管的 AI 桌面，跑在你自己的硬體上。它有�
 curl -fsSL https://raw.githubusercontent.com/contact9prime-lab/bento-ai-os/master/install.sh | sh
 ```
 
-> **它需要一個「大腦」才能做事。** 設定時會請你提供一個：[Ollama](https://ollama.com) 搭配會呼叫工具的模型（例如 `qwen3.5:9b`）、一組雲端 API 金鑰，或已登入的 Claude Code、Gemini CLI 或 Codex。
+> **它需要一個「大腦」才能做事。** 設定時會請你提供一個：[Ollama](https://ollama.com) 搭配會呼叫工具的模型（例如 `qwen3.5:9b`）、一組雲端 API 金鑰，或已登入的 Claude Code、Antigravity CLI 或 Codex。
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/contact9prime-lab/bento-ai-os)
 
 然後打開 **http://127.0.0.1:8321**。在你自己開啟[遠端存取](../remote-access.md)之前，它只會監聽 localhost。
-不用註冊帳號、沒有遙測，除非你加上金鑰，否則也不會用到雲端。
+設定時會在你自己的機器上建立一個帳號。不用到任何地方註冊、沒有遙測，除非你加上金鑰，否則也不會用到雲端。
 
-![Bento 主畫面：「Good morning」問候、附帶建議的提示列、一行顯示今天的 Brief，以及一個有團隊成員頭像、點下去會打開 Office 的小標籤](../screenshots/readme-home.png)
+![Bento 主畫面：「Good morning」問候、提示列，以及等著你處理的兩件事：回覆 Dana，和一個關於價格的決定](../screenshots/readme-home.png)
 
 完整手冊在 [`docs/`](../README.md)，也內建在系統裡，就是 Docs 應用程式。
 
@@ -188,7 +188,7 @@ docker run -d --name bento -p 8321:8321 -v bento-data:/data \
 容器必須綁定 `0.0.0.0` 才連得到，所以一定要設定通關密語。所有值得保留的資料都放在 `/data` 這個 volume 裡。
 </details>
 
-如果 Ollama 正在執行，你的在地模型會被自動偵測到。如果 Claude Code、Gemini CLI 或 Codex 已經安裝並登入，
+如果 Ollama 正在執行，你的在地模型會被自動偵測到。如果 Claude Code、Antigravity CLI 或 Codex 已經安裝並登入，
 它也會被列為可選的大腦。雲端金鑰請到 Settings（設定）裡填。
 
 > 這裡工具呼叫很重要。請選一個能呼叫工具的模型（在地可以選任何 `qwen*`，或用雲端模型）。
@@ -262,18 +262,18 @@ Missions 是處理長期工作的應用程式。**Run** 分頁列出每個任務
 **Run Inspector（執行檢視器）** 會把任何一次執行呈現成好讀的時間軸：誰被交付了哪項工作、他們用了哪些工具、
 代理之間的提問和回答，以及最後交回了什麼。
 
-### 團隊：Claude Code、Gemini CLI 和 Codex 一起工作
+### 團隊：Claude Code、Antigravity CLI 和 Codex 一起工作
 
 你的主導代理有名字也有臉。它和一群專員合作（研究員、撰稿人、驗證員、工程師、監看員、分析師、助理，
-以及你另外加入的任何人），而且**每一位都能跑在不同的大腦上**。把研究員放在 Gemini CLI、驗證員放在 Claude Code、
+以及你另外加入的任何人），而且**每一位都能跑在不同的大腦上**。把研究員放在 Antigravity CLI、驗證員放在 Claude Code、
 撰稿人放在 Codex，每一位都會在自己的 CLI 上回答，用的是這個系統的工具，也受這個系統的關卡把關。
 
-![Settings → Agents：七位專員，研究員在 Gemini CLI 上、驗證員在 Claude Code (sonnet) 上、撰稿人在 Codex CLI 上，「Agents message each other」設為 Democracy：3 票中 2 票決定](../screenshots/readme-team.png)
+![Settings → Agents → Models：九位專員，以及每位用哪個 AI 回答。研究員用 Antigravity CLI，驗證員用 Claude Code，撰稿人用 Codex CLI](../screenshots/readme-team.png)
 
 當專員跑在某個 CLI 上時，那個 CLI 自己的工具會被關掉，它看得到的工具全都是 Bento 透過 MCP 提供的，
-所以每一步仍然會通過權限關卡，也會記進帳本。Claude Code 和 Gemini CLI 可以把自己的工具全部關掉，
-所以它們能在任務裡執行。Codex 會保留一個唯讀的 shell，所以在任務裡，Codex 代理會改用機器的大腦執行，
-而日誌會寫明原因。
+所以每一步仍然會通過權限關卡，也會記進帳本。Claude Code 和 Antigravity CLI 可以把自己的工具全部關掉，
+所以它們能在任務裡執行。在 Bento 能把它隔離起來的機器上（裝有 bubblewrap 的 Linux），Codex 也能在任務裡執行。
+在其他機器上，由機器的大腦代替那個代理完成，而日誌會寫明原因。
 
 每個代理都由大腦、雙手、權限和技能組成。**雙手**（executor profile，執行者設定檔）規定一個代理能碰到哪些工具、
 資料夾、網址和 MCP 伺服器，而且它是一道天花板，任何授權都無法越過。Settings → Agents 裡有一張誰能碰到什麼的地圖，
@@ -304,7 +304,7 @@ Office 是你團隊的漫畫風格平面圖。除非真的發生了什麼事，�
 
 ![會議進行中的 Office：研究員和驗證員在會議室的桌邊、主導代理在角落的辦公室、開放式辦公區的桌子，以及休息區的警衛和寵物保母。右側的聊天面板顯示研究員的回答](../screenshots/readme-office.png)
 
-右邊的聊天就是 Office 自己的代理面板，在那裡開始的會議也會畫在那裡，最後以團隊的投票收尾。
+右邊的聊天就是 Office 自己的代理面板，在那裡開始的會議也會畫在那裡。
 你可以用文字描述想要的樣子（「a cosy greenhouse」，一間舒適的溫室），拍一張 **Snap（快照）** 傳到手機，
 也可以去參觀一個連結團隊的辦公室。同一層樓也是桌面背後的一個場景、Chat 和每個應用程式面板裡的一條漫畫格，
 以及終端機裡的 `bento office`。當某個回合裡有代理彼此交談，Telegram 和 WhatsApp 會收到一條漫畫。
@@ -328,7 +328,7 @@ Office 有一個存放最近產出物的檔案櫃，`bento files` 則在終端�
 
 ![一則聊天回覆，附上一份完成的簡報和它的筆記，以檔案標籤呈現，各有 Open 和 Download](../screenshots/chat-file-chips.png)
 
-轉交給 Claude Code、Gemini CLI 或 Codex 的回合會保留它的脈絡。恢復的工作階段會被告知它上次執行之後，
+轉交給 Claude Code、Antigravity CLI 或 Codex 的回合會保留它的脈絡。恢復的工作階段會被告知它上次執行之後，
 這個對話串裡發生了什麼；如果 CLI 已經找不到那個工作階段，就會改用文字形式的對話串來替代，而不是直接失敗。
 [檔案 →](../files.md)
 
@@ -367,7 +367,7 @@ WhatsApp 有兩種傳輸方式。Meta 的 Cloud API 是官方管道，需要開�
 `bento tui` 是跑在終端機裡的完整系統，而且幾乎每件事都有對應的指令，所以透過 SSH 連線的無螢幕 Pi，
 也擁有和桌面一樣的功能。
 
-![執行 bento team（七位專員，研究員在 Gemini CLI 上、驗證員在 Claude Code 上、撰稿人在 Codex CLI 上，交談模式為 democracy）和 bento brief 的終端機](../screenshots/readme-terminal.png)
+![執行 bento team（九位專員，以及每位用哪個 AI 回答）和 bento brief 的終端機](../screenshots/readme-terminal.png)
 
 `bento brief`、`bento job`、`bento flow runs`、`bento team`、`bento office`、`bento link`、
 `bento mail`、`bento vault`、`bento audit`、`bento agents` 等等，讀的都是和桌面相同的資料列，
@@ -450,7 +450,7 @@ Bento 可以透過一次掃描和一個同意畫面來安裝 OpenClaw 外掛，�
 ## 模型與供應商
 
 - **Ollama**（在地），會自動偵測。沒有任何東西離開你的機器。
-- **Claude Code、Gemini CLI 或 Codex**：已經在這台機器上安裝並登入的代理，可以當整台機器的大腦，
+- **Claude Code、Antigravity CLI 或 Codex**：已經在這台機器上安裝並登入的代理，可以當整台機器的大腦，
   也可以當某一位專員的大腦。Bento 從不把金鑰交給它。
 - **Anthropic、OpenAI、OpenRouter**，或任何 OpenAI 相容端點（LM Studio、vLLM、Groq…）。
 - **圖片生成**：設定好金鑰後，可使用 Google Gemini 或 OpenAI。
@@ -486,7 +486,10 @@ Token Analytics 和 `bento usage` 會顯示每個回合花了多少。[模型 �
 |---|---|
 | **Agent Chat** | 和代理對話：串流輸出、工具卡片、核准、會議、檔案標籤、語音、圖片 |
 | **Brief** | 今天來自各任務的事項，每一項都附一個按鈕 |
-| **Missions** | Run：機器替你做的事。Build：flow、專員和每一次執行 |
+| **Goals** | 你想達成什麼、計畫，以及今天的一步 |
+| **Projects** | 你要做的東西，每個都有一個團隊、一個儲存庫和一個聊天 |
+| **Missions** | 任務、flow、每次執行的歷史，以及捷徑和熱角 |
+| **Stage** | 用地圖、圖表、圖片和短片呈現的回答 |
 | **Office** | 工作中的團隊，附有自己的聊天面板 |
 | **Run Inspector** | 以時間軸呈現一次執行，附參與者關係圖 |
 | **Team Chat** | 和連結團隊裡的人互傳訊息 |
@@ -494,10 +497,11 @@ Token Analytics 和 `bento usage` 會顯示每個回合花了多少。[模型 �
 | **Terminal** | 一個真正的 shell，關在沙盒資料夾裡 |
 | **App Studio** | 描述一個應用程式，代理就即時把它做出來 |
 | **Store** | 應用程式、技能和 MCP 伺服器 |
-| **Memory, Knowledge Graph, Soul, Profile** | 代理知道什麼，以及它是誰 |
-| **Permissions, Audit, Quarantine, Logs** | 授權、帳本、被扣住的東西，以及日誌 |
-| **Applications, Web, Remote Desktop** | 原生應用程式、你真正的瀏覽器、真實的螢幕 |
-| **Automations, Scheduler, Snapshots** | 例行程序和熱角、排程工作、還原點 |
+| **Profile** | 代理知道什麼，以及它是誰：記憶、知識圖譜和它的 soul |
+| **Permissions, Logs** | 代理可以做什麼、做過什麼、被扣住的東西，以及日誌 |
+| **Oversight, Devices** | 哪些在正常運作、誰能碰到什麼，以及你網路裡的機器 |
+| **Applications, Web, Remote Desktop** | 原生應用程式、你和代理共用的瀏覽器、真實的螢幕 |
+| **Snapshots** | 還原點 |
 | **Train** | 在你的 GPU 上微調自己的模型 |
 | **Docs, Setup, Settings** | 這份手冊、設定步驟，以及其他一切 |
 
@@ -604,7 +608,7 @@ bento uninstall            # remove launcher and service; your data stays
 
 - **Python 3.10 或更新版本**以及 [**uv**](https://docs.astral.sh/uv/)（或 pip）。安裝程式會兩者都裝好。
 - **一個大腦**：[Ollama](https://ollama.com) 搭配能呼叫工具的模型（例如 `qwen3.5:9b`）、一把雲端 API 金鑰，
-  或已安裝並登入的 Claude Code、Gemini CLI 或 Codex。
+  或已安裝並登入的 Claude Code、Antigravity CLI 或 Codex。
 
 選用項目，每一項都會附上它的授權供你參考：
 
@@ -628,7 +632,7 @@ agentos/                 # the Python package keeps its original name; see "On t
 ├── agent.py       # the agent loop: plan, act through tools, observe; every call through the gate
 ├── policy.py      # the permission engine (PDP): grants, ceilings, the audit ledger
 ├── fabric.py      # the control plane: specialists, flows, huddles, the council
-├── executors.py   # Claude Code, Gemini CLI and Codex as brains; mcpbridge.py hands them our tools
+├── executors.py   # Claude Code, Antigravity CLI and Codex as brains; mcpbridge.py hands them our tools
 ├── flows.py       # missions: definitions, triggers, declared permissions; jobs.py is the catalogue
 ├── brief.py       # the Brief
 ├── office.py      # the Office's plan; avatars.py paints every character

@@ -18,7 +18,8 @@ closes again.
 
 ## Where to find it
 
-- **As your desktop:** Bento opens on the Town unless you chose another scene. Settings →
+- **As your desktop:** Bento opens on the Town unless you chose another scene. Once you keep a
+  [goal](goals.md), the first desktop shows your goals and the Town is on the second. Settings →
   Appearance → Scene changes it. A Zero opens on Aurora, and a small machine's own screen
   draws only the light scenes. After the update that made the Town the default, a browser
   that had chosen another scene is moved to the Town once, with a toast to keep the old one.
@@ -174,7 +175,7 @@ in this browser only.
 
 In the Office, open ✎ Design. With the town look on you get:
 
-- **Setting:** Island, Islands, Canal city, Castle or Forest.
+- **Setting:** Island, Islands, Canal city, Castle, Forest or Citadel.
 - **Houses for each district.** Tap − or + to shrink or grow it, up to 12. Until you choose, a
   district has four houses and two more for each person in the department, so a bigger team is a
   bigger district.

@@ -1,8 +1,19 @@
 # Changelog
 
-## 0.157.1 — 2026-12-31
+## 0.158.1 — 2027-01-01
 
 For developers: `packaging/dev/reel/daily/peak.py` films Highstair for the daily video, with a camera that goes where it is told and several browsers sharing the work. Nothing in the app changed.
+
+## 0.158.0 — 2027-01-01
+
+- **A security check of everything added since 4 December, and a check of every guide.** Asked for as "check if all the documentation has been updated and security wise everything is perfect". Nothing was found for somebody with no account. Twelve things were found past that, and all are fixed: [the check](docs/security-audit-2027-01.md).
+- **On a computer with several accounts**, one person's missions, schedules and reminders were sent to every signed-in account. They go only to their owner now. Pasting a GitHub token in Settings is each account's own too, and kept in its vault.
+- **Goals:** an order can't slip past a yes you gave in advance, and a colleague the mission asks is held like the mission itself. **Go all in** no longer leaves a lasting permission behind, and asks before its code may run with your own access on a computer with no sandbox.
+- **If you pressed Go all in on 0.157.0**, look in Permissions → Rules → What you said yes to for lines that say "from Go all in", and take back any you don't want.
+- After reading a web page or a mail, code in the sandbox can't change a project's git hooks, build settings or editor tasks.
+- A schedule in a text you pasted no longer answers for a card. An agent asks before it rewrites what a schedule does.
+- **Guides:** about 45 pages corrected and the eleven translated front pages with them. New sections on how much a chat asks you, on what holds a goal that works by itself, and every setting in `config.json`. The README's pictures are new. A test now fails when a guide names a page, a command or a setting that isn't there.
+- Fixed: a new computer called its agent Aria the second time setup ran.
 
 ## 0.157.0 — 2026-12-31
 

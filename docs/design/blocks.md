@@ -104,11 +104,14 @@ In chat you are there, so the **mode** you chose decides:
 | **Auto** | Reading, read-only MCP tools and code in the sealed sandbox run without asking. Writing outside the workspace, sending, spending, installing and anything that reads as destructive still ask. |
 | **Don't ask** | Nothing, apart from the hard lines and what a person must always confirm, like installing a new server. |
 
-Auto is the default, and a change of mode is a row in the ledger.
+Auto is the default, and a change of mode is a row in the ledger. Code that can't run in the sealed
+sandbox on this computer asks in Auto too.
 
 A mission or a flow running on its own has no mode, because nobody is there to ask. What it
 may do was agreed when it was set up. A step outside that doesn't run. It waits for you in the
-Brief, and your answer there can be remembered into the mission's executor.
+Brief, and your answer there can be remembered into the mission's executor. A goal Bento works on by
+itself can be let run its own calculations without asking. What it would send or spend still waits for
+you, or keeps to an amount you allowed in advance.
 
 ## Brains, limits and credentials
 
@@ -126,9 +129,10 @@ in from. It stays until you revoke it, until it expires, or you chose to allow i
 mission running on its own uses the same credentials under the same choice.
 
 A new Bento has no accounts added. The machine itself is then the one owner, and its tokens
-are that owner's. When the first account is made, they become that account's. The only keys
-kept for the whole machine are the AI and voice keys an admin sets for everyone, and those are
-there from the moment the machine starts.
+are that owner's. When the first account is made, they become that account's. What stays with the
+whole machine is what an admin sets for everyone: the AI and voice keys, and the secret of this
+machine's own Google sign-in app. Those are there from the moment the machine starts. The GitHub token you
+paste in Settings is your account's.
 
 ## Quarantine
 
@@ -153,8 +157,8 @@ it doesn't run and waits for you in the Brief.
 
 | Piece | Today |
 |---|---|
-| Chat, agents, an executor for each agent, the gate, the ledger | Built. Executors are in Settings → Executors, the ledger in Permissions → Ledger. |
-| Mode | Built: Ask, Auto or Don't ask for each chat, in its header (`bento mode`), over the account's own in Settings → Permissions. Auto is the default: reading and code in the sealed sandbox run, the rest asks. Each change is a ledger row. A mission has no mode. |
+| Chat, agents, an executor for each agent, the gate, the ledger | Built. Executors are in Settings → Executors, the ledger in Permissions → What happened. |
+| Mode | Built: Ask, Auto or Don't ask for each chat, beside the message box (`bento mode`), over the account's own in Settings → Permissions. Auto is the default: reading and code in the sealed sandbox run, the rest asks. Each change is a ledger row. A mission has no mode. |
 | A mission's own executor | Built: tools the mission uses itself without an agent (code, a connected server's tools, sending), the apps it may call, and a run limit. Missions → Details shows it, with a switch for each permission. |
 | A mission with no team | Built: with tools of its own, a mission needs no roster and does the work itself. |
 | Schedules | Built into Missions: your agent on a schedule is listed with the missions, as a mission whose team is your agent. The Schedule tab is gone. |
@@ -167,11 +171,11 @@ it doesn't run and waits for you in the Brief.
 | App actions other blocks can call (the app's MCP extension) | Built: an app declares services (`appServe`), and chat, agents, missions and flows call them (`ask_app`). |
 | Importing for one account | Built. Apps, agents, companies, missions and MCP servers are each account's own. |
 | A mission that travels | Built, inside a company package or an agent package, or as a file. It lands switched off and lists what it needs. |
-| Credentials | Built: kept in each account's vault, with a choice of always, until a date, once, or signed in only. The machine holds only the AI and voice keys an admin sets for everyone. |
+| Credentials | Built: kept in each account's vault, with a choice of always, until a date, once, or signed in only. The machine holds the AI and voice keys an admin sets for everyone, and its own sign-in app's secret. |
 | Quarantine | Built for a whole block, and for one permission: asked for or refused 10 times in 10 minutes, it is held on its own and you are told once. Release it in Permissions → Quarantine. |
-| Remembered approvals, listed and removable | Built, in Permissions → Approvals. |
+| Remembered approvals, listed and removable | Built, in Permissions → Rules → What you said yes to. |
 | Seeing what runs where | Built: ⌖ X-ray on a mission (Missions → Details) or a flow (Web → Recordings) draws it on the Stage from its definition. Each part says where it runs (the sandbox here, an agent's brain, an app's own executor, a server through the gate, your phone), what is turned off, and how the last run went. `bento stage xray NAME` in a terminal. |
-| Chat building on missions and flows | Built: chat creates, enables and runs missions (`create_flow`, `enable_flow`, `run_flow`), reads one apart (`mission_xray`), keeps and replays flows (`save_recording`, `replay_recording`) and adds a step to one (`flow_add_step`, asked on a card that shows the step). The same tools reach Claude Code, Gemini CLI and Codex through Bento's bridge, so each is the gate's decision and a ledger row. |
+| Chat building on missions and flows | Built: chat creates, enables and runs missions (`create_flow`, `enable_flow`, `run_flow`), reads one apart (`mission_xray`), keeps and replays flows (`save_recording`, `replay_recording`) and adds a step to one (`flow_add_step`, asked on a card that shows the step). The same tools reach Claude Code, Antigravity CLI and Codex through Bento's bridge, so each is the gate's decision and a ledger row. |
 
 
 Pictures of each, from a live run, are in [Missions](../missions.md#what-runs-where).

@@ -4,16 +4,20 @@ Every capability in Bento — tools, MCP servers, skills, models, app data, agen
 invocation — now flows through a single policy decision point (PDP). The PDP knows
 **who** is asking (a principal), checks **persisted consent** (grants), and answers
 `allow`, `deny`, or `ask`. It is the single source of gate of the control plane:
-apps, the main agent, subagents, workflows, scheduled jobs and Telegram turns all
+apps, the main agent, subagents, missions, scheduled jobs and phone turns all
 route through the same decision.
 
 ## Vocabulary
 
 - **Principal** — who is acting: `user` (the main agent acts as the user),
-  `app:<id>`, `subagent:<name>`, `workflow:<name>`. (`agentos/policy.py`)
+  `app:<id>`, `subagent:<name>`, `flow:<name>` (a mission's orchestrator),
+  `team:<link>/<name>` (a linked team), `peer`, `pool` (a community machine) and
+  `client:<id>` (an AI app outside Bento). (`agentos/policy.py`)
 - **Action** — what kind of thing: `tool.use`, `mcp.use`, `skill.use`, `model.use`,
   `fs.read`, `fs.write`, `net.fetch`, `memory.read`, `memory.write`, `kg.read`,
-  `kg.write`, `agent.invoke`, `app.data.read`, `app.data.write`.
+  `kg.write`, `agent.invoke`, `app.data.read`, `app.data.write`. There are more for
+  what deserves a decision of its own, such as `mail.send`, `browser.commit`,
+  `script.run` and `device.set` (`policy.action_of`).
 - **Resource** — the specific thing, fnmatch-patterned:
   `tool:run_command git *`, `mcp:github/create_issue`, `skill:webapp-testing`,
   `model:anthropic/*`, `fs:/home/x/AgentOS/*`, `net:https://api.github.com/*`,
@@ -26,33 +30,61 @@ route through the same decision.
 
 ## Decision order (first hit wins) — `PDP.decide()`
 
-1. **Hard blocks.** `BLOCKED_PATTERNS` and deny Rules (Permissions → Rules), folded into
+The names are the ones `policy.STAGES` gives the steps, and the ones Permissions shows.
+
+1. **Security hold.** A security file changed, so nothing runs until a person clears it.
+2. **Paused.** A person paused every agent in Oversight, for the machine or for their account.
+3. **Hard blocks.** `BLOCKED_PATTERNS` and deny Rules (Permissions → Rules), folded into
    `risk == "blocked"` by `Toolbox.risk_of`. Never overridable.
-2. **Built-in denies.** Apps, specialists, missions, peers and linked teams may never
-   change the OS itself, define flows or agents, or convene a huddle; specialists may
-   never delegate further (which keeps the tree two deep).
-3. **Hands.** The agent's executor profile (`agentos/hands.py`) says which tools,
+4. **Ethics.** Harm to somebody else and wiping the machine are refused. A caution, such as
+   deleting a lot of your own things, is carried to the end: if the later steps would allow or
+   ask, a person has to type the words.
+5. **Built-in protection.** Apps, specialists, missions, peers and linked teams may never
+   change the OS itself, define missions or agents, or convene a huddle. Specialists may
+   never delegate further, which keeps the tree two deep (`BUILTIN_DENY`).
+6. **Hands.** The agent's executor profile (`agentos/hands.py`) says which tools,
    folders, web addresses and MCP servers it can reach. A ceiling, so no grant passes it.
-4. **Channel ceiling.** A way in set to read-only refuses anything that is not safe.
-5. **Untrusted content.** After a web page, a mail, an MCP result, a plugin tool or a
+7. **Company folders.** A company with folders of its own holds its people, desks and
+   missions to them.
+8. **Channel.** A way in set to read-only refuses anything that is not safe.
+9. **Outside content.** After a web page, a mail, an MCP result, a plugin tool or a
    download in the shell, a step that is not safe asks a person (`strict`: refused). It
-   is judged on the tool's OWN risk (`base_risk`), never on what a Rule lowered it to,
-   and the few safe tools that write something read back later (`TAINT_WATCH`: memory,
-   the graph, skills, automations) count as risky here. The card offers no remember.
-6. **Rate ceiling.** Too many calls too fast: steered once, then quarantined.
-7. **Agent messages.** Decided in full by the team matrix (`agent.message`).
-8. **Grants.** Deny wins over allow; a grant may be scoped to ways in (`surfaces`), to
-   one mission's runs (`source_ref` `flow:<name>`), to one conversation (`conv:<id>`),
-   and may expire (`expires_at`).
-9. **Defaults by principal kind.**
-   - your agent and specialists: `paranoid` asks for anything that is not reading
-     (`PARANOID_FREE`), `balanced` asks for risky steps, `full` runs them. Starting
-     another agent asks once per agent below `full`.
-   - an app: the web (`net.fetch`) and a few harmless tools run (`APP_FREE_*`);
-     everything else asks with a remember offer, or comes from its approved manifest.
-   - `model.use` defaults to allow; restrict with deny grants.
-   - the four actions confirmed every time (`ALWAYS_ASK`) ask whatever the autonomy,
-     and offer no remember.
+   is judged on the tool's own risk (`base_risk`), never on what a Rule lowered it to,
+   and the safe tools that write something read back later (`TAINT_WATCH`: memory, the
+   graph, goals, missions, schedules, recordings, commits) count as risky here. An ordinary
+   remember isn't offered. These pass it: a standing permission for a linked team, a step on
+   the site the words came from, notes in a goal's own folder, a script whose exact bytes a
+   person approved, code in a goal that was let work without asking, and code that runs in
+   the sealed sandbox in a chat set to Auto.
+10. **Speed limit.** Too many calls too fast: a specialist or a mission is steered once,
+    then it is quarantined.
+11. **Team matrix.** An agent's message to another is decided here in full (`agent.message`).
+12. **Your rules.** Deny wins over allow. A grant may be scoped to ways in (`surfaces`), to
+    one mission's runs (`source_ref` `flow:<name>`), to one conversation (`conv:<id>`),
+    and may expire (`expires_at`).
+13. **Default.** Nothing matched, so the kind of principal decides.
+    - your agent and specialists: `paranoid` asks for anything that is not reading
+      (`PARANOID_FREE`), `balanced` asks for risky steps, `full` runs them. In a chat its own
+      mode stands in for these (Ask, Auto, Don't ask). In Auto, code that can run sealed and
+      doesn't read as destructive runs without asking. Starting another agent asks once per
+      agent below `full`, unless Swarm is on.
+    - an app: the web (`net.fetch`) and a few harmless tools run (`APP_FREE_*`);
+      everything else asks with a remember offer, or comes from its approved manifest.
+    - a linked team, a peer, a community machine and an outside AI app are refused
+      everything they weren't granted. An undecided question from a linked team is put to
+      the link's owner when one of their screens is open.
+    - `model.use` defaults to allow; restrict with deny grants.
+14. **Always a person.** The tools in `ALWAYS_ASK` ask at every autonomy level and offer no
+    remember. So do a device being set, a change to Wi-Fi or Bluetooth, typing into a program
+    that is running in a terminal, and a remembered command whose script now reads as
+    destructive. Code from a
+    specialist asks each time too, and that one may be remembered. A rule a person wrote by
+    hand, or one agreed when a mission or an app was set up, answers for an `ALWAYS_ASK`
+    tool (`person_rule`, `wrote_on_purpose`).
+
+Two more things happen around the gate. One permission asked for or refused ten times in ten
+minutes is held on its own. And what a goal that works by itself would send out is kept for
+the person whatever the gate said (`pursuit.held`).
 
 `risk_of` is the risk classifier and the PDP is the decider. Every tool has a risk of
 its own: `SAFE_TOOLS` names the safe ones, `risk_of` has a line for each risky one, and
@@ -66,16 +98,17 @@ cover `git log; bash -c …` (`command_covered`).
 
 Serving `/api/apps/{id}/page` mints a runtime token injected as `window.APP_TOKEN`;
 `appTool()`/`appData` send it as `X-App-Token`. The server maps token → app
-principal (`_principal_of`). Requests without a token act as the user (the UI
-shell, curl). Revocation doesn't need token expiry — the PDP reads live grants.
+principal (`_principal_of`). A request with no token acts as the signed-in user. One with a
+token the server doesn't know is refused, never taken for the user (`_stale_app_token`).
+Revocation doesn't need token expiry — the PDP reads live grants.
 
 Gated surfaces: `POST /api/tool`, `GET/PUT /api/apps/{id}/data` (cross-app needs
 an `app.data.*` grant; own data is always allowed), `POST /api/chat`
 (`agent.invoke`, and the whole turn runs as the app principal). A middleware
 backstop (`app_privilege_guard`) refuses app-originated requests to sensitive
-REST (`PUT /api/config`, `PUT /api/mcp`, grants CRUD, snapshots, …). Read-only
-REST and `/ws` are not app-gated in v1 (single-user, same-origin, sandboxed
-iframes) — tightening that is v2 (`api:` resources on grants).
+REST (`PUT /api/config`, `PUT /api/mcp`, grants CRUD, snapshots, …). An app's page is a
+sandboxed frame with no origin of its own. Any change it sends to an ordinary route is
+refused as cross-origin, and so is every WebSocket.
 
 ## Consent flows
 
@@ -135,8 +168,9 @@ Secrets never leave the OS: MCP prerequisites carry `env_template` /
 `POST /api/apps/import` verifies format + checksum and stages the package
 (returns `install_id`, the manifest, missing prerequisites, name conflicts);
 `POST /api/apps/import/{iid}/confirm` installs with exactly the accepted grants,
-adds opted-in MCP servers **disabled** (user fills keys in the MCP app first)
-and installs opted-in skills via the existing skill installer. `signature` is
+adds opted-in MCP servers **disabled** (the user fills in keys in Store → Connectors
+first) and installs opted-in skills via the existing skill installer. One kind of server lands on: a sign-in server
+Bento's own catalogue knows, which does nothing until the user signs in. `signature` is
 an Ed25519 signature over the checksum (`bento registry sign`), shown on the consent
 screen as verified, unsigned or bad-signature.
 

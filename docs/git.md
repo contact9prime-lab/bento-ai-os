@@ -21,9 +21,13 @@ mutating command.
 
 ## GitHub setup (once)
 
-**Settings → GitHub**: paste a [fine-grained personal access token](https://github.com/settings/tokens)
-with only the repo permissions you want to grant. The token is stored in `config.json`,
-masked in the API, injected into git via an askpass helper at push time, and never logged.
+**Settings → Accounts → GitHub**: paste a [fine-grained personal access token](https://github.com/settings/tokens)
+with only the repo permissions you want to grant. The token is your account's own, kept in your
+[vault](vault.md). It's handed to git when it pushes, only for `github.com`, and never logged. No other
+account's agent can use it.
+
+Or connect GitHub from **Projects**: you sign in on GitHub's page and pick the repositories, with no token to
+make ([Projects](projects.md)).
 
 ## Shipping an app you built
 

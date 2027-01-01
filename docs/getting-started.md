@@ -14,9 +14,9 @@ The desktop opens at **http://127.0.0.1:8321**, and on a fresh install it opens 
 three questions, one on each screen.
 
 1. **You.** Your name and a password. They work here and from your phone. The first account is always
-   an admin, and it can't be skipped.
+   an admin, and it can't be skipped. Then you see a [recovery code](#keep-your-recovery-code). Save it.
 2. **Its brain.** What Bento thinks with. If Claude Code or another AI app is already on this computer
-   it's picked for you, and one press uses it. [More about the choices](#2-pick-a-model).
+   it's picked for you, and one press uses it. [More about the choices](#2-choose-a-model).
 3. **What you came for.** Say it in a sentence and press Enter. Bento lights the card it sounds like and
    starts on it. Any sentence will do: "what should I cook tonight?" is simply answered.
 
@@ -55,6 +55,14 @@ from a hub, or a Zero, belongs to the account that set it up there and is never 
 Every step is in the **Setup** app, and each still lives in Settings. `bento setup` asks the same three
 questions in a terminal, and `a` there shows every step.
 
+### Keep your recovery code
+
+Right after you make the account, Bento shows a recovery code, once. Your saved passwords and website
+sign-ins are locked with your password. If you forget it, this code is the only way back to them. Write it
+down or keep it in a password manager, away from this computer. `bento vault code` makes a new one while you
+still know your password. If you made the account in a terminal, the code is shown the first time you sign in
+from a browser. [The vault](vault.md#on-a-machine-with-accounts-sealed-with-your-password) has the rest.
+
 ### Everything setup can do
 
 The **Setup** app holds every step. Each one **produces something real** and
@@ -64,18 +72,25 @@ anything:
 | Step | What exists afterwards |
 |---|---|
 | Make your account | an admin account that can sign in, here and from anywhere |
-| Name your agent | the name on the menu bar and in every reply |
 | Give it a brain | an AI that answers, checked before it's saved |
-| Watch it answer | a real reply, from your model, in front of you |
-| Set up your company | departments with people in them, each with a desk you switch on — see [Your company](company.md) |
+| What do you want to get done? | a first thing under way |
+| Plan your first goal | a [goal](goals.md) with a plan, and its first step on your Home |
+| What do you want to build? | a [project](projects.md) with its own team, knowledge and repository |
+| Start from a shared agent | somebody's skills, teammates, flows and apps on your machine, all switched off |
+| Build something you can open | an [app](building-apps.md) with your name on it, on the desktop |
+| Set up your company | departments with people in them, each with a desk you switch on. See [Your company](company.md) |
 | Build a specialist | an agent you can call by name with `@` |
-| Meet your crew and set up the office | everyone's pixel-art character and an office they work in — see [The Office](office.md) |
-| Choose what this screen shows | the desktop, or a kiosk that listens; one agent drawn or the crew — see [Small screens](small-screens.md) |
+| Name your agent | the name on the menu bar and in every reply |
+| One agent, or a company? | a setup that asks only what your answer needs |
+| Meet your crew and set up the office | everyone's pixel-art character and an office they work in. See [The Office](office.md) |
+| Choose what this screen shows | the desktop, or a kiosk that listens; one agent drawn or the crew. See [Small screens](small-screens.md) |
 | Wake it with your voice | a wake word this machine has really heard and understood, and a voice that answers |
-| Give it a mission | a flow you can run, and watch run |
+| Give the specialist a mission | a flow you can run, and watch run |
 | Let it run without you | something on the clock, with a next run time |
 | Reach it from your phone | a paired chat that answers as your agent |
 | Make it yours | a desktop that looks like your machine |
+| Join the Bento registry | this machine registered to you, so what you publish is signed by it |
+| Keep a copy somewhere else | a sealed copy of this machine that isn't on this machine |
 
 ### Giving it a brain, if you've never set up an AI
 
@@ -126,7 +141,7 @@ offer of a backup free key.
 
 ![The "Build a specialist" step, showing the researcher-plus card — what it does and the six tools it will hold — with "Create this agent" beneath it](screenshots/onboarding-2-agent.png)
 
-The scheduling step is the same catalogue as the **Missions** app — say who you are
+**Let it run without you** is the same catalogue as the **Missions** app — say who you are
 (founder, coder, consultant) and pick a mission — so what you set up here is editable
 there afterwards, and it prints exactly what the mission will be allowed to do before it
 is saved. See `docs/missions.md`.
@@ -138,9 +153,9 @@ Three things are worth knowing about it:
 - **Every step is probed, never remembered.** A step is ticked because the machine has the
   thing, not because this page remembers you clicking. Delete the agent and the step goes
   back to todo. That is what makes it safe to re-run.
-- **Re-running is the same screen.** `Settings → Run setup again`, or `bento setup` in a
+- **Re-running is the same screen.** `Settings → System → Setup → Run it again from the start`, or `bento setup` in a
   terminal, walks the same steps on day 300 and finds most of them already green.
-- **Every step can be skipped and says where it lives.** Nothing here is the only way to
+- **Every step but your account can be skipped, and says where it lives.** Nothing here is the only way to
   reach a setting.
 
 ### Setup is also an app
@@ -166,7 +181,7 @@ Two things behave differently because a window is not a wizard:
   reading. There is only ever one arc alive — every step wires itself by element id,
   so two on screen would be a coin toss over which one your click reached.
 
-`Settings → Setup` offers both: the app, and a full-screen run from the start with
+`Settings → System → Setup` offers both: the app, and a full-screen run from the start with
 anything you skipped offered again.
 
 ### The same arc in a terminal
@@ -175,27 +190,34 @@ A headless machine — a Pi over SSH, a server — gets the whole thing, from th
 catalogue and the same probe. Set up half of it in the browser and finish it over SSH; the
 right steps are already ticked.
 
+It asks the same three questions, one after another:
+
 ```
 $ bento setup
 
-▲ Set up Aria — 3 of 9 done
+────────────────────────────────────────────────────────────
+  1 of 3   Make your account
 
-  ✓  1  Make your account                 ada
-  ✓  2  Name your agent                   Bento
-  ✓  3  Give it a brain                   ollama/qwen2.5
-  ○  4  Watch it answer
-  ○  5  Build a specialist
-  ○  6  Give the specialist a mission     needs agent
-  ○  7  Let it run without you            needs flow
-  –  8  Reach it from your phone
-  ○  9  Make it yours
-
-  next: 4. Watch it answer
-  a number to do a step · s<n> to skip one · q to finish
-  Step [4]:
+  Your name and a password. They work here and from your phone.
+  Your name:
 ```
 
-Already set up but want a clean slate? **Settings → Danger zone → Factory reset** wipes
+Press Enter without a name, or Ctrl+C, and you get the list:
+
+```
+▲ Set up Bento — 0 of 3 done
+
+  ○  1  Make your account
+  ○  2  Give it a brain                   after your account
+  ○  3  What do you want to get done?     after your account and a brain
+
+  next: 1. Make your account
+  17 more step(s) are not part of this setup · a shows them
+  a number to do a step · s<n> to skip one · q to finish
+  Step [1]:
+```
+
+Already set up but want a clean slate? **Settings → System → Danger zone → Factory reset** wipes
 everything (memory, apps, conversations, settings, soul, accounts) and starts the arc again
 — day one, properly.
 
@@ -208,11 +230,11 @@ Open **Settings** and configure a provider:
 - **Ollama (local)** — detected automatically if Ollama is running. Nothing leaves your machine.
 - **Anthropic**, **OpenAI**, **OpenRouter**, or any **OpenAI-compatible** endpoint — paste a key and
   list the models you want.
-- **Claude Code**, **Gemini CLI** or **Codex** — if one is installed and signed in here, it can be
+- **Claude Code**, **Antigravity CLI** or **Codex** — if one is installed and signed in here, it can be
   the brain. Bento never passes it a key.
 
-The brain is one choice, shown in the menu bar and the chat header, and you can change it at any
-time. Each specialist can also run on its own brain (Settings → Agents), so a researcher on Gemini
+The brain is one choice, shown in the menu bar and beside the message box, and you can change it at any
+time. Each specialist can also run on its own brain (Settings → Agents), so a researcher on Antigravity
 CLI, a validator on Claude Code and a writer on Codex can work on one question. See
 [The team](team.md).
 
@@ -222,18 +244,19 @@ CLI, a validator on Claude Code and a writer on Codex can work on one question. 
 
 ---
 
-## 3. Set your autonomy level
+## 3. Choose how much it asks you
 
-Also in the chat toolbar (and Settings):
+The picker is beside the message box in Chat. On a phone it is under **⋯**.
 
-| Level | Behavior |
+| Choice | What happens |
 |---|---|
-| **Paranoid** | only reading runs on its own; everything else asks first |
-| **Balanced** | safe actions run; anything that changes the system asks for approval first |
-| **Full** | everything runs without prompting (destructive commands stay blocked either way) |
+| **Ask** | anything that changes something asks first |
+| **Auto** | reading runs, code runs in the sealed sandbox, and the rest asks |
+| **Don't ask** | it asks only when it must (destructive commands stay blocked either way) |
 
-Start on **Balanced**. You approve risky actions with one click when they come up. See
-[The Agent → Safety](agent.md#safety) for the full model.
+Start on **Auto**. You approve a step with one click when it comes up. Settings → Permissions → **Chat mode**
+sets it for every chat that hasn't chosen its own. [Chat](chat.md#how-much-it-asks-you) says more about each, and
+[The Agent → Safety](agent.md#safety) has the full model.
 
 ---
 
@@ -264,8 +287,8 @@ real result.
 - **Start menu / dock** — launch any built-in app. The prompt bar also finds places inside apps:
   type *channel* for Telegram and WhatsApp, *flow* or *job* for Missions.
 - **Brief** — what your missions found today, with a button on each item.
-- **Missions** — the standing work this machine does for you, and under Build the flows and
-  specialists behind it.
+- **Goals** — what you want to reach, the plan, and today's step.
+- **Missions** — what this machine does for you. Its tabs are Missions, Flows, History and Shortcuts.
 - **Office** — watch your agents work, and talk to them from its panel.
 - **Applications** — launch any installed program on your computer.
 - **Store** — install ready-made apps, skills and MCP servers, or build a new app with AI.

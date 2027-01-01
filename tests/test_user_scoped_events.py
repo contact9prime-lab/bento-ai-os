@@ -1,8 +1,8 @@
 """A turn's live events belong to the account that started it, not to the machine.
 
-On a box with accounts, `broadcast` fans an event out to EVERY connected socket.
-That is right for a machine-wide fact (the wallpaper changed, an MCP server wants
-consent) and wrong for a turn: a turn's working indicator, its streamed reply, its
+On a box with accounts, `broadcast` used to fan every event out to EVERY connected socket.
+(Since 0.158.0 only the kinds in `server.MACHINE_EVENTS` do: test_audit_2027_01.py.)
+That is right for a machine-wide fact (the wallpaper changed) and wrong for a turn: a turn's working indicator, its streamed reply, its
 queue and its approval card are one person's, and another account signed in on the
 same machine must not see them. The symptom that this exists to prevent was a user
 signing in and being shown a spinner — "getting started · 1m 17s" — that belonged
@@ -62,7 +62,7 @@ def test_the_real_broadcast_user_matches_the_asserted_contract():
     """Guard against the closure above drifting from the shipped one."""
     src = inspect.getsource(server.startup)
     assert 'async def broadcast_user(event: dict, uid: str):' in src
-    assert 'if client_uids.get(ws, "") != uid:' in src, \
+    assert 'await _deliver(event, lambda ws: client_uids.get(ws, "") == uid)' in src, \
         "broadcast_user must skip sockets whose account does not own the event"
 
 

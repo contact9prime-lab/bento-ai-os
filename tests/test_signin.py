@@ -354,7 +354,9 @@ def test_the_routes_start_finish_and_sign_out(world, monkeypatch):
         assert r.status_code == 200 and not vault.has("oauth.google")
         assert next(a for a in cl.get("/api/accounts").json()["accounts"] if a["id"] == "mail")["enabled"] is False
         r = cl.put("/api/accounts/clients", json={"google": {"client_id": "new", "client_secret": "•••"}})
-        assert r.status_code == 200 and cfg["oauth_clients"]["google"] == {"client_id": "new", "client_secret": "csec"}
+        assert r.status_code == 200 and cfg["oauth_clients"]["google"]["client_id"] == "new"
+        # a masked secret keeps the one on file, which is in the vault
+        assert vault.machine_value(cfg["oauth_clients"]["google"]["client_secret"]) == "csec"
         cfg["oauth_clients"] = {}
 
 

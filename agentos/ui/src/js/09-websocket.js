@@ -690,7 +690,7 @@ function handle(ev){
       if(_s){ // mirror into the buffer so switching chats mid-turn is lossless
         if(_s.text.trim())_s.html+='<div class="body">'+md(_s.text)+'</div>';
         _s.text='';
-        _s.html+=`<div class="tool" data-buf="1"><div class="head">${actStepHTML(ev.name)}<span class="targ">${esc(argStr)}</span><span class="tstat run" data-b="${ev.call_id}" data-t0="${Date.now()}">running</span></div>${browserNeedHTML(ev.name,ev.args)}<div class="out"></div></div>`;}
+        _s.html+=`<div class="tool" data-buf="1"><div class="head">${actStepHTML(ev.name)}<span class="targ">${esc(argStr)}</span><span class="tstat run" data-b="${esc(ev.call_id)}" data-t0="${Date.now()}">running</span></div>${browserNeedHTML(ev.name,ev.args)}<div class="out"></div></div>`;}
       if(typeof agentHands==='function')agentHands(ev);   // visible hands: glow the affected app
       if(_sk&&_sk.toolStart)_sk.toolStart(ev,argStr);
       if(!_cur)break;
@@ -714,9 +714,9 @@ function handle(ev){
       // not at the next event, or the gap after a tool reads as a frozen "running"
       actMove(_cid,'after');
       if(_s)_s.html=_s.html.replace(
-        new RegExp(`class="tstat run" data-b="${reEsc(ev.call_id)}"([^>]*)>running`),
-        `class="tstat ${ev.ok?'ok':'fail'}" data-b="${ev.call_id}"$1>${ev.ok?'done':'failed'}`)
-        .replace(new RegExp(`(data-b="${reEsc(ev.call_id)}"[^>]*>[^<]*</span></div>)<div class="tool-need"[\\s\\S]*?</button></div>`),'$1');
+        new RegExp(`class="tstat run" data-b="${reEsc(esc(ev.call_id))}"([^>]*)>running`),
+        `class="tstat ${ev.ok?'ok':'fail'}" data-b="${esc(ev.call_id)}"$1>${ev.ok?'done':'failed'}`)
+        .replace(new RegExp(`(data-b="${reEsc(esc(ev.call_id))}"[^>]*>[^<]*</span></div>)<div class="tool-need"[\\s\\S]*?</button></div>`),'$1');
       if(_sk&&_sk.toolEnd)_sk.toolEnd(ev);
       // A turn that MADE something offers the door to it, in whichever surface
       // is showing the turn — chat feed, omnibar card, copilot panel.

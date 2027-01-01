@@ -42,7 +42,7 @@ Not in it:
 
 - caches Bento rebuilds by itself (the MCP catalogue, spoken audio, logs, snapshots)
 - local models. Pull them again in Ollama.
-- the AI engines installed on the machine (Claude Code, Gemini CLI, Codex). Install them
+- the AI engines installed on the machine (Claude Code, Antigravity CLI, Codex). Install them
   again, or choose another brain.
 
 ## Restore it

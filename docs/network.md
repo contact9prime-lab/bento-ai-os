@@ -1,12 +1,12 @@
 # Network: the machines on your network
 
-*Settings → Network* lists every machine Bento knows on your network, whether it runs Bento or
+*Settings → Network & Teams* lists every machine Bento knows on your network, whether it runs Bento or
 not. From each row you can install Bento on it, secure it, and remove what ties it to this
 machine. A machine waiting to be set up shows under *New machines* in the same tab, and the
 other ways to add one (Make a Zero, the SD card, keys, the standard setup) are folded under
 *Add a machine*.
 
-![Settings → Network: the machines, each with one button and ⋯, then Hidden and Add a machine](screenshots/network-list.png)
+![Settings → Network & Teams: the machines, each with one button and ⋯, then Hidden and Add a machine](screenshots/network-list.png)
 
 It's admin only, because it reaches other machines. Bento looks only at this machine's own
 private network, and anything it runs on another machine is shown to you before it runs.
@@ -926,7 +926,7 @@ ended by the running server, so the terminal points you to the tab or `bento lin
 
 ## The three faces
 
-- **Desktop:** *Settings → Network*. On a phone the actions reflow into two columns of full-size
+- **Desktop:** *Settings → Network & Teams*. On a phone the actions reflow into two columns of full-size
   buttons.
 - **Terminal:** `bento network`, as above, and `bento network ties` for teams and Zeros.
 - **Session UI:** the same page; nothing here touches the compositor. A Zero has no Network

@@ -224,7 +224,7 @@ def finish(cfg: dict, state: str, code: str, error: str = "") -> dict:
     data = {"grant_type": "authorization_code", "code": code, "redirect_uri": redirect_uri(provider),
             "client_id": c["client_id"], "code_verifier": pend["verifier"]}
     if c.get("client_secret"):
-        data["client_secret"] = c["client_secret"]
+        data["client_secret"] = vault.machine_value(c["client_secret"], "sign-in")
     with httpx.Client(timeout=30.0) as cl:
         r = cl.post(_fill(p["token"], cfg, provider), data=data,
                     headers={"Accept": "application/json"})
@@ -357,7 +357,7 @@ def token(cfg: dict, provider: str, actor: str = "") -> str:
     data = {"grant_type": "refresh_token", "refresh_token": rec["refresh_token"],
             "client_id": c["client_id"]}
     if c.get("client_secret"):
-        data["client_secret"] = c["client_secret"]
+        data["client_secret"] = vault.machine_value(c["client_secret"], "sign-in")
     if provider == "microsoft":
         data["scope"] = rec.get("scope") or ""
     with httpx.Client(timeout=30.0) as cl:

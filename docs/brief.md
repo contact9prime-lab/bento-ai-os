@@ -6,7 +6,8 @@ Every other agent delivers a standing job the same way: a wall of prose lands
 in a chat or a file, once, and tomorrow's run lands another one under it.
 Nothing in that wall can be tapped, nothing in it remembers that you dealt
 with it, and by the third morning you have stopped reading. The Brief is the
-other answer, and it is the only way a mission delivers here.
+other answer: a mission's findings land here. When your phone is connected, a mission
+also [tells you there](goals.md#on-telegram-and-whatsapp) how it went.
 
 ## What a mission delivers
 
@@ -50,6 +51,27 @@ Three rules make it a page rather than a feed:
   carry over onto tomorrow's page. *Later* only says you saw it.
 - **A decision stays in view after you make it**, with what you decided and,
   when it lands, the reply. Only Done goes under "handled".
+
+## Your goals land here too
+
+- **Today's step** of a [goal](goals.md) is an item, with *For your goal* and its name on it.
+- **A check** such as *Have you run 10 km?* is a decision with its answers as buttons.
+- **A question** a goal has for you waits here until you answer it.
+- **When Bento works on a goal by itself**, what it needs from you is here as well: a yes before something goes out, a
+  limit it reached, a permission that is on hold.
+
+Answer in the Brief, on the goal's page, in a chat or on your phone. It counts once, and it leaves the other places.
+
+## Suggested, and How I'm doing
+
+The Brief app has three tabs. **Today** is the page above.
+
+- **Suggested** lists things Bento noticed and thinks you'd want, each with why. Nothing happens until you say yes. Not now
+  brings one back in a week if it still holds. At most three new ones a day.
+- **How I'm doing** says what Bento can do on this computer, what isn't working, and which of its answers fell short. It
+  checks itself once a night and files what is broken in your Brief. **Check now** does it at once.
+
+[Bento knows itself](self-aware.md) has the whole of both.
 
 ## The Brief comes to you, and you can watch it
 
@@ -165,7 +187,7 @@ Three limits, said plainly:
   waiting one, so a nightly mission is one question, not a stack.
 - **Stop** in the Run Inspector ends a waiting mission.
 - A mission whose master or asking specialist thinks on an agent CLI (Claude Code,
-  Gemini CLI, Codex) cannot wait: its conversation lives inside that CLI, where this
+  Antigravity CLI, Codex) cannot wait: its conversation lives inside that CLI, where this
   OS cannot save it. There the step is refused as before, and the Brief item says
   it did not wait. A mission started from a chat that is answering its own approvals
   does not wait either, because you are there.

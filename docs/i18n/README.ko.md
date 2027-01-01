@@ -44,7 +44,7 @@ bento demo warehouse --scripted
 Bento는 당신의 하드웨어에서 직접 돌리는 셀프 호스팅 AI 데스크톱입니다. 진짜 창과 파일, 터미널이 있고,
 당신의 승인을 받아 실제 동작을 수행하는 에이전트들이 이것을 움직입니다. 두뇌로는
 [Ollama](https://ollama.com)를 통한 로컬 모델, 클라우드 모델(Claude, OpenAI, OpenRouter 또는
-OpenAI 호환 엔드포인트), 혹은 이미 설치해 둔 에이전트인 **Claude Code, Gemini CLI, Codex**를 쓸 수
+OpenAI 호환 엔드포인트), 혹은 이미 설치해 둔 에이전트인 **Claude Code, Antigravity CLI, Codex**를 쓸 수
 있습니다. 팀 안의 에이전트마다 서로 다른 두뇌로 돌릴 수도 있습니다.
 
 매일 아침에는 처리할 일들을 모은 Brief(브리프)를 남겨 둡니다. 만화처럼 그려진 Office(오피스)에서
@@ -61,15 +61,15 @@ WhatsApp으로 당신에게 연락합니다. 어떤 에이전트가 무엇을 �
 curl -fsSL https://raw.githubusercontent.com/contact9prime-lab/bento-ai-os/master/install.sh | sh
 ```
 
-> **무엇이든 하려면 '두뇌'가 필요합니다.** 설정에서 하나를 묻습니다: 도구를 호출할 수 있는 모델(예: `qwen3.5:9b`)을 갖춘 [Ollama](https://ollama.com), 클라우드 API 키, 또는 로그인된 Claude Code, Gemini CLI, Codex 중 하나.
+> **무엇이든 하려면 '두뇌'가 필요합니다.** 설정에서 하나를 묻습니다: 도구를 호출할 수 있는 모델(예: `qwen3.5:9b`)을 갖춘 [Ollama](https://ollama.com), 클라우드 API 키, 또는 로그인된 Claude Code, Antigravity CLI, Codex 중 하나.
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/contact9prime-lab/bento-ai-os)
 
 그다음 **http://127.0.0.1:8321** 을 여세요. [원격 접속](../remote-access.md)을 직접 켜기 전까지는
-localhost에서만 대기합니다. 만들어야 할 계정도, 텔레메트리도 없고, 키를 넣지 않는 한 클라우드도
-쓰지 않습니다.
+localhost에서만 대기합니다. 설정할 때 내 컴퓨터에 계정을 하나 만듭니다. 어디에 가입할 필요도,
+텔레메트리도 없고, 키를 넣지 않는 한 클라우드도 쓰지 않습니다.
 
-![Bento 홈 화면: "Good morning" 인사, 추천이 뜨는 프롬프트 바, 한 줄로 보이는 오늘의 Brief, 그리고 Office를 여는 팀원 얼굴 칩](../screenshots/readme-home.png)
+![Bento 홈 화면: "Good morning" 인사, 프롬프트 바, 그리고 당신을 기다리는 두 가지. Dana에게 보낼 답장과 가격에 관한 결정](../screenshots/readme-home.png)
 
 전체 매뉴얼은 [`docs/`](../README.md)에 있고, OS 안에도 Docs 앱으로 함께 들어 있습니다.
 
@@ -198,7 +198,7 @@ docker run -d --name bento -p 8321:8321 -v bento-data:/data \
 가치가 있는 것은 모두 `/data` 볼륨에 있습니다.
 </details>
 
-Ollama가 실행 중이면 로컬 모델을 자동으로 찾아냅니다. Claude Code, Gemini CLI, Codex가 설치되어
+Ollama가 실행 중이면 로컬 모델을 자동으로 찾아냅니다. Claude Code, Antigravity CLI, Codex가 설치되어
 로그인되어 있으면 이것도 두뇌로 제시됩니다. 클라우드 키는 Settings(설정)에 넣으세요.
 
 > 여기서는 도구 호출이 중요합니다. 도구 호출을 지원하는 모델(로컬이면 `qwen*` 계열 아무거나, 또는
@@ -277,19 +277,20 @@ Missions는 계속 반복되는 일을 위한 앱입니다. **Run** 탭은 각 �
 **Run Inspector**(실행 검사기)는 어떤 실행이든 읽기 쉬운 타임라인으로 보여 줍니다. 누가 어떤 작업을
 넘겨받았는지, 사용한 도구, 에이전트끼리 주고받은 질문과 답, 그리고 돌아온 결과입니다.
 
-### 팀: Claude Code, Gemini CLI, Codex가 함께
+### 팀: Claude Code, Antigravity CLI, Codex가 함께
 
 리드 에이전트에게는 이름과 얼굴이 있습니다. 리드는 전문가들(리서처, 작가, 검증자, 엔지니어, 감시자,
 분석가, 비서, 그리고 당신이 추가한 누구든)과 함께 일하고, **각자 다른 두뇌로 돌아갈 수 있습니다**.
-리서처는 Gemini CLI에, 검증자는 Claude Code에, 작가는 Codex에 두면, 각자 자기 CLI에서 답하되 이 OS의
+리서처는 Antigravity CLI에, 검증자는 Claude Code에, 작가는 Codex에 두면, 각자 자기 CLI에서 답하되 이 OS의
 도구를 쓰고 이 OS의 게이트 아래에서 움직입니다.
 
-![Settings → Agents: 일곱 명의 전문가. Gemini CLI의 리서처, Claude Code(sonnet)의 검증자, Codex CLI의 작가, 그리고 "Agents message each other"가 Democracy: 2 of 3 decide로 설정된 모습](../screenshots/readme-team.png)
+![Settings → Agents → Models: 아홉 명의 전문가와 각자 답할 때 쓰는 AI. 리서처는 Antigravity CLI, 검증자는 Claude Code, 작가는 Codex CLI](../screenshots/readme-team.png)
 
 전문가가 CLI에서 돌아갈 때는 CLI 자체의 도구가 꺼지고, 보이는 도구는 MCP를 통해 Bento에서 온 것뿐입니다.
-그래서 모든 단계가 여전히 권한 게이트를 거쳐 원장에 기록됩니다. Claude Code와 Gemini CLI는 자체 도구를
-전부 끌 수 있어서 미션 안에서도 돌아갈 수 있습니다. Codex는 읽기 전용 셸이 남기 때문에, 미션 안에서
-Codex 에이전트는 컴퓨터의 기본 두뇌로 돌아가고 로그에 그 이유가 남습니다.
+그래서 모든 단계가 여전히 권한 게이트를 거쳐 원장에 기록됩니다. Claude Code와 Antigravity CLI는 자체 도구를
+전부 끌 수 있어서 미션 안에서도 돌아갈 수 있습니다. Codex도 Bento가 격리할 수 있는 컴퓨터
+(bubblewrap이 있는 Linux)에서는 미션 안에서 돌아갑니다. 다른 컴퓨터에서는 그 에이전트의 몫을 컴퓨터의
+기본 두뇌가 맡고, 로그에 그 이유가 남습니다.
 
 모든 에이전트는 두뇌, 손, 권한, 스킬로 이루어집니다. **손**(executor 프로필)은 에이전트가 닿을 수 있는
 도구, 폴더, 웹 주소, MCP 서버를 정하며, 어떤 권한 부여도 넘을 수 없는 상한선입니다. Settings → Agents에는
@@ -325,8 +326,7 @@ Office는 팀을 만화처럼 그린 사무실 평면도입니다. 실제로 일
 
 ![허들 중인 Office: 회의실 테이블의 리서처와 검증자, 자기 사무실의 리드, 책상이 늘어선 오픈 플로어, 라운지의 경비원과 펫시터. 오른쪽 채팅 패널에 리서처의 답이 보임](../screenshots/readme-office.png)
 
-오른쪽의 채팅은 Office 자체의 에이전트 패널이고, 거기서 시작한 허들은 그 자리에 그려지며 팀의 투표로
-끝납니다. 원하는 분위기를 말로 설명할 수 있고("a cosy greenhouse"), **Snap**을 찍어 휴대폰으로 보낼
+오른쪽의 채팅은 Office 자체의 에이전트 패널이고, 거기서 시작한 허들은 그 자리에 그려집니다. 원하는 분위기를 말로 설명할 수 있고("a cosy greenhouse"), **Snap**을 찍어 휴대폰으로 보낼
 수 있으며, 연결된 팀의 오피스를 방문할 수도 있습니다. 같은 사무실이 데스크톱 뒤의 배경 장면으로,
 Chat과 모든 앱 패널의 한 줄짜리 스트립으로, 터미널에서는 `bento office`로 나타납니다. Telegram과
 WhatsApp에는 에이전트들이 대화한 턴이 끝나면 만화 한 컷이 갑니다. [Office →](../office.md)
@@ -351,7 +351,7 @@ WhatsApp에는 에이전트들이 대화한 턴이 끝나면 만화 한 컷이 �
 
 ![완성된 발표 자료와 메모가 파일 칩으로 붙은 채팅 답변. 각각 Open과 Download 버튼이 있음](../screenshots/chat-file-chips.png)
 
-Claude Code, Gemini CLI, Codex로 넘긴 턴도 맥락을 유지합니다. 재개된 세션에는 마지막 실행 이후 스레드에서
+Claude Code, Antigravity CLI, Codex로 넘긴 턴도 맥락을 유지합니다. 재개된 세션에는 마지막 실행 이후 스레드에서
 있었던 일이 전달되고, CLI에 더 이상 남아 있지 않은 세션은 실패하는 대신 스레드를 텍스트로 넘겨받아
 대체됩니다. [파일 →](../files.md)
 
@@ -393,7 +393,7 @@ WhatsApp Web 기기는 QR 스캔만 하면 되고 시간 제한도 없지만 **�
 `bento tui`는 터미널 안의 OS 전체이고, 거의 모든 기능에 대응하는 명령이 있어서 SSH로 접속하는 화면
 없는 Pi도 데스크톱과 같은 기능을 씁니다.
 
-![bento team(일곱 명의 전문가, Gemini CLI의 리서처, Claude Code의 검증자, Codex CLI의 작가, 대화 모드 democracy)과 bento brief를 실행 중인 터미널](../screenshots/readme-terminal.png)
+![bento team(아홉 명의 전문가와 각자 쓰는 AI)과 bento brief를 실행 중인 터미널](../screenshots/readme-terminal.png)
 
 `bento brief`, `bento job`, `bento flow runs`, `bento team`, `bento office`, `bento link`,
 `bento mail`, `bento vault`, `bento audit`, `bento agents` 등은 데스크톱과 같은 데이터를 읽으며, 상당수는
@@ -486,7 +486,7 @@ Logs, Office, 터미널 어디서나 똑같이 보입니다. 말로 설명해서
 ## 모델과 제공자
 
 - **Ollama**(로컬), 자동으로 찾아냅니다. 아무것도 컴퓨터 밖으로 나가지 않습니다.
-- **Claude Code, Gemini CLI, Codex**: 이 컴퓨터에 이미 설치되어 로그인된 에이전트가 전체의 두뇌나
+- **Claude Code, Antigravity CLI, Codex**: 이 컴퓨터에 이미 설치되어 로그인된 에이전트가 전체의 두뇌나
   전문가 한 명의 두뇌가 될 수 있습니다. Bento는 여기에 키를 넘기지 않습니다.
 - **Anthropic, OpenAI, OpenRouter**, 또는 OpenAI 호환 엔드포인트(LM Studio, vLLM, Groq…).
 - 키가 설정되어 있으면 Google Gemini나 OpenAI로 **이미지 생성**.
@@ -525,7 +525,10 @@ Token Analytics와 `bento usage`는 턴마다 얼마를 썼는지 보여 줍니�
 |---|---|
 | **Agent Chat** | 에이전트와 대화: 스트리밍, 도구 카드, 승인, 허들, 파일 칩, 음성, 이미지 |
 | **Brief** | 미션들이 올린 오늘의 항목, 항목마다 버튼 |
-| **Missions** | Run: 컴퓨터가 당신을 위해 하는 일. Build: 플로, 전문가, 모든 실행 |
+| **Goals** | 이루고 싶은 것, 계획, 그리고 오늘의 한 걸음 |
+| **Projects** | 만들려는 것들, 저마다 팀과 저장소와 채팅이 있음 |
+| **Missions** | 미션, 플로, 모든 실행의 기록, 단축 동작과 핫 코너 |
+| **Stage** | 지도, 차트, 그림, 릴로 보여 주는 답 |
 | **Office** | 일하는 팀, 자체 채팅 패널 포함 |
 | **Run Inspector** | 실행 하나를 타임라인으로, 참여자 그래프와 함께 |
 | **Team Chat** | 연결된 팀의 사람들과 주고받는 메시지 |
@@ -533,10 +536,11 @@ Token Analytics와 `bento usage`는 턴마다 얼마를 썼는지 보여 줍니�
 | **Terminal** | 샌드박스 폴더에 갇힌 실제 셸 |
 | **App Studio** | 앱을 설명하면 에이전트가 실시간으로 만듦 |
 | **Store** | 앱, 스킬, MCP 서버 |
-| **Memory, Knowledge Graph, Soul, Profile** | 에이전트가 아는 것, 그리고 에이전트가 누구인지 |
-| **Permissions, Audit, Quarantine, Logs** | 권한 부여, 원장, 붙잡아 둔 것, 그리고 일지 |
-| **Applications, Web, Remote Desktop** | 네이티브 앱, 실제 브라우저, 실제 화면 |
-| **Automations, Scheduler, Snapshots** | 루틴과 핫 코너, 작업, 복원 지점 |
+| **Profile** | 에이전트가 아는 것과 에이전트가 누구인지: 기억, 지식 그래프, 소울 |
+| **Permissions, Logs** | 에이전트가 해도 되는 일, 한 일, 붙잡아 둔 것, 그리고 일지 |
+| **Oversight, Devices** | 무엇이 잘 돌아가고 누가 무엇에 닿는지, 그리고 네트워크의 컴퓨터들 |
+| **Applications, Web, Remote Desktop** | 네이티브 앱, 당신과 에이전트가 함께 쓰는 브라우저, 실제 화면 |
+| **Snapshots** | 복원 지점 |
 | **Train** | 내 GPU로 내 모델 파인튜닝 |
 | **Docs, Setup, Settings** | 이 매뉴얼, 설정 단계, 그리고 나머지 전부 |
 
@@ -647,7 +651,7 @@ bento uninstall            # remove launcher and service; your data stays
 
 - **Python 3.10 이상**과 [**uv**](https://docs.astral.sh/uv/)(또는 pip). 설치 프로그램이 둘 다 받아 옵니다.
 - **두뇌**: `qwen3.5:9b`처럼 도구 호출이 되는 모델을 갖춘 [Ollama](https://ollama.com), 클라우드 API 키,
-  또는 설치되어 로그인된 Claude Code, Gemini CLI, Codex.
+  또는 설치되어 로그인된 Claude Code, Antigravity CLI, Codex.
 
 선택 사항이며, 각각 라이선스와 함께 제시됩니다.
 
@@ -671,7 +675,7 @@ agentos/                 # the Python package keeps its original name; see "On t
 ├── agent.py       # the agent loop: plan, act through tools, observe; every call through the gate
 ├── policy.py      # the permission engine (PDP): grants, ceilings, the audit ledger
 ├── fabric.py      # the control plane: specialists, flows, huddles, the council
-├── executors.py   # Claude Code, Gemini CLI and Codex as brains; mcpbridge.py hands them our tools
+├── executors.py   # Claude Code, Antigravity CLI and Codex as brains; mcpbridge.py hands them our tools
 ├── flows.py       # missions: definitions, triggers, declared permissions; jobs.py is the catalogue
 ├── brief.py       # the Brief
 ├── office.py      # the Office's plan; avatars.py paints every character

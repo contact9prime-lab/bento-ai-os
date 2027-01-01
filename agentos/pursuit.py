@@ -474,6 +474,20 @@ def by_flow(store, flow: str) -> dict | None:
     return _row(r, store) if r else None
 
 
+def of_run(store, run_id: str) -> dict | None:
+    """The goal a run works for, through every hand-over: a mission's agent that asks a colleague, a department or another
+    mission is still at that goal's work. Read from `flow` alone, a colleague placed an order the mission itself had to hold."""
+    rid, seen = str(run_id or ""), set()
+    while rid and rid not in seen and len(seen) < 12:
+        seen.add(rid)
+        r = store.fabric_run(rid) or {}
+        p = by_flow(store, r.get("flow") or "")
+        if p:
+            return p
+        rid = r.get("parent_run") or ""
+    return None
+
+
 def _set(store, pid: str, **f) -> None:
     if "road" in f and not isinstance(f["road"], str):
         g = store.db.execute("SELECT goal_id FROM pursuits WHERE id=?", (pid,)).fetchone()
@@ -1322,10 +1336,10 @@ def held(store, flow: str, tool: str, args: dict, level: str, who: tuple, run_id
     """Asked by the agent loop before a step runs. '' lets the gate's own answer stand; words mean this call is
     kept for the person, or written down on paper; GO and an id mean the person allowed exactly this in advance
     (pursuitallow.py), and it is kept as answered. `typed` is one a person must type words for: never covered."""
-    if not flow or RUNNING_YES.get():
+    if not (flow or run_id) or RUNNING_YES.get():
         return ""
     risk = outward(tool, args, level)
-    p = by_flow(store, flow) if risk else None
+    p = (by_flow(store, flow) or of_run(store, run_id)) if risk else None
     if not p:
         return ""
     if p["state"] != "active":
@@ -1463,9 +1477,44 @@ _RUNS = re.compile(r"<\s*(?:script|iframe|frame|object|embed|form|base|link|meta
                    r"|(?:src|srcset|poster|background|data|action|formaction|xlink:href|ping)\s*=\s*[\"']?\s*(?:[a-z][a-z0-9+.-]*:)?//|<image[^>]*href|url\(\s*[\"']?\s*(?:[a-z][a-z0-9+.-]*:)?//|&#|\\\\[0-9a-f]", re.I)
 
 
+_LOADS = {"src", "srcset", "poster", "background", "data", "action", "formaction", "xlink:href", "ping", "code", "codebase", "manifest", "cite", "longdesc", "profile"}
+#: What a stylesheet can load besides a plain url(...), and an address written so the plain look misses it.
+_CSS_LOADS = re.compile(r"image-set\s*\(\s*[\"']|\bsrc\s*\(|url\([^)]*[\\\t\r\n]|url\(\s*[\"']?\s*(?!data:image/)[a-z][a-z0-9+.-]*:", re.I)
+
+
+def _elsewhere(v) -> bool:
+    """Whether a browser would fetch this from another address. It drops tabs, line ends and the space round an address,
+    reads a backslash as a slash, and takes "https:name" for https://name."""
+    u = re.sub(r"[\x00-\x20]", "", str(v or "")).replace("\\", "/").lower()
+    return u.startswith("//") or bool(re.match(r"(?!data:image/)[a-z][a-z0-9+.-]*:", u))
+
+
+def _loads(text: str) -> bool:
+    from html.parser import HTMLParser
+    found: list[str] = []
+
+    class P(HTMLParser):
+        def handle_starttag(self, tag, attrs):
+            for k, v in attrs:
+                k = (k or "").lower()
+                if k in _LOADS or k == "href" and tag.lower() not in ("a", "area"):
+                    if any(_elsewhere(x) for x in (str(v or "").split(",") if k == "srcset" else [v])):
+                        found.append(k)
+                if k.startswith("on"):
+                    found.append(k)
+    p = P(convert_charrefs=True)
+    try:
+        p.feed(text)
+        p.close()
+    except Exception:                                                     # noqa: BLE001  a page that can't be read isn't called harmless
+        return True
+    return bool(found)
+
+
 def only_to_read(path: str, text) -> bool:
     """A page with no script, no form and nothing from another address."""
-    return Path(str(path)).suffix.lower() in PAGES and isinstance(text, str) and len(text) < 400_000 and not _RUNS.search(text)
+    return (Path(str(path)).suffix.lower() in PAGES and isinstance(text, str) and len(text) < 400_000 and not _RUNS.search(text)
+            and not _CSS_LOADS.search(text) and not _loads(text))
 
 
 def is_brief_item(item: dict) -> bool:

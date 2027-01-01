@@ -48,11 +48,42 @@ def times(text: str) -> set[str]:
     return out
 
 
+#: Words that turn a request into its opposite, or make it a question about one.
+_NOT = re.compile(r"\b(don'?t|do not|never|stop|cancel|no longer|not|without|isn'?t|instead of|what if|should i)\b", re.I)
+#: Somebody else's words inside a message: a quotation, an address line, a pasted block.
+_PASTED = re.compile(r"[\"“”«»`>]|(?:^|\s)'[^']{12,}'|^\s*(?:from|to|subject|sent|date|cc)\s*:|\b(?:email|e-mail|mail|message|letter|article|page|text|note)\s*:", re.I | re.M)
+#: A job that sends, posts, buys or removes has to have been asked for in those words.
+_OUT = re.compile(r"\b(post|publish|upload|forward|email|e-mail|tweet|share|submit|buy|sell|order|pay|transfer|delete|remove|install|run|execute)\b", re.I)
+_PLACE = re.compile(r"https?://\S+|\b[\w.+-]+@[\w-]+\.[\w.]+|\b(?:[a-z0-9-]+\.)+[a-z]{2,}\b(?:/\S*)?|(?:^|\s)[~/][\w./-]{2,}", re.I)
+_STOP = {"every", "each", "daily", "morning", "evening", "night", "afternoon", "remind", "about", "with", "that", "this", "then", "them", "they", "your", "have",
+         "user", "person", "please", "today", "what", "when", "will", "from", "into", "weekday", "weekdays", "check", "tell", "send", "message", "short"}
+
+
+def theirs(said) -> bool:
+    """One short request in their own words. A pasted mail says "every day at 9:30" too, and it isn't asking for anything."""
+    s = str(said or "").strip()
+    return 0 < len(s) <= 400 and "\n" not in s and not _NOT.search(s) and not _PASTED.search(s)
+
+
+def same_job(said: str, args: dict) -> bool:
+    """Does the job itself come from the message, and not only its time? Every address in it has to be in their words, and so
+    does anything that sends, buys or removes. At least one word of what it is about has to be theirs."""
+    job = f"{args.get('remind') or ''} {args.get('prompt') or ''}".lower()
+    if not job.strip():
+        return True
+    if any(m.group().strip().rstrip(".,)") not in said for m in _PLACE.finditer(job)):
+        return False
+    if any(m.group(1).lower() not in said for m in _OUT.finditer(job)):
+        return False
+    mine = {w[:5] for w in re.findall(r"[^\W\d_]{4,}", said) if w not in _STOP}
+    return not mine or any(w[:5] in mine for w in re.findall(r"[^\W\d_]{4,}", job) if w not in _STOP)
+
+
 def schedule(said: str, args: dict) -> bool:
     """Does the message ask for this very schedule?"""
     t = " ".join(str(said or "").split()).lower()
     kind = str(args.get("schedule_type") or "")
-    if not t or args.get("app") or len(t) > 1500:
+    if not t or args.get("app") or not theirs(said) or not same_job(t, args):
         return False
     if kind in ("daily", "weekdays", "weekly"):
         at = str(args.get("at_time") or "").strip()

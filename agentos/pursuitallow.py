@@ -64,6 +64,21 @@ def fields(args: dict) -> list[dict]:
     return out
 
 
+def unclear(args: dict) -> str:
+    """Why a call's parts can't be told apart, or ''. A key with a dot in it has the name of a part inside another one
+    ({"order": {"quantity": 9999}, "order.quantity": 2}), so the amount Bento checked wasn't the amount that was sent."""
+    def dotted(v, depth=0):
+        if depth > 12:
+            return True
+        if isinstance(v, dict):
+            return any("." in str(k) or dotted(x, depth + 1) for k, x in v.items())
+        return isinstance(v, list) and any(dotted(x, depth + 1) for x in v)
+    fs = [f["name"] for f in fields(args)]
+    if dotted({k: v for k, v in (args or {}).items() if not str(k).startswith("_")}) or len(set(fs)) != len(fs):
+        return "two of its parts have the same name"
+    return "it has too many parts to check" if len(fs) > MAX_FIELDS else ""
+
+
 def _strict(v) -> float | None:
     """A number that is only a number: "12.5", never "12 shares" or "1e400"."""
     if isinstance(v, bool):
@@ -133,8 +148,8 @@ def make(store, aid: str, spec: dict, now: float | None = None) -> dict:
         raise PursuitError(f"it has {MAX_ALLOWS} of these already; switch one off first")
     spec = spec if isinstance(spec, dict) else {}
     fs = {f["name"]: f for f in fields(a["args"])}
-    if len(fs) > MAX_FIELDS:
-        raise PursuitError("this step has too many parts to allow in advance")
+    if unclear(a["args"]):
+        raise PursuitError(f"{unclear(a['args'])}, so it can't be allowed in advance")
     amount = [n for n in spec.get("amount") or [] if n in fs][:2]
     change = [n for n in spec.get("change") or [] if n in fs and n not in amount]
     each, day, total = (num(spec.get(k)) for k in ("each", "day", "total"))
@@ -217,10 +232,12 @@ def count_it(store, a: dict) -> None:
 def covers(store, p: dict, tool: str, args: dict, risk: str, now: float) -> tuple[dict | None, str, float | None]:
     """The standing yes that covers this exact call, or why none does ('' when there is none for it)."""
     why = ""
-    fs = {f["name"]: f["value"] for f in fields(args)}
+    fs, mixed = {f["name"]: f["value"] for f in fields(args)}, unclear(args)
     for a in listing(store, p["id"]):
         if a["tool"] != tool or not can(tool, risk):
             continue
+        if mixed:
+            return None, mixed, None
         new = sorted(set(fs) - set(a["names"]))
         if new:
             why = f"it has a part you haven't seen: {new[0].replace('_', ' ')}"

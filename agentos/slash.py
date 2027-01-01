@@ -143,7 +143,7 @@ async def _goals(ctx, arg: str, where: str) -> dict:
             ai.turn_on(cfg, store, p["id"], via="your chat")
         else:
             on = ai.is_on(p)
-            return out(f"**{'All in' if on else ai.TITLE}**\n" + (f"Since {ai.view(cfg, store, p, time.time())['since']}: no daily limit, and it doesn't stop to ask." if on else ai.WORDS),
+            return out(f"**{'All in' if on else ai.TITLE}**\n" + (f"Since {ai.view(cfg, store, p, time.time())['since']}: no daily limit, and it doesn't stop to ask." if on else ai.WORDS + (" This computer has no sandbox, so steps that need code are skipped. You can allow those on the goal's page." if ai.view(cfg, store, p, time.time())["gap"] else "")),
                        [_b("Turn it off", ref + " all in off") if on else _b("Yes, go all in", ref + " all in yes"), _b("See the goal", ref)])
         await _changed(ctx, "goals")
         return out("⚡ All in. It works until this is done, and tells you when it is." if what == "yes" else "✓ Off. Its limits are back, and it asks you again.", [_b("See the goal", ref)])

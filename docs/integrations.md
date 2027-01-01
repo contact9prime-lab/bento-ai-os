@@ -446,7 +446,7 @@ bento mcp signout canva        # forget the sign-in, and tell Canva to end it
 ### How auth is wired
 
 - **stdio servers** get API keys as **environment variables** (`"env": {...}` in the server's
-  config entry) — the catalog prompts you and stores them in `~/.agentos/config.json`.
+  config entry). The catalog asks you for them and keeps them in your vault.
 - **http servers** authenticate with **request headers**, typically
   `"headers": {"Authorization": "Bearer <token>"}`.
 - **Curated OAuth servers** (Canva, Higgsfield, Notion, Linear, Figma, Replicate, fal, Supermetrics)
@@ -543,7 +543,7 @@ Pick one and it connects it. You confirm on a card every time, whoever wrote the
 
 - A match has to name the service. The registry matches letters, so a search for "Dhan" also
   returns "Dhanvrit"; that is left out.
-- Your country comes from **Settings → Language & region**, or from the computer's time zone when
+- Your country comes from **Settings → Locale**, or from the computer's time zone when
   you haven't set it. The agent says which it used.
 - It doesn't ask twice. Once a service of that kind is connected it is used, and a
   [way](#native-or-an-extension-your-ways) you recorded is followed without the question.
@@ -572,8 +572,8 @@ bento services book a cab --names "Uber, Ola"        # any kind of work
 A connected server's tools appear to the agent as `mcp_<server>_<tool>` and to built apps via
 `appTool(...)`. You can also just ask: *"add the playwright channel," "remove the git server."*
 
-MCP tools are treated as risky by default (they call external services), so they ask for approval
-unless autonomy is Full.
+A tool that changes things asks for approval unless autonomy is Full. One that only reads doesn't
+([above](#tools-that-only-read)). A tool whose server says neither is treated as one that changes things.
 
 > Running MCP servers usually requires `npx` (Node) and/or `uvx` on your machine.
 > Keys and sign-in tokens are kept in the vault, never in `config.json` (see [vault.md](vault.md)).
@@ -703,15 +703,9 @@ which shows up in Files and opens in your browser. Reports can also be delivered
 same step. Ask for one directly — *"research X and save a report"* — or schedule it as a recurring
 job.
 
-### other things -- PC 
+## Apps and the services they use
 
- Plus the app studio should be able to use the MCPs as well for the connection to get more information that
-  permission should be taken in the app and installed as a manifest for the appllication and it can be added to
-  pre-requsite if its install on the third party os to install that as well (Distribution made easy). Once the
-  permissionsa re give it can be revoked as well by the user too. This is important to be in control. The Apps
-  permission should flow through the policy framework. The policy framework has to be made more robust to support such
-  service mesh permissions. Permission to Interact, Permission between apps, Permissions between Agents, Permissions
-  between Services etc. Permissions to use the skills, Permissions to use the MCP, Permissions to use the LLMs. All
-  should be defined in the manifest of the Permission framework. That is single source of gate of the control plane.
-  Also the subagents should be able to be use this framework for the controls etc. Policy is most important for things
-  to work.
+An app can use a connected service too. What it uses is listed in the app's manifest, and you agree to it when the app
+is installed or when a new version asks for more. You can take any of it back in **Permissions → Rules → Apps**. When an
+app travels to another computer, the services it needs are listed with it, so the person there knows what to connect.
+[Building apps](building-apps.md) has the details.

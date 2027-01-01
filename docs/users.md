@@ -28,8 +28,8 @@ they had just created would be theatre:
 
 ```
 ~/.agentos/
-  config.json          the machine: providers and their keys, image provider,
-                       executors, sandbox, remote access, updates, components
+  config.json          the machine: providers (their keys are in the vault),
+                       image provider, executors, sandbox, remote access, updates, components
   users.json           the registry: id, name, display, role, password hash (0600)
   session.key          the cookie signing key (0600)
   shared/              agents and apps crossing between accounts, as copies
@@ -37,7 +37,8 @@ they had just created would be theatre:
                        an admin setting, per account, see below)
   users/<id>/          0700 — somebody's whole private world
     agentos.db         memory, KG, conversations, grants, flows, tasks, apps, audit
-    config.json        their channels, MCP, credentials, look, spaces (0600)
+    config.json        their channels, MCP, look, spaces (0600)
+    vault.json         their passwords, tokens and keys, sealed (0600)
     workspace/         their files
     assets/            their gallery
     soul.md            their agent's identity
@@ -77,9 +78,9 @@ them was changed. Instead the **lookup** resolves:
 Three services genuinely cannot be shared and get one instance per person: a
 **Telegram** bridge polls with one bot token, a **WhatsApp** bridge holds one
 linked device, an **MCP manager** owns live subprocesses started with somebody's
-own credentials. They are built the first time anything reaches for them, not at
-startup — most accounts have configured none of it, and an idle bridge nobody
-asked for is a poll loop for nothing.
+own credentials. Accounts that switched on Telegram or set up tool servers have theirs
+started with the server, so a phone is answered after a restart with nobody signed in. Everybody
+else's are built the first time something reaches for them.
 
 ## Two roles
 
@@ -119,7 +120,7 @@ is a preference; which providers exist and what their keys are is not.
 
 **Not shared:** everything else. Memory, conversations, the knowledge graph,
 grants, flows, jobs, tasks, apps, the gallery, the soul, channels, MCP servers,
-credentials, the audit ledger, and [what Bento tells you on which
+credentials (the GitHub token you paste in Settings → Accounts → GitHub included), the audit ledger, and [what Bento tells you on which
 phone](integrations.md#what-bento-tells-you-and-where). An admin can set that last one for the accounts
 they look after.
 
@@ -266,7 +267,7 @@ bento folders add /srv/legal    --mode ro --users bob
 bento folders add /srv/common   --mode rw               # everyone
 ```
 
-or in **Settings → Sandbox → Safe folders**, one share per line as `mode who path`.
+or in the **Users** app.
 
 **It is the AI's access, not just yours.** These folders are what the agent itself
 reads and writes — `read_file`, `write_file`, `list_dir`, the git tools — and what
@@ -303,11 +304,10 @@ share, its mode and who it is for, plus any entry that was refused and why.
 **Every agent and every app sees them, whoever answers.** A share reaches:
 
 - the built-in agent, whose instructions list each shared folder and its mode;
-- Claude Code, Gemini CLI and Codex when they answer a chat. Each is jailed, with a
+- Claude Code, Antigravity CLI and Codex when they answer a chat. Each is jailed, with a
   read-only share mounted read-only. Claude Code gets `--add-dir` for each folder, and a
   read-only one also gets a deny rule for editing there. Codex gets `--add-dir` for a
-  read-write one. Gemini CLI can't keep a folder read-only, so a run that may write gets only the
-  read-write folders and is told which ones it doesn't have;
+  read-write one. Antigravity CLI gets every folder, and a rule against writing in the read-only ones;
 - the Files app, which lists each shared folder beside the workspace;
 - file chips in Chat, downloads, the Office's filing cabinet and Telegram's and
   WhatsApp's file sending.

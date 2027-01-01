@@ -1033,6 +1033,36 @@ def sealed_argv(cfg: dict, command: str, cwd: str = "") -> list[str] | None:
     return [argv[0], "--unshare-net", *argv[1:]]
 
 
+#: What another program runs by itself later, outside any sandbox: git's hooks, a build on GitHub, an editor's tasks, an
+#: agent CLI's settings. Code that ran after something from outside was read may not write one.
+PROGRAM_NAMES = protected.AGENT_CONFIG_NAMES | {".git", ".github", ".gitlab-ci.yml", ".githooks", ".husky", ".idea", ".devcontainer", ".envrc",
+                                                ".agents", ".antigravity", ".pre-commit-config.yaml"}
+_SKIP_WALK = {"node_modules", ".venv", "venv", "__pycache__", "site-packages", ".tox", ".mypy_cache"}
+PROGRAM_WALK = 60_000
+
+
+def program_places(roots: list[str]) -> dict[str, str] | None:
+    """{path: what it is} of every such thing under these folders, a bare git repository included. None when there are
+    too many folders to be sure."""
+    out: dict[str, str] = {}
+    n = 0
+    for root in roots:
+        for d, dirs, files in os.walk(root):
+            n += 1
+            if n > PROGRAM_WALK:
+                return None
+            if {"HEAD", "config"} <= set(files) and {"objects", "refs"} <= set(dirs):
+                out[d] = "dir"
+                dirs[:] = []
+                continue
+            for x in (*dirs, *files):
+                if x in PROGRAM_NAMES:
+                    p = os.path.join(d, x)
+                    out[p] = "link " + os.readlink(p) if os.path.islink(p) else "dir" if os.path.isdir(p) else "file"
+            dirs[:] = [x for x in dirs if x not in PROGRAM_NAMES and x not in _SKIP_WALK]
+    return out
+
+
 def jail_gap(cfg: dict) -> str:
     """Why a command cannot be jailed although the sandbox is on, or ''. With accounts the shell
     refuses outright, so this is the one-person machine: a person's yes per step, nothing else."""
@@ -1985,7 +2015,32 @@ class Toolbox(usersmod.Scoped):
             if not argv or not str(argv[0]).endswith("bwrap"):
                 return f"[denied] {sealed_gap(self.cfg) or 'the sealed sandbox needs bubblewrap'}"
             argv = [argv[0], "--unshare-net", *argv[1:]]     # sealed: the company's folders, no network
+            return await self._spawn_sealed(argv, rw)
         return await self._spawn(argv)
+
+    async def _spawn_sealed(self, argv: list[str], roots: list[str]) -> str:
+        """Sealed code. When the turn read something from outside, what other programs run by themselves (PROGRAM_NAMES) is
+        read-only to it, and one it makes is set aside under another name: the sandbox ends with the code, and a git hook
+        it left behind would run later with none."""
+        if sealed_run.get() != "outside":
+            return await self._spawn(argv)
+        had = await asyncio.to_thread(program_places, roots)
+        if had is None:
+            return "[denied] The sandbox folder holds too many folders to check, so this code isn't run unasked. Ask the person."
+        binds: list[str] = []
+        for p in sorted({os.path.realpath(x) for x in had}):
+            if _under_any(p, roots) and os.path.exists(p):
+                binds += ["--ro-bind", p, p]
+        out = await self._spawn([*argv[:-3], *binds, *argv[-3:]])
+        now = await asyncio.to_thread(program_places, roots)
+        made = [p for p, kind in (now or {}).items() if had.get(p) != kind]
+        for p in made:
+            with contextlib.suppress(OSError):
+                os.rename(p, f"{p}.made-in-sandbox-{uuid.uuid4().hex[:6]}")
+        if made:
+            out += ("\n[set aside: " + ", ".join(os.path.relpath(p, roots[0]) for p in made[:5]) + ". Other programs run these by themselves, "
+                    "and this turn read something from outside, so they were renamed. Use the git tools, or ask the person.]")
+        return out
 
     async def _spawn(self, argv: list[str]) -> str:
         proc = await asyncio.create_subprocess_exec(
@@ -2009,7 +2064,7 @@ class Toolbox(usersmod.Scoped):
             argv = sealed_argv(self.cfg, command, cwd)
             if argv is None:
                 return f"[denied] {sealed_gap(self.cfg)}"
-            return await self._spawn(argv)
+            return await self._spawn_sealed(argv, [sealed_root(self.cfg)])
         if cj is not None:
             scratch = tempfile.mkdtemp(prefix="bento-company-")
             try:
@@ -5999,8 +6054,15 @@ class Toolbox(usersmod.Scoped):
         if name == "schedule_change":
             # stopping is always free; starting one again, or losing it, is asked
             # another time for one that is there is what making it was, and that isn't asked
-            return ("safe", "") if args.get("action") in ("pause", "change") else (
-                "risky", "Removes a schedule." if args.get("action") == "remove" else "Starts a schedule again.")
+            act = args.get("action")
+            if act == "pause":
+                return "safe", ""
+            if act == "change":
+                if str(args.get("prompt") or "").strip() or str(args.get("remind") or "").strip():
+                    return "risky", "Changes what a schedule does, every time it runs."
+                t = _parts.find_schedule(self.store, str(args.get("schedule") or "")) if self.store else None
+                return ("risky", "Starts a schedule again.") if t and not t.get("enabled") else ("safe", "")
+            return "risky", "Removes a schedule." if act == "remove" else "Starts a schedule again."
         if name in ("project_push", "project_pr"):
             return "risky", (f"Works on the project {args.get('project', '?')}'s repository (a branch or a pull "
                              "request). The project's setting says whether this asks.")
@@ -6241,15 +6303,21 @@ class Toolbox(usersmod.Scoped):
                 return None, f"[denied] {why}"
         return p, ""
 
+    def _github_token(self, actor: str = "git") -> str:
+        """The GitHub token this account pasted in Settings, out of its vault. It may wait for an
+        open page to unlock it, so it is read in a worker thread."""
+        from . import vault
+        return vault.resolve((self.cfg.get("github") or {}).get("token", ""), actor)
+
     def _git_auth_env(self, url: str) -> dict:
-        """GIT_ASKPASS-based credentials: the token comes from config (Settings →
-        github.token) via the environment — never argv, never remotes, never output.
+        """GIT_ASKPASS-based credentials: the account's own token (Settings → Accounts →
+        GitHub, kept in its vault) via the environment — never argv, never remotes, never output.
         Only for `url`'s host when the token belongs there: a remote is a line in a repository's
         config, and anyone who wrote that folder could name a server that collects it. The
         script checks git's own prompt too, for what a redirect or a rewrite changes afterwards."""
-        token = (self.cfg.get("github") or {}).get("token", "")
         host = self._git_token_host(url)
-        if not token or not host:
+        token = self._github_token() if host else ""
+        if not token:
             return {}
         from . import config as cfgmod
         askpass = cfgmod.AGENTOS_HOME / "git-askpass.sh"
@@ -6291,7 +6359,7 @@ class Toolbox(usersmod.Scoped):
         else:
             code, out = await self._git(repo, "remote", "get-url", "--all", *(["--push"] if push else []), remote)
             urls = out.split() if code == 0 else []
-        envs = [self._git_auth_env(u) for u in urls]
+        envs = [await asyncio.to_thread(self._git_auth_env, u) for u in urls]
         return envs[0] if envs and all(envs) else {}
 
     async def git_status(self, path: str = "") -> str:
@@ -6420,7 +6488,7 @@ class Toolbox(usersmod.Scoped):
                 return self._net_refused(e, "git_clone")
             except httpx.HTTPError:
                 pass                   # a name that does not resolve: git says so
-        auth = self._git_auth_env(url)
+        auth = await asyncio.to_thread(self._git_auth_env, url)
         e = {**_tool_env(), **_GIT_ENV, **auth}
         ro = [e["GIT_ASKPASS"]] if e.get("GIT_ASKPASS") else []
         wrap, jailed, refusal = self._jailed(["git"], parent, ro=ro, own_env=True)
@@ -6432,9 +6500,9 @@ class Toolbox(usersmod.Scoped):
         return _truncate(text) if code == 0 else f"[error] {text.strip()[:800]}"
 
     async def _github_api(self, method: str, path: str, body: dict | None = None) -> tuple[int, dict]:
-        token = (self.cfg.get("github") or {}).get("token", "")
+        token = await asyncio.to_thread(self._github_token, "GitHub")
         if not token:
-            return 0, {"message": "no GitHub token configured (Settings → Integrations → GitHub)"}
+            return 0, {"message": "no GitHub token here yet (Settings → Accounts → GitHub)"}
         async with httpx.AsyncClient(timeout=30) as client:
             r = await client.request(method, f"https://api.github.com{path}", json=body,
                                      headers={"Authorization": f"token {token}",
@@ -6477,7 +6545,7 @@ class Toolbox(usersmod.Scoped):
         if not env:
             hint = (" (the GitHub token goes only to https://github.com, so it wasn't offered to this remote)"
                     if (self.cfg.get("github") or {}).get("token") else
-                    " (no GitHub token configured — add one in Settings → Integrations for private/auth pushes)")
+                    " (no GitHub token configured — add one in Settings → Accounts → GitHub for private repositories)")
         else:
             hint = ""
         # A remote on a local path: its receive-pack starts in THAT repo and drops our `-c`, so

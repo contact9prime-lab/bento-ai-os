@@ -1734,7 +1734,7 @@ class Agent:
         # a mission that works by itself (pursuit.py): what would leave this computer is kept as
         # this exact call for the person's yes, whatever a grant or the autonomy says
         held = ""
-        if self.flow and dec.effect != "deny":
+        if (self.flow or getattr(self, "run_id", "")) and dec.effect != "deny":
             from . import pursuit
             held = pursuit.held(self.toolbox.store, self.flow, name, args, base, (self.principal.kind, self.principal.id),
                                 getattr(self, "run_id", ""), self.taint, typed=dec.rule == "ethics")
@@ -1844,7 +1844,7 @@ class Agent:
             await self._checkpoint(name, args)
             # Auto in this chat (policy._sealed_ok): the code runs with no network and writes only
             # in its sandbox, decided by the gate's rule, never by what the model sent
-            seal = tools_mod.sealed_run.set(True) if dec.rule == "sealed" and name in tools_mod.SEALABLE else None
+            seal = tools_mod.sealed_run.set("outside" if self.taint else True) if dec.rule == "sealed" and name in tools_mod.SEALABLE else None
             tok_jail = tools_mod._jail_waived.set(True) if jail_gap and kept else None
             try:
                 output = await self._execute(name, args)
