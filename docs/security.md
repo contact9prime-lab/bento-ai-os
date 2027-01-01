@@ -105,7 +105,7 @@ can consent.**
 ![Settings: this week by MIT AI Risk category, and the library's sources](screenshots/ethics-week-library.png)
 
 A machine counts as yours when it is this one, one Bento set up or logs into (Settings →
-Network), or a site that served Bento's proof file. A sentence from you or the AI never makes a
+Network & Teams), or a site that served Bento's proof file. A sentence from you or the AI never makes a
 machine yours. To prove a site: `bento ethics prove example.com`, put the line it prints at
 `https://example.com/.well-known/bento-proof.txt`, then `bento ethics proved example.com`, or do
 it from Settings → Permissions → Ethics.
@@ -344,7 +344,7 @@ So Bento does not try to detect the attack. It bounds the blast radius:
 - Taint survives a turn boundary: a conversation whose history contains fenced content starts
   its next turn tainted. "Fetch this page" … "ok, go ahead" is the obvious way around a
   per-turn rule.
-- Settings → Agent → *Content from outside* (or `security.taint`, or `agentos` TUI → Config):
+- Settings → Permissions → Security → *After reading a web page or an MCP reply* (or `security.taint`, or `agentos` TUI → Config):
   `ask` (default), `strict` (refuse to change anything for the rest of the turn), `off`.
 
 The chat marks the step that brought the outside world in, so you can see which tool call

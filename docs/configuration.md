@@ -23,7 +23,7 @@ Override the config/data location with the `AGENTOS_HOME` environment variable.
 ## Choosing the brain
 
 Who answers and what it runs on is **one** choice, made in Settings → AI
-providers (or the two selects in the chat header, or `set_engine` in chat if you
+providers (or the brain and model beside the message box, or `set_engine` in chat if you
 are an admin). The first select is the executor — a local provider, a cloud
 provider, or another agent already installed on this machine — and the second
 lists only the models that executor can actually run:
@@ -51,7 +51,7 @@ command — the exact install command in Settings → Executors.
 | `default_model` | the model the built-in agent answers with, e.g. `ollama/qwen3.5:9b`. Its provider is the "executor" the picker shows |
 | `engine` | which executor answers: `aria` (the built-in loop, running `default_model`) or another agent installed here — `claude-code`, `hermes`, `openclaw` |
 | `executors` | per-executor settings, e.g. `{ claude_code: { enabled, workspace, model, tools, budget_usd, allow_source } }`. `model` is the model THAT executor is asked for |
-| `agent_name` | what the agent calls itself (default **Aria**) |
+| `agent_name` | what the agent calls itself (default **Bento**; a machine set up before the change keeps **Aria**) |
 | `autonomy` | `paranoid` \| `balanced` \| `full` |
 | `max_steps` | maximum tool steps per turn |
 | `steer_queued_messages` | when you type again mid-turn, let the running turn decide whether that message belongs to the run in flight (default `true`; `false` = every queued message waits its turn) |
@@ -106,7 +106,7 @@ When enabled, the agent's shell/file tools and the Terminal are confined to `roo
 workspace). Outside that folder the filesystem is read-only and every home is hidden. If `bubblewrap`
 cannot start here, file tools stay confined and each command asks you first
 ([details](security.md#containers-and-a-sandbox-that-cannot-start)). Turn it on/off and set the folder in
-**Settings → Sandbox**.
+**Settings → Executors → The machine’s own limit**.
 
 ### Safe folders
 
@@ -143,7 +143,7 @@ bento folders add /srv/archive  --mode ro                 # everyone, read-only
 bento folders remove /srv/archive
 ```
 
-In **Settings → Sandbox → Safe folders**, one share per line as `mode who path` — the path comes
+From the **Users** app, or with `bento folders`, one share per line as `mode who path` — the path comes
 **last** and takes the rest of the line, which is the whole reason for that order: a mode and a user
 list never contain a space, and a folder very well may.
 

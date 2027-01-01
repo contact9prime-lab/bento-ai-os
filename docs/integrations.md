@@ -543,7 +543,7 @@ Pick one and it connects it. You confirm on a card every time, whoever wrote the
 
 - A match has to name the service. The registry matches letters, so a search for "Dhan" also
   returns "Dhanvrit"; that is left out.
-- Your country comes from **Settings → Language & region**, or from the computer's time zone when
+- Your country comes from **Settings → Locale**, or from the computer's time zone when
   you haven't set it. The agent says which it used.
 - It doesn't ask twice. Once a service of that kind is connected it is used, and a
   [way](#native-or-an-extension-your-ways) you recorded is followed without the question.

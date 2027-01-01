@@ -273,7 +273,7 @@ After it, on a new container whose disk started empty:
 ### Paying instead
 
 For a machine that never sleeps and keeps its own disk: deploy the same way, then in Render open
-the service → Settings → **Instance Type** → Starter, and **Disks** → add 1 GB at `/data`. It costs
+the service, then its Settings, **Instance Type**, Starter, and **Disks** → add 1 GB at `/data`. It costs
 about $7 a month plus about $0.25 a month for the disk (Render's prices as of October 2026). You can
 then remove the four `BENTO_STORAGE_` settings, `BENTO_EPHEMERAL` and `BENTO_KEEP_AWAKE`.
 

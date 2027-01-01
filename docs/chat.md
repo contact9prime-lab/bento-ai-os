@@ -146,7 +146,7 @@ Type `/` for the list.
 `/missions` lists them as rows. Tap one and it opens where you are, with its plan, what it found out, what it's
 waiting for, and buttons for what you can do. **Show me** opens [its room](goal-thinking.md#its-room). Anything after the
 name is said to it: `/missions 1 try the Monday people first`. `/goals new run 10 km` starts one. The same three work
-[on Telegram and WhatsApp](goals.md#goals-missions-and-projects-from-the-phone) and in `bento chat`.
+[on Telegram and WhatsApp](goals.md#goals-missions-and-projects-from-the-phone) and in `bento tui`.
 
 ![Your missions as rows in the chat, each with where it stands](screenshots/slash-missions-chat.png)
 
@@ -242,7 +242,7 @@ The same buttons, each big enough for a fingertip. ＋ and the commands open abo
 
 ## Not in the terminal
 
-The terminal chat (`bento chat` and the TUI's Chat tab) doesn't have Edit, Try again or
+The terminal chat (the Chat tab in `bento tui`) doesn't have Edit, Try again or
 attached files yet. `bento mcp find` is the connector search there.
 
 ## Your other chats

@@ -124,7 +124,7 @@ bento channels whatsapp --set phone_number_id=123456789012345 \
 WhatsApp does not poll; Meta calls **you**. So this machine has to be reachable from
 the internet over HTTPS.
 
-Turn on a public tunnel in **Settings → Remote access**, and the WhatsApp card then
+Turn on a public tunnel in **System Settings → Remote access**, and the WhatsApp card then
 shows the exact callback URL to paste — something like
 `https://your-tunnel.example/api/whatsapp/webhook`. `bento channels whatsapp` prints
 the same URL, or the sentence saying why there isn't one yet.
@@ -238,7 +238,7 @@ Permissions) sets how far the channel is trusted independently of who is asking 
 
 | What you see | What it is |
 |---|---|
-| Card says "Meta cannot reach this machine yet" | No public HTTPS address. Turn on a tunnel in Settings → Remote access. |
+| Card says "Meta cannot reach this machine yet" | No public HTTPS address. Turn on a tunnel in System Settings → Remote access. |
 | Meta's console says the callback URL failed | Verify token mismatch, or the tunnel was down when you saved. |
 | Nothing arrives, no errors anywhere | You did not subscribe to `messages` in Meta's console. |
 | Worked yesterday, dead today | A 24-hour test token expired. Create a system user token. |

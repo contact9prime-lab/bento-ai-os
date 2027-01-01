@@ -86,7 +86,7 @@ gate. The security modules are refused even with that yes: you change those from
   remote changes ask for approval.
 - **`export_app_to_git`** turns any app you built into a real project folder
   (`workspace/projects/<name>` with README + manifest), committed, and optionally pushed to a
-  GitHub repo it creates for you (Settings → GitHub token).
+  GitHub repo it creates for you (Settings → Accounts → GitHub).
 - App **packages** (`.aos` export/import with checksums) and the self-contained **`.deb`**
   cover distribution of apps and of the OS itself.
 

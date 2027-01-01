@@ -21,7 +21,7 @@ mutating command.
 
 ## GitHub setup (once)
 
-**Settings → GitHub**: paste a [fine-grained personal access token](https://github.com/settings/tokens)
+**Settings → Accounts → GitHub**: paste a [fine-grained personal access token](https://github.com/settings/tokens)
 with only the repo permissions you want to grant. The token is stored in `config.json`,
 masked in the API, injected into git via an askpass helper at push time, and never logged.
 

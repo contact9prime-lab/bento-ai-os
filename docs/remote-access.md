@@ -272,7 +272,7 @@ same-origin. So Bento only answers to names it knows, and refuses the rest with 
 
 - any IP address, `localhost`, and this machine's own name, including `<name>.local`, `.lan` and `.home`
 - Tailscale names (`.ts.net`), a live cloudflared tunnel, and Render's and Fly's names for the service
-- what you add: `bento remote --allow-host bento.example.com`, or Settings → Remote access
+- what you add: `bento remote --allow-host bento.example.com`, or System Settings → Remote access
 - on a host with no shell, `AGENTOS_ALLOWED_HOSTS=bento.example.com,*.example.org` in its environment.
   `*` switches the check off, which puts this hole back on any machine that trusts loopback.
 

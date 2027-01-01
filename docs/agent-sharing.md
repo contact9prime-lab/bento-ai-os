@@ -120,7 +120,7 @@ shown identically by Settings, the setup wizard and the CLI:
 **Start from a shared agent** is a step in the first-run arc (browser wizard
 and `bento setup` alike, both reading `onboarding.STEPS`), right after the
 machine first answers — because the person who arrived holding a friend's
-link should not have to discover Settings → Agent. It accepts a file, a URL,
+link should not have to discover Settings → Agents. It accepts a file, a URL,
 `owner/repo`, or a hosted share with its peer key; shows the same consent
 preview; and a fork can tick several later steps at once, since the apps,
 agents and flows it brings satisfy those steps' own probes.

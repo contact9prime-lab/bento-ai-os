@@ -1,6 +1,7 @@
 # Bento — Product Vision & Roadmap
 
-*Why this exists, what makes it different, and what to build next. (July 2026)*
+*Why this exists, what makes it different, and what to build next. Written in July 2026; what is built was checked against
+version 0.157.0 on 1 January 2027. ✅ is built, ▢ is not.*
 
 ---
 
@@ -64,23 +65,19 @@ system — apps, automations, memory, and a knowledge graph that compound the lo
   the global scope alongside its own
 - Timeline of milestones — what was run, made, learned and changed (pillar J)
 - ▢ Memory provenance — click a memory → the conversation that taught it
-- ▢ Portable brain — export/import the whole memory+KG+soul as one encrypted `.brain` file.
-  *Your agent's mind is yours; take it to another machine (or another model) in one file.*
+- ✅ Take your agent's mind with you: an encrypted [backup](backup.md) holds memory, graph, soul and every account,
+  and restores on another machine
 
 ### B. Personal software factory — apps & widgets
 - `create_app` / App Studio (agent-built UI apps), desktop widgets, app data store
-- ▢ **App Studio → IDE** *(requested, next up)* — versioned apps: every build/refine saves an
-  `app_versions` row; a diff view between versions; one-click rollback; a code pane (editable
-  source next to the live preview); **Export** — push an app to a git repo / download as a
-  signed `.aos` bundle; **Publish to the store** — PR into the community index straight from
-  the Studio. The store's install button already exists; this closes the loop: build → version
-  → export → share → install
+- ✅ **App Studio as an editor**: versions, a diff, going back, the code beside the running app, export, and publishing to
+  the [registry](registry.md) ([building apps](building-apps.md))
 - ▢ **App packs** — one installable bundle = app + skill + scheduled job (e.g. "Meal Planner"
   = UI + recipe skill + weekly grocery-list job)
 - ▢ **App gardener** — a nightly job where the agent reviews its own apps' usage/errors and
   improves them; changelog shown in the app
-- ▢ Desktop modes — agent-curated layouts ("work", "evening", "travel") that swap widgets,
-  wallpaper, and pinned apps by context
+- ▢ Desktop modes: a scene and theme for each desktop and each company is built ([the desktop](desktop.md)). Layouts an agent
+  arranges for the moment are not
 
 ### C. The proactive OS — triggers & automations  *(largely shipped via flows)*
 - **Triggers**: cron/interval/daily, an inbound **webhook** per flow (own secret, own
@@ -92,23 +89,22 @@ system — apps, automations, memory, and a knowledge graph that compound the lo
   / notification / desktop), with the live run graph, the board and the control-plane log
 - **Daily briefing** ships as the seeded built-in flow — deliberately with no trigger, so a
   fresh install does not start doing things at 08:00 because it was installed
-- ▢ Remaining trigger sources: email/calendar events (via MCP), system thresholds
-  (disk > 90 %, process died, battery low), RSS/price/website change
+- ▢ More things that start a mission: a new email or calendar event, a disk filling up. A web page changing and a device
+  reading are built ([missions](missions.md), [network](network.md))
 - ▢ A dry-run button: "show me what this flow would do" without spending anything
-- ▢ Heartbeat: a periodic "look around, anything need doing?" turn with a strict token budget
+- ✅ A quiet look around: [what's next](desktop.md#home), a nightly self-check and suggestions that wait for your yes
+  ([Bento knows itself](self-aware.md))
 
 ### D. Trust is the product — security & control
 - Autonomy levels, approval gates, policies, bwrap sandbox, audit log, snapshots
-- ▢ **Secrets vault** — agent *uses* credentials (templated into commands/requests) without
-  ever seeing them; per-secret allowed-tools list
-- ▢ **Privacy ledger** — a UI page answering "what left this machine today?": every outbound
-  request grouped by provider/destination, with payload sizes
+- ✅ **Secrets vault**: agents use an account without seeing its password ([the vault](vault.md))
+- ▢ **What left this machine today**, in one list. Oversight already shows where each program Bento started connects
+  ([Oversight](oversight.md)); sizes and a daily total are not there
 - ▢ **An OS user per account (Linux and macOS)**. Every agent runs as its account's own OS user with no
   sudo or docker, never as the desktop user; root only with an admin's typed yes, one alert per incident
   ([design/os-accounts.md](design/os-accounts.md))
 - ▢ Dry-run mode — "show me exactly what you would do" before granting full autonomy
-- ▢ Signed packages + permission manifests for store items (see G) — the answer to the
-  malicious-skill problem the OpenClaw ecosystem keeps hitting
+- ✅ Signed packages with their permissions listed, checked again where they land ([the registry](registry.md))
 
 ### E. A staff, not a bot — subagents & the execution fabric
 *Full design: [design/subagents.md](design/subagents.md) — status: **F0 shipped**, L1+ on the radar.
@@ -137,11 +133,9 @@ Flows (an agent as the control plane) shipped on top: [design/flows.md](design/f
 - **Observability per data plane** — faults / performance / tokens per subagent & workflow,
   live heartbeat ages with STALE flags, and the main agent (L0 current setup) reported
   through the same pane; the `delegate` tool for the main agent
-- ▢ **L1–L3 execution** — task-envelope wire protocol, `agentos serve --worker`,
-  **mTLS-based creation** (parent-as-CA, one-time-token enrollment, docker workers
-  born-enrolled, rotation/revocation), remote nodes
-- ▢ Memory proposals from remote children (parent's dedup pipeline decides); scheduler jobs
-  targeting a subagent so heavy recurring work runs off-box
+- ✅ Work on other machines: [linked teams](team.md), a [community](pool.md) of small machines and a [Zero](zero.md), each
+  over its own certificate. Docker workers are not built
+- ✅ A Zero's memory and schedules live on its hub, so heavy recurring work runs there
 
 ### J. Spaces, media & the enterprise hub  *(foundation shipped — the rest is sequenced below)*
 
@@ -180,23 +174,13 @@ a media MCP returned was thrown away.
   write memory in one space only" is one grant
 
 **Next, one at a time:**
-- ▢ **Creator suite** — local rendering (trim/concat/caption/reframe) behind the offered
-  ffmpeg component, a storyboard the agent fills with `storyboard_add_shot`.
-  The **Media & creative** category ✅ *shipped 2026-08-08*: Higgsfield, Canva, Replicate,
-  fal and Figma, in a curated catalogue with native OAuth, because the public registry does
-  not list any of them (see the CHANGELOG entry). ElevenLabs has not moved into it yet — it
-  is still an API-key preset, since `mcp.elevenlabs.io` did not resolve when probed.
-  Publishing goes **through MCP servers** — no bespoke
-  TikTok/Instagram API clients to own and no platform review to chase — with
-  `publish.post` as a risky, grantable action per carrier and target
-- ▢ **Multi-agent for an operator** — `delegate(wait=false)` with a durable run registry,
-  concurrency caps and token budgets per subagent and per space, scheduler jobs that
-  target a subagent, artifacts and a run-scoped blackboard for handoff, and an
-  org-chart surface in the GUI *and* the TUI. Recursive delegation stays denied; a
-  separate `agent.handoff` action with a framework-enforced depth cap is the way in
-- ▢ **A persistent approval queue** — today an unattended run either has full autonomy or
-  is auto-denied after a 300s in-memory wait. A parked decision should survive a restart
-  and be answerable in the morning from a phone, over SSH, or at the desk
+- ✅ **Reels**: a story with narration, music and pictures, rendered here or by a service you connect
+  ([the Stage](stage.md)). Posting goes through a signed-in site or a connected service and asks you
+- ✅ **A team**: hand-overs side by side, limits for each run, departments with a boss that signs work off
+  ([your company](company.md))
+- ✅ **An approval that waits**: a mission nobody answered is kept on [the Brief](brief.md), survives a restart, and carries
+  on when you answer from a phone, a terminal or the desk. That holds on the built-in agent; an agent app can't be
+  paused half-way, so its step is refused and filed on the Brief
 - ✅ **Gateways removed, not abstracted** *(2026-08-08)* — this slot used to hold two
   items: a **gateway hub** (`openclaw.py` beside `hermes.py` behind one `Gateway`
   interface) and **carriers become channels** (pointing a gateway's agent endpoint at
@@ -218,72 +202,51 @@ a media MCP returned was thrown away.
 
 ### F. Everywhere — surfaces
 - Web desktop, desktop app, Telegram, CLI, TUI
-- ▢ WhatsApp / Discord / Slack bridges (same conversation + memory model as Telegram)
-- Mobile PWA of the desktop (the OS in your pocket, approvals as push notifications)
-- ▢ **Voice as a provider layer**, mirroring the LLM provider design: pluggable **TTS**
-  (ElevenLabs, OpenAI, local Piper/Kokoro) and pluggable **realtime STT** (local Whisper,
-  Deepgram, OpenAI Realtime) behind one interface —
-
-  ```jsonc
-  "voice": {
-    "tts":  {"provider": "elevenlabs", "api_key": "", "voice_id": "", "model": ""},
-    "stt":  {"provider": "whisper-local", "model": "base", "realtime": true},
-    "wake_word": "aria"
-  }
-  ```
-  Per-subagent voices later (the Research agent literally sounds different). Streaming both
-  ways: mic → realtime STT → agent → sentence-streamed TTS, barge-in supported. Local
-  providers keep the privacy story intact; cloud ones are opt-in like any other provider
+- ✅ WhatsApp, with the same conversation and memory as Telegram ([WhatsApp](whatsapp.md))
+- ▢ Discord, Slack and Signal
+- ✅ Bento on a phone, installable, with notifications on the lock screen ([remote access](remote-access.md))
+- ✅ **Voice**: speech and listening each on this computer or a service you choose, and a voice for each agent
+  ([small screens](small-screens.md), [the team](team.md))
+- ▢ Talking over it while it speaks, and words shown as you say them from the server's own listening
 
 ### G. The ecosystem — store & sharing  *(the network-effect engine)*
 - Store templates, skill install from git/raw URL, themes
-- ▢ **One registry for everything shareable**: apps, skills, themes, souls, automations, app
-  packs — published as signed `.aos` bundles with permission manifests, indexed in a public
-  git repo (zero-infra, PR-reviewed like Homebrew)
-- ▢ **Publish from inside the OS**: right-click an app → "Share to store" → the agent writes
-  the manifest, strips secrets, opens the PR
-- ▢ Agents browse the store too: "you asked about meal planning — there's a pack for that,
-  install it?"
-- ▢ Soul market: personalities/personas as installable identity files
+- ✅ **One registry**: apps, agents, companies, skills, tools, souls, scenes and datasets ([the registry](registry.md))
+- ✅ **Publish from inside Bento**, with a check for secrets first
+- ✅ Agents look in the registry before they build a new app
+- ✅ Souls can be published and taken. Taking one never replaces yours
 
 ### H. Interface quality — a design system for the OS
 *The built-in apps grew tool-by-tool and it shows: inconsistent layouts, cramped forms, raw
 lists, no empty states. For a product whose pitch is "you can SEE your agent," the apps must
 look like one OS, not twenty utilities.*
-- ▢ **OS UI kit** — one small component layer every app renders through: page header,
-  toolbar, list row, card, stat tile, form row, empty state, confirm dialog (kill
-  `prompt()`/`confirm()`), toast, tab bar. Defined once as CSS classes + tiny JS helpers,
-  themable via the existing CSS-variable system
-- ▢ **Density & hierarchy pass** — consistent spacing scale, type scale, and icon language
-  across all built-in apps; every list gets search/sort when it can grow; every destructive
-  action gets a proper confirm
-- ▢ **Empty states that teach** — each app's zero-state explains what fills it and offers the
-  one-click action ("Ask the agent to…")
-- ▢ **App-by-app polish order**: Chat (tool cards, approvals) → Settings → Memory/Profile →
-  Store → Scheduler/Automations → the rest
-- ▢ The UI kit ships to **user-built apps too**: `create_app` system prompt teaches the kit's
-  classes, so agent-built apps automatically match the OS look
-- ▢ Later: replace the monolithic `index.html` (180 KB) with per-app modules + the kit as a
-  shared asset, enabling app-level hot reload
+- ✅ **A kit of components** every rebuilt screen uses ([design guidelines](design/guidelines.md))
+- ✅ **One look** across Settings, Chat, the Store, Missions, Projects and the older apps
+- ✅ **Empty screens that say what fills them**
+- ▢ Chat's own page and App Studio's editor are restyled but not yet made from the kit
+- ✅ Apps agents build get the same look
+- ▢ The page is built from many small files but still ships as one
 
 ### I. The self-evolving OS
 - `develop_agentos` (self-modification) + auto-snapshot + syntax check
-- ▢ **Weekly self-improvement job**: agent reviews its own error logs and failed turns,
-  proposes patches, applies them behind a snapshot, writes a changelog entry
+- ✅ **A weekly reading of its own failed answers**, which proposes changes and makes none without your yes
+  ([Bento knows itself](self-aware.md)). It never changes Bento's code
 - ▢ "What's new in your OS" app — the agent narrates its own release notes
 - *An OS that upgrades itself while you sleep is a story chat-first products cannot tell —
   snapshots are what make it safe to tell.*
 
 ---
 
-## Suggested sequencing
+## What is next
 
-| Horizon | Ship |
-|---|---|
-| **Now** *(done)* | Memory v2: two-tier + auto-learn + semantic recall + rollup + supersede + KG dedup + Profile · **fabric F0**: subagents + visual workflows + control/data-plane split + heartbeats + observability + heterogeneous models ([design/subagents.md](design/subagents.md)) · **spaces foundation** (pillar J): spaces + scoped KG + timeline + MCP media bridge + asset store + Gallery + the access ledger |
-| **Next — one at a time** | **J1 creator suite** (ffmpeg component + storyboard + Media MCP category + publish via MCP) · **J2 multi-agent for an operator** (async delegate, run registry, budgets, scheduler→subagent, handoff, org chart in GUI *and* TUI) · **J3 approval queue** (durable, answerable in the morning) |
-| **Then (2–6 wks)** | Automations app with event triggers · morning briefing · **UI kit + density pass (Chat, Settings, Memory first)** · **fabric F1: task-envelope wire protocol + mTLS PKI + worker mode** · secrets vault · privacy ledger · **an OS user per account (Linux and macOS)** · registry v0 (git index + signed bundles + publish flow) |
-| **Later** | Fabric F2–F3 (docker workers → remote nodes) · **voice provider layer (ElevenLabs/OpenAI/local TTS + realtime STT)** · mobile PWA · app gardener · self-improvement loop · desktop modes · portable brain · per-app UI modules |
+What is left above, roughly in the order it would help most:
+
+1. **An OS user for each account**, so an agent never runs as the person at the desktop ([design](design/os-accounts.md)).
+2. **Simpler logs and ledger**: what happened today in plain words, with the detail one press away.
+3. **Using other apps on the real screen**, on Linux and macOS. Recordings in the browser are built.
+4. **More things that start a mission**: mail, calendar, a machine in trouble.
+5. **Discord, Slack and Signal**, each built to the same bar as Telegram.
+6. **App packs and a gardener** that looks after the apps you have.
 
 **North-star metrics** — depth over chats: apps + automations per active user; % of turns
 *initiated by the OS* (proactivity); % of sessions where injected memory changed the answer.

@@ -9,7 +9,7 @@ that, what you ask it is worked on by the hub's team, and any file they make com
 
 ## Make one
 
-1. On the hub, open *Settings → Network → Set machines up → Make a Zero*.
+1. On the hub, open *Settings → Network & Teams → Set machines up → Make a Zero*.
 2. If the Zero won't be on the same network as the hub, paste a Tailscale auth key
    ([make one here](https://login.tailscale.com/admin/settings/keys)). Leave it empty when they
    share a network.
@@ -276,7 +276,7 @@ memory is.
 
 ## The three faces
 
-- **Desktop:** *Settings → Network → Set machines up*: Make a Zero (for the person signed in), Standard setup, Its agents, and a *via* label and the owner on each machine
+- **Desktop:** *Settings → Network & Teams → Set machines up*: Make a Zero (for the person signed in), Standard setup, Its agents, and a *via* label and the owner on each machine
   heard. On the Zero itself, the light desktop above.
 - **Terminal:** `bento pool zero`, `bento pool standard`, `bento pool hub`, and `bento link`
   shows the standing folder for each Zero.

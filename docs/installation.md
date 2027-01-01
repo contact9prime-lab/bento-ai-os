@@ -106,7 +106,7 @@ uv sync && uv run bento
 > On **Buster** the installer stops and asks whether to install 0.99.0 anyway. That version carries a
 > known vulnerability in cryptography 46.0.3, so `--yes` never answers this question: only a person at
 > the terminal can. It lands on a branch of its own (`buster-0.99.0`) that updates won't move, and
-> `bento update`, Settings → Version and `bento doctor` all say why. To keep getting updates, flash
+> `bento update`, Settings → System → Version and `bento doctor` all say why. To keep getting updates, flash
 > **64-bit Raspberry Pi OS Bookworm** with Raspberry Pi Imager and run the install line again.
 >
 > The wheel bundles its own OpenSSL, so the system's OpenSSL version doesn't matter. Three small C
@@ -436,7 +436,7 @@ started with while a newer build waits, and the desktop shows *An update is inst
 not running yet* with a **Restart now** button. The button works only from the machine
 itself; from elsewhere, `bento service restart`.
 
-A bare `bento update` never pulls. The same machinery backs Settings → Updates, the
+A bare `bento update` never pulls. The same machinery backs Settings → System → Version, the
 About panel and the background check, so all four agree about what is waiting.
 
 **Two sources, because they answer for different installs.** `agentos/VERSION` is the
@@ -499,7 +499,7 @@ bento update --official                                    # back to the publish
 (`fork-<owner>`), so `origin` still points at where the install came from and going
 back is one command. `--switch` is needed once when the checkout is on a different
 branch than the one you now track; it refuses on a tree with your own edits, like
-every other pull here. The background check and Settings → Updates follow the same
+every other pull here. The background check and Settings → System follow the same
 source, so a machine left on a fork keeps saying so.
 
 **The desktop offers the switch too.** When this copy is on another branch than the one

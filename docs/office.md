@@ -309,7 +309,7 @@ deleted leaves its department. Its empty chair has no name on it.
 ## Visiting a linked team's office
 
 If your team is linked to another (another Bento, or another account on this machine — see
-[the team guide](team.md#linked-teams)), press **⇄ Visit** in the Office's bar and pick
+[the team guide](team.md#linked-teams-your-agents-and-somebody-elses)), press **⇄ Visit** in the Office's bar and pick
 the team. Their office is drawn here, in their style, with their lead and **only the agents
 their side lets this link ask**. Everybody else in their office is not shown, not even by
 name, because a link grants nothing until a cell allows it. Each person shows as busy or

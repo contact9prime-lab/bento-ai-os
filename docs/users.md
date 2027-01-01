@@ -266,7 +266,7 @@ bento folders add /srv/legal    --mode ro --users bob
 bento folders add /srv/common   --mode rw               # everyone
 ```
 
-or in **Settings → Sandbox → Safe folders**, one share per line as `mode who path`.
+or in the **Users** app.
 
 **It is the AI's access, not just yours.** These folders are what the agent itself
 reads and writes — `read_file`, `write_file`, `list_dir`, the git tools — and what

@@ -52,7 +52,7 @@ Bento listening on the network with no firewall on is a **high** finding.
 - **Linked teams and machines**: **This computer only** moves the listener to `127.0.0.1`. Machines that
   dial this one directly can't, and a Cloudflare relay still carries them.
 - **New machines and device names** (UDP 8620 and 5353): these can't usefully listen on this computer
-  only, so the button is **Stop listening**. Settings → Network turns it back on.
+  only, so the button is **Stop listening**. Settings → Network & Teams turns it back on.
 
 Each one has a way back on the same row (**Let the network reach it**). Every change is an admin's and a
 ledger row, and no agent can make it. From a terminal: `bento oversight doors web|team local|network`

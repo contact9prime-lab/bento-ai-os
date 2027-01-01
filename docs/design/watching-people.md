@@ -37,7 +37,7 @@ sentence is missing from the screen.
 
 Bento's own tests use stand-ins for these. Each takes a few minutes on the real thing.
 
-- [ ] **Safari on a Mac**: open the Town, then an app, then the voice panel. Settings → Logs says so if
+- [ ] **Safari on a Mac**: open the Town, then an app, then the voice panel. The Logs app says so if
       the picture broke.
 - [ ] **A real iPhone**: add Bento to the Home Screen over https, turn on notifications, lock the
       phone, and ask for something that needs a yes.

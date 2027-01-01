@@ -247,7 +247,7 @@ card:
 ### Open on its screen at start
 
 A Pi set up from your hub can open the kiosk by itself every time it starts, so you plug a
-screen in and talk to it. In the hub's *Settings → Network*, **Install Bento** has two things for
+screen in and talk to it. In the hub's *Settings → Network & Teams*, **Install Bento** has two things for
 it, and the SD card form has the same two:
 
 - **Open on its screen**, on by default. Bento opens full screen on that machine when it starts.

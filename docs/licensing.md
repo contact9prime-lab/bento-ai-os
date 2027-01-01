@@ -51,7 +51,7 @@ ISO, no image, no remaster. It installs *onto* a distro you already have.
 Every distro package it needs — sway, GTK, WebKitGTK, NetworkManager, CUPS,
 including all the GPL ones — is fetched by **your** package manager from **your**
 distro's own archive, at your explicit request, with the licence shown before
-you agree (`agentos installer`, or Settings → Components). Bento is not a
+you agree (`agentos installer`, or System Settings → Components). Bento is not a
 party to that transfer. This is the single fact that keeps the GPL question
 simple: you cannot be redistributing what you never distributed.
 

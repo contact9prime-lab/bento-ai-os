@@ -464,7 +464,7 @@ link**, or `bento link listen on`). The listener uses its own port: the server's
 (8322), or `team.link_port`. Turning it on is admin-only on a machine with accounts,
 because it opens a port. Asking another machine needs nothing turned on here.
 
-![Settings → Linked teams: the address box, this machine's certificate, the listener switch, and one linked machine whose agents may ask the researcher](screenshots/team-links.png)
+![Settings → Network & Teams → Linked teams: the address box, this machine's certificate, the listener switch, and one linked machine whose agents may ask the researcher](screenshots/team-links.png)
 
 ![Linked teams on a 390px phone](screenshots/team-links-phone.png)
 

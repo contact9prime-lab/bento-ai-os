@@ -34,7 +34,7 @@ that is generated once and stored on the conversation. You are told in the conve
 it happens — a thread that has been summarised behaves differently from one that has not, and
 you are the only one who can say the summary lost something. Tune it under `history` in
 config (`budget_tokens`, `tool_trace`, `trace_chars`, `compact`, `model`), or turn compaction
-off in Settings → Agent, in which case old turns are dropped and you are told that instead.
+off in Settings → Agents → *Long conversations*, in which case old turns are dropped and you are told that instead.
 
 ---
 
@@ -227,13 +227,14 @@ level**, including Full.
 - **allow** rules run matching actions without asking,
 - **deny** rules block them outright (deny always wins over allow).
 
-Patterns use `*` wildcards, e.g. `run_command git *`. Every approval prompt also has an **"Always
-allow"** button that writes a policy for you.
+Patterns use `*` wildcards, e.g. `run_command git *`. An approval card can offer **Remember** for
+this chat, an hour or always. That writes a permission for the agent that asked and nobody else, and
+Permissions → Approvals lists every one.
 
 ### Folder sandbox
 With `bubblewrap` installed, the agent's shell and file tools — and the Terminal — are confined to a
 single folder (default `~/AgentOS`). The rest of the filesystem is read-only and other home files are
-hidden. Toggle it in **Settings → Sandbox**.
+hidden. Toggle it in **Settings → Executors → The machine’s own limit**.
 
 ### Snapshots
 Take a restore point before risky changes from the **Snapshots** app. The agent also snapshots

@@ -16,7 +16,7 @@ three questions, one on each screen.
 1. **You.** Your name and a password. They work here and from your phone. The first account is always
    an admin, and it can't be skipped.
 2. **Its brain.** What Bento thinks with. If Claude Code or another AI app is already on this computer
-   it's picked for you, and one press uses it. [More about the choices](#2-pick-a-model).
+   it's picked for you, and one press uses it. [More about the choices](#2-choose-a-model).
 3. **What you came for.** Say it in a sentence and press Enter. Bento lights the card it sounds like and
    starts on it. Any sentence will do: "what should I cook tonight?" is simply answered.
 
@@ -138,7 +138,7 @@ Three things are worth knowing about it:
 - **Every step is probed, never remembered.** A step is ticked because the machine has the
   thing, not because this page remembers you clicking. Delete the agent and the step goes
   back to todo. That is what makes it safe to re-run.
-- **Re-running is the same screen.** `Settings → Run setup again`, or `bento setup` in a
+- **Re-running is the same screen.** `Settings → System → Setup → Run it again from the start`, or `bento setup` in a
   terminal, walks the same steps on day 300 and finds most of them already green.
 - **Every step can be skipped and says where it lives.** Nothing here is the only way to
   reach a setting.
@@ -166,7 +166,7 @@ Two things behave differently because a window is not a wizard:
   reading. There is only ever one arc alive — every step wires itself by element id,
   so two on screen would be a coin toss over which one your click reached.
 
-`Settings → Setup` offers both: the app, and a full-screen run from the start with
+`Settings → System → Setup` offers both: the app, and a full-screen run from the start with
 anything you skipped offered again.
 
 ### The same arc in a terminal
@@ -178,7 +178,7 @@ right steps are already ticked.
 ```
 $ bento setup
 
-▲ Set up Aria — 3 of 9 done
+▲ Set up Bento — 3 of 9 done
 
   ✓  1  Make your account                 ada
   ✓  2  Name your agent                   Bento
@@ -195,7 +195,7 @@ $ bento setup
   Step [4]:
 ```
 
-Already set up but want a clean slate? **Settings → Danger zone → Factory reset** wipes
+Already set up but want a clean slate? **Settings → System → Danger zone → Factory reset** wipes
 everything (memory, apps, conversations, settings, soul, accounts) and starts the arc again
 — day one, properly.
 
@@ -211,7 +211,7 @@ Open **Settings** and configure a provider:
 - **Claude Code**, **Gemini CLI** or **Codex** — if one is installed and signed in here, it can be
   the brain. Bento never passes it a key.
 
-The brain is one choice, shown in the menu bar and the chat header, and you can change it at any
+The brain is one choice, shown in the menu bar and beside the message box, and you can change it at any
 time. Each specialist can also run on its own brain (Settings → Agents), so a researcher on Gemini
 CLI, a validator on Claude Code and a writer on Codex can work on one question. See
 [The team](team.md).
