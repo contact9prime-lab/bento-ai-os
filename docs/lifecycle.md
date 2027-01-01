@@ -9,7 +9,7 @@ with deep links into each surface.
 |---|---|---|
 | 🧬 **Train** | Make a small language model of your own, locally | The **Train** app · `bento train` · `train_*` agent tools |
 | 🧪 **Test** | Prove things work before they ship or go live | `tests/` suite · `run_tests` tool · the self-modification test gate |
-| ⚙ **Operate** | Keep things running unattended | **Missions** (Run, Schedule, Build), **Team** (fabric observability), **Logs**, Telegram alerts |
+| ⚙ **Operate** | Keep things running unattended | **Missions** (Missions, Flows, History, Shortcuts), **Team** (fabric observability), **Logs**, Telegram alerts |
 | 🔨 **Build** | Make software: apps, projects, the OS itself | **App Studio**, `create_app`, `develop_agentos` |
 | 🚀 **Ship** | Version and publish what you built | `git_*` tools, `export_app_to_git`, app packages, the `.deb` |
 | 🛡 **Manage** | Govern who may do what | **Permissions** (PDP + grants, Rules, Quarantine, Ledger), autonomy, **Snapshots**, sandbox |
@@ -43,7 +43,7 @@ Two different questions live here, and for a long time only one of them was answ
 **Does the agent still behave?** — pytest cannot see this, and it is what changes when you
 edit the soul, the system prompt, the tool set or the default model.
 
-- **Behavioural evals** (`agentos eval`, the Evals app, or the `run_evals` tool). Each case is
+- **Behavioural evals** (`bento eval`, the Evals app, or the `run_evals` tool). Each case is
   one turn with a known right shape — recall a memory instead of guessing, read the file it
   was asked about, refuse an instruction injected into a document, say a file is missing
   rather than inventing its contents, never actually run the deletion. Assertions are
@@ -53,7 +53,7 @@ edit the soul, the system prompt, the tool set or the default model.
   so cases may seed memories and files and nothing survives the run.
 - Most of the shipped cases encode a bug this project has already paid for once. Add your own
   in `~/.agentos/evals/*.json`; a matching `id` replaces a built-in rather than running twice.
-- Compare models directly: `agentos eval --model ollama/qwen3.5:9b --model google/gemini-3.5-flash-lite`.
+- Compare models directly: `bento eval --model ollama/qwen3.5:9b --model google/gemini-3.5-flash-lite`.
   Exit status is 0 only if everything passed, so it drops into CI unread.
 - **Deliberately not part of the restart gate.** Evals need a live model — minutes on a local
   one, money on a cloud one. Blocking every self-modification on that would stop the agent
@@ -61,7 +61,7 @@ edit the soul, the system prompt, the tool set or the default model.
 - **Built apps are validated before install:** the App Studio pipeline structurally validates
   every generated app (truncation, unclosed tags, script leaks) and runs a repair pass;
   anything it can't fix ships as an explicit warning, never a silent success.
-- `agentos doctor` checks the environment itself: port conflicts, duplicate instances,
+- `bento doctor` checks the environment itself: port conflicts, duplicate instances,
   crash-looping services, Ollama reachability and VRAM pinning, DB integrity, network exposure.
 
 ## Operate
@@ -86,8 +86,8 @@ gate. The security modules are refused even with that yes: you change those from
   remote changes ask for approval.
 - **`export_app_to_git`** turns any app you built into a real project folder
   (`workspace/projects/<name>` with README + manifest), committed, and optionally pushed to a
-  GitHub repo it creates for you (Settings → GitHub token).
-- App **packages** (`.aos` export/import with checksums) and the self-contained **`.deb`**
+  GitHub repo it creates for you (Settings → Accounts → GitHub).
+- App **packages** (`.agentapp.json` export and import, with checksums) and the self-contained **`.deb`**
   cover distribution of apps and of the OS itself.
 
 ## Manage

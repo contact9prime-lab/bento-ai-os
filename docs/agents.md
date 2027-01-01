@@ -5,12 +5,13 @@ each:
 
 | Part | What it is | Where you set it |
 |---|---|---|
-| **Brain** | What the agent thinks with: a cloud model with a key, a model running locally, or another AI agent installed here (Claude Code, Gemini CLI, Codex, Hermes, OpenClaw) | **Settings → AI providers** |
+| **Brain** | What the agent thinks with: a cloud model with a key, a model running locally, or another AI agent installed here (Claude Code, Antigravity CLI, Codex) | **Settings → AI providers** |
 | **Hands** | What it can reach: which tools, which folders (read-only or read-write), which web addresses and which MCP servers. This is an *executor*. | **Settings → Executors** |
 | **Permissions** | What it is *allowed* to do with those hands, and how far it may go without asking | its card in **Settings → Agents**, and the Permissions app |
 | **Skills** | Procedures it knows: which steps to follow, which tool to use for what | its card in **Settings → Agents** (Edit) |
 
-There is always one **lead agent**, which you name (Aria by default). It is the agent you
+There is always one **lead agent**, which you name (Bento by default; a machine set up
+before that was the default keeps Aria). It is the agent you
 talk to, and it hands work to the others: your **specialists**. Each specialist has its own
 soul and its own brain, hands, permissions and skills. Specialists can ask each other
 questions, talk a problem through in a huddle, and work with agents on a linked team (see
@@ -31,7 +32,7 @@ with which is chosen on the agent, in **Agents**. The tab has five sections:
 - **Model providers**: local models through Ollama, then Anthropic, OpenAI, OpenRouter,
   Google (Gemini) and any OpenAI-compatible server. One you haven't switched on is a single
   line. Switch it on and its key and model list open under it.
-- **Installed agents**: a switch for each AI agent installed here (Claude Code, Gemini CLI,
+- **Installed agents**: a switch for each AI agent installed here (Claude Code, Antigravity CLI,
   Codex, Hermes, OpenClaw). One that is off is never used: not by your lead, not by an agent
   pinned to it, not as a backup. Your lead's own brain can't be switched off here; choose
   another one for it first. Below the switches are each agent's settings, then one row for
@@ -55,21 +56,20 @@ Settings save themselves. Flip a switch, pick from a list or leave a box, and th
 **Saved**. Cards that talk to another service, like a channel or a mail account, keep their
 own **Save** and **Test**.
 
-### Claude Code, Gemini CLI and Codex
-
-![Chat answered by Gemini CLI: each reply labelled "◈ Gemini CLI · gemini-2.5-pro", its
-list_directory step shown as a card, and the follow-up answered with the conversation so
-far](screenshots/chat-gemini-cli.png)
+### Claude Code, Antigravity CLI and Codex
 
 Any of these three can be the brain for chat, the prompt bar, an app's agent panel,
 Telegram, WhatsApp and scheduled turns. Each signs in with its own account: Claude Code
-with a Claude subscription, Gemini CLI with a Google account (`gemini` once), Codex with
+with a Claude subscription, Antigravity CLI with a Google account (`agy` once), Codex with
 a ChatGPT account (`codex login` once). Bento never passes any of them a key.
+
+Antigravity CLI may keep its sign-in in your desktop keyring, which Bento's sandbox can't open. Then Chat
+says so and gives the one command that keeps it in a file instead.
 
 | | Install (offered in AI providers, licence shown first) | How the envelope is enforced |
 |---|---|---|
 | **Claude Code** | Anthropic's installer | its tool list, folders and a spend ceiling |
-| **Gemini CLI** | `npm install --global --prefix ~/.local @google/gemini-cli` (Apache-2.0) | read-only by default; Write/Edit → `auto_edit`; a shell → `yolo`. No spend ceiling |
+| **Antigravity CLI** | Google's installer (proprietary) | its own permission rules for the run: reading only, editing files, or a shell too. Folders shared read-only stay read-only. No spend ceiling |
 | **Codex** | `npm install --global --prefix ~/.local @openai/codex` (Apache-2.0) | its sandbox: `read-only`, or `workspace-write` in the workspace folder. No spend ceiling |
 
 The folder and tools in **Settings → Executors** bound all three. By default the agent app can
@@ -93,7 +93,7 @@ is answered by that app:
 
 Only Claude Code takes
 a spend ceiling, so for the other two the envelope says "no spend ceiling of its own".
-Claude Code continues its own session between turns. Gemini CLI and Codex are sent the
+Claude Code continues its own session between turns. Antigravity CLI and Codex are sent the
 conversation so far with each turn.
 
 A conversation can hold more than Claude Code's session saw: a turn you stopped, an answer
@@ -106,28 +106,29 @@ panel, and over Telegram and WhatsApp, and it survives a restart.
 
 All three can be started with this OS's own tools for one run, over MCP (the run
 bridge), so what they do through those tools passes the permission gate and lands in the
-ledger. Each is told in its own way: Claude Code a flag, Gemini CLI a settings file for that
+ledger. Each is told in its own way: Claude Code a flag, Antigravity CLI a plugin and settings for that
 run only, Codex `-c` overrides with its token read from the environment.
 
 - **Hand work to your specialists.** In a chat, all three get `delegate` and `huddle`.
-- **Run a mission.** Claude Code and Gemini CLI can: their own tools are switched off for
-  the run, so the mission's promise about what each step can reach holds. Codex can't.
-  Its built-in shell can't be switched off (checked on Codex 0.157), so it keeps a
-  read-only shell of its own, and the Missions app says so before the Run button.
+- **Run a mission.** All three can, and the mission's promise about what each step can reach holds.
+  Claude Code and Antigravity CLI have their own tools switched off for the run. Codex can't switch
+  all of its own off, so it is walled off instead: an empty folder, none of your files, and a network that
+  reaches only its own model and Bento's tools. That needs `bubblewrap`. Where it can't start, a mission
+  runs on your provider model instead, and the Missions app says so before the Run button.
 
-### A team of Claude Code, Gemini CLI and Codex
+### A team of Claude Code, Antigravity CLI and Codex
 
-Any agent can be pinned to one of these CLIs instead of a provider model: pick "Gemini CLI ·
-gemini-2.5-pro" or "Codex CLI · gpt-5" in its Brain picker, or run
-`bento team set researcher gemini-cli/gemini-2.5-pro`. It then answers on that CLI whatever
+Any agent can be pinned to one of these CLIs instead of a provider model: pick "Antigravity CLI ·
+gemini-4-neon-high" or "Codex CLI · gpt-6.3-astra" in its Brain picker, or run
+`bento team set researcher antigravity-cli/gemini-4-neon-high`. It then answers on that CLI whatever
 your lead runs on, with this OS's tools and gate. So your lead can be on Claude Code, hand
-the research to a specialist on Gemini CLI, and have one on Codex check the code, and they
-can huddle and vote together.
+the research to a specialist on Antigravity CLI, and have one on Codex check the code, and they
+can huddle together.
 
-![Settings → Agents: researcher on Gemini CLI, validator on Claude Code, writer on Codex CLI](screenshots/team-three-clis.png)
+![Settings → Agents → Models: the researcher on Antigravity CLI, the validator on Claude Code and the writer on Codex CLI, the rest on this machine's brain](screenshots/readme-team.png)
 
-A mission promises what every step can reach, so a Codex specialist on a mission runs on the
-machine's brain instead, and the run's log says so. At the desk it works on Codex.
+A Codex specialist on a mission works on Codex, walled off as above. Where this computer can't wall it
+off, the specialist runs on the machine's brain instead, and the run's log says so.
 
 Hermes and OpenClaw are detected but not yet driven: Bento does not know their headless
 output. They are listed with that sentence and cannot be chosen as the brain. Before this
@@ -268,7 +269,7 @@ You can change a built-in executor, but not delete it. Delete one of your own an
 agents go back to **default**, never to an executor that no longer exists.
 
 **Reaching is not permission.** An executor is a ceiling, not a grant. The permission gate
-checks it before anything else, and no permission reaches past it: a read-only agent that
+checks it before any permission, and none reaches past it: a read-only agent that
 has been granted "write files everywhere" still cannot write. Inside its hands, the agent
 still needs its permissions to act. A refusal names the executor and what it did not reach
 ("analyst's hands do not reach this: /srv/x is outside this executor's folders").
@@ -362,15 +363,15 @@ This holds when the lead's brain is Claude Code. A chat turn forwarded to Claude
 its own tools and also gets this OS's own, starting with `delegate` and `huddle`, over the
 same bridge missions use. Every hand-over passes this OS's permission check, asks you when a
 built-in turn would, and is in the audit log. The same applies to a message sent from
-Telegram or WhatsApp. A scheduled turn does not get it; a mission is how a schedule gets a
-team.
+Telegram or WhatsApp. A scheduled turn can't hand work on, because nobody is there to approve it. A
+mission is how a schedule gets a team.
 
 Addressing someone directly always wins: `@toolsmith build a VCP scanner` goes to the
 toolsmith, `@researcher @validator is this right?` starts a huddle, whatever the brain.
 Before this, with Claude Code as the brain, even an `@toolsmith` message was answered by
 Claude Code itself.
 
-### What a lead on Claude Code, Gemini CLI or Codex knows and keeps
+### What a lead on Claude Code, Antigravity CLI or Codex knows and keeps
 
 A lead that answers through one of these gets the same things the built-in lead has:
 
@@ -390,12 +391,12 @@ The same turn on a phone:
 - **Your skills and connected servers**, by name, so it loads a skill before a job the
   skill covers and calls a connected server's tools.
 - **Pictures.** One attached in Chat, or a photo sent on Telegram, reaches the brain that
-  answers. Claude Code gets it inside the message. Gemini CLI and Codex get it as a file in
-  the workspace, named in the request; that way was not measured here, because neither is
-  installed on the machine this was built on.
+  answers. Claude Code gets it inside the message. Antigravity CLI and Codex get it as a file in
+  the workspace, named in the request. That way hasn't been measured.
 
-A scheduled prompt reads your memory too, and cannot change it: it has none of this OS's
-tools. A task from a linked team or a Zero is given none of your memory through this door.
+A scheduled prompt reads your memory too, and can't change it. It has a small set of Bento's tools: send to
+your own Telegram or WhatsApp, notify you, save a report, file a Brief item, look things up in memory and the
+graph, and use the services you connected. A task from a linked team or a Zero is given none of your memory through this door.
 
 When you address somebody by name in a conversation (`@researcher summarise it`,
 `@Sales price that`, `@a @b is this right?`), they are shown what was said before, so "it"

@@ -46,7 +46,7 @@ bento demo warehouse --scripted
 إن Bento سطح مكتب بالذكاء الاصطناعي تستضيفه بنفسك وتشغّله على جهازك. فيه نوافذ وملفات وطرفية
 حقيقية، ويقوده وكلاء يتخذون إجراءات حقيقية بموافقتك. يمكن أن يكون العقل نموذجًا محليًا عبر
 [Ollama](https://ollama.com)، أو نموذجًا سحابيًا (Claude أو OpenAI أو OpenRouter أو أي نقطة نهاية
-متوافقة مع OpenAI)، أو وكيلًا مثبّتًا عندك أصلًا: **Claude Code أو Gemini CLI أو Codex**. ويمكن
+متوافقة مع OpenAI)، أو وكيلًا مثبّتًا عندك أصلًا: **Claude Code أو Antigravity CLI أو Codex**. ويمكن
 لكل وكيل في فريقك أن يعمل على عقل مختلف.
 
 كل صباح يترك لك Brief (موجزًا) بأمور تحتاج إلى تصرّف منك. ويمكنك أن تشاهد وكلاءك يعملون في Office
@@ -63,15 +63,15 @@ bento demo warehouse --scripted
 curl -fsSL https://raw.githubusercontent.com/contact9prime-lab/bento-ai-os/master/install.sh | sh
 ```
 
-> **يحتاج إلى عقل ليفعل أي شيء.** يطلبه منك الإعداد: [Ollama](https://ollama.com) مع نموذج يستطيع استدعاء الأدوات مثل `qwen3.5:9b`، أو مفتاح API سحابي، أو Claude Code أو Gemini CLI أو Codex مع تسجيل الدخول.
+> **يحتاج إلى عقل ليفعل أي شيء.** يطلبه منك الإعداد: [Ollama](https://ollama.com) مع نموذج يستطيع استدعاء الأدوات مثل `qwen3.5:9b`، أو مفتاح API سحابي، أو Claude Code أو Antigravity CLI أو Codex مع تسجيل الدخول.
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/contact9prime-lab/bento-ai-os)
 
 ثم افتح **http://127.0.0.1:8321**. يستمع على localhost فقط إلى أن تفعّل
-[الوصول عن بُعد](../remote-access.md) بنفسك. لا حساب تنشئه، ولا قياس عن بُعد (telemetry)، ولا سحابة
-إلا إذا أضفت مفتاحًا.
+[الوصول عن بُعد](../remote-access.md) بنفسك. ينشئ الإعداد حسابًا على جهازك أنت. لا حاجة إلى
+التسجيل في أي مكان، ولا قياس عن بُعد (telemetry)، ولا سحابة إلا إذا أضفت مفتاحًا.
 
-![الشاشة الرئيسية في Bento: عبارة "صباح الخير"، وشريط الأوامر مع الاقتراحات، وBrief اليوم في سطر واحد، وشارة بوجوه الطاقم تفتح Office](../screenshots/readme-home.png)
+![الشاشة الرئيسية في Bento: عبارة "Good morning"، وشريط الأوامر، والأمران اللذان ينتظرانك: ردّ على Dana وقرار بشأن سعر](../screenshots/readme-home.png)
 
 الدليل الكامل موجود في [`docs/`](../README.md)، ويأتي داخل النظام نفسه في تطبيق Docs.
 
@@ -198,7 +198,7 @@ docker run -d --name bento -p 8321:8321 -v bento-data:/data \
 الحفظ موجود في وحدة التخزين `/data`.
 </details>
 
-إذا كان Ollama يعمل، تُكتشف نماذجك المحلية تلقائيًا. وإذا كان Claude Code أو Gemini CLI أو Codex
+إذا كان Ollama يعمل، تُكتشف نماذجك المحلية تلقائيًا. وإذا كان Claude Code أو Antigravity CLI أو Codex
 مثبّتًا ومسجّل الدخول، فهو يُعرض عقلًا أيضًا. أما مفاتيح السحابة فمكانها Settings.
 
 > استدعاء الأدوات مهم هنا. اختر نموذجًا يدعم الأدوات (أي نموذج `qwen*` محليًا، أو نموذجًا سحابيًا).
@@ -274,19 +274,20 @@ Missions هو تطبيق الأعمال الدائمة. تبويب **Run** يع�
 يعرض **Run Inspector** أي تشغيل خطًّا زمنيًا مقروءًا: من أُسندت إليه أي مهمة، والأدوات التي
 استخدموها، والأسئلة بين الوكلاء وأجوبتها، وما عاد في النهاية.
 
-### الفريق: Claude Code وGemini CLI وCodex معًا
+### الفريق: Claude Code وAntigravity CLI وCodex معًا
 
 لوكيلك الرئيسي اسم ووجه. وهو يعمل مع متخصصين (باحث، وكاتب، ومدقّق، ومهندس، ومراقب، ومحلّل،
-ومساعد، وأي متخصص تضيفه)، و**يمكن لكل واحد منهم أن يعمل على عقل مختلف**. ضع الباحث على Gemini CLI،
+ومساعد، وأي متخصص تضيفه)، و**يمكن لكل واحد منهم أن يعمل على عقل مختلف**. ضع الباحث على Antigravity CLI،
 والمدقّق على Claude Code، والكاتب على Codex، فيجيب كل منهم على واجهته السطرية الخاصة بأدوات هذا
 النظام وتحت بوّابته.
 
-![Settings ← Agents: سبعة متخصصين، الباحث على Gemini CLI، والمدقّق على Claude Code ‏(sonnet)، والكاتب على Codex CLI، وخيار "Agents message each other" مضبوط على Democracy: 2 من 3 يقرّرون](../screenshots/readme-team.png)
+![Settings ← Agents ← Models: تسعة متخصصين والذكاء الاصطناعي الذي يجيب به كل منهم. الباحث على Antigravity CLI، والمدقّق على Claude Code، والكاتب على Codex CLI](../screenshots/readme-team.png)
 
 عندما يعمل متخصص على واجهة سطرية (CLI)، تُطفأ أدوات تلك الواجهة الخاصة، ولا يرى من الأدوات إلا ما
 يأتيه من Bento عبر MCP، فتظل كل خطوة تمرّ ببوّابة الأذونات وتُسجَّل في السجلّ. يمكن إطفاء كل
-الأدوات الخاصة بـ Claude Code وGemini CLI، لذا يمكنهما العمل داخل مهمة. أما Codex فيحتفظ بصدفة
-للقراءة فقط، لذلك داخل المهمة يعمل وكيل Codex على عقل الجهاز، ويذكر السجلّ السبب.
+الأدوات الخاصة بـ Claude Code وAntigravity CLI، لذا يمكنهما العمل داخل مهمة. ويعمل Codex أيضًا داخل المهمة
+حيث يستطيع Bento عزله (Linux مع bubblewrap). أما على الأجهزة الأخرى فيتولّى عقل الجهاز حصّة ذلك
+الوكيل، ويذكر السجلّ السبب.
 
 كل وكيل هو عقل، وأيدٍ، وأذونات، ومهارات. **الأيدي** (ملفات تعريف المنفّذ) تحدّد الأدوات والمجلّدات
 وعناوين الويب وخوادم MCP التي يستطيع الوكيل الوصول إليها، وهي سقف لا يتجاوزه أي منح. في
@@ -320,8 +321,8 @@ Office مخطط أرضي لفريقك على هيئة شريط مصوّر. لا 
 
 ![Office أثناء huddle: الباحث والمدقّق عند طاولة غرفة الاجتماعات، ووكيلك الرئيسي في مكتب الزاوية، ومساحة المكاتب المفتوحة، والحارس وجليس الحيوان الأليف في الاستراحة. لوحة المحادثة على اليمين تعرض جواب الباحث](../screenshots/readme-office.png)
 
-المحادثة على اليمين هي لوحة الوكيل الخاصة بـ Office، والـ huddle الذي يبدأ هناك يُرسم هناك،
-وينتهي بتصويت الفريق. يمكنك أن تصف بالكلمات المظهر الذي تريده ("a cosy greenhouse")، وأن تلتقط
+المحادثة على اليمين هي لوحة الوكيل الخاصة بـ Office، والـ huddle الذي يبدأ هناك يُرسم هناك.
+يمكنك أن تصف بالكلمات المظهر الذي تريده ("a cosy greenhouse")، وأن تلتقط
 **Snap** لترسلها إلى هاتفك، وأن تزور مكتب فريق مرتبط. والطابق نفسه مشهد خلف سطح المكتب، وشريط في
 Chat وفي لوحة كل تطبيق، و`bento office` في الطرفية. ويحصل Telegram وWhatsApp على شريط مصوّر بعد كل
 دور تحدّث فيه الوكلاء. [Office ←](../office.md)
@@ -346,7 +347,7 @@ Chat وفي لوحة كل تطبيق، و`bento office` في الطرفية. و�
 
 ![ردّ في المحادثة يحمل عرضًا تقديميًا منجزًا وملاحظاته على هيئة شارات ملفات، لكلٍّ منها Open وDownload](../screenshots/chat-file-chips.png)
 
-الدور المحوَّل إلى Claude Code أو Gemini CLI أو Codex يحتفظ بسياقه. فالجلسة المستأنفة تُخبَر بكل
+الدور المحوَّل إلى Claude Code أو Antigravity CLI أو Codex يحتفظ بسياقه. فالجلسة المستأنفة تُخبَر بكل
 ما جرى في السلسلة منذ آخر تشغيل لها، والجلسة التي لم تعد الواجهة السطرية تملكها تُستبدل بالسلسلة
 نصًّا بدلًا من أن تفشل. [Files ←](../files.md)
 
@@ -386,7 +387,7 @@ Chat وفي لوحة كل تطبيق، و`bento office` في الطرفية. و�
 `bento tui` هو النظام كله في طرفية، وهناك أمر لكل شيء تقريبًا، فيحصل جهاز Pi بلا شاشة عبر SSH على
 الميزات نفسها التي في سطح المكتب.
 
-![طرفية تشغّل bento team (سبعة متخصصين، الباحث على Gemini CLI، والمدقّق على Claude Code، والكاتب على Codex CLI، ووضع الحديث democracy) وbento brief](../screenshots/readme-terminal.png)
+![طرفية تشغّل bento team (تسعة متخصصين والذكاء الاصطناعي الذي يجيب به كل منهم) وbento brief](../screenshots/readme-terminal.png)
 
 `bento brief` و`bento job` و`bento flow runs` و`bento team` و`bento office` و`bento link`
 و`bento mail` و`bento vault` و`bento audit` و`bento agents` وغيرها تقرأ الصفوف نفسها التي يقرؤها
@@ -475,7 +476,7 @@ should our newsletter be weekly?"*، *"build me a habit tracker and pin it to de
 ## النماذج والمزوّدون
 
 - **Ollama** (محلي)، يُكتشف تلقائيًا. لا شيء يغادر جهازك.
-- **Claude Code أو Gemini CLI أو Codex**: وكيل مثبّت هنا ومسجّل الدخول يمكن أن يكون العقل، أو عقل
+- **Claude Code أو Antigravity CLI أو Codex**: وكيل مثبّت هنا ومسجّل الدخول يمكن أن يكون العقل، أو عقل
   متخصص واحد. ولا يمرّر Bento إليه أي مفتاح أبدًا.
 - **Anthropic وOpenAI وOpenRouter**، أو أي نقطة نهاية متوافقة مع OpenAI (LM Studio وvLLM وGroq…).
 - **توليد الصور** عبر Google Gemini أو OpenAI عند ضبط مفتاح.
@@ -514,7 +515,10 @@ Token Analytics و`bento usage` ما أنفقه كل دور. [النماذج ←
 |---|---|
 | **Agent Chat** | تحدّث مع الوكيل: بثّ مباشر، وبطاقات أدوات، وموافقات، وhuddles، وشارات ملفات، وصوت، وصور |
 | **Brief** | بنود اليوم من مهامك، مع زر على كل منها |
-| **Missions** | Run: ما يفعله الجهاز من أجلك. Build: التدفقات والمتخصصون وكل تشغيل |
+| **Goals** | ما تريد الوصول إليه، والخطة، وخطوة اليوم |
+| **Projects** | أشياء تصنعها، لكل منها فريق ومستودع ومحادثة |
+| **Missions** | المهام، والتدفقات، وتاريخ كل تشغيل، والاختصارات مع الزوايا النشطة |
+| **Stage** | إجابات معروضة كخرائط ورسوم بيانية وصور ومقاطع قصيرة |
 | **Office** | فريقك أثناء العمل، مع لوحة محادثة خاصة به |
 | **Run Inspector** | تشغيل واحد خطًّا زمنيًا، مع مخطط بمن شارك |
 | **Team Chat** | رسائل مع الأشخاص في الفرق المرتبطة |
@@ -522,10 +526,11 @@ Token Analytics و`bento usage` ما أنفقه كل دور. [النماذج ←
 | **Terminal** | صدفة حقيقية، محبوسة في مجلّد العزل |
 | **App Studio** | صِف تطبيقًا فيبنيه الوكيل أمامك مباشرة |
 | **Store** | تطبيقات، ومهارات، وخوادم MCP |
-| **Memory, Knowledge Graph, Soul, Profile** | ما يعرفه الوكيل، ومن هو |
-| **Permissions, Audit, Quarantine, Logs** | المنح، والسجلّ، وما احتُجز، واليوميات |
-| **Applications, Web, Remote Desktop** | التطبيقات الأصلية، ومتصفحك الحقيقي، والشاشة الحقيقية |
-| **Automations, Scheduler, Snapshots** | الروتينات والزوايا النشطة، والمهام المجدولة، ونقاط الاستعادة |
+| **Profile** | ما يعرفه الوكيل ومن هو: الذاكرة، والرسم المعرفي، وروحه (soul) |
+| **Permissions, Logs** | ما يُسمح لوكلائك بفعله، وما فعلوه، وما احتُجز، واليوميات |
+| **Oversight, Devices** | ما الذي يعمل ومن يصل إلى ماذا، والأجهزة على شبكتك |
+| **Applications, Web, Remote Desktop** | التطبيقات الأصلية، ومتصفح تتشاركه مع وكيلك، والشاشة الحقيقية |
+| **Snapshots** | نقاط الاستعادة |
 | **Train** | ضبط نماذجك الخاصة بدقة (fine-tune) على معالج الرسوميات لديك |
 | **Docs, Setup, Settings** | هذا الدليل، وخطوات الإعداد، وكل ما عدا ذلك |
 
@@ -634,7 +639,7 @@ bento uninstall            # remove launcher and service; your data stays
 
 - **Python 3.10 أو أحدث** و[**uv**](https://docs.astral.sh/uv/) (أو pip). المثبّت يجلب الاثنين.
 - **عقل**: [Ollama](https://ollama.com) مع نموذج يدعم الأدوات مثل `qwen3.5:9b`، أو مفتاح API سحابي،
-  أو Claude Code أو Gemini CLI أو Codex مثبّتًا ومسجّل الدخول.
+  أو Claude Code أو Antigravity CLI أو Codex مثبّتًا ومسجّل الدخول.
 
 اختياري، وكل منها يُعرض مع رخصته:
 
@@ -658,7 +663,7 @@ agentos/                 # the Python package keeps its original name; see "On t
 ├── agent.py       # the agent loop: plan, act through tools, observe; every call through the gate
 ├── policy.py      # the permission engine (PDP): grants, ceilings, the audit ledger
 ├── fabric.py      # the control plane: specialists, flows, huddles, the council
-├── executors.py   # Claude Code, Gemini CLI and Codex as brains; mcpbridge.py hands them our tools
+├── executors.py   # Claude Code, Antigravity CLI and Codex as brains; mcpbridge.py hands them our tools
 ├── flows.py       # missions: definitions, triggers, declared permissions; jobs.py is the catalogue
 ├── brief.py       # the Brief
 ├── office.py      # the Office's plan; avatars.py paints every character

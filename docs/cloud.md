@@ -100,7 +100,7 @@ type "remove", then signs out. `bento cloud railway logout` asks the same.
   Telegram and schedules. A workspace bigger than the disk won't fit in a copy.
 - **It sleeps when nothing is sent for a few minutes** and wakes on the next visit. A paired
   standby hears from your computer every 30 seconds, so it stays awake.
-- **No agent app is signed in there.** Claude Code, Gemini CLI and Codex are signed in on your
+- **No agent app is signed in there.** Claude Code, Antigravity CLI and Codex are signed in on your
   computer, so the cloud Bento needs a model key of its own to answer by itself.
   [Models →](models.md)
 
@@ -273,7 +273,7 @@ After it, on a new container whose disk started empty:
 ### Paying instead
 
 For a machine that never sleeps and keeps its own disk: deploy the same way, then in Render open
-the service → Settings → **Instance Type** → Starter, and **Disks** → add 1 GB at `/data`. It costs
+the service, then its Settings, **Instance Type**, Starter, and **Disks** → add 1 GB at `/data`. It costs
 about $7 a month plus about $0.25 a month for the disk (Render's prices as of October 2026). You can
 then remove the four `BENTO_STORAGE_` settings, `BENTO_EPHEMERAL` and `BENTO_KEEP_AWAKE`.
 

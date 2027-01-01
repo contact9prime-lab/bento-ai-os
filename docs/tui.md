@@ -1,6 +1,6 @@
 # The TUI — Bento in a terminal
 
-`agentos tui` runs a full-screen terminal UI (Textual) — the same OS, over SSH or on a
+`bento tui` runs a full-screen terminal UI (Textual) — the same OS, over SSH or on a
 machine without a browser. If Textual isn't installed it falls back to a plain REPL
 (`clitui`) with the same chat + approval flow.
 
@@ -33,7 +33,9 @@ The plain REPL fallback asks the same two questions before its first prompt.
 | **Models** | Installed Ollama models, GPU state, switch the active model |
 | **Apps** | Launch native desktop applications |
 | **Tasks** | Scheduled jobs and their last results |
-| **Team** | Subagents & workflow observability |
+| **Team** | Your agents, your missions with their last run, and what waits for your yes |
+| **Spaces** (`0`) | Your spaces, and a timeline of what happened |
+| **Audit** (`a`) | The ledger: what was allowed, asked and refused in the last day |
 | **Logs** | The system log, live |
 | **Docs** | This manual, rendered in the terminal |
 | **Office** (`o`) | The office plan and who is at work right now (the same roll call as the phone's picture), your linked teams, **Snap to my phone**, and a *Describe it* box that redesigns it |
@@ -77,29 +79,31 @@ says which:
 
 ## Setting the machine up from a terminal
 
-`bento setup` walks the **same nine-step arc** as the desktop wizard, from the same
-catalogue and the same probe. Set up half of it in a browser and finish it over SSH; the
+`bento setup` asks the **same three questions** as the desktop: who you are, what Bento thinks with, and
+what you came to get done. Stop before the end and it shows the list. Press `a` there for every step. Set up half of it in a browser and finish it over SSH; the
 right steps are already ticked, because a step is ticked when the machine has the thing —
 not when a page remembers a click.
 
 ```
 $ bento setup
 
-▲ Set up Bento — 5 of 9 done
+────────────────────────────────────────────────────────────
+  1 of 3   Make your account
 
-  ✓  1  Make your account                 ada
-  ✓  2  Name your agent                   Bento
-  ✓  3  Give it a brain                   ollama/qwen2.5
-  ✓  4  Watch it answer                   2 conversations
-  ✓  5  Build a specialist                researcher-plus
-  ○  6  Give the specialist a mission
-  ○  7  Let it run without you            needs flow
-  –  8  Reach it from your phone
-  ○  9  Make it yours
+  Your name and a password. They work here and from your phone.
+  Your name:
+  Setup starts with your account. `bento setup` asks again.
 
-  next: 6. Give the specialist a mission
+▲ Set up Bento — 0 of 3 done
+
+  ○  1  Make your account
+  ○  2  Give it a brain                   after your account
+  ○  3  What do you want to get done?     after your account and a brain
+
+  next: 1. Make your account
+  17 more step(s) are not part of this setup · a shows them
   a number to do a step · s<n> to skip one · q to finish
-  Step [6]:
+  Step [1]:
 ```
 
 Every step in the catalogue works here, including the ones that create things — the agent,

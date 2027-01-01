@@ -111,13 +111,13 @@ How it is kept safe:
 - **Nothing is kept.** The password goes into the page. The link is never written to the log.
 
 On the desktop, the Web window says the page is open on your phone and has **Close it**.
-Settings → Remote access has the switch (**Sign-in links for your phone**), which only the
+System Settings → Remote access has the switch (**Sign-in links for your phone**), which only the
 machine's admin can change, at the machine. In a terminal, `bento handoff` shows whether
 links are offered and what is open, `bento handoff close` closes it, and
 `bento handoff on|off` is the switch.
 
 ![The Web window while a link is out, with Close it](screenshots/handoff-web-window.png)
-![The switch in Settings → Remote access](screenshots/handoff-settings.png)
+![The switch in System Settings → Remote access](screenshots/handoff-settings.png)
 
 Things to know:
 
@@ -277,7 +277,7 @@ you to pick a window every time.
 - **Session (SUI):** the same windows. When the browser needs you, the desktop also comes
   to the front, above native windows.
 
-## For an agent on Claude Code, Gemini CLI or Codex
+## For an agent on Claude Code, Antigravity CLI or Codex
 
 A chat forwarded to an agent CLI gets these tools through the same door as its team
 (`mcp__bento__browser_open` and the rest), each call through this OS's permissions. Its

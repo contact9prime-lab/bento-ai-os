@@ -14,15 +14,15 @@ screen* says so in one line, with a button that takes you there.
 
 ## Chosen during setup
 
-Setup asks both questions, right after the office, so a Pi with a 7-inch screen is set up
-once and never needs Settings:
+On a machine with a small screen of its own, setup asks both questions, so a Pi with a 7-inch screen is
+set up once and never needs Settings. On any other machine they are steps in the Setup app:
 
 - **Choose what this screen shows:** the desktop, or a kiosk that listens; and who is drawn.
 
 ![Setup: choosing the desktop or a kiosk](screenshots/onboarding-screen.png)
 
 - **Wake it with your voice:** choose a wake word if you like, press **Listen now** and say
-  *"Aria, what time is it?"*. The meter moves while it hears you, this machine turns what it
+  *"Bento, what time is it?"*. The meter moves while it hears you, this machine turns what it
   heard into text, checks that it starts with a wake word, and answers out loud. The step is
   ticked only when that really happened, so a kiosk nobody could wake never looks finished.
 
@@ -48,7 +48,7 @@ for yourself.
 ## The kiosk
 
 The machine's own screen becomes the Office, full screen, with the microphone on. Say your
-agent's name, or a wake word of your own, and what you need: *"Aria, what's on today?"*. The agents work in the Office
+agent's name, or a wake word of your own, and what you need: *"Bento, what's on today?"*. The agents work in the Office
 while the answer is shown and spoken. For twenty seconds after an answer you can follow up
 without the name. Anything else said in the room is ignored and nothing is kept. If you'd
 rather it listened to everything, choose *Everything it hears*.
@@ -247,7 +247,7 @@ card:
 ### Open on its screen at start
 
 A Pi set up from your hub can open the kiosk by itself every time it starts, so you plug a
-screen in and talk to it. In the hub's *Settings → Network*, **Install Bento** has two things for
+screen in and talk to it. In the hub's *Settings → Network & Teams*, **Install Bento** has two things for
 it, and the SD card form has the same two:
 
 - **Open on its screen**, on by default. Bento opens full screen on that machine when it starts.
@@ -317,7 +317,7 @@ Listening*. With none of them, Settings and the setup step show one key box (Gro
 checked before they're saved, and your brain left as it is) and *Install whisper.cpp here*. The kiosk
 shows the sentence that says what to add, and no microphone.
 
-An agent app such as Claude Code, Codex or Gemini CLI can't turn a recording into words for Bento.
+An agent app such as Claude Code, Codex or Antigravity CLI can't turn a recording into words for Bento.
 When one is your brain and nothing else can hear, the sentence says so.
 
 It's an utterance at a time: the kiosk records until you pause, then sends that. Words don't stream
@@ -402,7 +402,7 @@ bento face print forget                       # delete it
 
 ## The agent's name
 
-A new machine's agent is called Bento, and that is the first thing setup asks: keep it or type
-your own. A machine set up before this, whose agent was Aria, keeps Aria. The agent's name is
+A new machine's agent is called Bento. Change it in Settings → Agents, or in the Setup app under
+**Name your agent**. A machine set up before this, whose agent was Aria, keeps Aria. The agent's name is
 always a wake word.
 

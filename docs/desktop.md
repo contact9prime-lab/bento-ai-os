@@ -38,7 +38,9 @@ Task Manager marks sleeping windows, so a background app whose numbers have stop
 explained rather than mysterious.
 
 ### The app deck & system apps
-Apps live in bento groups on the deck above the prompt bar. Alongside your groups, a **System
+Apps live in groups on **All apps**. Open it from the launcher button in the dock, or rest the pointer in the
+bottom left corner. With the immersive look switched off, the same groups sit on the desktop above the prompt
+bar. Alongside your groups, a **System
 apps** group lists the applications installed on the machine itself, with their real icons — in
 every run mode, whether Bento *is* your session or a window inside someone else's. Click one to
 launch it on the host; right-click for *Show all applications*, or to hide the group.
@@ -56,8 +58,8 @@ The deck is yours to arrange, and it is arranged by dragging rather than by a me
   *Move to <group>*, *Pin to dock*.
 
 **Hiding** is on the same menu: *Hide from the desktop*. The tile leaves the shelf and the app
-stays installed — it is still in the launcher, still in the prompt bar, and still on the app wall
-(scroll up over the tiles), where it shows dimmed and marked `hidden` so you can put it back with
+stays installed — it is still in the launcher, still in the prompt bar, and still on the app wall,
+where it shows dimmed and marked `hidden` so you can put it back with
 *Show on the desktop*. A group whose apps you have hidden says how many, and its right-click menu
 offers them all back at once. Nothing here deletes anything.
 
@@ -125,13 +127,13 @@ Before, every question from the bar went into one thread called "Desktop", so th
 "Desktop" and nothing else.
 
 ### Desktop icons
-There are none, deliberately: the desktop is wallpaper and the apps live in the deck above the
-prompt bar, where they are grouped, searchable and arrangeable. See **Arranging it** above.
+There are none, deliberately: the desktop is wallpaper and the apps live on All apps,
+where they are grouped, searchable and arrangeable. See **Arranging it** above.
 
 ### Virtual desktops
 A pager in the taskbar (`1 2 +`) gives you multiple desktops:
 - **Click** a number to switch; **right-click** a number to move the active window there.
-- **Ctrl+1…6** switches desktops.
+- **Control+1** to **Control+9** goes to a desktop (⌃ on a Mac).
 - Widgets are **per-desktop**, so each desktop is its own workspace.
 
 #### What a desktop shows
@@ -229,7 +231,7 @@ refuses the change itself; this keeps the list to what you can use.
 ![The prompt bar with "jail" typed: Exposure, the machine's own limit and the folder jail](screenshots/places-jail.png)
 
 ### Fullscreen
-Press **F11** (or use the Settings button) to toggle fullscreen. Launched via `agentos app`, the
+Press **F11** (or use the Settings button) to toggle fullscreen. Launched via `bento app`, the
 desktop opens fullscreen automatically, hiding the host taskbar.
 
 ### The menu bar on a smaller screen
@@ -335,7 +337,8 @@ of them walked. The Town shows your agents at work. This shows what the work is 
 ![On a phone, the box is the first thing on Home](screenshots/goals-scene-phone.jpg)
 
 Choose it like any scene: the name of the scene in the menu bar, or **Settings → Appearance**. Once you
-keep a goal, your second desktop shows it by itself, until you give that desktop another scene.
+keep a goal, a desktop shows it by itself. If you never chose a scene, that is the first desktop and the Town
+moves to the second. If you chose one, it is the second desktop. Give a desktop another scene and it stays.
 
 A machine with a graphics card draws it live. Anywhere else Bento takes a finished picture whenever a
 number changes, which takes a moment, and until then the same compartments stand in plain colours with
@@ -557,7 +560,7 @@ It was built ground-up in five phases, each judged in a real browser and by the 
   out from the sentence itself, so every one of the few hundred toasts in the apps got it without an
   edit. Each has a ✕, and a thin bar that runs down while it waits; hovering holds it, and a failure
   stays on screen twice as long as a success, because it is the one you need to read. The newest is
-  on top and at most five are kept. The notification centre is a stack of cards with a hover ✕ (always
+  on top and at most three show. The notification centre is a stack of cards with a hover ✕ (always
   shown on a touch screen), an important one lit on its edge and a critical one washed red, and "all
   caught up" when there is nothing. The control centre is a set of tiles with an icon each —
   sound and brightness across, network and power side by side, notifications along the bottom — and a
@@ -690,7 +693,7 @@ so a corner can never do something a shortcut cannot.
 
 A corner fires on *dwell*, not on touch: a pointer flying at a close button
 clips the corner constantly, so nothing happens until the pointer has rested
-there (240ms by default, adjustable), and it must leave the zone before it can
+there (180ms by default, adjustable), and it must leave the zone before it can
 fire again. A quarter-disc fills during the dwell — that's both the affordance
 and the escape hatch. Hot corners stand down mid-drag, while an automation is
 running, and on phones, which have no pointer to rest.
@@ -748,7 +751,7 @@ no more reach than the agent has, it just skips the model. Their output surfaces
 the prompt bar, so a routine that computes something actually shows you what it found.
 
 **Ad-hoc, four ways:** type its name in the prompt bar, press **Run** in the
-Routines tab, bind it to a hot corner, or ask the agent for it by name
+Shortcuts tab, bind it to a hot corner, or ask the agent for it by name
 (`run_automation`). The agent can also build and edit them for you
 (`save_automation`, `list_automations`) — saving an existing name edits that
 automation rather than forking a second one with the same name.
@@ -841,7 +844,7 @@ desktop widths and hover-only affordances such as dock tooltips stand down.
 
 **Touch targets have a floor, and it is real size.** A fingertip is about 9mm — Apple asks for
 44pt and Android for 48dp — so on any touch device every control inside a window, popover or the
-launcher is at least `--tap` (40px) in both directions, and the sheet's close button is 38px. That
+launcher is at least `--tap` (44px) in both directions, and the sheet's close button is 38px. That
 reflows a dense row on a phone, which is the point: on a phone that row was too dense. The
 alternative — an invisible enlarged hit area around a small button — is rejected deliberately,
 because two neighbouring buttons' halos overlap and whichever paints last silently swallows the
@@ -863,7 +866,8 @@ that just moved are dismissed rather than left pointing at nothing.
 ---
 
 ### Wallpaper
-Bento ships five wallpapers, one per design-language theme. They're **SVG**: a few KB each,
+Bento ships twelve wallpapers: one for each design-language theme, one for Porcelain, one for Nova, and five for
+the immersive look. They're **SVG**: a few KB each,
 sharp from a phone to a 4K panel, and drawn with gradients rather than blur filters so they cost
 almost nothing to rasterise on a slow GPU. They're part of this repository, under the same MIT
 licence as the rest of it — no third-party assets, no attribution to track.
@@ -956,10 +960,14 @@ A toast that a dialog causes (adding someone to a company, say) shows above the 
 
 | App | Purpose |
 |---|---|
-| **Agent Chat** | talk to the agent: streaming replies, tool activity, approvals, voice. The list is in tabs, **Desktop**, **Channels** (Telegram, WhatsApp), **Devices** (Zeros and linked teams), **Huddles** and **App builder**, with a search that reads every message. A huddle is listed under Huddles and where it happened |
+| **Agent Chat** | talk to the agent: streaming replies, tool activity, approvals, voice. The list is in tabs, **Desktop**, **Goals**, **Projects**, **Missions** (what ran on its own), **Channels** (Telegram, WhatsApp), **Devices** (Zeros and linked teams), **Huddles** and **App builder**, with a search that reads every message. A huddle is listed under Huddles and where it happened |
+| **Brief** | what needs you, what waits for a decision and what is done — [The Brief](brief.md) |
+| **Goals** | what you want to reach, the plan and today's step — [Goals](goals.md) |
+| **Projects** | things you make, each with a team, a repository and a chat — [Projects](projects.md) |
+| **Stage** | your answers, shown as maps, charts, pictures and reels — [The Stage](stage.md) |
 | **Office** | watch your agents work in a comic office: they get work, walk over to ask each other and huddle — [The Office](office.md) |
 | **Applications** | launch any program installed on your computer |
-| **Web** | open web pages in your real system browser |
+| **Web** | a real browser you and your agent share; your sign-ins stay — [Live windows](live-windows.md) |
 | **Files** | browse your workspace; click a file to open it |
 | **Terminal** | a real shell on your machine (sandboxed if enabled) |
 | **Quick Settings** | sound, network, battery, and shortcuts to native settings |
@@ -968,7 +976,9 @@ A toast that a dialog causes (adding someone to a company, say) shows above the 
 | **Task Manager** | live CPU / memory / disk, processes, open windows |
 | **Profile** | what the agent knows about you. Tabs: Overview (what it knows as sentences you can put right, how it connects, and who it is), **Memory** (long-term facts it remembers), **Graph** (the knowledge graph, live) and **Soul** (its identity and personality) |
 | **Telegram** | control the agent from your phone |
-| **Permissions** | what your agents may do and what they did. Tabs: the policy map, grants, review, **Quarantine**, **Rules** (always-allow / always-deny) and the **Ledger** (every decision) |
+| **Permissions** | what your agents may do and what they did. Tabs: **Overview**, **Rules** (what each agent may do), **Apps**, **Quarantine**, **What happened** (the ledger: every decision) and **How it's decided** |
+| **Oversight** | what is working, who can reach what, and a pause for everything — [Oversight](oversight.md) |
+| **Devices** | the machines on your network, and what each one has — [Network](network.md) |
 | **Logs** | everything the system did, in words, by the day, with what went wrong one press away. A line opens to its steps and to the rows as they were written. On a machine with accounts an admin picks the diary: their own, **This machine** (devices, links, setting machines up, the server's own work) or **Server output** |
 | **Token Analytics** | what the AI cost, day by day, by LLM and by account, in money and in tokens; an admin sets the shared LLMs and daily quotas |
 | **Missions** | what the machine does for you. Tabs: **Missions** (your missions and your agent's schedules), **Flows**, **History** and **Shortcuts** (named sequences and hot corners) |
@@ -1016,6 +1026,7 @@ Grant microphone permission the first time.
 | Engine | What it is | Cost |
 |---|---|---|
 | **This browser** (the default) | The device's own voices, through the browser's `speechSynthesis`. Nothing to set up; the voices depend on the device. | Free |
+| **Natural voices on this computer** | 38 voices that sound like people, in seven languages. One 350 MB download you say yes to (`bento voice get`), then they speak here with no key. | Free |
 | **This computer** | The server's own speech: `say` on a Mac, `piper` (with `PIPER_MODEL` pointing at a voice) or `espeak-ng` on Linux, the built-in voices on Windows. Offline. | Free |
 | **ElevenLabs** | The most natural voices, model `eleven_multilingual_v2`. Needs an API key. | Per character |
 | **OpenAI** | `gpt-4o-mini-tts` with eleven voices. Uses your OpenAI provider key if you have one. | Per character |

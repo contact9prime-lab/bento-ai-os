@@ -1,7 +1,8 @@
 # Security & threat model
 
 What each layer defends, the tests behind it and what is not proved yet are in
-[How Bento's security is built and tested](security-testing.md).
+[How Bento's security is built and tested](security-testing.md). The last check was in
+[January 2027](security-audit-2027-01.md).
 
 An agent with real hands needs a real trust story. Bento's posture: **secure by default,
 visible by design** — the 2026 wave of self-hosted agents showed exactly how this goes wrong
@@ -12,15 +13,15 @@ Bento is built to be the opposite of that story.
 
 | Boundary | Default | Notes |
 |---|---|---|
-| Network | binds `127.0.0.1` only | nothing is reachable from the LAN until you deliberately open it. [Remote access](remote-access.md) is the only way, it is off by default, and it refuses to enable without a passphrase — `--host 0.0.0.0` alone exits with an error rather than serving an unauthenticated shell |
+| Network | binds `127.0.0.1` only | nothing is reachable from the LAN until you deliberately open it. [Remote access](remote-access.md) is the only way, it is off by default, and it refuses to enable without a lock: an account or a passphrase — `--host 0.0.0.0` alone exits with an error rather than serving an unauthenticated shell |
 | Remote sessions | passphrase + signed cookie | PBKDF2-SHA256 (210k rounds), never the passphrase itself; the cookie is `HttpOnly`, `SameSite=Lax`, and `Secure` over a tunnel; failed attempts back off per source address; the switch itself needs somebody at the machine who is its admin, so nothing signed in remotely can widen its own access. See [remote access](remote-access.md) for what loopback trust does and does not cover |
 | WebSocket handshakes | origin-checked before auth | every socket (`/ws`, `/ws/terminal`, `/ws/vnc`) passes one gate that refuses a cross-origin — or `null` — Origin, closing the Cross-Site WebSocket Hijacking path a foreign page would otherwise use to reach the shell socket. A browser sets Origin and cannot forge it; a non-browser client with no Origin carries no cookie jar and is left to the auth gate |
 | Clickjacking | the desktop cannot be framed | the desktop's one-click Allow/Deny grants real capability, so it ships `frame-ancestors 'none'` + `X-Frame-Options: DENY`; an app page ships `frame-ancestors 'self'` so only its own desktop may embed it. `nosniff`, `no-referrer`, `same-origin` opener, and HSTS-over-TLS are on every response |
 | Filesystem | OS sandbox ON | agent commands and file tools are jailed to the workspace **plus any safe folders you name** (`sandbox.folders` — see [Configuration](configuration.md#safe-folders)). Linux: **bubblewrap** (whole FS read-only; every home hidden, wherever it is; `/run` blanked; own process, IPC and hostname namespaces; a cleared environment). macOS: **sandbox-exec** (FS readable except the Bento home and the usual credential folders, writes confined to those folders + tmp/caches; not yet run on a real Mac). The network stays open to a jailed program. A folder holding another account is refused, so widening the jail can never breach account isolation. Where the sandbox is on and cannot start, see [Containers](#containers-and-a-sandbox-that-cannot-start) |
 | Security files | refused, whatever the settings | `agentos/protected.py`: no agent reads or writes the vault key, session key, accounts file, `config.json`, the databases, `pki/`, sign-ins or a copy of a home, on any machine, with the sandbox on or off, whatever a grant or autonomy says. The rest of a home is closed too unless named as open. With the sandbox switched **off**, an unjailed `run_command` is the person's own shell and this list does not reach it |
 | Capabilities | one policy decision point | every tool/model/MCP/skill/app-data access, for every principal (you, apps, subagents, flows), passes through the PDP: allow / ask / deny + persisted, revocable grants |
-| Shell | risk-classified | read-only commands run free; mutating commands ask; destructive patterns are hard-blocked and non-overridable. `git push`, config writes, and remote changes ask |
-| Secrets | masked & env-injected | API keys and the GitHub token are masked in the API; git auth goes through an askpass helper — tokens never enter command lines, remotes, or logs |
+| Shell | risk-classified | read-only commands run free. In a chat on **Auto**, the default, a command that changes something runs in the sealed sandbox without asking, unless it reads as destructive. Where it can't be sealed, and in a chat on **Ask**, it asks. Destructive patterns are hard-blocked and non-overridable. `git push`, config writes, and remote changes ask |
+| Secrets | masked & env-injected | API keys and the GitHub token are in the vault and masked in the API; git auth goes through an askpass helper — tokens never enter command lines, remotes, or logs |
 | Self-modification | snapshot + AST + **test gate** | the OS snapshots itself before any source write, refuses syntax errors, and refuses to restart if the test suite fails |
 | Training | a process of its own, per account | Each account's datasets and models are in its own home. The training process gets an allow-listed environment with none of Bento's keys, and never runs code from a model's repository. Putting a model into Ollama and publishing one are a person's: no agent tool does either |
 
@@ -30,18 +31,22 @@ Every capability call goes down the same steps, in this order, and stops at the 
 that decides. **Permissions → How it's decided** draws them, with how many of the last day's decisions
 each step made.
 
-1. **Hard blocks.** Commands that would wreck the machine are always refused.
-2. **Ethics.** Whether the step should happen at all, whoever says yes (next section).
-3. **Built-in protection.** Apps, agents and other machines may never change the OS's own rules.
-4. **Hands.** The tools, folders and sites this agent can reach at all (Settings → Executors).
-5. **Company folders.** A company with folders of its own keeps its agents inside them.
-6. **Channel.** A read-only channel may look but not change anything.
-7. **Outside content.** After reading a web page or a mail, a change goes to you first.
-8. **Speed limit.** Too many calls in a short time and it waits in Quarantine.
-9. **Team matrix.** Who may ask whom, between your agents and linked teams.
-10. **Your rules.** Allow and deny rules, from you, a mission or a remembered approval.
-11. **Default.** Nothing matched, so autonomy decides or a person is asked.
-12. **Always a person.** Power, installs and code from a specialist are confirmed every time.
+1. **Security hold.** A security file changed, so agents wait until a person clears it.
+2. **Paused.** A person paused every agent in [Oversight](oversight.md).
+3. **Hard blocks.** Commands that would wreck the machine are always refused.
+4. **Ethics.** Whether the step should happen at all, whoever says yes (next section).
+5. **Built-in protection.** Apps, agents and other machines may never change Bento's own rules.
+6. **Hands.** The tools, folders and sites this agent can reach at all (Settings → Executors).
+7. **Company folders.** A company with folders of its own keeps its agents inside them.
+8. **Channel.** A read-only channel may look but not change anything.
+9. **Outside content.** After reading a web page or a mail, a change goes to you first.
+10. **Speed limit.** Too many calls in a short time and it waits in Quarantine.
+11. **Team matrix.** Who may ask whom, between your agents and linked teams.
+12. **Your rules.** Allow and deny rules, from you, a mission or a remembered approval.
+13. **Default.** Nothing matched, so the chat's mode decides or a person is asked.
+14. **Always a person.** Power, installs, code from a specialist and setting a device are confirmed every
+    time. A card's Remember never answers these. A rule you wrote by hand does, and so does a permission
+    you agreed to when you set up that mission or installed that app.
 
 That order is why a rule can't undo a step above it: "allow fetch_url" doesn't let a fetched
 page spend that permission, and allowing a folder doesn't reach past an agent's hands.
@@ -105,7 +110,7 @@ can consent.**
 ![Settings: this week by MIT AI Risk category, and the library's sources](screenshots/ethics-week-library.png)
 
 A machine counts as yours when it is this one, one Bento set up or logs into (Settings →
-Network), or a site that served Bento's proof file. A sentence from you or the AI never makes a
+Network & Teams), or a site that served Bento's proof file. A sentence from you or the AI never makes a
 machine yours. To prove a site: `bento ethics prove example.com`, put the line it prints at
 `https://example.com/.well-known/bento-proof.txt`, then `bento ethics proved example.com`, or do
 it from Settings → Permissions → Ethics.
@@ -142,8 +147,8 @@ What it can't do, said plainly:
 ## IO gates: surface-scoped permissions
 
 Every capability call arrives via one of the OS's **surfaces** — `gui` (the desktop and its
-apps), `tui` (the terminal UI), `telegram` (the channel bridge), `api` (headless REST), and
-`task` (scheduled jobs). These are the permission framework's **import/export gates**: a grant
+apps), `tui` (the terminal UI), `telegram` and `whatsapp` (your phone), `api` (headless REST),
+`task` (scheduled jobs) and `webhook` (another service starting a mission). These are the permission framework's **import/export gates**: a grant
 can be scoped to a subset of them in the Permissions app (the ⛩ badge on any rule, or the
 "IO gates" picker when attaching one).
 
@@ -240,7 +245,7 @@ capabilities in their own right, decided by the same gate as everything else.
 | The step | The action | The default |
 |---|---|---|
 | build a specialist | `agent.write` · `agent:subagent/<name>` | **only the user's own agent** — apps, subagents and flows are refused by a built-in deny that no grant can override |
-| start one | `agent.invoke` · `agent:subagent/<name>` | **asks the first time**, then remembered per agent |
+| start one | `agent.invoke` · `agent:subagent/<name>` | **asks the first time** on Ask and Auto, then remembered per agent. Don't ask, and Swarm in the team's settings, don't ask |
 | what it then does | its own tools, skills and grants, as `subagent:<name>` | its definition is the ceiling; every call is its own audit row |
 
 Three consequences worth knowing:
@@ -252,8 +257,9 @@ Three consequences worth knowing:
 - **The approval is per agent, not per call.** Approving `researcher` is not approving
   `deploy-bot`. "Allow & remember" writes `agent.invoke agent:subagent/researcher` and
   nothing wider, and it is revocable in Permissions like any other grant.
-- **Unattended, it is refused rather than acquired.** A scheduled task has nobody to ask, so
-  the ask ends in a denial with the reason in the ledger. Something running alone must not be
+- **Unattended, it is refused.** A scheduled task has nobody to ask, so the ask ends in a denial with
+  the reason in the ledger. Two hand-overs count as already answered: a goal's step you saw and agreed
+  to, and a department's own people working on a task you gave that department. Something running alone must not be
   able to pick up an actor you never approved. Approve it once at the desk and the job works
   from then on.
 
@@ -297,7 +303,12 @@ So Bento does not try to detect the attack. It bounds the blast radius:
   "Allow `fetch_url` everywhere" is consent for the agent to fetch pages; it is not consent
   for a fetched page to spend the grant on something else. For the same reason the approval
   card offers no "allow & remember" — remembering it would hand the next page the same key.
-- **One exception, and it is narrow: a linked team.** A web page is anyone. A linked team is
+- **What may still run after outside content.** Each of these is narrow, and a deny rule still wins over
+  all of them: a linked team you gave a standing permission, code in the sealed sandbox, a script you
+  approved, a mission you let work without asking, notes in a mission's own folder, a step on the same
+  website the page came from in the shared browser, and a schedule asked for at a Zero's own screen. The
+  next points say how each is held.
+- **A linked team.** A web page is anyone. A linked team is
   a party you authenticated (mutual TLS pinned to one certificate, or a signed account), so
   its questions may be given a *standing permission*: one team, one of your agents, one
   action, one folder or tool, written by you (on the card, "Always let home have analyst do
@@ -308,16 +319,20 @@ So Bento does not try to detect the attack. It bounds the blast radius:
   (`save_report`, `notify`), and a shell, a home folder, a system folder, anything confirmed
   every time and anything that changes this OS can never be standing. It sits after the
   deny rows, so an explicit deny still wins, and `strict` still refuses.
-- **A second exception, for code, and only when you say Auto: the sealed sandbox.** On a code
-  step's card (Python or a command) in a chat, **Auto in the sandbox** lets later code in that
-  chat run without asking, for up to a day. It doesn't lift the rule; it takes away what the rule
-  protects against. That code runs in bubblewrap with **no network** (so nothing it read can make
-  it send your data anywhere), and it can change files **only in its sandbox folder**: everything
-  else, your shared folders included, is read-only to it. A script that reads as deleting files,
-  installing software, needing admin rights or touching keys still asks. It's a grant row (Permissions
-  lists it as "run code in the sealed sandbox in that chat"), a deny row still wins, and it's offered
-  only where bubblewrap runs (Linux). An app, a schedule and a linked team's question have no chat to
-  scope it to, so they never get it.
+- **Code in the sealed sandbox.** In a chat on **Auto**, which is the default, code runs without asking
+  when it can run sealed: in bubblewrap with **no network**, able to change files **only in its sandbox
+  folder**. Everything else, your shared folders included, is read-only to it, so a page it read can't
+  make it send your data anywhere. Code that reads as deleting files, installing software, needing admin
+  rights or touching keys still asks. In a chat on **Ask** each code step asks, and its card offers
+  **Auto in the sandbox** for that chat, for up to a day. It works only where bubblewrap runs (Linux).
+  Git folders, build settings, editor tasks and agent settings are read-only to it, because other programs run
+  those by themselves later.
+  An app, a schedule and a linked team's question never get it this way.
+- **A script you approved.** The yes is for the file's exact bytes, so a script changed by anybody is asked
+  about again. After outside content it runs sealed, or it has to be one that only reads, or one that goes
+  online with short plain inputs.
+- **A mission's own folder.** A mission that works by itself may save notes and plain pages in the one
+  folder you gave it. A page with a script in it, or one that loads anything from outside, still asks.
 
 ![The approval card for Python after reading a web page, with Auto in the sandbox](screenshots/sealed-card-desk.png)
 
@@ -328,12 +343,12 @@ So Bento does not try to detect the attack. It bounds the blast radius:
   Until 0.6.18 a Rule could switch it off: tapping "Always allow" on a card wrote a Rule like
   `write_file *`, the tool then read as safe, and the ceiling (which only looks at steps
   that are not safe) never saw it again. The ceiling now reads `base_risk`, the risk before
-  any Rule, and that card button is gone. Five tools that are safe on their own but write
-  something an agent reads back later (memory, the graph, a skill, an automation) count as
-  risky here (`policy.TAINT_WATCH`), because a page that gets one line into a skill speaks
+  any Rule, and that card button is gone. Tools that are safe on their own but write
+  something an agent reads back later (memory, the graph, a skill, a goal, a schedule, a recording, a git
+  commit) count as risky here (`policy.TAINT_WATCH`), because a page that gets one line into a skill speaks
   in every later turn. A shell command that downloads (`curl`, `wget`, a URL, `git clone`),
   a hosted plugin's tool and a git clone or pull now taint the turn like `fetch_url` does.
-  A chat forwarded to Claude Code or Gemini CLI that reads the web with its own tools marks
+  A chat forwarded to Claude Code or Antigravity CLI that reads the web with its own tools marks
   the team door, so a specialist it starts after that is held too.
 - **Memory is not a way around it.** Auto-learn skips any conversation that read outside
   content (a forwarded turn that doesn't say what it read counts), each thing it writes is a
@@ -344,7 +359,7 @@ So Bento does not try to detect the attack. It bounds the blast radius:
 - Taint survives a turn boundary: a conversation whose history contains fenced content starts
   its next turn tainted. "Fetch this page" … "ok, go ahead" is the obvious way around a
   per-turn rule.
-- Settings → Agent → *Content from outside* (or `security.taint`, or `agentos` TUI → Config):
+- Settings → Permissions → Security → *After reading a web page or an MCP reply* (or `security.taint`, or `agentos` TUI → Config):
   `ask` (default), `strict` (refuse to change anything for the rest of the turn), `off`.
 
 The chat marks the step that brought the outside world in, so you can see which tool call
@@ -358,9 +373,80 @@ your own disk is yours, and marking every file read untrusted would escalate hal
 in the OS and train you to click through the prompt. A file you downloaded is the honest gap
 that leaves, and closing it needs provenance on the file rather than on the tool.
 
+## How much a chat asks: Ask, Auto and Don't ask
+
+Every chat has a mode, beside the message box. The account's own default is in Settings → Permissions.
+
+| Mode | What happens |
+|---|---|
+| **Ask** | Anything that changes something asks. |
+| **Auto** (the default) | Reading runs. Code runs in the sealed sandbox. Everything else that changes something asks. |
+| **Don't ask** | Only what a person must always confirm asks, and a change after outside content. |
+
+A mode never reaches the steps above it: the hold, the ethics check, hands and your deny rules decide the
+same in all three. A mission has no mode. It runs on what was agreed when it was set up. No agent tool
+changes a mode, and each change is a line in What happened.
+
+A yes isn't asked for twice. If your own message asked for a schedule at a time, the agent's step that makes
+exactly that schedule is taken as answered, once, with a line in Logs. It doesn't apply after outside
+content, in a chat on Ask, or when the time can't be found in your words.
+
+## Goals and missions that work by themselves
+
+A goal thinks and its missions act, with nobody at the screen. This is what holds them:
+
+- **The part that thinks has no tools.** It answers a closed question, and plain code reads the answer field by
+  field. The part that acts is an ordinary mission, so every step passes the gate.
+- **What would leave this computer is held.** A post, a message, an order or a change in a connected service is
+  kept as the exact call and shown to you. A yes sends that call, once. If Bento stops in the middle of sending,
+  it asks you whether it happened and never sends it again by itself. Nothing held is sent after three days.
+  This holds through every hand-over, so a colleague the mission asks is held the same way.
+- **Limits are code.** How much it may think in a day, when, and what it may spend are yours. A mission can ask
+  for more in words, and no tool it has can change one.
+- **Money starts on paper.** Its orders are written down and not sent, until you say otherwise.
+
+Four switches let it ask less. Each is yours, each is off or narrow to begin with, and no agent can press one:
+
+| Switch | What it lets through | What it never covers |
+|---|---|---|
+| **A yes in advance**, made from one held call | That tool, with the parts you fixed unchanged, up to an amount for one, a day, and in all. Plain code checks the amounts. | A part nobody has seen, an amount it can't read, mail, devices, or anything that is confirmed every time |
+| **Works without asking** | Its own code, in the sealed sandbox. This is on from the start where the sandbox works. | Anything that leaves this computer |
+| **With your own access**, for a machine with no sandbox | Code that doesn't read as deleting, installing, needing an administrator, touching keys or going online | The same |
+| **Go all in** | No daily limit. A step that would need a yes is turned down at once, and listed on the goal's page. On a computer with no sandbox, *with your own access* is a tick of its own there, off until you tick it. | Posts, messages, orders and spending still wait for you |
+
+Two things to know before you use them. A yes in advance still counts after the mission has read a web page:
+what protects you then is the fixed parts and the amounts, so fix the recipient. And **with your own access**
+has no sandbox around it: what stops a bad script there is a reading of its text, which catches plain cases
+and can miss one written to hide.
+
+**A permission asked about ten times in ten minutes is put on hold**, so you aren't asked the same thing over
+and over. When that stops a goal, it becomes one question on the goal.
+
+## More that Bento reaches, and what holds it
+
+- **A picture an AI draws for the Stage is code**, so it runs in a frame of its own with no network, no cookies
+  and no way to reach the desktop.
+- **A recording** replays your clicks through the gate, one step at a time. A password is never recorded. If you
+  ask the vault to type one, the agent never sees it. A mission that plays a recording is tied to the steps you
+  agreed to, and stops if they change.
+- **Your GitHub** is your account's, kept in your vault. Signing in gives Bento write access to code, pull
+  requests, issues, workflows and settings in the repositories you pick, so pick only those. In a project set to
+  *previews*, its people may write in the project's folder, push branches and open pull requests without a card.
+  None of them can push to the main branch.
+- **Files and memory kept on GitHub** is off until you choose it. They are readable files in a private
+  repository, so anyone you add to it can read them. Bento checks that it is still private before each save.
+- **Railway** is signed in by you, and its token can manage the workspace you tick on Railway's page. It's in
+  the vault, and Sign out removes it.
+- **A notice on a lock screen** says who asks and what kind of step it is. It never carries a command, a title or
+  an agent's sentence. It goes only to the push services of Google, Apple, Mozilla and Microsoft.
+- **An incognito chat** is told nothing about you and learns nothing. The chat itself is still kept until you
+  delete it, and the gate decides its steps like any other chat's.
+- **Pause** stops every agent at once, from Oversight. **Connections** shows where each program Bento started
+  connects, and asks before code, or a tool server, reaches somewhere new ([Oversight](oversight.md)).
+
 ## An agent CLI as the brain
 
-Claude Code, Gemini CLI and Codex run their own tools, and those calls never reach this OS's gate.
+Claude Code, Antigravity CLI and Codex run their own tools, and those calls never reach this OS's gate.
 So what they can reach is fixed before they start.
 
 - **Your words go on its input, never its command line.** A message can't be read as a flag, and
@@ -412,8 +498,7 @@ write only in the folders it was given. One difference: Codex's sandbox would ha
 network for a run that writes, and Bento's jail keeps it, so those connections show in
 Oversight → Connections.
 
-Gemini CLI follows its documented form for all of this and was not run when it was written.
-Claude Code was, on 2.1.319.
+Claude Code was checked against all of this on 2.1.319, and Antigravity CLI on 1.5.21.
 
 ## The watcher: if the code changes, you hear and the agents stop
 
@@ -717,15 +802,15 @@ Every repair needs an admin, the word `repair` typed, and is itself a `ledger.re
 
 ## The known trade-offs (read this)
 
-- **Local trust:** the HTTP/WS surface has no authentication — protection is the localhost
-  bind. Any process already running as your user can drive Bento (including its PTY
-  terminal). If your threat model includes hostile local processes, you have bigger problems,
-  but know the boundary.
+- **Local trust:** with accounts, which setup makes first, every request needs a sign-in, at this computer
+  too. On a machine with no account, a program you started yourself can drive Bento, including its
+  terminal. A program Bento started can't, with or without accounts. Either way, a hostile program running
+  as your user outside Bento can read and change your files directly.
 - **Approval fatigue is real:** if you find yourself clicking Allow reflexively, remember the
   decision instead. The card's Remember writes a grant for that one agent, for this chat, an
   hour or always, and the Permissions app is where consent lives (`bento grants` from a
-  terminal). Prefer narrowing the sandbox + grants over
-  running at `full` autonomy.
+  terminal). Prefer narrowing the sandbox and the grants to
+  choosing **Don't ask** for everything.
 - **Keys and data at rest:** API keys, passwords and tokens are in the vault, never in
   `config.json` ([The vault](vault.md)). The databases (memory, conversations, the ledger) are
   encrypted with this machine's key. On a headless machine that key is a file beside them, so a
@@ -761,7 +846,9 @@ With the sandbox on and no jail that can start:
 
 - File tools still hold the folder rule and the list above, in the server itself.
 - `run_command`, `run_python` and typing into a terminal ask a person every time, with no "remember", at every
-  autonomy level, whatever a grant says. With nobody there (a schedule, a mission, an app) they are refused. A
+  autonomy level, whatever a grant says. With nobody there (a schedule, a mission, an app) they are refused. Two yeses are remembered
+  even so, because you gave them knowing it: a saved script you approved, until it changes, and a mission you
+  let run with your own access. Those run with no jail. A
   command a person lets through has no jail: it gets an environment without the server's keys, and it can
   still read `/proc/<server>/environ`, which is why it is asked.
 - On a machine with accounts the shell and the Terminal are refused outright, as they always were.

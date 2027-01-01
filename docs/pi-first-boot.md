@@ -103,7 +103,7 @@ installed from the leader:
    on every address of this machine's own network.
 2. Every machine that answers is listed with its name, its maker (from the MAC), its SSH banner
    and an OS hint. Pis are marked. A Pi with SSH off is listed too, with how to turn SSH on.
-3. Press **Install Bento** on one, in *Settings → Network*. Type the user and password that Imager set, or leave the
+3. Press **Install Bento** on one, in *Settings → Network & Teams*. Type the user and password that Imager set, or leave the
    password empty if the card already carries the leader's key. **Check it** logs in, reads what
    the machine is (processor, board, free space, memory) and changes nothing. It shows the exact
    command that will run there and the fingerprint of that machine's SSH key.
@@ -154,8 +154,8 @@ it waits to be set up and you enable it with its code or a key. See
 - **What will run is shown before it runs**, and the install runs the same `install.sh` you
   would run yourself, from this machine's own update source.
 - **A card's key is on the card in clear.** Anyone holding the card holds that key. It is made
-  for one machine and spent when that machine is set up. Revoke an unused one in *Settings → Team &
-  Communications → Community*.
+  for one machine and spent when that machine is set up. Revoke an unused one in *Settings → Network &
+  Teams → Community*.
 - **The system's `ssh`.** Bento uses OpenSSH, which every Pi and nearly every Linux and Mac
   already has, because the Python SSH libraries are not permissively licensed.
 

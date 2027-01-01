@@ -14,12 +14,12 @@ The menu bar states the pair at all times, so "what is this machine running on" 
 | **Anthropic · OpenAI · Google · OpenRouter** | the built-in agent, over that API | pinned + whatever the provider lists |
 | **llama.cpp / LM Studio / vLLM** | the built-in agent, via the custom OpenAI-compatible URL | whatever you pinned |
 | **Claude Code** | Anthropic's CLI, on your Claude subscription | the newest Opus, Sonnet, Fable or Haiku, one exact version such as Opus 5.5, or its own default |
-| **Gemini CLI · Codex** | that agent, signed in with your Google / ChatGPT account | its own |
+| **Antigravity CLI · Codex** | that agent, signed in with your Google / ChatGPT account | its own |
 | **Hermes · OpenClaw** | detected, but Bento cannot drive them yet, so they are not offered as a brain | — |
 
 Picking an agent as the executor makes this machine forward every turn a person starts — chat, the
-prompt bar, copilot panels, Telegram, the API, scheduled turns. Apps and App Studio keep using the
-built-in agent, because they depend on its tools. Each executor remembers its own model, so
+prompt bar, copilot panels, Telegram, the API, scheduled turns. App Studio builds with it, and your
+[apps' own AI](building-apps.md#which-brain-answers-and-what-it-may-do) uses it too. Each executor remembers its own model, so
 switching away and back does not lose the choice.
 
 **Its usual model** means the one Claude Code would start on in a terminal: your own setting there, or the newest your plan has.
@@ -123,7 +123,7 @@ day on this machine's clock.
   on this machine. An Isolated Tenant's admin sets the tenant's own. An account's calls are priced at
   the prices the admin set; a price somebody sets for themselves counts only for a model that has none.
 - When a quota is used up, the next call says so in a sentence and starts again at midnight.
-- An agent CLI (Claude Code, Gemini CLI, Codex) is counted too, with the bill it states. Quotas are
+- An agent CLI (Claude Code, Antigravity CLI, Codex) is counted too, with the bill it states. Quotas are
   for the provider keys this machine shares; a CLI is signed in as its owner and is switched on or off
   for accounts under AI providers.
 
@@ -160,11 +160,15 @@ It was an app called Model Manager. Opening that name still lands here.
 
 **Settings → Appearance** offers several themes that recolor the entire interface instantly:
 
-- **Bento** (teal, default)
+- **Porcelain** (light, the default)
+- **Nova** (its dark twin)
+- **Bento** (teal)
 - **Ember** dark (warm orange accent)
 - **Ember** light
 - **Dracula**
 - **Nord**
+
+[The Desktop → Themes](desktop.md#themes) has all of them, and how to build your own.
 
 Your selection is remembered across sessions.
 

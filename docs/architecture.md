@@ -1,7 +1,7 @@
 # Architecture
 
 Bento is a Python backend that serves a single-file desktop environment to the browser, plus a set
-of modules that give the agent its capabilities. There is no build step for the UI.
+of modules that give the agent its capabilities. The desktop is one file, built from smaller ones.
 
 ---
 
@@ -9,9 +9,11 @@ of modules that give the agent its capabilities. There is no build step for the 
 
 ```
 agentos/
-├── __main__.py    Command-line entry: serve · app · install · uninstall · autostart · ask
+├── __main__.py    Command-line entry: every `bento` verb
 ├── agent.py       The kernel: the think → act (tools) → observe loop, approval gates, and personas
-├── providers.py   Unified streaming chat across Ollama / Anthropic / OpenAI / OpenRouter / custom
+├── policy.py      The permission gate: every step of every agent and app is decided here
+├── executors.py   Agent apps as the brain: Claude Code, Antigravity CLI and Codex, each in a jail
+├── providers.py   Unified streaming chat across Ollama, the cloud providers and any OpenAI-compatible server
 ├── tools.py       The agent's tools: shell, files, web, reports, memory, knowledge graph, soul,
 │                  skills, apps, widgets, wallpaper, models, native apps, system control,
 │                  MCP dispatch, self-modification, and the sandbox jail
@@ -26,9 +28,13 @@ agentos/
 ├── server.py      HTTP + WebSocket server: the desktop UI, REST API, streams, file serving,
 │                  host-open, app store, model management
 └── ui/
-    ├── index.html The entire desktop environment — a single self-contained file
-    └── assets/    Vendored terminal (xterm.js)
+    ├── src/       What you edit: the HTML, the styles and the scripts, one file per part
+    ├── build.py   Puts them together: python -m agentos.ui.build
+    ├── index.html The entire desktop environment — the built file the browser gets
+    └── assets/    Vendored parts: the terminal (xterm.js), 3D (three.js), maps and fonts
 ```
+
+These are the main modules. There are about 300 in all, one for most features.
 
 ---
 
@@ -39,8 +45,9 @@ agentos/
 2. `server.py` builds an `Agent` (`agent.py`) with the chosen model and an approval callback.
 3. The agent assembles its system prompt (identity/soul, memory, skills, sandbox notes) and streams a
    completion from `providers.py`.
-4. When the model calls a tool, `tools.py` classifies its risk. Safe tools run immediately; risky
-   ones pause for approval (via the UI, or Telegram's inline buttons); blocked ones are refused.
+4. When the model calls a tool, `tools.py` classifies its risk and `policy.py` decides it: allowed, refused,
+   or asked of you (in the UI, or on your phone). Each decision is a row in the ledger. See
+   [the gate's order](design/permissions.md#decision-order-first-hit-wins--pdpdecide).
 5. Tool output goes back to the model; the loop continues until the task is done or the step limit is
    reached.
 6. Every event streams live to the UI; the final result and tool trace are stored in `memory.py`.
@@ -60,8 +67,9 @@ agentos/
   tools with a risk level, so safety and extensibility are consistent.
 - **Degrade gracefully.** Optional host tools (sandbox, native launch, system control, screenshots)
   are detected at runtime; missing ones simply disable that feature rather than erroring.
-- **No UI build step.** The desktop is one HTML file that talks to the API — easy to read, host, and
-  extend, and it can even be modified by the agent itself.
+- **One page.** The desktop is one HTML file that talks to the API. Edit `agentos/ui/src/` and run
+  `python -m agentos.ui.build`. A test fails when the built file is out of date. An agent can't write the
+  page, because the page is what answers approval cards.
 
 ---
 

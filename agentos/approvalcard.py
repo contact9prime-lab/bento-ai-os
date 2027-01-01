@@ -194,6 +194,8 @@ def _schedule_body(args: dict) -> str:
     else:
         when = f"Every {'weekday' if kind == 'weekdays' else 'day'} at {at or '09:00'}"
     remind = str(args.get("remind") or "").strip()
+    if args.get("app") or args.get("_app"):          # an app's schedule runs its instruction; the reminder's words aren't used
+        remind = "" if str(args.get("prompt") or "").strip() else remind
     return f"{when}\n" + (f"A reminder: {remind}" if remind else f"Your agent does this:\n{args.get('prompt') or ''}")
 
 

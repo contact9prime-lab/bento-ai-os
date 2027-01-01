@@ -613,8 +613,35 @@ def adopt(uid: str) -> None:
     # and out of the live machine dict too, or its bridge kept polling the first
     # account's bot as the machine's until the next restart
     if _machine[0] is not None:
-        for k in OWN_CHANNELS:
+        for k in (*OWN_CHANNELS, "github"):
             _machine[0].pop(k, None)
+
+
+def github_to_owner() -> str:
+    """Once, on a machine that had accounts before the GitHub token was each account's own: the
+    token in the machine's config goes to the machine's first admin, who is the one that could
+    have pasted it, and leaves the machine's file. Returns that account's id, or ''."""
+    if not enabled():
+        return ""
+    machine = cfgmod.load_config()
+    gh = machine.get("github") if isinstance(machine.get("github"), dict) else {}
+    if not gh.get("token"):
+        return ""
+    admins = [u for u in _read()["users"] if is_admin(u["id"])]
+    uid = min(admins, key=lambda u: float(u.get("created_at") or u.get("created") or 0))["id"] if admins else ""
+    if uid:
+        mine = cfg_for(uid)
+        if not (mine.get("github") or {}).get("token"):
+            own = {"github": dict(gh)}
+            _carry_secrets(uid, own)
+            mine["github"] = own["github"]
+            save_user_cfg(uid, mine)                     # its vault takes the token before the file is written
+            if not (mine.get("github") or {}).get("token"):
+                return ""
+    cfgmod.save_config(machine_view(machine))
+    if _machine[0] is not None:
+        _machine[0].pop("github", None)
+    return uid
 
 
 def _carry_secrets(uid: str, own: dict) -> int:
@@ -908,6 +935,7 @@ def cfg_for(uid: str | None = None, machine: dict | None = None) -> dict:
         # (an account with no Telegram of its own read the machine's token as its own)
         for k in OWN_CHANNELS:
             base[k] = {}
+        base["github"] = {"token": "", "username": ""}      # nor is somebody's GitHub
         for k, v in own.items():
             base[k] = v
         tid = tenant_of(uid)
@@ -987,6 +1015,9 @@ USER_KEYS = ("channels", "telegram", "whatsapp", "mcp_servers", "credentials", "
              "approvals",
              # the private GitHub repository their files and memory are kept in (gitkeep.py): theirs
              "github_keep",
+             # the GitHub token pasted in Settings: it opens that person's repositories. It was the
+             # machine's, so every account's agent could clone the admin's private ones with it.
+             "github",
              # what Bento tells them there, and what they muted (goalnews.py, notices.py)
              "phone_news",
              # the limits they chose for the goals they start from now on (pursuit.set_limits)

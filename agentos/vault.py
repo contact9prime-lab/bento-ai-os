@@ -804,6 +804,10 @@ def _machine_places(cfg: dict):
     for eng, conf in ((cfg.get("speech") or {}) if isinstance(cfg.get("speech"), dict) else {}).items():
         if isinstance(conf, dict) and "api_key" in conf:
             yield conf, "api_key", f"speech.{_clean(eng)}.api_key"
+    # what Google gave this machine's own sign-in app
+    for pid, conf in ((cfg.get("oauth_clients") or {}) if isinstance(cfg.get("oauth_clients"), dict) else {}).items():
+        if isinstance(conf, dict) and "client_secret" in conf:
+            yield conf, "client_secret", f"oauth_client.{_clean(pid)}.secret"
 
 
 def machine_value(value, actor: str = "provider") -> str:
@@ -898,6 +902,8 @@ SECRET_KEYS = (
     ("telegram", "bot_token", "telegram.bot_token"),
     ("whatsapp", "access_token", "whatsapp.access_token"),
     ("whatsapp", "app_secret", "whatsapp.app_secret"),
+    # the token pasted in Settings. A GitHub sign-in (gitlink.py) keeps its own as `github.token`
+    ("github", "token", "github.settings_token"),
 )
 
 

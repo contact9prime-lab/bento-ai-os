@@ -160,7 +160,7 @@ bento scripts approve price-test  # or take-back, remove
 ## Where files live
 
 Everything your agents make goes in **your workspace**, the folder the Files app shows. That
-includes turns answered by Claude Code, Gemini CLI or Codex. Until 0.6.5 those went to the
+includes turns answered by Claude Code, Antigravity CLI or Codex. Until 0.6.5 those went to the
 machine's shared folder (`~/.agentos/workspace`) instead, so on a machine with accounts a
 deck could be made and still be missing from Files. If a folder is set in
 Settings → Executors, forwarded turns use that folder.

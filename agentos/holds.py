@@ -173,14 +173,15 @@ def _asked(store, pid: str, what: str, now: float) -> bool:
     return False
 
 
-def settle(store, hs: list[dict], free: bool = False, open_: bool = False, flow: str = "", via: str = "a question about it") -> list[str]:
-    """The person said yes: take away why it asked, then let it go. The ids let go."""
+def settle(store, hs: list[dict], free: bool = False, open_: bool = False, flow: str = "", via: str = "a question about it", remember: bool = True) -> list[str]:
+    """The person said yes: take away why it asked, then let it go. The ids let go. `remember=False` only lets go: a lasting
+    permission is written for a yes to a question that named it, never as part of something else."""
     from . import policy, pursuitfree
     if free and flow:
         pursuitfree.on(store, flow, open_, via)
     done = []
     for h in hs:
-        if not free and h["offer"]:
+        if remember and not free and h["offer"]:
             with contextlib.suppress(Exception):
                 policy.write_remembered(store, h["offer"], "always", via)
         if store.quarantine_release(h["id"], "once"):

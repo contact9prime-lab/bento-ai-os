@@ -134,6 +134,30 @@ slow for a reason that isn't pinned down. The browser now gets 90 seconds to sta
 seconds, the old code failed at 30.0 and the new one answered at 35.4. The message says which wait ran out,
 and the test prints how long each part took.
 
+## The January 2027 check
+
+A month later, four reviews went over everything added since: 125 new modules and 240 new or changed routes. Nothing
+was found for somebody with no account. Twelve things were found past that, seven of them high, and all are fixed in
+0.158.0. [Security check, January 2027](security-audit-2027-01.md) lists them.
+
+| Layer | What it stops | Code | Tests |
+|---|---|---|---|
+| Whose screen | One account's missions, schedules and reminders reaching another's | `server.MACHINE_EVENTS`, `broadcast` | `test_audit_2027_01.py` |
+| A goal that acts | A post, an order or a message leaving without a yes, a second time, or through a colleague | `pursuit.held`, `pursuit.of_run` | `test_pursuit.py`, `test_audit_2027_01.py` |
+| A yes in advance | A call over its amount, to somebody else, or that can't be read | `pursuitallow.covers`, `unclear` | `test_pursuit_allow.py`, `test_audit_2027_01.py` |
+| Working without asking | Code reaching the network or leaving the sandbox folder | `pursuitfree.py`, `tools.sealed_argv` | `test_pursuit_free.py`, `test_sealed_auto.py` |
+| Go all in | The switch giving more than it says | `pursuitallin.py` | `test_goal_all_in.py`, `test_audit_2027_01.py` |
+| A chat's mode | A mode reaching past the hold, ethics, hands or a deny rule | `policy.chat_mode` | `test_chat_mode.py` |
+| Saved scripts | A script changed after you approved it | `agentos/scripts.py` | `test_scripts.py` |
+| A yes said in words | Somebody else's words answering a card | `agentos/saidso.py` | `test_ordinary_jobs.py`, `test_audit_2027_01.py` |
+| Held permissions | The same question over and over, and a hold nobody hears of | `agentos/holds.py` | `test_permission_hold.py`, `test_holds.py` |
+| Outside AI apps | A key reaching a shell, files, mail or settings | `agentos/bentomcp.py` | `test_bento_mcp.py` |
+| Code an AI draws | A Stage picture reaching the network or the desktop | `agentos/bigscene.py` | `test_big.py` |
+| Recordings | A password shown to a model; a mission playing changed steps | `agentos/recordings.py` | `test_recordings.py`, `test_recording_missions.py` |
+| GitHub and projects | One account using another's GitHub; a push to the main branch | `gitlink.py`, `projects.py`, `vault.py` | `test_projects.py`, `test_github_one_click.py`, `test_audit_2027_01.py` |
+| Lock-screen notices | A command or a title on a lock screen; a notice sent to a stranger's address | `agentos/webpush.py` | `test_web_push.py` |
+| Connections | Code reaching a new address unseen | `agentos/netwatch.py` | `test_netwatch.py` |
+
 **Watching it afterwards.** [Oversight](oversight.md) reads the same records every day: what is working, who
 can reach what, and findings such as a rule for anything or something refused again and again. It holds one
 thing or pauses every agent, and no agent can use it. `test_oversight.py` holds it.
@@ -154,7 +178,7 @@ These are open, and nothing above should be read as covering them:
 - **A community with no vote.** A community member that's been broken into can lead while the real leader
   is away. Leadership is checked against a signature from the machine that founded the community, but there
   is no quorum.
-- **Not run on:** Gemini CLI and Codex, which follow their documented flags; macOS, where the jail profile is
+- **Not run on:** macOS, where the jail profile is
   untested; a real `sshd`, which was a stand-in; a real WebKitGTK session for the desktop host bridge.
 - **The network stays open in the jail,** so an agent's command can still reach the internet and abstract
   sockets. The process check is what keeps it from acting as you on loopback.

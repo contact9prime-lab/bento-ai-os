@@ -19,7 +19,7 @@ The guides below are English only.
 **Your machine, with a team.** Bento Box AI is a local-first agentic operating system: a desktop
 with real windows, files and a terminal, run by a lead agent and specialists that act on your
 machine with your approval. The brain can be a local model through Ollama, a cloud model, or Claude
-Code, Gemini CLI or Codex, and each specialist can run on a different one. The
+Code, Antigravity CLI or Codex, and each specialist can run on a different one. The
 [front page](../README.md) is the tour; the guides below go deeper.
 
 ---
@@ -41,10 +41,10 @@ Code, Gemini CLI or Codex, and each specialist can run on a different one. The
 | [The World](world.md) | An experimental scene where your agents live with feelings that come from what they really do, grow in their own world, and your lead asks how you are. It all sleeps when you leave the scene |
 | [The Mind](mind.md) | A scene that draws your lead and every specialist as one picture: what each remembers, knows and ran, how they are connected, the week in numbers, and a voice that says them |
 | [The Office](office.md) | A comic-strip office where you watch your agents work: papers to desks, agents walking over to ask each other, huddles round the meeting table, and a designer for the look |
-| [The town](island.md) | Your office as a town on an island, islands, canals, in a castle or a forest: buildings that open while they work, a district for each department, a train, ferry or gondola that carries work, the time of day as a slider, and a builder |
+| [The town](island.md) | Your office as a town on an island, islands, canals, in a castle, a forest or a citadel: buildings that open while they work, a district for each department, a train, ferry or gondola that carries work, the time of day as a slider, and a builder |
 | [Your company](company.md) | Describe your business and its objective, and get departments of agents with the missions, schedules and tasks it needs. Keep several companies, each its own office. Give a department work with `@Sales`, decide who may ask whom per department, and start each department with a kit |
 | [Agents](agents.md) | Every agent's brain (AI providers), hands (executors: tools, folders, web, MCP), permissions and skills — and the map of who reaches what |
-| [The team](team.md) | Each agent on its own brain (a provider model, or Claude Code, Gemini CLI or Codex), huddles, the matrix of who may ask whom, swarm, and each company's own rules (the team advises, you decide), linked teams, and lending an agent for a few minutes |
+| [The team](team.md) | Each agent on its own brain (a provider model, or Claude Code, Antigravity CLI or Codex), huddles, the matrix of who may ask whom, swarm, and each company's own rules, linked teams, and lending an agent for a few minutes |
 | [The drama reel](drama.md) | Your crew's real arguments, refusals and fixes told as four acts, saved as a 15 second clip (9:16 or square) or a 4-panel strip to share |
 | [The Arena](arena.md) | The same task to two or four brains at once, side by side, with tokens a second, cost, refusals and time for each |
 | [Watch me once](watch.md) | Do the same few steps twice and the desktop offers to make them one click, pinned to the desktop and, if you like, played every morning |
@@ -84,6 +84,7 @@ Code, Gemini CLI or Codex, and each specialist can run on a different one. The
 | [Remote access](remote-access.md) | Reach the desktop from your phone — the opt-in switch, the lock, and what it is not |
 | [Security](security.md) | Threat model, trust boundaries, `agentos doctor`, incident recovery |
 | [How security is tested](security-testing.md) | What protects the machine, the tests that hold each part, and what is not proved yet |
+| [Security check, January 2027](security-audit-2027-01.md) | Twelve things found in a month of new work, what each fix is, and what held |
 | [Security audit, December 2026](security-audit-2026-12.md) | What five reviews found from the outside, what each fix is, and what held |
 | [Bento knows itself](self-aware.md) | What it can do on this machine, the answers that fell short, a nightly self-check, and suggestions that wait for your yes |
 | [Oversight](oversight.md) | What is working, who can reach what, findings, a hold for one thing, a pause for everything, and reports |
@@ -114,8 +115,8 @@ curl -fsSL https://raw.githubusercontent.com/contact9prime-lab/bento-ai-os/maste
 bento              # or, from a checkout: uv sync && uv run bento
 ```
 
-Open http://127.0.0.1:8321 and setup walks you through a brain, your agent, the crew and a first
-mission. `bento setup` does the same in a terminal. After that, ask from the prompt bar
+Open http://127.0.0.1:8321 and setup asks three things: who you are, what Bento thinks with, and what
+you came to get done. `bento setup` asks the same in a terminal. After that, ask from the prompt bar
 (**Ctrl+Space**) or open Agent Chat.
 
 > **Model note:** the agent uses tools to do real work. Choose a tool-capable model — any `qwen`

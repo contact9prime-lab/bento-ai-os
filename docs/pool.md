@@ -10,7 +10,7 @@ community.
 
 ## Start one
 
-1. **Link the machines.** A community is built on [linked teams](team.md#linked-teams): on the
+1. **Link the machines.** A community is built on [linked teams](team.md#linked-teams-your-agents-and-somebody-elses): on the
    Pi, *Settings → Network & Teams → Linked teams*, type the leader's address and
    press **Ask**. Approve it on the leader; both screens show the same six digits. Both
    machines need *Accept linked teams* on.
@@ -52,7 +52,7 @@ community at all.
 
 ![The leader's toast when a new machine turns on](screenshots/provision-toast.png)
 
-Press **Review**, or open *Settings → Network → Set machines up*. Every machine heard
+Press **Review**, or open *Settings → Network & Teams → Set machines up*. Every machine heard
 is listed with its board, its memory and its id. Tick the ones to set up, type the code shown
 on each one's screen, choose what they become, and press **Enable with an agent**.
 
@@ -136,7 +136,7 @@ and its Usage, so the bill shows which machine asked.
 `remember(community=true)` and reads the community's notes with `community_recall`. A
 member's note waits on that machine until the leader takes it on the next heartbeat (every
 15 seconds), then reaches every other member on theirs. Forgetting a note travels the same
-way. *Settings → Community → Shared notes* lists them, with **Forget** on each.
+way. *Settings → Network & Teams → Community → Shared notes* lists them, with **Forget** on each.
 
 **Bigger jobs are split.** On the leader, the agent has `pool_task`: it hands each piece of a
 job to a member that is up, all at once, and gets the answers back together. Each piece runs

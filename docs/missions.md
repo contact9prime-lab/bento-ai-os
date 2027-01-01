@@ -188,14 +188,14 @@ where every step passes the permission gate. Two ways do:
   the hands are this OS's. Nothing to configure: the Missions app says
   "Missions run on Claude Code" when it applies.
 
-An executor that cannot take this OS's tools over MCP (Gemini CLI, Codex, Hermes and
-OpenClaw today) can answer chats but not run a mission, and the Missions app, the wizard and
-`bento job list` say so before the Run button, with the fix.
+Antigravity CLI runs missions the same way. Codex does too on a computer that can
+[wall it off](#missions-on-codex-cli). Hermes and OpenClaw can't run one. When your brain
+can't, the Missions app, the wizard and `bento job list` say so before the Run button, with the fix.
 
 ## Describe your own
 
 New mission has a box for a mission no recipe covers. Say what it should do in a
-sentence and press **Draft it**. The machine's brain designs it (Claude Code, Gemini CLI,
+sentence and press **Draft it**. The machine's brain designs it (Claude Code, Antigravity CLI,
 Codex or a provider model — whichever answers your chats), and the draft lands in your
 list **switched off**. The card says:
 
@@ -204,27 +204,25 @@ list **switched off**. The card says:
 - everything turning it on would allow, in plain words: *researcher may read
   ~/Downloads*, *it may hand work to researcher*.
 
-**Turn it on** grants exactly that list. **Open in Build** takes you to the editor to
-change it first. ✕ throws the card away; the draft stays in Build, off, until you delete
-it. Nothing is granted until you turn it on, so drafting a mission is safe to try.
+**Turn it on** grants exactly that list. **Look at it first** opens the mission so you can
+change it. **Set aside** puts the card away. The draft stays in your list, off, until you press
+**Discard this draft** on its page. Nothing is granted until you turn it on, so drafting a mission is safe to try.
 
 The same happens when you ask for standing work in chat. "Watch my Downloads folder" makes
 a mission, even when your brain is Claude Code. Claude Code is told to use `create_flow` and
 never to set it up itself as a cron job or launchd agent, which this OS could not see or
-stop. Gemini CLI and Codex cannot create one from a chat, so they say so and send you to
-**Describe your own**.
+stop. It works the same on Antigravity CLI and Codex.
 
 **The next run knows the last one.** A mission that runs on a schedule starts from what it handed back the time before, so it says what
 is new and does better, rather than the same again.
 
 ## Schedules
 
-Daily at a time, weekly on a day at a time, every N minutes, or when a folder
-changes. `weekly` is new with this catalogue and is a flow trigger like any
-other: `{"kind":"cron","config":{"type":"weekly","day":"friday","at":"16:00"}}`.
+Every day at a time, every weekday at a time, weekly on a day at a time, every N minutes, or when a
+folder changes. `weekly` is a flow trigger like any other: `{"kind":"cron","config":{"type":"weekly","day":"friday","at":"16:00"}}`.
 
 A plain schedule is the small case: *every 10 minutes, check the prices*. Ask for one in Chat,
-whichever brain answers (on Claude Code, Gemini CLI or Codex it goes through the same door as a
+whichever brain answers (on Claude Code, Antigravity CLI or Codex it goes through the same door as a
 hand-over), and it lands in **Missions** after you approve it, with **Open in
 Missions** in the chat. A schedule that keeps one of your apps up to date belongs to that app: its
 row says *for Volume Compression Tracker* with **Open app**, App Studio lists it under the app's
@@ -232,7 +230,7 @@ row says *for Volume Compression Tracker* with **Open app**, App Studio lists it
 [Building Apps](building-apps.md#keep-it-up-to-date-on-a-schedule).
 
 **What a schedule can reach when it runs.** On the built-in brain a run has your tools, each step
-through the gate. On Claude Code, Gemini CLI or Codex a run gets a small door: it can send to your
+through the gate. On Claude Code, Antigravity CLI or Codex a run gets a small door: it can send to your
 own Telegram or WhatsApp, notify you, save a report, file a Brief item, read what you told the
 machine, and use the services you connected (like INDmoney). It can't hand work to your team: a
 mission does that. Nobody is there to say yes, so a step that would ask you is refused, and the
@@ -276,7 +274,7 @@ bento job schedules "Volume Compression Tracker"   # one app's
 
 ## Missions on a website you're signed in to
 
-Run my social account, Fetch from a portal and Watch a page behind a sign-in work in the shared
+Run my social account, Fetch my documents from a portal and Watch a page behind a login work in the shared
 browser, signed in as you. The consent screen names each site, whether it's signed in yet, and
 whether posting asks you first (the default) or happens on its own. A sign-in page or a code met
 while you're away goes to your phone. The whole story is in [Websites you're signed in to](sites.md).
@@ -289,7 +287,7 @@ A mission can keep tables of its own between runs, so each run carries on from w
 left: what it already published, which items it has seen, how each one did. That is what lets a
 daily mission work like a loop instead of starting from nothing every morning.
 
-- **You declare the tables** in the mission. In Missions, open the mission and fill
+- **You declare the tables** in the mission. In Missions, open the mission, press **Edit** and fill
   **Tables it keeps between runs**, one table a line: `songs: day date, title text, plays integer`.
   Types are text, integer, real, boolean, date and json. Every table has an `id` already. A wrong
   name or type is refused before anything is saved. "Describe your own" adds tables when the
@@ -381,13 +379,12 @@ with the sentence that would fix it and the save refuses — a mission that can
 never run must not look armed. A mission that would only *use* an account
 (meeting prep with mail) runs without it and says so in its own instructions.
 
-## Build: the editor behind every mission
+## Change a mission
 
-A mission is a flow with a recipe behind it, and the *Build* tab of the Missions app
-is the editor for flows: the flows themselves, the specialist agents on their rosters,
-and every run. It is where a mission a recipe made is changed, and where a flow is
-written from scratch — by hand, or drafted from a sentence. Drafting works on whatever
-brain the machine runs on, including Claude Code, Gemini CLI and Codex. A draft names the tools
+Open a mission and press **Edit**. The form has what it is told, who works on it, what
+starts it and where the answer goes. Its agents are in Settings → Agents, and every run is
+in **History**. Drafting a new one from a sentence works on whatever
+brain the machine runs on, including Claude Code, Antigravity CLI and Codex. A draft names the tools
 and agents it would use and, when the request's own words match a first-party MCP
 server in the catalogue, offers it as a part with a Connect button. Offered, never
 granted: the draft's permissions never gain a server you did not add yourself.

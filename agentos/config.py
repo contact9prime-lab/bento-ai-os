@@ -188,6 +188,7 @@ DEFAULTS = {
                   "usage_days": 365},
     "engine": "aria",
     "agent_name": "Bento",        # what the agent calls itself; change it in Settings
+    "first_name": "Bento",        # the shipped name this machine started with (load_config)
     "default_model": "",
     "twin": {},                   # your agent's other self on another agent CLI (twin.py)
     "github_keep": {},            # the private repository files and memory are kept in (gitkeep.py), off until chosen
@@ -440,8 +441,10 @@ def load_config() -> dict:
             # The shipped name was "Aria" until 0.9.16. A machine set up before that which
             # never saved a name has been answering to Aria, and keeps it: a default that
             # changes must not rename somebody's agent under them.
+            # Once there are accounts the name is each account's, and the machine's file holds none
+            # even when it is brand new, so the file says which default it started with.
             if isinstance(saved, dict) and "agent_name" not in saved:
-                cfg["agent_name"] = OLD_DEFAULT_NAME
+                cfg["agent_name"] = cfg["first_name"] = saved.get("first_name") or OLD_DEFAULT_NAME
             # Making files in the workspace became part of the default (executors.CHAT_TOOLS).
             # A saved list that is exactly the old default was never chosen by anybody, so it
             # moves once; `tools_v` keeps a person who later unticks Write from being moved back.
