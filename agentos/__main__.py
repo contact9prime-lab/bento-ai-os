@@ -11809,7 +11809,7 @@ def _team_cli(args):
         if sa["name"] in people:
             r, g, bl = av._hsl(people[sa["name"]]["recipe"]["hue"], .6, .62)
             name = f"\x1b[1;38;2;{r};{g};{bl}m{name}\x1b[0m"
-        print(f"  {name} {b['provider_name'] or '—':<14} {b['short']}"
+        print(f"  {name} {b['provider_name'] or '—':<16} {b['short']}"
               + (f"   ({b['note']})" if b["note"] else ""))
     from .policy import team_talk
     print(f"\n  agents message each other: {team_talk(cfg)}  (bento team matrix)")

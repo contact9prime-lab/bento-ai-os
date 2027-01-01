@@ -70,7 +70,7 @@ curl -fsSL https://raw.githubusercontent.com/contact9prime-lab/bento-ai-os/maste
 オンにするまでは localhost でしか待ち受けません。セットアップで、あなた自身のマシンの上にアカウントを作ります。
 どこかに登録する必要はなく、テレメトリもなく、キーを追加しない限りクラウドも使いません。
 
-![Bento のホーム画面：「Good morning」のあいさつ、候補付きのプロンプトバー、1 行にまとめた今日の Brief、そして Office を開くクルーの顔が並んだチップ](../screenshots/readme-home.png)
+![Bento のホーム画面：「Good morning」のあいさつ、プロンプトバー、そしてあなたを待っている 2 つのこと。Dana への返信と、価格についての決定](../screenshots/readme-home.png)
 
 完全なマニュアルは [`docs/`](../README.md) にあり、OS の中にも Docs アプリとして同梱されています。
 
@@ -286,7 +286,7 @@ Missions は継続的な仕事のためのアプリです。**Run** タブには
 ライターを Codex に割り当てれば、それぞれが自分の CLI で、この OS のツールを使い、この OS のゲートのもとで
 答えます。
 
-![Settings → Agents：7 人の専門エージェントと、それぞれが答えるのに使う AI、そしてエージェント同士のメッセージの設定](../screenshots/readme-team.png)
+![Settings → Agents → Models：9 人の専門エージェントと、それぞれが答えるのに使う AI。リサーチャーは Antigravity CLI、バリデーターは Claude Code、ライターは Codex CLI](../screenshots/readme-team.png)
 
 専門エージェントが CLI 上で動くときは、CLI 自身のツールはオフになり、見えるツールは MCP 経由で Bento が
 渡すものだけになります。そのため、どの操作も権限ゲートを通って台帳に記録されます。Claude Code と
@@ -400,7 +400,7 @@ Bento は何かをダウンロードする前にそのことを伝えます。[W
 `bento tui` は OS 全体をターミナルで動かすもので、ほぼすべての操作にコマンドがあるので、SSH でつなぐ
 画面のない Pi でもデスクトップと同じ機能が使えます。
 
-![bento team（7 人の専門エージェントと、それぞれが使う AI）と bento brief を実行しているターミナル](../screenshots/readme-terminal.png)
+![bento team（9 人の専門エージェントと、それぞれが使う AI）と bento brief を実行しているターミナル](../screenshots/readme-terminal.png)
 
 `bento brief`、`bento job`、`bento flow runs`、`bento team`、`bento office`、`bento link`、
 `bento mail`、`bento vault`、`bento audit`、`bento agents` などは、デスクトップと同じデータを読み、

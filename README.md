@@ -65,7 +65,7 @@ There's nothing to sign up for, no telemetry, and no cloud unless you add a key.
 
 > **It needs a brain before it can do anything.** Setup asks for one: [Ollama](https://ollama.com) with a tool-capable model such as `qwen3.5:9b`, a cloud API key, or Claude Code, Antigravity CLI or Codex already signed in.
 
-![The Bento home screen: "Good morning", the prompt bar with suggestions, today's Brief in one line, and a chip with the crew's faces that opens the Office](docs/screenshots/readme-home.png)
+![The Bento home screen: "Good morning", the prompt bar, and the two things waiting for you, a reply to Dana and a decision about a price](docs/screenshots/readme-home.png)
 
 The full manual is in [`docs/`](docs/README.md), and it ships inside the OS as the Docs app.
 
@@ -297,7 +297,7 @@ validator, an engineer, a watcher, an analyst, an assistant, and any you add), a
 run on a different brain**. Put the researcher on Antigravity CLI, the validator on Claude Code and the
 writer on Codex, and each answers on its own CLI with this OS's tools and under this OS's gate.
 
-![Settings → Agents: seven specialists with the AI each one answers on, and how agents message each other](docs/screenshots/readme-team.png)
+![Settings → Agents → Models: nine specialists with the AI each one answers on. The researcher is on Antigravity CLI, the validator on Claude Code and the writer on Codex CLI](docs/screenshots/readme-team.png)
 
 When a specialist runs on a CLI, the CLI's own tools are switched off and the only tools it sees
 come from Bento over MCP, so every step still passes the permission gate and lands in the ledger.
@@ -408,7 +408,7 @@ message each other in Team Chat, which no agent reads. `bento link` does all of 
 `bento tui` is the whole OS in a terminal, and there's a verb for nearly everything, so a headless Pi
 over SSH has the same features as the desktop.
 
-![A terminal running bento team (seven specialists and the AI each one answers on) and bento brief](docs/screenshots/readme-terminal.png)
+![A terminal running bento team (nine specialists and the AI each one answers on) and bento brief](docs/screenshots/readme-terminal.png)
 
 `bento brief`, `bento job`, `bento flow runs`, `bento team`, `bento office`, `bento link`,
 `bento mail`, `bento vault`, `bento audit`, `bento agents` and the rest read the same rows as the

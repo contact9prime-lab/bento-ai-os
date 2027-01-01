@@ -58,10 +58,6 @@ own **Save** and **Test**.
 
 ### Claude Code, Antigravity CLI and Codex
 
-![Chat answered by an agent app. The picture is from when Gemini CLI was one of them; Antigravity CLI has taken its place. Each reply labelled "◈ Gemini CLI · gemini-2.5-pro", its
-list_directory step shown as a card, and the follow-up answered with the conversation so
-far](screenshots/chat-gemini-cli.png)
-
 Any of these three can be the brain for chat, the prompt bar, an app's agent panel,
 Telegram, WhatsApp and scheduled turns. Each signs in with its own account: Claude Code
 with a Claude subscription, Antigravity CLI with a Google account (`agy` once), Codex with
@@ -127,9 +123,9 @@ gemini-4-neon-high" or "Codex CLI · gpt-6.3-astra" in its Brain picker, or run
 `bento team set researcher antigravity-cli/gemini-4-neon-high`. It then answers on that CLI whatever
 your lead runs on, with this OS's tools and gate. So your lead can be on Claude Code, hand
 the research to a specialist on Antigravity CLI, and have one on Codex check the code, and they
-can huddle and vote together.
+can huddle together.
 
-![Settings → Agents: researcher on Gemini CLI, which Antigravity CLI has replaced, validator on Claude Code, writer on Codex CLI](screenshots/team-three-clis.png)
+![Settings → Agents → Models: the researcher on Antigravity CLI, the validator on Claude Code and the writer on Codex CLI, the rest on this machine's brain](screenshots/readme-team.png)
 
 A Codex specialist on a mission works on Codex, walled off as above. Where this computer can't wall it
 off, the specialist runs on the machine's brain instead, and the run's log says so.

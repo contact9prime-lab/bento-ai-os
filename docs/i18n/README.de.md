@@ -73,7 +73,7 @@ curl -fsSL https://raw.githubusercontent.com/contact9prime-lab/bento-ai-os/maste
 eigenen Rechner an. Sie müssen sich nirgends registrieren, es gibt keine Telemetrie und keine Cloud,
 solange Sie keinen Schlüssel hinzufügen.
 
-![Der Startbildschirm von Bento: „Guten Morgen“, die Eingabeleiste mit Vorschlägen, der heutige Brief in einer Zeile und ein Chip mit den Gesichtern der Crew, der das Office öffnet](../screenshots/readme-home.png)
+![Der Startbildschirm von Bento: „Good morning“, die Eingabeleiste und die zwei Dinge, die auf Sie warten, eine Antwort an Dana und eine Entscheidung über einen Preis](../screenshots/readme-home.png)
 
 Das vollständige Handbuch liegt in [`docs/`](../README.md) und ist als Docs-App im Betriebssystem
 enthalten.
@@ -302,7 +302,7 @@ allen, die Sie hinzufügen), und **jeder davon kann auf einem anderen Gehirn lau
 Rechercheur auf Antigravity CLI, den Prüfer auf Claude Code und den Schreiber auf Codex, dann antwortet jeder
 über sein eigenes CLI, mit den Tools dieses Betriebssystems und hinter dessen Schranke.
 
-![Settings → Agents: sieben Spezialisten mit der KI, auf der jeder antwortet, und wie Agenten einander schreiben](../screenshots/readme-team.png)
+![Settings → Agents → Models: neun Spezialisten mit der KI, auf der jeder antwortet. Der Rechercheur läuft auf Antigravity CLI, der Prüfer auf Claude Code und der Schreiber auf Codex CLI](../screenshots/readme-team.png)
 
 Wenn ein Spezialist auf einem CLI läuft, sind die eigenen Tools des CLI abgeschaltet, und die einzigen
 Tools, die es sieht, kommen von Bento über MCP. So passiert jeder Schritt trotzdem die
@@ -425,7 +425,7 @@ Nachrichten schreiben, die kein Agent liest. `bento link` erledigt all das.
 `bento tui` ist das ganze Betriebssystem in einem Terminal, und für fast alles gibt es ein Verb, sodass
 ein Pi ohne Bildschirm per SSH dieselben Funktionen hat wie der Desktop.
 
-![Ein Terminal mit bento team (sieben Spezialisten und die KI, auf der jeder antwortet) und bento brief](../screenshots/readme-terminal.png)
+![Ein Terminal mit bento team (neun Spezialisten und die KI, auf der jeder antwortet) und bento brief](../screenshots/readme-terminal.png)
 
 `bento brief`, `bento job`, `bento flow runs`, `bento team`, `bento office`, `bento link`,
 `bento mail`, `bento vault`, `bento audit`, `bento agents` und der Rest lesen dieselben Zeilen wie der

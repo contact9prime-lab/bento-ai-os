@@ -4849,6 +4849,26 @@ afterwards; after, it followed the note at its next step, 1 s after it was sent.
 - The first live run "passed" with the lead doing the specialist's work: the lead's prompt quotes each specialist's
   soul, so a stand-in model must tell them apart by their tools, never by the soul.
 
+**The 2027-01 check** (`docs/security-audit-2027-01.md`, `tests/test_audit_2027_01.py`) found 12 things in a month of new
+work. What it changed, for whoever touches these next:
+- **`broadcast` goes to the account whose work it is** (`users.current()`); only `server.MACHINE_EVENTS` reaches every account, and
+  none of those may carry a word of anybody's work. An event that belongs to nobody goes to the admins. `SCREEN_EVENTS` (window
+  titles) goes to the admins and whoever is at the machine. A new kind of event needs nothing unless it is true for the whole box.
+- **A mission's outward step is found through the run tree** (`pursuit.of_run`), never by `flow` alone: a colleague asked through
+  `ask_agent` has no flow, and sent a real order for a goal on paper.
+- **A standing yes refuses a call whose parts can't be told apart** (`pursuitallow.unclear`): a dotted key or two parts of one name.
+- **A switch gives only what its words say.** Go all in never turns on `#open` by itself (a tick of its own, `OPEN_WORDS`), and
+  `holds.settle(remember=False)` lets a hold go without writing its offer.
+- **Sealed code after outside content can't write what other programs run** (`tools.PROGRAM_NAMES`, `_spawn_sealed`, `sealed_run`
+  = "outside"): `.git`, `.github`, agent and editor settings are bound read-only, and one it makes is renamed. Not run with a real
+  bubblewrap here.
+- **`saidso` needs one short request in their own words**, and the job's addresses and outward verbs have to be in it.
+- **A GitHub token pasted in Settings is the account's** (`github` in USER_KEYS, vault `github.settings_token`, read through
+  `Toolbox._github_token` in a thread). `users.github_to_owner` moves an older machine's once. A new secret in config needs a
+  row in `vault.SECRET_KEYS` or `_machine_places`.
+- **`tests/test_docs_true.py` reads every guide**: links, `bento` verbs and flags, and Settings paths have to exist. Renaming a
+  tab or a verb fails it until the guides say so too. The README's own pictures are remade by `packaging/dev/readme-shots/run.py`.
+
 **The 2026-12 audit** (`docs/security-audit-2026-12.md`, `tests/test_audit_2026_12.py`) found 27 things past the
 perimeter. What it changed, for whoever touches these next:
 - **An app's page in a headless browser is opened by `appservices.open_app_page`**: never a file, never

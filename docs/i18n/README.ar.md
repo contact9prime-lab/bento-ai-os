@@ -71,7 +71,7 @@ curl -fsSL https://raw.githubusercontent.com/contact9prime-lab/bento-ai-os/maste
 [الوصول عن بُعد](../remote-access.md) بنفسك. ينشئ الإعداد حسابًا على جهازك أنت. لا حاجة إلى
 التسجيل في أي مكان، ولا قياس عن بُعد (telemetry)، ولا سحابة إلا إذا أضفت مفتاحًا.
 
-![الشاشة الرئيسية في Bento: عبارة "صباح الخير"، وشريط الأوامر مع الاقتراحات، وBrief اليوم في سطر واحد، وشارة بوجوه الطاقم تفتح Office](../screenshots/readme-home.png)
+![الشاشة الرئيسية في Bento: عبارة "Good morning"، وشريط الأوامر، والأمران اللذان ينتظرانك: ردّ على Dana وقرار بشأن سعر](../screenshots/readme-home.png)
 
 الدليل الكامل موجود في [`docs/`](../README.md)، ويأتي داخل النظام نفسه في تطبيق Docs.
 
@@ -281,7 +281,7 @@ Missions هو تطبيق الأعمال الدائمة. تبويب **Run** يع�
 والمدقّق على Claude Code، والكاتب على Codex، فيجيب كل منهم على واجهته السطرية الخاصة بأدوات هذا
 النظام وتحت بوّابته.
 
-![Settings ← Agents: سبعة متخصصين والذكاء الاصطناعي الذي يجيب به كل منهم، وكيف يراسل الوكلاء بعضهم بعضًا](../screenshots/readme-team.png)
+![Settings ← Agents ← Models: تسعة متخصصين والذكاء الاصطناعي الذي يجيب به كل منهم. الباحث على Antigravity CLI، والمدقّق على Claude Code، والكاتب على Codex CLI](../screenshots/readme-team.png)
 
 عندما يعمل متخصص على واجهة سطرية (CLI)، تُطفأ أدوات تلك الواجهة الخاصة، ولا يرى من الأدوات إلا ما
 يأتيه من Bento عبر MCP، فتظل كل خطوة تمرّ ببوّابة الأذونات وتُسجَّل في السجلّ. يمكن إطفاء كل
@@ -387,7 +387,7 @@ Chat وفي لوحة كل تطبيق، و`bento office` في الطرفية. و�
 `bento tui` هو النظام كله في طرفية، وهناك أمر لكل شيء تقريبًا، فيحصل جهاز Pi بلا شاشة عبر SSH على
 الميزات نفسها التي في سطح المكتب.
 
-![طرفية تشغّل bento team (سبعة متخصصين والذكاء الاصطناعي الذي يجيب به كل منهم) وbento brief](../screenshots/readme-terminal.png)
+![طرفية تشغّل bento team (تسعة متخصصين والذكاء الاصطناعي الذي يجيب به كل منهم) وbento brief](../screenshots/readme-terminal.png)
 
 `bento brief` و`bento job` و`bento flow runs` و`bento team` و`bento office` و`bento link`
 و`bento mail` و`bento vault` و`bento audit` و`bento agents` وغيرها تقرأ الصفوف نفسها التي يقرؤها

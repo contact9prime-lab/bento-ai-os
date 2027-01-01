@@ -42992,7 +42992,7 @@ function goalAllInCard(m,done){
     if(d){if(done)done();goalLoad()}},{kind:a.on?'':'primary',icon:a.on?'':'zap'});
   go.dataset.allin=a.on?'off':'on';
   const c=kCard({title:a.on?(a.watching?'All in, and keeping watch':'All in'):a.title||'Go all in',sub:a.on?(a.watching?'It’s reached. Bento checks that it holds, and starts again if it slips.':'No daily limit and no stopping to ask, since '+a.since+'. Posts, messages and money still wait for you.'):a.words||''},
-    own?kSec({title:'No sandbox on this computer',sub:a.gap},own):a.on&&a.gap?kText(a.open?'Its code runs with your own access, as you chose.':'Steps that need code are skipped, because this computer has no sandbox.'):null,
+    own?kSec({title:'Its code',sub:a.gap},own):a.on&&a.gap?kText(a.open?'Its code runs with your own access, as you chose.':'Steps that need code are skipped, because this computer has no sandbox.'):null,
     lack.length?kSec({title:'It went on without',sub:'Each needs your yes, and nobody asked you. Turn all in off to be asked.'},kList(lack.slice(0,6).map(x=>({title:x.words,sub:x.why})))):null,kBar({},go));
   c.dataset.allincard=a.on?'on':'off';return c;
 }

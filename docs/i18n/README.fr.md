@@ -73,7 +73,7 @@ activé vous-même l'[accès à distance](../remote-access.md). La configuration
 votre propre machine. Aucune inscription ailleurs, pas de télémétrie, et pas de cloud sauf si vous
 ajoutez une clé.
 
-![L'écran d'accueil de Bento : « Good morning », la barre de saisie avec ses suggestions, le Brief du jour en une ligne, et une pastille avec les visages de l'équipe qui ouvre l'Office](../screenshots/readme-home.png)
+![L'écran d'accueil de Bento : « Good morning », la barre de saisie et les deux choses qui vous attendent, une réponse à Dana et une décision sur un prix](../screenshots/readme-home.png)
 
 Le manuel complet se trouve dans [`docs/`](../README.md), et il est livré dans l'OS sous la forme
 de l'app Docs.
@@ -304,7 +304,7 @@ vous ajoutez), et **chacun peut tourner sur un cerveau différent**. Mettez le c
 CLI, le vérificateur sur Claude Code et le rédacteur sur Codex : chacun répond sur sa propre CLI,
 avec les outils de cet OS et sous la porte de cet OS.
 
-![Settings → Agents : sept spécialistes avec l'IA sur laquelle chacun répond, et la façon dont les agents s'écrivent](../screenshots/readme-team.png)
+![Settings → Agents → Models : neuf spécialistes avec l'IA sur laquelle chacun répond. Le chercheur est sur Antigravity CLI, le vérificateur sur Claude Code et le rédacteur sur Codex CLI](../screenshots/readme-team.png)
 
 Quand un spécialiste tourne sur une CLI, les outils propres à la CLI sont coupés et les seuls
 outils qu'elle voit viennent de Bento via MCP, donc chaque étape passe toujours par la porte de
@@ -428,7 +428,7 @@ lit. `bento link` fait tout cela. [Équipes liées →](../team.md)
 `bento tui`, c'est tout l'OS dans un terminal, et il y a une commande pour presque tout, si bien
 qu'un Pi sans écran en SSH a les mêmes fonctionnalités que le bureau.
 
-![Un terminal qui exécute bento team (sept spécialistes et l'IA sur laquelle chacun répond) et bento brief](../screenshots/readme-terminal.png)
+![Un terminal qui exécute bento team (neuf spécialistes et l'IA sur laquelle chacun répond) et bento brief](../screenshots/readme-terminal.png)
 
 `bento brief`, `bento job`, `bento flow runs`, `bento team`, `bento office`, `bento link`,
 `bento mail`, `bento vault`, `bento audit`, `bento agents` et les autres lisent les mêmes lignes

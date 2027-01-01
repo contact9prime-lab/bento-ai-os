@@ -200,5 +200,6 @@ bento vault forget oauth.google
 An install that had a mail or calendar password in config gets it moved into
 the vault the first time the server starts (or the first time that person's
 config is loaded, on a machine with accounts); config is left holding the
-reference. Provider API keys and the Telegram token are the **machine's**
-(`docs/users.md` says why) and stay where they were — masked, as before.
+reference. Provider API keys and voice keys moved into the **machine's** vault, and a Telegram or
+WhatsApp token into its account's. Since 0.158.0 the GitHub token from Settings is in its account's
+vault too, and the secret of a Google or Microsoft sign-in app is in the machine's.

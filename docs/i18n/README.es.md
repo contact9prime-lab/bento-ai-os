@@ -73,7 +73,7 @@ Luego abre **http://127.0.0.1:8321**. Solo escucha en localhost hasta que tú mi
 máquina. No hay que registrarse en ningún sitio, no hay telemetría y no hay nube a menos que añadas
 una clave.
 
-![La pantalla de inicio de Bento: "Buenos días", la barra de instrucciones con sugerencias, el Brief de hoy en una línea y un chip con las caras del equipo que abre la Office](../screenshots/readme-home.png)
+![La pantalla de inicio de Bento: "Good morning", la barra de instrucciones y las dos cosas que te esperan, una respuesta a Dana y una decisión sobre un precio](../screenshots/readme-home.png)
 
 El manual completo está en [`docs/`](../README.md), y viene dentro del sistema como la app Docs.
 
@@ -299,7 +299,7 @@ funcionar con un cerebro distinto**. Pon al investigador en Antigravity CLI, al 
 al redactor en Codex, y cada uno responde en su propia CLI con las herramientas de este sistema y
 bajo su puerta de permisos.
 
-![Settings → Agents: siete especialistas con la IA en la que responde cada uno, y cómo se escriben los agentes entre sí](../screenshots/readme-team.png)
+![Settings → Agents → Models: nueve especialistas con la IA en la que responde cada uno. El investigador está en Antigravity CLI, el validador en Claude Code y el redactor en Codex CLI](../screenshots/readme-team.png)
 
 Cuando un especialista funciona en una CLI, las herramientas propias de esa CLI se desactivan y las
 únicas que ve le llegan de Bento por MCP, así que cada paso sigue pasando por la puerta de permisos y
@@ -419,7 +419,7 @@ hace todo. [Equipos vinculados →](../team.md)
 `bento tui` es todo el sistema en una terminal, y hay un verbo para casi todo, así que una Pi sin
 pantalla por SSH tiene las mismas funciones que el escritorio.
 
-![Una terminal ejecutando bento team (siete especialistas y la IA en la que responde cada uno) y bento brief](../screenshots/readme-terminal.png)
+![Una terminal ejecutando bento team (nueve especialistas y la IA en la que responde cada uno) y bento brief](../screenshots/readme-terminal.png)
 
 `bento brief`, `bento job`, `bento flow runs`, `bento team`, `bento office`, `bento link`,
 `bento mail`, `bento vault`, `bento audit`, `bento agents` y el resto leen las mismas filas que el

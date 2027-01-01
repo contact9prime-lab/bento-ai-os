@@ -84,6 +84,7 @@ Code, Antigravity CLI or Codex, and each specialist can run on a different one. 
 | [Remote access](remote-access.md) | Reach the desktop from your phone — the opt-in switch, the lock, and what it is not |
 | [Security](security.md) | Threat model, trust boundaries, `agentos doctor`, incident recovery |
 | [How security is tested](security-testing.md) | What protects the machine, the tests that hold each part, and what is not proved yet |
+| [Security check, January 2027](security-audit-2027-01.md) | Twelve things found in a month of new work, what each fix is, and what held |
 | [Security audit, December 2026](security-audit-2026-12.md) | What five reviews found from the outside, what each fix is, and what held |
 | [Bento knows itself](self-aware.md) | What it can do on this machine, the answers that fell short, a nightly self-check, and suggestions that wait for your yes |
 | [Oversight](oversight.md) | What is working, who can reach what, findings, a hold for one thing, a pause for everything, and reports |

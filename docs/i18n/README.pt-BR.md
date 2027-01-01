@@ -73,7 +73,7 @@ Depois abra **http://127.0.0.1:8321**. Ele só escuta em localhost até você me
 máquina. Não é preciso se cadastrar em lugar nenhum, não tem telemetria e não tem nuvem, a menos que
 você adicione uma chave.
 
-![A tela inicial do Bento: "Bom dia", a barra de prompt com sugestões, o Brief de hoje numa linha e um chip com os rostos da equipe que abre o Office](../screenshots/readme-home.png)
+![A tela inicial do Bento: "Good morning", a barra de prompt e as duas coisas que esperam por você, uma resposta para Dana e uma decisão sobre um preço](../screenshots/readme-home.png)
 
 O manual completo está em [`docs/`](../README.md) e vem dentro do sistema como o app Docs.
 
@@ -298,7 +298,7 @@ engenheiro, vigia, analista, assistente e os que você adicionar), e **cada um p
 diferente**. Coloque o pesquisador no Antigravity CLI, o validador no Claude Code e o redator no Codex, e
 cada um responde no seu próprio CLI, com as ferramentas deste sistema e sob o portão deste sistema.
 
-![Settings → Agents: sete especialistas com a IA em que cada um responde, e como os agentes trocam mensagens](../screenshots/readme-team.png)
+![Settings → Agents → Models: nove especialistas com a IA em que cada um responde. O pesquisador está no Antigravity CLI, o validador no Claude Code e o redator no Codex CLI](../screenshots/readme-team.png)
 
 Quando um especialista roda num CLI, as ferramentas próprias do CLI ficam desligadas e as únicas
 ferramentas que ele enxerga vêm do Bento via MCP, então cada passo continua passando pelo portão de
@@ -416,7 +416,7 @@ missão, e as pessoas dos dois lados podem trocar mensagens no Team Chat, que ne
 `bento tui` é o sistema inteiro num terminal, e existe um comando para quase tudo, então um Pi sem
 tela acessado por SSH tem os mesmos recursos do desktop.
 
-![Um terminal rodando bento team (sete especialistas e a IA em que cada um responde) e bento brief](../screenshots/readme-terminal.png)
+![Um terminal rodando bento team (nove especialistas e a IA em que cada um responde) e bento brief](../screenshots/readme-terminal.png)
 
 `bento brief`, `bento job`, `bento flow runs`, `bento team`, `bento office`, `bento link`,
 `bento mail`, `bento vault`, `bento audit`, `bento agents` e os outros leem as mesmas linhas que o

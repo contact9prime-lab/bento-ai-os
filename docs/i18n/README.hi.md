@@ -72,7 +72,7 @@ curl -fsSL https://raw.githubusercontent.com/contact9prime-lab/bento-ai-os/maste
 कहीं और रजिस्टर नहीं करना है, कोई telemetry नहीं है, और जब तक आप कोई key नहीं जोड़ते तब तक कोई
 क्लाउड भी नहीं।
 
-![Bento की होम स्क्रीन: "Good morning", सुझावों के साथ prompt bar, एक लाइन में आज का Brief, और crew के चेहरों वाली एक chip जो Office खोलती है](../screenshots/readme-home.png)
+![Bento की होम स्क्रीन: "Good morning", prompt bar, और दो चीज़ें जो आपका इंतज़ार कर रही हैं, Dana को एक जवाब और एक कीमत के बारे में फ़ैसला](../screenshots/readme-home.png)
 
 पूरा मैनुअल [`docs/`](../README.md) में है, और यह OS के अंदर Docs ऐप के रूप में भी आता है।
 
@@ -290,7 +290,7 @@ mission के खत्म होने पर। ड्राफ़्ट औ�
 अलग दिमाग पर चल सकता है**। Researcher को Antigravity CLI पर, validator को Claude Code पर और writer को Codex
 पर रखिए, तो हर एक अपने CLI पर, इस OS के tools के साथ और इस OS के gate के तहत जवाब देता है।
 
-![Settings → Agents: सात specialists और वह AI जिस पर हर एक जवाब देता है, और एजेंट एक-दूसरे को कैसे संदेश भेजते हैं](../screenshots/readme-team.png)
+![Settings → Agents → Models: नौ specialists और वह AI जिस पर हर एक जवाब देता है। Researcher Antigravity CLI पर है, validator Claude Code पर और writer Codex CLI पर](../screenshots/readme-team.png)
 
 जब कोई specialist किसी CLI पर चलता है, तो उस CLI के अपने tools बंद कर दिए जाते हैं और उसे जो भी tools
 दिखते हैं वे MCP के ज़रिए Bento से आते हैं, इसलिए हर कदम फिर भी permission gate से गुज़रता है और लेजर
@@ -406,7 +406,7 @@ Link अपने-आप कुछ भी अनुमति नहीं दे
 `bento tui` पूरा OS एक टर्मिनल में है, और लगभग हर चीज़ के लिए एक verb है, इसलिए SSH पर एक headless
 Pi के पास भी वही फ़ीचर हैं जो डेस्कटॉप के पास।
 
-![एक टर्मिनल जिसमें bento team (सात specialists और वह AI जिस पर हर एक जवाब देता है) और bento brief चल रहे हैं](../screenshots/readme-terminal.png)
+![एक टर्मिनल जिसमें bento team (नौ specialists और वह AI जिस पर हर एक जवाब देता है) और bento brief चल रहे हैं](../screenshots/readme-terminal.png)
 
 `bento brief`, `bento job`, `bento flow runs`, `bento team`, `bento office`, `bento link`,
 `bento mail`, `bento vault`, `bento audit`, `bento agents` और बाकी सब वही rows पढ़ते हैं जो डेस्कटॉप

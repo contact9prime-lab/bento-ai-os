@@ -66,7 +66,7 @@ curl -fsSL https://raw.githubusercontent.com/contact9prime-lab/bento-ai-os/maste
 然后打开 **http://127.0.0.1:8321**。在你亲自开启[远程访问](../remote-access.md)之前，它只监听 localhost。
 设置时会在你自己的机器上创建一个账户。不用去哪里注册，没有遥测，除非你添加密钥，否则也不连云端。
 
-![Bento 主屏幕：“Good morning”问候、带建议的提示栏、一行显示的今日 Brief，以及一个显示团队成员头像、点开即进入 Office 的标签](../screenshots/readme-home.png)
+![Bento 主屏幕：“Good morning”问候、提示栏，以及等着你处理的两件事：回复 Dana，和一个关于价格的决定](../screenshots/readme-home.png)
 
 完整手册在 [`docs/`](../README.md) 里，它也作为 Docs 应用内置在系统中。
 
@@ -269,7 +269,7 @@ Missions 是管理常驻工作的应用。**Run** 标签页显示每个任务、
 助理，以及你添加的任何人），而且**每个专员都可以用不同的大脑**。把研究员放在 Antigravity CLI 上、校验员放在
 Claude Code 上、写作者放在 Codex 上，每个都会在自己的 CLI 上作答，用的是本系统的工具，受本系统关卡的约束。
 
-![Settings → Agents：七位专员，以及每位用哪个 AI 作答，还有智能体之间怎样互发消息](../screenshots/readme-team.png)
+![Settings → Agents → Models：九位专员，以及每位用哪个 AI 作答。研究员用 Antigravity CLI，校验员用 Claude Code，写作者用 Codex CLI](../screenshots/readme-team.png)
 
 当一个专员在 CLI 上运行时，CLI 自带的工具会被关掉，它能看到的工具只有 Bento 通过 MCP 提供的那些，
 所以每一步依然要经过权限关卡、记入账本。Claude Code 和 Antigravity CLI 可以把自带工具全部关掉，因此能在任务里
@@ -368,7 +368,7 @@ WhatsApp 有两种传输方式。Meta 的 Cloud API 是官方的，需要开发�
 `bento tui` 就是终端里的整个系统，而且几乎每件事都有对应的命令，所以一台通过 SSH 连接的无屏幕 Pi 拥有和桌面
 一样的功能。
 
-![一个终端运行着 bento team（七位专员，以及每位用哪个 AI 作答）和 bento brief](../screenshots/readme-terminal.png)
+![一个终端运行着 bento team（九位专员，以及每位用哪个 AI 作答）和 bento brief](../screenshots/readme-terminal.png)
 
 `bento brief`、`bento job`、`bento flow runs`、`bento team`、`bento office`、`bento link`、
 `bento mail`、`bento vault`、`bento audit`、`bento agents` 等命令读取的都是和桌面相同的数据行，其中很多在

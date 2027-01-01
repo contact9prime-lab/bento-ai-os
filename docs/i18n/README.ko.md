@@ -69,7 +69,7 @@ curl -fsSL https://raw.githubusercontent.com/contact9prime-lab/bento-ai-os/maste
 localhost에서만 대기합니다. 설정할 때 내 컴퓨터에 계정을 하나 만듭니다. 어디에 가입할 필요도,
 텔레메트리도 없고, 키를 넣지 않는 한 클라우드도 쓰지 않습니다.
 
-![Bento 홈 화면: "Good morning" 인사, 추천이 뜨는 프롬프트 바, 한 줄로 보이는 오늘의 Brief, 그리고 Office를 여는 팀원 얼굴 칩](../screenshots/readme-home.png)
+![Bento 홈 화면: "Good morning" 인사, 프롬프트 바, 그리고 당신을 기다리는 두 가지. Dana에게 보낼 답장과 가격에 관한 결정](../screenshots/readme-home.png)
 
 전체 매뉴얼은 [`docs/`](../README.md)에 있고, OS 안에도 Docs 앱으로 함께 들어 있습니다.
 
@@ -284,7 +284,7 @@ Missions는 계속 반복되는 일을 위한 앱입니다. **Run** 탭은 각 �
 리서처는 Antigravity CLI에, 검증자는 Claude Code에, 작가는 Codex에 두면, 각자 자기 CLI에서 답하되 이 OS의
 도구를 쓰고 이 OS의 게이트 아래에서 움직입니다.
 
-![Settings → Agents: 일곱 명의 전문가와 각자 답할 때 쓰는 AI, 그리고 에이전트끼리 메시지를 주고받는 방식](../screenshots/readme-team.png)
+![Settings → Agents → Models: 아홉 명의 전문가와 각자 답할 때 쓰는 AI. 리서처는 Antigravity CLI, 검증자는 Claude Code, 작가는 Codex CLI](../screenshots/readme-team.png)
 
 전문가가 CLI에서 돌아갈 때는 CLI 자체의 도구가 꺼지고, 보이는 도구는 MCP를 통해 Bento에서 온 것뿐입니다.
 그래서 모든 단계가 여전히 권한 게이트를 거쳐 원장에 기록됩니다. Claude Code와 Antigravity CLI는 자체 도구를
@@ -393,7 +393,7 @@ WhatsApp Web 기기는 QR 스캔만 하면 되고 시간 제한도 없지만 **�
 `bento tui`는 터미널 안의 OS 전체이고, 거의 모든 기능에 대응하는 명령이 있어서 SSH로 접속하는 화면
 없는 Pi도 데스크톱과 같은 기능을 씁니다.
 
-![bento team(일곱 명의 전문가와 각자 쓰는 AI)과 bento brief를 실행 중인 터미널](../screenshots/readme-terminal.png)
+![bento team(아홉 명의 전문가와 각자 쓰는 AI)과 bento brief를 실행 중인 터미널](../screenshots/readme-terminal.png)
 
 `bento brief`, `bento job`, `bento flow runs`, `bento team`, `bento office`, `bento link`,
 `bento mail`, `bento vault`, `bento audit`, `bento agents` 등은 데스크톱과 같은 데이터를 읽으며, 상당수는

@@ -299,8 +299,11 @@ For a goal you just want done. **Go all in** is under the goal's title, and in *
 ![A goal that is all in: nothing waits but a message to send, and what it went on without](screenshots/goal-all-in.png)
 
 - **No daily limit.** It thinks and works as often as it needs to. Your AI plan's own limit still counts, so it can use a lot of it.
-- **No pop-ups.** Its calculations run. A step that would still need your yes is turned down, its agent finds another way,
-  and the page lists what it **went on without**.
+- **No pop-ups.** Its calculations run shut in, with no internet. A step that would still need your yes is turned down, its
+  agent finds another way, and the page lists what it **went on without**.
+- **On a computer with no sandbox**, steps that need code are skipped, unless you tick *Let its code run with my own access*.
+  The card says what that means before you press the button.
+- **It gives nothing for good.** Something on hold is let go. No lasting permission is written.
 - **It decides small things itself** and says what it took. Tell it if that's wrong.
 - **When it's reached it keeps watch**, a few times a day, and goes back to work if it slips.
 - **What never changes:** posts, messages, orders and spending wait for you, or keep to what you allowed. What must be settled before a goal starts is still asked first.

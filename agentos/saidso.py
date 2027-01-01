@@ -69,6 +69,8 @@ def same_job(said: str, args: dict) -> bool:
     """Does the job itself come from the message, and not only its time? Every address in it has to be in their words, and so
     does anything that sends, buys or removes. At least one word of what it is about has to be theirs."""
     job = f"{args.get('remind') or ''} {args.get('prompt') or ''}".lower()
+    if not job.strip():
+        return True
     if any(m.group().strip().rstrip(".,)") not in said for m in _PLACE.finditer(job)):
         return False
     if any(m.group(1).lower() not in said for m in _OUT.finditer(job)):

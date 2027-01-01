@@ -108,7 +108,7 @@ Pick it as the Town scene or as the Office's look, or say it in words ("build a 
 
 ## What moves, and why
 
-![The Office after a huddle: the validator walking back to its desk, the researcher still at the meeting table, and what each said in the panel](screenshots/readme-office-vote.png)
+![The Office during a huddle: the researcher and the validator standing at the meeting table, their desks empty, and what each said in the panel](screenshots/office-huddle.png)
 
 
 Everything in the office moves because something really happened on this machine.

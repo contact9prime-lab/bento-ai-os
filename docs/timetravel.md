@@ -25,7 +25,7 @@ What it cannot hold:
 
 - **A shell command.** What `run_command` changed is not in the timeline. That checkpoint is
   marked in red, and the plan warns you instead of promising a rewind it cannot make.
-- **An agent CLI's own edits.** Claude Code, Gemini CLI or Codex editing files with their
+- **An agent CLI's own edits.** Claude Code, Antigravity CLI or Codex editing files with their
   own tools are outside it; their calls to Bento's tools are inside.
 
 ## Rewinding

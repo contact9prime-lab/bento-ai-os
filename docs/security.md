@@ -1,7 +1,8 @@
 # Security & threat model
 
 What each layer defends, the tests behind it and what is not proved yet are in
-[How Bento's security is built and tested](security-testing.md).
+[How Bento's security is built and tested](security-testing.md). The last check was in
+[January 2027](security-audit-2027-01.md).
 
 An agent with real hands needs a real trust story. Bento's posture: **secure by default,
 visible by design** — the 2026 wave of self-hosted agents showed exactly how this goes wrong
@@ -324,6 +325,8 @@ So Bento does not try to detect the attack. It bounds the blast radius:
   make it send your data anywhere. Code that reads as deleting files, installing software, needing admin
   rights or touching keys still asks. In a chat on **Ask** each code step asks, and its card offers
   **Auto in the sandbox** for that chat, for up to a day. It works only where bubblewrap runs (Linux).
+  Git folders, build settings, editor tasks and agent settings are read-only to it, because other programs run
+  those by themselves later.
   An app, a schedule and a linked team's question never get it this way.
 - **A script you approved.** The yes is for the file's exact bytes, so a script changed by anybody is asked
   about again. After outside content it runs sealed, or it has to be one that only reads, or one that goes
@@ -397,6 +400,7 @@ A goal thinks and its missions act, with nobody at the screen. This is what hold
 - **What would leave this computer is held.** A post, a message, an order or a change in a connected service is
   kept as the exact call and shown to you. A yes sends that call, once. If Bento stops in the middle of sending,
   it asks you whether it happened and never sends it again by itself. Nothing held is sent after three days.
+  This holds through every hand-over, so a colleague the mission asks is held the same way.
 - **Limits are code.** How much it may think in a day, when, and what it may spend are yours. A mission can ask
   for more in words, and no tool it has can change one.
 - **Money starts on paper.** Its orders are written down and not sent, until you say otherwise.
@@ -408,7 +412,7 @@ Four switches let it ask less. Each is yours, each is off or narrow to begin wit
 | **A yes in advance**, made from one held call | That tool, with the parts you fixed unchanged, up to an amount for one, a day, and in all. Plain code checks the amounts. | A part nobody has seen, an amount it can't read, mail, devices, or anything that is confirmed every time |
 | **Works without asking** | Its own code, in the sealed sandbox. This is on from the start where the sandbox works. | Anything that leaves this computer |
 | **With your own access**, for a machine with no sandbox | Code that doesn't read as deleting, installing, needing an administrator, touching keys or going online | The same |
-| **Go all in** | No daily limit. A step that would need a yes is turned down at once, and listed on the goal's page. | Posts, messages, orders and spending still wait for you |
+| **Go all in** | No daily limit. A step that would need a yes is turned down at once, and listed on the goal's page. On a computer with no sandbox, *with your own access* is a tick of its own there, off until you tick it. | Posts, messages, orders and spending still wait for you |
 
 Two things to know before you use them. A yes in advance still counts after the mission has read a web page:
 what protects you then is the fixed parts and the amounts, so fix the recipient. And **with your own access**

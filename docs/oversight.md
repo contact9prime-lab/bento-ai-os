@@ -105,8 +105,8 @@ Bento, isn't watched.
 
 An agent app like Claude Code or Codex, and the shared browser, are shown and never paused: their rows read
 **Shown, not paused**. An agent app's own tools are fenced by its own settings, so if one of them looked
-something up on the web, the row is there to see it, and no card asked. When an agent app runs a mission, its
-web access is already limited by the jail it runs in.
+something up on the web, the row is there to see it, and no card asked. When an agent app runs a mission, its own tools are
+off and it uses Bento's. Codex also runs walled off, so only OpenAI's addresses are open to it.
 
 When code an agent ran, an MCP program or an agent's terminal connects somewhere it hasn't been allowed to
 go, Bento pauses that program and asks the account it runs for. The question comes on the same card as a
@@ -167,7 +167,7 @@ An admin chooses what happens for the whole machine:
 - **Watch only** writes each new connection in the ledger and raises a finding, and pauses nothing.
 - **Off** doesn't look.
 
-Agent apps (Claude Code, Gemini CLI, Codex) and the shared browser are listed but never paused. An agent app's
+Agent apps (Claude Code, Antigravity CLI, Codex) and the shared browser are listed but never paused. An agent app's
 own tools are switched off or jailed when Bento runs it, and the browser is decided site by site. Bento's own
 connections, like your AI provider or Telegram, are checked when they're made and aren't listed here. An MCP
 server you reach by its address was your choice when you added it.
@@ -349,5 +349,5 @@ raw answer. `bento oversight` exits with 1 when something needs you now, so a sc
 - **It reads Bento's own record.** A program you run in your own terminal isn't in it, and neither are its
   connections.
 - **An agent app's own tools never reach the gate.** Claude Code's own shell runs in a jail that hides your
-  home, and Bento's tools are the only way it changes anything of yours. Oversight shows the steps that went
-  through Bento.
+  home. In a chat it can create and edit files in your workspace with its own tools, unless you switch that off in
+  Settings → Executors, and those steps aren't in the record. Oversight shows the steps that went through Bento.
