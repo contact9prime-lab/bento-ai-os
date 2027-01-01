@@ -1,18 +1,36 @@
 # API Reference
 
-Bento exposes a REST API, two WebSocket streams, and a catalog of agent tools. Everything the UI
-does goes through these, and apps you build can use them too. The server binds to `127.0.0.1:8321` by
-default.
+Bento has a REST API, five WebSockets and a set of agent tools. Everything the UI does goes through
+these, and apps you build can use them too. The server listens on `127.0.0.1:8321` by default.
+
+This page lists the routes most people need. Bento has close to a thousand. `GET /api/registry` on your own
+machine lists every one of them with a line about each, along with every tool and realtime event. The
+parts of Bento that aren't written out here are [listed below](#the-rest-of-the-api) with their guides.
+
+On a machine with accounts every request needs a sign-in, from this computer too. Routes that change the
+machine itself are an admin's.
 
 ---
 
 ## WebSocket
 
+| Socket | What it carries |
+|---|---|
+| `/ws` | chat, approvals, builds and live events |
+| `/ws/terminal` | a terminal session |
+| `/ws/browser` | the shared browser: frames out, your clicks and typing in |
+| `/ws/appstream` | an installed app in a window: frames out, your clicks and typing in |
+| `/ws/vnc` | Remote Desktop, for the whole screen |
+
+Each one checks where the page came from and who is signed in before it opens.
+
 ### `/ws` — chat, approvals, build & live events
 The primary channel. Send:
 - `{ "type": "chat", "text", "conversation_id?", "model?" }` — run an agent turn
 - `{ "type": "build", "prompt", "app_id?", "model?" }` — run an App Studio build
-- `{ "type": "approval", "id", "approved" }` — answer an approval request
+- `{ "type": "approval", "id", "approved", "remember?" }` — answer an approval request
+- `{ "type": "queue_now", "conversation_id", "id" }` — send a waiting message into the run now
+- `{ "type": "queue_remove", "conversation_id", "id" }` — drop a waiting message
 - `{ "type": "abort" }` — stop the current turn
 
 It streams back events including `text_delta`, `thinking_delta`, `tool_start`, `tool_end`,
@@ -221,12 +239,60 @@ stopped on a headless box could be seen in the logs and never released.
 | GET/POST | `/api/snapshots`, POST `/{id}/restore`, DELETE `/{id}` | restore points |
 | GET/PUT | `/api/config` | read / update settings (API keys are masked on read) |
 
+### The rest of the API
+
+One line for each part, with the start of its routes. The guide explains what it does. `GET /api/registry`
+has the routes themselves.
+
+| Routes | What for | Guide |
+|---|---|---|
+| `/api/home`, `/api/next`, `/api/work` | what waits for you, what's next, and work in progress | [desktop.md](desktop.md) |
+| `/api/goals`, `/api/goal-asks`, `/api/limits`, `/api/box` | goals, what they ask you, their limits, and the goals scene | [goals.md](goals.md) |
+| `/api/pursuits` | a goal Bento works on by itself: its plan, limits and yeses | [goal-thinking.md](goal-thinking.md) |
+| `/api/missions` | a mission opened up, its executor and its history | [missions.md](missions.md) |
+| `/api/recordings` | flows recorded in the browser, and replaying them | [recordings.md](recordings.md) |
+| `/api/brief` | the Brief and its schedule | [brief.md](brief.md) |
+| `/api/projects`, `/api/site` | projects, their team, GitHub and the built page | [projects.md](projects.md) |
+| `/api/github` | your files and memory kept in a private repository | [projects.md](projects.md) |
+| `/api/company`, `/api/companies` | companies, departments, people and their work | [company.md](company.md) |
+| `/api/office`, `/api/world`, `/api/worlds` | the Office, the Town and the World | [office.md](office.md) |
+| `/api/stage`, `/api/reels`, `/api/workroom` | stories, pictures, videos and the scenes drawn while work goes on | [stage.md](stage.md) |
+| `/api/scripts` | the scripts your agents keep | [files.md](files.md) |
+| `/api/self`, `/api/suggestions` | what Bento can do here, its self-check and its suggestions | [self-aware.md](self-aware.md) |
+| `/api/train` | datasets, training jobs and your own models | [training.md](training.md) |
+| `/api/arena`, `/api/drama`, `/api/timetravel` | brains side by side, the drama reel, and going back | [arena.md](arena.md), [drama.md](drama.md), [timetravel.md](timetravel.md) |
+| `/api/agents`, `/api/hands`, `/api/twin`, `/api/executors`, `/api/brains`, `/api/brain` | agents, what each can reach, other selves, and the brain | [agents.md](agents.md) |
+| `/api/connectors`, `/api/ways` | connected services, and how you want work done | [integrations.md](integrations.md) |
+| `/api/channels`, `/api/phone`, `/api/push` | channels, sending to your phone, and notifications | [integrations.md](integrations.md), [remote-access.md](remote-access.md) |
+| `/api/accounts`, `/api/sites` | mail, calendar, sign-ins, and websites you're signed in to | [accounts.md](accounts.md), [sites.md](sites.md) |
+| `/api/speech`, `/api/face`, `/api/voiceprint`, `/api/screen` | voice, hearing and this machine's own screen | [small-screens.md](small-screens.md) |
+| `/api/browser`, `/api/windows`, `/api/appstreams`, `/api/terminal` | the browser, windows, apps in a window and terminals | [live-windows.md](live-windows.md) |
+| `/api/spaces`, `/api/timeline`, `/api/assets` | spaces, what happened in one, and the gallery | [spaces.md](spaces.md) |
+| `/api/users`, `/api/shared`, `/api/folders`, `/api/session` | accounts, shared copies, safe folders and the session lock | [users.md](users.md) |
+| `/api/grants`, `/api/policy`, `/api/approvals`, `/api/audit`, `/api/ethics`, `/api/security` | permissions, the ledger, the ethics check and the watcher | [security.md](security.md) |
+| `/api/seal`, `/api/vault`, `/api/at-rest` | sealed secrets, the vault and encryption at rest | [vault.md](vault.md) |
+| `/api/oversight` | what works, who reaches what, holding and pausing | [oversight.md](oversight.md) |
+| `/api/network`, `/api/devices`, `/api/provision`, `/api/cloudflare` | machines on your network, devices, Zeros and the relay | [network.md](network.md) |
+| `/api/pool` | a community of machines | [pool.md](pool.md) |
+| `/api/standby`, `/api/backup`, `/api/restore`, `/api/keep`, `/api/cloud` | standby, backups, the storage bucket and the cloud | [standby.md](standby.md), [backup.md](backup.md), [cloud.md](cloud.md) |
+| `/api/remote`, `/api/tunnel`, `/api/handoff` | remote access, tunnels and sign-in links for your phone | [remote-access.md](remote-access.md) |
+| `/api/update`, `/api/components`, `/api/profile` | updates, optional parts and the footprint | [installation.md](installation.md) |
+| `/api/onboarding` | the steps of setup | [getting-started.md](getting-started.md) |
+| `/api/trace` | one chat or run as a JSON file | [chat.md](chat.md) |
+| `/api/demo` | the warehouse simulation | [warehouse-demo.md](warehouse-demo.md) |
+| `/api/mcp/bento`, `/api/mcp/clients` | the door for an AI app outside Bento, and its keys | [integrations.md](integrations.md) |
+
+The Bento session's own controls (`/api/wm`, `/api/shell`, `/api/wifi`, `/api/bt`, `/api/audio`, `/api/power`,
+`/api/brightness`, `/api/nightlight`, `/api/input`) are described in
+[desktop-environment.md](desktop-environment.md).
+
 ---
 
 ## Agent tools
 
 Callable via `POST /api/tool { name, args }`, from apps via `appTool(name, args)`, and by the agent
-itself. Risk level determines whether they need approval (see [Safety](agent.md#safety)).
+itself. Risk level determines whether they need approval (see [Safety](agent.md#safety)). There are about
+200. These are some of them:
 
 `run_command`, `read_file`, `write_file`, `list_dir`, `fetch_url`, `system_info`, `open_app`,
 `notify`, `remember`, `recall`, `kg_add`, `kg_query`, `update_soul`, `read_app_data`, `save_report`,
@@ -235,4 +301,4 @@ itself. Risk level determines whether they need approval (see [Safety](agent.md#
 `telegram_send`, `whatsapp_send`, `read_source`, `develop_agentos`, `restart_agentos`, `snapshot_os`, `generate_wallpaper`,
 `set_wallpaper`, `set_avatar`, `huddle`, `ask_agent` (specialists only), `set_agent_brain`, `list_openclaw_plugins`, `install_openclaw_plugin`, `enable_openclaw_plugin`, `port_openclaw_plugin`, `verify_openclaw_port`, `openclaw_report` — plus every connected MCP tool as `mcp_<server>_<tool>`.
 
-Get the live list (including MCP tools) from `GET /api/tools`.
+`GET /api/tools` has the whole list, MCP tools included.

@@ -3,7 +3,8 @@
 The agent is the intelligence at the center of Bento. It plans, uses tools to take real actions,
 observes the results, and continues until the task is done — with your approval on anything risky.
 
-By default the agent is named **Aria** (change it in Settings).
+By default the agent is named **Bento**. A machine set up before that was the default keeps **Aria**. Change it in
+Settings → Agents.
 
 ---
 
@@ -81,7 +82,7 @@ first. On a keyboard, Ctrl+Enter (⌘+Enter on a Mac) while a turn runs sends a 
 - A message you didn't send this way is never pushed onto a specialist. An unrelated question would derail
   work that is half done.
 - If nobody reaches a next step before the turn ends, the message runs as its own turn, as before.
-- With Codex or Gemini CLI as the brain, an ordinary message now reaches your agent with the answer to its
+- With Codex or Antigravity CLI as the brain, an ordinary message now reaches your agent with the answer to its
   next Bento tool call. It used to wait until the whole turn was over. Claude Code reads it between steps,
   as it did.
 - A message with a picture waits for its own turn.
@@ -93,7 +94,7 @@ queued message with the `✕` beside it.
 
 ## The tool set
 
-Everything the agent can do is a tool. The built-in tools:
+Everything the agent can do is a tool. There are about 200 built in. These are the ones you'll meet first:
 
 **System & files**
 - `run_command` — run a shell command and return its output
@@ -118,8 +119,8 @@ Everything the agent can do is a tool. The built-in tools:
   address a subagent directly; it runs inside the chat, streaming its steps, and the run is
   tracked in the Team app's Observability tab
 - `delegate` — hand a focused subtask to a specialist subagent (own model, tools, budget)
-- `run_workflow` — run a multi-subagent DAG (e.g. draft on a local model, validate on a
-  stronger one); manage both in the Team app ()
+- `department_task` — give a task to one of your company's departments
+- `create_flow`, `run_flow` — draft a mission with a team of its own, and run one
 
 **Building & configuring the OS**
 - `create_app` — build a UI app that appears on the desktop
@@ -150,13 +151,13 @@ to 30," "save a skill for our release process," "build me a habit tracker."*
 
 ### How many of them the model sees at once
 
-There are ~90 built-in tools and their JSON schemas are ~11,600 tokens. Sent on every call,
-against a model configured at `ollama_num_ctx: 24576`, that is 47% of the context window gone
-before the system prompt or a word of your conversation.
+There are about 200 built-in tools, and what describes them to the model is roughly 33,000 tokens. They go
+with every call. A cloud model has room for that. A local model at the default `ollama_num_ctx` of `24576`
+doesn't, so give it a bigger window or set `tools.scope` to `auto`.
 
 That is the argument for narrowing the list, and Bento can do it — but **it ships off**,
-because the argument lost to the measurement. `agentos eval` on this machine's local model,
-same cases, only the setting different:
+because the argument lost to the measurement. This was `bento eval` on one machine's local model when there
+were 90 tools, same cases, only the setting different:
 
 | `tools.scope` | passed | median case |
 |---|---|---|
@@ -164,7 +165,7 @@ same cases, only the setting different:
 | `always` | 19/22 | 8.0s |
 
 Narrowing made each step cheaper and the agent slightly worse, twice running. Small sample,
-but nothing in it justifies turning this on for everyone. Set `tools.scope: "auto"` to narrow
+but nothing in it justified turning this on for everyone. Set `tools.scope: "auto"` to narrow
 only when the schemas would eat a real share of the window (the decision reads the configured
 window, never the model's name — a 128k local model is treated as the large model it is), and
 check it against your own model with the harness.
@@ -182,7 +183,7 @@ for its next step — tool sets are rebuilt each step, so a miss costs one step,
 | `tools.cloud_context` | assumed window when the provider does not tell us (default 128000) |
 
 `find_tools` is offered either way: a model that cannot spot the right tool in a list of
-ninety can now ask for it in plain words instead of telling you the OS cannot do it.
+two hundred can now ask for it in plain words instead of telling you the OS cannot do it.
 
 ---
 
@@ -204,8 +205,8 @@ the answer is checkable against the thing it came from.
 in the Docs app. If the manual genuinely does not cover something, it says so rather than
 filling the gap from memory.
 
-> One limitation, stated plainly: when the machine is set to **forward turns to an executor**
-> (Settings → Executors), the executor answers with *its* tools, and `search_docs` is not
+> One limitation, stated plainly: when your brain is an **agent app** such as Claude Code
+> (Settings → AI providers), it answers with *its* tools, and `search_docs` is not
 > among them. The Docs ask box is grounded only when the built-in agent is answering.
 
 ## Safety
@@ -216,8 +217,10 @@ Bento is designed to give the agent real power without letting it surprise you.
 | Level | Behavior |
 |---|---|
 | Paranoid | only reading runs on its own; everything else asks, even a remember or a shell `ls` |
-| Balanced | safe actions run; anything that modifies the system asks for one-click approval |
+| Balanced | safe actions run; anything that modifies the system asks for one-click approval. In a chat, code and commands run without asking when they can run in the sealed sandbox and don't read as destructive |
 | Full | everything runs without prompting, except the few steps confirmed every time |
+
+In a chat these are the modes **Ask**, **Auto** and **Don't ask**, and each chat can have its own (`bento mode`).
 
 Destructive commands (wiping the disk, `mkfs`, `shutdown`, fork bombs, …) are **hard-blocked at every
 level**, including Full.
@@ -229,7 +232,7 @@ level**, including Full.
 
 Patterns use `*` wildcards, e.g. `run_command git *`. An approval card can offer **Remember** for
 this chat, an hour or always. That writes a permission for the agent that asked and nobody else, and
-Permissions → Approvals lists every one.
+**Permissions → Rules → What you said yes to** lists every one.
 
 ### Folder sandbox
 With `bubblewrap` installed, the agent's shell and file tools — and the Terminal — are confined to a
@@ -308,12 +311,13 @@ The same reading is used everywhere your own agent answers, whichever AI is behi
 | Where you talk | Soul | Your memory | This chat's notes | Knowledge graph | Earlier turns |
 |---|---|---|---|---|---|
 | Chat, the prompt bar, the Office's chat | yes | yes | yes | yes | yes |
-| The same, when the brain is an agent CLI (Claude Code, Gemini CLI, Codex) | yes | yes | yes | yes | its own session, plus any turn it didn't see |
+| The same, when the brain is an agent CLI (Claude Code, Antigravity CLI, Codex) | yes | yes | yes | yes | its own session, plus any turn it didn't see |
 | Telegram and WhatsApp | yes | yes | yes | yes | yes, per phone session |
 | An app's side panel | yes | yes | yes | yes | yes, one thread per app, plus the app's code and how it is running |
 | A schedule | yes | yes, read only | no | yes | no, each run starts fresh |
 | A specialist handed a piece of work | its own | yes | the thread it was called from | on request | the task it was given |
-| A linked team's or a Zero's task | no | no | no | no | no |
+| A linked team's task | no | no | no | no | no |
+| A [Zero's](zero.md) chat, answered on its hub | the Zero's own | the Zero's own section | no | the Zero's own section | yes |
 | An [incognito chat](chat.md#incognito) | no | no | its own turns | no | yes |
 | A goal Bento works on, each time it thinks | the company's principles | what is pinned and what fits the goal | no | what fits the goal | its own record |
 | An app's own AI (`appLLM`, `appChat`) | no | no | no | no | only what the app sends |

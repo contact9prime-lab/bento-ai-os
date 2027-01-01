@@ -54,7 +54,7 @@ Your lead agent decides. If one of your companies fits the goal, the goal is wor
 each of Bento's steps goes to the department or agent that fits it. *Get ten customers for my
 notebook box* on a machine with a company went to that company: the invitation to Growth, the
 margin check to Finance, the welcome note to Customer experience. With no company, your own agents
-or Bento itself do it. **Edit** on the goal changes who.
+or Bento itself do it. **Change the goal** on its page changes who.
 
 **Bento judges whether they can.** With the plan it says one of four things: this company can do it, it can
 once somebody is added (who, and what they'd do), it needs a company of its own, or it's yours to do. You
@@ -359,8 +359,11 @@ slipped, a checkpoint wasn't reached, you answered a question, or you moved the 
 the next stretch, moves what no longer fits, and asks at most one question. When the plan is right
 it changes nothing. What it did is under **What changed**, and what it says is in the goal's chat.
 
-It never changes the goal, its finish or its date: those are yours. **Edit** changes them, and sets
+It never changes the goal, its finish or its date: those are yours. **Change the goal** changes them, and sets
 how often Bento looks (every week, every day, or never on its own). **Look now** asks for a look.
+
+Something you tell Bento in any chat counts here too. Say "never on a Sunday" anywhere, and once Bento
+remembers it, a goal it works on by itself reads it each time it thinks.
 
 There are no streaks and no points. A missed step is a reason to change the plan.
 
@@ -402,7 +405,7 @@ you record the number there or tell Bento in Chat.
 ## Add, change, pause, finish
 
 - Add a step on the goal's page, or tell Bento to. Tap any step to change its words or its day.
-- **Edit → Pause it** stops everything about it until you carry on.
+- **Change the goal → Pause it** stops everything about it until you carry on.
 - **Reached** and **Let it go** keep the goal in the list, finished.
 - **Delete** removes the goal, its plan and its history. Its chat stays in Chat.
 

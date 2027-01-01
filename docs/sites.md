@@ -24,7 +24,7 @@ Three things hold, whoever is asking:
    you're away. Not required, but a mission without one can't reach you for a code.
 2. Sign in to the site once: Settings → Accounts → Websites, type `instagram.com`, press
    **Sign in**, and sign in in the Web window.
-3. Add the mission: Missions → Run → **Run my social account**. Name the site, say what the
+3. Add the mission: Missions → **New mission** → **Run my social account**. Name the site, say what the
    account is about, keep **Show me each one first**, and press **Set it up**.
 4. Press **Run it now** to watch the first one. The post waits for your yes.
 
@@ -81,13 +81,13 @@ own (below), and that permission lives only inside that mission.
 
 ## A mission on a site
 
-Missions → Run has three recipes that work on a signed-in site:
+Missions → **New mission** has three recipes that work on a signed-in site:
 
 - **Run my social account**: drafts a post a day from what you tell it about the account, with a
   picture, and posts it. Instagram by default; any site you're signed in to works.
-- **Fetch from a portal**: signs in to a supplier's or bank's portal on a schedule and saves what
+- **Fetch my documents from a portal**: signs in to a supplier's or bank's portal on a schedule and saves what
   you name (invoices, statements) into your files.
-- **Watch a page behind a sign-in**: checks a page every so often and tells you when it changes.
+- **Watch a page behind a login**: checks a page every so often and tells you when it changes.
 
 Each asks which site, and the social one asks how to publish: **ask me first** (the default) or
 **on its own**. The consent screen says what you're agreeing to, whether the site is signed in yet

@@ -46,7 +46,7 @@ Bento est un bureau IA auto-hébergé, que vous faites tourner sur votre propre 
 fenêtres, de vrais fichiers et un terminal, et il est piloté par des agents qui agissent réellement,
 avec votre accord. Le cerveau peut être un modèle local via [Ollama](https://ollama.com), un modèle
 cloud (Claude, OpenAI, OpenRouter ou n'importe quel point d'accès compatible OpenAI), ou un agent
-déjà installé chez vous : **Claude Code, Gemini CLI ou Codex**. Les agents d'une même équipe peuvent
+déjà installé chez vous : **Claude Code, Antigravity CLI ou Codex**. Les agents d'une même équipe peuvent
 chacun tourner sur un cerveau différent.
 
 Chaque matin, il vous laisse un Brief des choses à traiter. Vous pouvez regarder vos agents
@@ -64,13 +64,14 @@ registre infalsifiable.
 curl -fsSL https://raw.githubusercontent.com/contact9prime-lab/bento-ai-os/master/install.sh | sh
 ```
 
-> **Il lui faut un cerveau pour faire quoi que ce soit.** La configuration vous en demande un : [Ollama](https://ollama.com) avec un modèle capable d'utiliser des outils, comme `qwen3.5:9b`, une clé d'API cloud, ou Claude Code, Gemini CLI ou Codex déjà connecté.
+> **Il lui faut un cerveau pour faire quoi que ce soit.** La configuration vous en demande un : [Ollama](https://ollama.com) avec un modèle capable d'utiliser des outils, comme `qwen3.5:9b`, une clé d'API cloud, ou Claude Code, Antigravity CLI ou Codex déjà connecté.
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/contact9prime-lab/bento-ai-os)
 
 Ouvrez ensuite **http://127.0.0.1:8321**. Il n'écoute que sur localhost tant que vous n'avez pas
-activé vous-même l'[accès à distance](../remote-access.md). Pas de compte à créer, pas de
-télémétrie, et pas de cloud sauf si vous ajoutez une clé.
+activé vous-même l'[accès à distance](../remote-access.md). La configuration crée un compte sur
+votre propre machine. Aucune inscription ailleurs, pas de télémétrie, et pas de cloud sauf si vous
+ajoutez une clé.
 
 ![L'écran d'accueil de Bento : « Good morning », la barre de saisie avec ses suggestions, le Brief du jour en une ligne, et une pastille avec les visages de l'équipe qui ouvre l'Office](../screenshots/readme-home.png)
 
@@ -206,7 +207,7 @@ Un conteneur doit écouter sur `0.0.0.0` pour être joignable, donc la phrase se
 obligatoire. Tout ce qui mérite d'être gardé se trouve dans le volume `/data`.
 </details>
 
-Si Ollama tourne, vos modèles locaux sont détectés automatiquement. Si Claude Code, Gemini CLI ou
+Si Ollama tourne, vos modèles locaux sont détectés automatiquement. Si Claude Code, Antigravity CLI ou
 Codex est installé et connecté, il est proposé comme cerveau lui aussi. Les clés cloud se mettent
 dans Settings (Réglages).
 
@@ -295,22 +296,22 @@ Le **Run Inspector** montre n'importe quelle exécution sous forme de chronologi
 reçu quelle tâche, les outils utilisés, les questions entre agents et leurs réponses, et ce qui
 en est ressorti.
 
-### L'équipe : Claude Code, Gemini CLI et Codex ensemble
+### L'équipe : Claude Code, Antigravity CLI et Codex ensemble
 
 Votre agent principal a un nom et un visage. Il travaille avec des spécialistes (un chercheur, un
 rédacteur, un vérificateur, un ingénieur, un veilleur, un analyste, un assistant, et tous ceux que
-vous ajoutez), et **chacun peut tourner sur un cerveau différent**. Mettez le chercheur sur Gemini
+vous ajoutez), et **chacun peut tourner sur un cerveau différent**. Mettez le chercheur sur Antigravity
 CLI, le vérificateur sur Claude Code et le rédacteur sur Codex : chacun répond sur sa propre CLI,
 avec les outils de cet OS et sous la porte de cet OS.
 
-![Settings → Agents : sept spécialistes, le chercheur sur Gemini CLI, le vérificateur sur Claude Code (sonnet), le rédacteur sur Codex CLI, et « Agents message each other » réglé sur Democracy : 2 sur 3 décident](../screenshots/readme-team.png)
+![Settings → Agents : sept spécialistes avec l'IA sur laquelle chacun répond, et la façon dont les agents s'écrivent](../screenshots/readme-team.png)
 
 Quand un spécialiste tourne sur une CLI, les outils propres à la CLI sont coupés et les seuls
 outils qu'elle voit viennent de Bento via MCP, donc chaque étape passe toujours par la porte de
-permissions et finit dans le registre. Claude Code et Gemini CLI peuvent avoir tous leurs propres
-outils coupés, ils peuvent donc tourner à l'intérieur d'une mission. Codex garde un shell en
-lecture seule, donc à l'intérieur d'une mission un agent Codex tourne sur le cerveau de la machine,
-et le journal dit pourquoi.
+permissions et finit dans le registre. Claude Code et Antigravity CLI peuvent avoir tous leurs propres
+outils coupés, ils peuvent donc tourner à l'intérieur d'une mission. Codex tourne aussi à
+l'intérieur d'une mission là où Bento peut l'isoler (Linux avec bubblewrap). Sur les autres machines,
+le cerveau de la machine fait la part de cet agent, et le journal dit pourquoi.
 
 Chaque agent, c'est un cerveau, des mains, des permissions et des compétences. Les **mains**
 (profils d'exécution) disent quels outils, dossiers, adresses web et serveurs MCP un agent peut
@@ -349,8 +350,8 @@ sont là pour le décor.
 
 ![L'Office pendant un huddle : le chercheur et le vérificateur à la table de la salle de réunion, votre agent principal dans le bureau d'angle, l'open space avec ses bureaux, et le vigile et le gardien d'animal dans le salon. Le panneau de chat à droite affiche la réponse du chercheur](../screenshots/readme-office.png)
 
-Le chat à droite est le propre panneau d'agent de l'Office, et un huddle lancé là y est dessiné,
-jusqu'au vote de l'équipe. Vous pouvez décrire en mots l'apparence que vous voulez (« une serre
+Le chat à droite est le propre panneau d'agent de l'Office, et un huddle lancé là y est
+dessiné. Vous pouvez décrire en mots l'apparence que vous voulez (« une serre
 douillette »), prendre un **Snap** à envoyer sur votre téléphone, et visiter le bureau d'une
 équipe liée. Le même plateau sert de scène derrière le bureau, de bandeau dans Chat et dans le
 panneau de chaque app, et de `bento office` dans un terminal. Telegram et WhatsApp reçoivent une
@@ -380,7 +381,7 @@ l'affiche. Telegram et WhatsApp reçoivent le fichier lui-même, l'Office a un c
 
 ![Une réponse du chat avec une présentation terminée et ses notes sous forme de pastilles de fichier, chacune avec Open et Download](../screenshots/chat-file-chips.png)
 
-Un tour transmis à Claude Code, Gemini CLI ou Codex garde son contexte. Une session reprise est
+Un tour transmis à Claude Code, Antigravity CLI ou Codex garde son contexte. Une session reprise est
 informée de tout ce qui s'est passé dans le fil depuis sa dernière exécution, et une session que
 la CLI n'a plus est remplacée par le fil sous forme de texte au lieu d'échouer.
 [Fichiers →](../files.md)
@@ -427,7 +428,7 @@ lit. `bento link` fait tout cela. [Équipes liées →](../team.md)
 `bento tui`, c'est tout l'OS dans un terminal, et il y a une commande pour presque tout, si bien
 qu'un Pi sans écran en SSH a les mêmes fonctionnalités que le bureau.
 
-![Un terminal qui exécute bento team (sept spécialistes, le chercheur sur Gemini CLI, le vérificateur sur Claude Code, le rédacteur sur Codex CLI, mode de discussion démocratie) et bento brief](../screenshots/readme-terminal.png)
+![Un terminal qui exécute bento team (sept spécialistes et l'IA sur laquelle chacun répond) et bento brief](../screenshots/readme-terminal.png)
 
 `bento brief`, `bento job`, `bento flow runs`, `bento team`, `bento office`, `bento link`,
 `bento mail`, `bento vault`, `bento audit`, `bento agents` et les autres lisent les mêmes lignes
@@ -528,7 +529,7 @@ suivi d'habitudes et épingle-le sur le bureau 2 »*. [L'agent →](../agent.md)
 ## Modèles et fournisseurs
 
 - **Ollama** (local), détecté automatiquement. Rien ne quitte votre machine.
-- **Claude Code, Gemini CLI ou Codex** : un agent déjà installé et connecté ici peut servir de
+- **Claude Code, Antigravity CLI ou Codex** : un agent déjà installé et connecté ici peut servir de
   cerveau, ou de cerveau à un spécialiste. Bento ne lui passe jamais de clé.
 - **Anthropic, OpenAI, OpenRouter**, ou n'importe quel point d'accès compatible OpenAI (LM Studio,
   vLLM, Groq…).
@@ -575,7 +576,10 @@ ce que chaque tour a dépensé. [Modèles →](../models.md)
 |---|---|
 | **Agent Chat** | parler à l'agent : streaming, cartes d'outils, approbations, huddles, pastilles de fichier, voix, images |
 | **Brief** | les éléments du jour venus de vos missions, avec un bouton sur chacun |
-| **Missions** | Run : ce que la machine fait pour vous. Build : les flows, les spécialistes et chaque exécution |
+| **Goals** | ce que vous voulez atteindre, le plan et l'étape du jour |
+| **Projects** | ce que vous fabriquez, chacun avec une équipe, un dépôt et un chat |
+| **Missions** | les missions, les flows, l'historique de chaque exécution, et les raccourcis avec les coins actifs |
+| **Stage** | les réponses montrées en cartes, graphiques, images et reels |
 | **Office** | votre équipe au travail, avec son propre panneau de chat |
 | **Run Inspector** | une exécution sous forme de chronologie, avec le graphe des participants |
 | **Team Chat** | les messages avec les personnes des équipes liées |
@@ -583,10 +587,11 @@ ce que chaque tour a dépensé. [Modèles →](../models.md)
 | **Terminal** | un vrai shell, confiné au dossier du bac à sable |
 | **App Studio** | décrivez une app et l'agent la construit en direct |
 | **Store** | apps, compétences et serveurs MCP |
-| **Memory, Knowledge Graph, Soul, Profile** | ce que l'agent sait, et qui il est |
-| **Permissions, Audit, Quarantine, Logs** | les autorisations, le registre, ce qui a été retenu, et le journal |
-| **Applications, Web, Remote Desktop** | les apps natives, votre vrai navigateur, le vrai écran |
-| **Automations, Scheduler, Snapshots** | routines et coins actifs, tâches planifiées, points de restauration |
+| **Profile** | ce que l'agent sait et qui il est : la mémoire, le graphe de connaissances et sa soul |
+| **Permissions, Logs** | ce que vos agents peuvent faire, ce qu'ils ont fait, ce qui a été retenu, et le journal |
+| **Oversight, Devices** | ce qui fonctionne et qui atteint quoi, et les machines de votre réseau |
+| **Applications, Web, Remote Desktop** | les apps natives, un navigateur que vous partagez avec votre agent, le vrai écran |
+| **Snapshots** | points de restauration |
 | **Train** | affiner vos propres modèles sur votre GPU |
 | **Docs, Setup, Settings** | ce manuel, les étapes de configuration, et tout le reste |
 
@@ -702,7 +707,7 @@ passait.
 - **Python 3.10 ou plus récent** et [**uv**](https://docs.astral.sh/uv/) (ou pip). L'installateur
   récupère les deux.
 - **Un cerveau** : [Ollama](https://ollama.com) avec un modèle capable d'appeler des outils comme
-  `qwen3.5:9b`, une clé d'API cloud, ou Claude Code, Gemini CLI ou Codex installé et connecté.
+  `qwen3.5:9b`, une clé d'API cloud, ou Claude Code, Antigravity CLI ou Codex installé et connecté.
 
 Optionnels, et chacun est proposé avec sa licence :
 
@@ -726,7 +731,7 @@ agentos/                 # the Python package keeps its original name; see "On t
 ├── agent.py       # the agent loop: plan, act through tools, observe; every call through the gate
 ├── policy.py      # the permission engine (PDP): grants, ceilings, the audit ledger
 ├── fabric.py      # the control plane: specialists, flows, huddles, the council
-├── executors.py   # Claude Code, Gemini CLI and Codex as brains; mcpbridge.py hands them our tools
+├── executors.py   # Claude Code, Antigravity CLI and Codex as brains; mcpbridge.py hands them our tools
 ├── flows.py       # missions: definitions, triggers, declared permissions; jobs.py is the catalogue
 ├── brief.py       # the Brief
 ├── office.py      # the Office's plan; avatars.py paints every character

@@ -104,6 +104,10 @@ the Store's Connectors tab, and a server that wants a sign-in opens its sign-in 
 
 From a terminal: `bento mcp find github` prints the same list.
 
+You can also type the name of a service, such as Canva. It shows up in a list above the box. One you have says **Yours**
+and how it stands, and one you don't says **Connect it**. Press ↓ and Enter, or tap it, and its page in the Store opens.
+Enter by itself still sends your message.
+
 ## Incognito
 
 Sometimes you want an answer from somebody who doesn't know you: a second look at a plan, or a number you hope is right.
@@ -177,6 +181,27 @@ With several companies it shows the open one's things. What waits for you in ano
 The button at the top right of the chat puts the side away and brings it back. In a narrow window, and on a phone, it opens over the chat.
 
 The pages of a goal, a mission and a project work the same way: the chat in the middle, the page beside it. **Page in the middle** swaps them, and Bento remembers which you like.
+
+## How much it asks you
+
+Beside the message box is a picker that says how much this chat asks you. On a phone it is under **⋯**.
+
+| Choice | What happens |
+|---|---|
+| **Ask** | Anything that changes something asks you first. Reading runs. |
+| **Auto** | Reading runs. Code runs without asking inside a sealed sandbox, with no internet. The rest asks. |
+| **Don't ask** | Steps run without asking. |
+
+- Some steps always ask a person, whichever you choose, such as sending a mail or acting on what a web page said.
+- Code in Auto still asks when it reads as deleting, installing or touching keys. It asks too on a computer that can't
+  seal it.
+- The choice is this chat's. **(my usual)** follows your account's own setting: Settings → Permissions → **Chat mode**.
+  A new account starts on Auto.
+- A mission has no such choice. It does what you agreed to when you turned it on.
+- Only you can change it. No agent can.
+
+`/mode ask`, `/mode auto` and `/mode dont` do the same. In a terminal, `bento mode` shows your account's choice,
+`bento mode auto` sets it, and `bento mode CHAT dont` sets one chat's.
 
 ## What an answer used
 

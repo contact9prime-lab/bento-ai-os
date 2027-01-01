@@ -56,9 +56,9 @@ standby, or `bento standby set --active`) and every change goes to the cloud as 
   missions, schedules and permissions.
 - **Settings and files**: the settings file, saved passwords (still sealed), your agent's
   soul, and files in your workspace.
-- **The machine itself**: when Bento is updated, the brain changes, or Claude Code, Gemini
+- **The machine itself**: when Bento is updated, the brain changes, or Claude Code, Antigravity
   CLI or Codex is installed or removed. The cloud lists these as they arrive and says what it
-  would be missing, like "Gemini CLI is installed on your machine but not here".
+  would be missing, like "Antigravity CLI is installed on your machine but not here".
 
 Both machines show the latest: your machine says "Synced 3s ago: 2 chat messages", and the
 cloud lists the last few changes it received. Measured between two real servers, a chat
@@ -97,7 +97,7 @@ before firing anything, so it finds the cloud working and takes the work back fi
 
 ## What does not come along
 
-- **Claude Code, Gemini CLI and Codex** sign in on each machine separately. Install and
+- **Claude Code, Antigravity CLI and Codex** sign in on each machine separately. Install and
   sign in on the cloud machine once if you want it to answer the same way. Otherwise it
   answers with an AI provider key from your settings.
 - **Local models** (Ollama and similar) run on your machine. Choose a cloud model for

@@ -28315,7 +28315,7 @@ function handle(ev){
       if(_s){ // mirror into the buffer so switching chats mid-turn is lossless
         if(_s.text.trim())_s.html+='<div class="body">'+md(_s.text)+'</div>';
         _s.text='';
-        _s.html+=`<div class="tool" data-buf="1"><div class="head">${actStepHTML(ev.name)}<span class="targ">${esc(argStr)}</span><span class="tstat run" data-b="${ev.call_id}" data-t0="${Date.now()}">running</span></div>${browserNeedHTML(ev.name,ev.args)}<div class="out"></div></div>`;}
+        _s.html+=`<div class="tool" data-buf="1"><div class="head">${actStepHTML(ev.name)}<span class="targ">${esc(argStr)}</span><span class="tstat run" data-b="${esc(ev.call_id)}" data-t0="${Date.now()}">running</span></div>${browserNeedHTML(ev.name,ev.args)}<div class="out"></div></div>`;}
       if(typeof agentHands==='function')agentHands(ev);   // visible hands: glow the affected app
       if(_sk&&_sk.toolStart)_sk.toolStart(ev,argStr);
       if(!_cur)break;
@@ -28339,9 +28339,9 @@ function handle(ev){
       // not at the next event, or the gap after a tool reads as a frozen "running"
       actMove(_cid,'after');
       if(_s)_s.html=_s.html.replace(
-        new RegExp(`class="tstat run" data-b="${reEsc(ev.call_id)}"([^>]*)>running`),
-        `class="tstat ${ev.ok?'ok':'fail'}" data-b="${ev.call_id}"$1>${ev.ok?'done':'failed'}`)
-        .replace(new RegExp(`(data-b="${reEsc(ev.call_id)}"[^>]*>[^<]*</span></div>)<div class="tool-need"[\\s\\S]*?</button></div>`),'$1');
+        new RegExp(`class="tstat run" data-b="${reEsc(esc(ev.call_id))}"([^>]*)>running`),
+        `class="tstat ${ev.ok?'ok':'fail'}" data-b="${esc(ev.call_id)}"$1>${ev.ok?'done':'failed'}`)
+        .replace(new RegExp(`(data-b="${reEsc(esc(ev.call_id))}"[^>]*>[^<]*</span></div>)<div class="tool-need"[\\s\\S]*?</button></div>`),'$1');
       if(_sk&&_sk.toolEnd)_sk.toolEnd(ev);
       // A turn that MADE something offers the door to it, in whichever surface
       // is showing the turn — chat feed, omnibar card, copilot panel.
@@ -42985,11 +42985,14 @@ function pursuitLimitOpts(k,cur){
 function pursuitLimitPick(lim,k,on){const s=kSelect(pursuitLimitOpts(k,lim[k]),String(lim[k]),v=>{lim[k]=+v;if(on)on()});s.dataset.limit=k;return s}
 /* Go all in: one switch that takes the daily limit off, stops the cards and keeps it going until it is done (pursuitallin.py) */
 function goalAllInCard(m,done){
-  const a=m.allin||{},lack=a.without||[];
-  const go=kBtn(a.on?'Turn it off':'Go all in',async()=>{const d=await pursuitDo(a.on?'allin-off':'allin','',a.on?'\u2713 Off. Its limits are back, and it asks you again.':'\u2713 All in. It works until this is done.',{},m.id);
+  const a=m.allin||{},lack=a.without||[],st={open:false};
+  const own=!a.on&&a.gap?kCheck('Let its code run with my own access',false,x=>{st.open=x}):null;
+  if(own)own.dataset.allinopen='1';
+  const go=kBtn(a.on?'Turn it off':'Go all in',async()=>{const d=await pursuitDo(a.on?'allin-off':'allin','',a.on?'\u2713 Off. Its limits are back, and it asks you again.':'\u2713 All in. It works until this is done.',a.on?{}:{open:st.open},m.id);
     if(d){if(done)done();goalLoad()}},{kind:a.on?'':'primary',icon:a.on?'':'zap'});
   go.dataset.allin=a.on?'off':'on';
   const c=kCard({title:a.on?(a.watching?'All in, and keeping watch':'All in'):a.title||'Go all in',sub:a.on?(a.watching?'It’s reached. Bento checks that it holds, and starts again if it slips.':'No daily limit and no stopping to ask, since '+a.since+'. Posts, messages and money still wait for you.'):a.words||''},
+    own?kSec({title:'No sandbox on this computer',sub:a.gap},own):a.on&&a.gap?kText(a.open?'Its code runs with your own access, as you chose.':'Steps that need code are skipped, because this computer has no sandbox.'):null,
     lack.length?kSec({title:'It went on without',sub:'Each needs your yes, and nobody asked you. Turn all in off to be asked.'},kList(lack.slice(0,6).map(x=>({title:x.words,sub:x.why})))):null,kBar({},go));
   c.dataset.allincard=a.on?'on':'off';return c;
 }

@@ -152,8 +152,8 @@ keep their name). **Delete** asks what goes with it. The tabs:
 - **Extensions.** Each service the project uses: connected, set up but not answering (with why), or
   **Set up**, which opens the Store's Connectors tab or the Store's search.
 - **Missions.** Its standing work, each with Open.
-- **Code.** The repository: what's checked out, the last commits, the open pull requests, and the
-  setting for what may go ahead on its own.
+- **Versions.** [Every version kept](#every-change-is-a-version), what's checked out, the last commits, the
+  open pull requests, and the setting for what may go ahead on its own.
 
 ### What belongs to it
 

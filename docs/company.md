@@ -144,12 +144,12 @@ pointed at your objective, and its usual first task. The catalogue includes **Pr
 
 ## Your companies in one place
 
-Open **Companies & spaces** (the Spaces app) to see every company you keep. Each one is a card in its
-office's colours: its name, what it does, its goal, how many departments, people and missions it has,
-and each department with the people in it. Tap a person to edit them. From the card you can add an
-agent, open the departments in the office, go to its settings, or export it to the Bento Registry.
-**Get a company** opens the registry's companies, and **＋ New company** starts one. Agents who work for
-no company are listed under the companies, and plain spaces are listed last.
+Open **Companies & spaces** (the Spaces app) to see every company you keep, one at a time, with a tab for each. A
+company opens as a box with its departments in it and its people sitting there. Under it you give it
+work, see what is in hand, and find each department with its people. Tap a person to edit them. **How it
+runs** leads to its goal and principles, folders, desktop and office, and to sharing it on the Bento
+Registry. **New company** starts one, and **Get one from the Registry** opens the registry's companies.
+Agents who work for no company are listed under it, and plain spaces are listed last.
 
 ![Companies and spaces: Humanity Commons in its own colours, with its Research, Ethics and Policy departments and the people in each](screenshots/companies-home.png)
 
@@ -157,7 +157,7 @@ no company are listed under the companies, and plain spaces are listed last.
 
 ### Add people, or move them
 
-**＋ People** on a department opens the people in it and everyone who could join: agents in no
+**People** on a department, or **Add someone** at the top, opens the people in it and everyone who could join: agents in no
 company, people in other departments, and people in your other companies. **Add** seats somebody
 there. **Move here** takes somebody out of another company, after a yes that names the company
 they leave. **Take out** leaves them your agent, in no company. A new department is the last
@@ -283,8 +283,9 @@ How they stay apart:
 **Manage them in Settings → Companies.** One picker at the top says what the page is about: the
 **Default company** (every agent, and everything outside a company) or one of yours, the open one
 marked. **＋ New company** starts another. For a company the sections are **About** (its name, what
-it does and its goal, with **Open it** and **Remove…**), **Working together** (who may ask whom in
-it), **Departments** (who works where, with a door to the Office to design them), **Folders** and
+it does, its goal and its principles, with **Open it** and **Remove…**), **Desktop** (its scene and theme),
+**Working together** (who may ask whom in it), **Your ways** (how you want a kind of work done),
+**Departments** (who works where, with a door to the Office to design them), **Folders** and
 **Brief** (leave it out of the Brief you are sent, or switch the Brief off). For the Default company
 they are About (your companies, each with **Settings**), Working together with the limits, and
 Brief.
@@ -365,7 +366,7 @@ back, and when you open the Office or Chat after the task has already started.
 
 **Or just ask your agent.** Your agent is told to hand real work to the department that
 fits, and has a tool for it (`department_task`). On the built-in brain and on Claude Code,
-Gemini CLI or Codex alike, asking "which products are going viral?" goes to Sales or
+Antigravity CLI or Codex alike, asking "which products are going viral?" goes to Sales or
 Marketing instead of your agent searching the web itself. Small talk and questions about
 the conversation it still answers itself.
 
@@ -454,7 +455,7 @@ to open it in the Run Inspector.
 ## Every boss signs the work off, up to your agent
 
 A department reports to a boss. Its finished task goes to its own head first, then to the
-head of each department it reports to, and last to your agent (Aria, unless you renamed
+head of each department it reports to, and last to your agent (Bento, unless you renamed
 it). Each of them is a gate:
 
 - **Approve:** it does what was asked, and they'd put their name to it. It goes up.
@@ -501,7 +502,7 @@ lists the ones waiting on you.
 ![On a phone: the same board as a sheet](screenshots/company-signoff-phone.png)
 
 Each answer is a `company.review` row in the ledger, and the result's line says who signed
-it off ("Signed off by kai → maya → Aria after 1 round of fixes."). A task sent back twice,
+it off ("Signed off by kai → maya → Bento after 1 round of fixes."). A task sent back twice,
 escalated to you, or not signed off is a **Needs you** item in your Brief.
 
 A few things to know:
@@ -673,8 +674,8 @@ With folders of its own, the company's department agents, its desks and its miss
   jail on this machine (bubblewrap on Linux), their code does not run;
 - don't use the shared terminal, or search the workspace unless it is one of the folders;
 - are told the folders in their instructions, so they use full paths there;
-- run on the machine's brain if they're pinned to Codex, which keeps a read-only shell of
-  its own that these folders can't reach.
+- run on the machine's brain if they're pinned to Codex on a computer where Bento can't wall Codex
+  off. That needs Linux with bubblewrap.
 
 Your own agent, the lead, works for your account and keeps your account's folders. So does
 any agent that isn't in one of the company's departments, outside the company's own runs.
@@ -739,7 +740,7 @@ desks and missions arrive switched off. See [the registry guide](registry.md#com
   agents stay as they are.
 - **Rename, recolour or move people:** Office → ✎ Design, as before. The head, the
   mandate and the desk stay with the department.
-- **Add somebody, or move them between companies:** Companies & spaces → **＋ People** on the
+- **Add somebody, or move them between companies:** Companies & spaces → **People** on the
   department. See [Add people, or move them](#add-people-or-move-them).
 - **Change a person:** Settings → Agents.
 - **Remove a department:** Design → ✕ next to it. Its people move to the open floor; the
@@ -789,9 +790,9 @@ saying so:
 - **Anyone on the team can ask you for the ability.** A card asks "Research asks to run Python code (each run
   is still asked). Why: the backtest". Yes switches the department's *Can run code* on; nothing is granted, so
   every run still asks. Only your agent, the specialists and a mission can ask; apps and other machines cannot.
-- **Aria hands the step on.** She is told what each department can and cannot do. When a department comes back
-  short she asks you, gives the step to someone who has the tool, builds a specialist for it, or does it
-  herself, and then the department finishes the job.
+- **Your agent hands the step on.** It is told what each department can and cannot do. When a department comes back
+  short it asks you, gives the step to someone who has the tool, builds a specialist for it, or does it
+  itself, and then the department finishes the job.
 - **A specialist built for one job** is offered to you under the answer: Keep makes it one of your
   specialists; Remove, or a day without an answer, takes it away. Every new agent asks you the first time it is
   given work.

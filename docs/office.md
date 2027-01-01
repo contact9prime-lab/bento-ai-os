@@ -14,7 +14,8 @@ on the left.
 
 ![The Office in the Pop comic style: the analyst has walked to the writer's desk and asked a question, the writer answers in a balloon, the researcher's monitor is lit with a burst naming the tool it just called, and the chat is on the right](screenshots/office.png)
 
-Open it from the dock, the app deck (Essentials), or ask your agent to "open the office".
+Open it from All apps, under **Every day**, or ask your agent to "open the office". Right-click it → **Pin to dock**
+keeps it in the dock.
 
 ## In 3D: rooms around the Brain
 
@@ -107,7 +108,7 @@ Pick it as the Town scene or as the Office's look, or say it in words ("build a 
 
 ## What moves, and why
 
-![The Office after a huddle in democracy mode: the validator walking back to its desk, the researcher at the meeting table, and the panel ending with "The team agreed · 2 of 2"](screenshots/readme-office-vote.png)
+![The Office after a huddle: the validator walking back to its desk, the researcher still at the meeting table, and what each said in the panel](screenshots/readme-office-vote.png)
 
 
 Everything in the office moves because something really happened on this machine.
@@ -171,8 +172,8 @@ the answer.
 
 ## In setup: your crew and your office
 
-The setup arc has a step for it, right after "Build a specialist": **Meet your crew and
-set up the office**. It gives everyone a stored character: you, your agent and every
+The Setup app has a step for it: **Meet your crew and set up the office**. A machine with a
+small screen of its own is asked it during setup. It gives everyone a stored character: you, your agent and every
 specialist, each with a tap for a new look. You pick the office's style and the name on
 its door, and see a preview of it with your crew inside before anything is saved, or
 describe it in a sentence and let your agent choose. The
@@ -182,7 +183,7 @@ evidence: an office somebody created, from here, the Office's Design, the agent 
 
 ![The setup step: the crew's seven faces, the office styles with Startup loft chosen, the name on the door, and a preview of the office with everybody standing in it](screenshots/setup-crew.png)
 
-`bento setup` walks the same step in a terminal. It shows the faces in half blocks (or
+`bento setup` has the same step in a terminal (`a` shows every step). It shows the faces in half blocks (or
 describes them without colour), lists the seven styles, asks for the name, and runs the
 same code as the wizard.
 
@@ -218,12 +219,12 @@ the same burst in its corner.
 
 - **The home screen** has a *Your office* button under the greeting, with your crew's faces
   on it. One tap opens the Office.
-- **The dock** has the Office beside Chat. It was added once, for everybody who had already
-  arranged their dock; remove it and it stays removed.
+- **The dock** has it beside Chat on a desktop you had arranged before the Office came. A new
+  desktop's dock doesn't have it; right-click the Office in All apps → **Pin to dock**.
 - **Settings → Appearance → Office** holds the look: style, name on the door, pet, and
   *Describe it*. Departments and who sits where stay in the Office, where you can see the
   desks.
-- **Setup** asks for it in the crew step (below), and you can describe it there too.
+- **The Setup app** has it as the crew step (above), and you can describe it there too.
 - **As your desktop.** Settings → Appearance → Scene → *Office* draws the whole office
   under the greeting, behind your windows, so you can see who is working without opening
   anything. It is the same office: opening the Office app takes it over and closing the
@@ -283,11 +284,11 @@ Press **✎ Design**:
   and named. It goes through the server, not the chat, because a chat forwarded to Claude
   Code has no way to change the office. The same box is in Settings → Appearance → Office,
   in the setup step, and in the terminal as `bento office design WORDS`.
-- **Look**: *3D rooms around the Brain* (the default) or the *Flat comic plan*.
+- **Look**: *3D rooms around the Brain* (the default), the *Flat comic plan*, or [a town](island.md).
 - **Style**: *Pop comic* (the default), *Startup loft*, *Glass tower*, *Cozy studio*,
   *Space station*, *Greenhouse* or *Night shift*.
 - **Name on the door.**
-- **Departments**: up to six, each with a name and one of eight colours.
+- **Departments**: up to ten, each with a name and one of eight colours.
 - **Who sits where**: pick a department for each specialist. A specialist you do not
   place sits on the **Open floor**.
 - **Shared rooms**: the meeting room (where huddles gather) and the lounge, each on or
@@ -297,7 +298,7 @@ Press **✎ Design**:
 - **Office pet**: a cat, a dog, a robot, or none.
 
 Changes show at once. The office is yours alone: on a machine with accounts, every
-person has their own office. Every change you make is a row in the Audit log
+person has their own office. Every change you make is a row in Permissions → What happened
 (`office.write`).
 
 ![The designer open over the office: describe it, seven styles, the name on the door, two departments with colours, and who sits where](screenshots/office-design.png)

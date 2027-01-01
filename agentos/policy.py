@@ -170,7 +170,7 @@ _NO_CAPABILITY = [("capability.grant", "*")]
 # The person's goals (goals.py) are the same: theirs, and their own agent's to keep. Whoever
 # works on one hears it in the task they are given.
 _NO_COMPANY = [("company.switch", "*"), ("company.create", "*"), ("company.people", "*"),
-               ("company.write", "*"), ("company.read", "*"),
+               ("company.write", "*"), ("company.read", "*"), ("schedule.write", "*"),
                ("goal.write", "*"), ("goal.read", "*"),
                ("chat.read", "*")]          # what they said in their other chats (lately.py): their own agent's to look back at
 # Convening a huddle is the user's agent's alone. A specialist that could start one

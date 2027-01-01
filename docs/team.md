@@ -53,10 +53,10 @@ This holds when your agent runs on another installed agent too. With Claude Code
 machine's brain, a specialist pinned to OpenAI still answers on OpenAI, through Bento's own
 loop and permission gate. Unpinned specialists run where the machine's brain runs.
 
-An agent can also be pinned to an installed agent CLI: Claude Code, Gemini CLI or Codex
-(`bento team set writer codex/gpt-5`). That is how several CLIs work on one team. Each such
+An agent can also be pinned to an installed agent CLI: Claude Code, Antigravity CLI or Codex
+(`bento team set writer codex/gpt-6.3-astra`). That is how several CLIs work on one team. Each such
 agent answers on its CLI, started with this OS's tools over the run bridge
-([agents.md](agents.md#a-team-of-claude-code-gemini-cli-and-codex)).
+([agents.md](agents.md#a-team-of-claude-code-antigravity-cli-and-codex)).
 
 ![The roster: each agent's card shows the provider and model it answers on](screenshots/team-roster.png)
 
@@ -81,7 +81,7 @@ This holds whatever answers as your agent:
   step is remembered per run.
 
 Each hand-over still passes the permissions on its own, so two at once may mean two approval cards.
-Gemini CLI and Codex weren't measured, because neither is installed where this was tested.
+Antigravity CLI and Codex weren't measured.
 
 ## Huddles: agents talking to each other
 
@@ -543,14 +543,15 @@ decided on **your** side:
 
 | | Default | Opened by |
 |---|---|---|
-| Their agents asking yours | **refused**, never asked | ticking which of your agents they may ask (`bento link allow office analyst`) |
+| Their agents asking yours | asks you when a screen of yours is open, otherwise **refused** | ticking which of your agents they may ask (`bento link allow office analyst`) |
 | Your agents asking theirs | asks you, every time | **My agents may ask without asking me** (`bento link mine office on`) |
 
 - **Not even names.** Before a cell allows anything, a linked team sees none of your agents:
   **Check** on their side shows only the agents you let them ask. A refusal reads the same
   whether the agent they named exists or not, so they cannot list your team by guessing.
-- **Never asked, on the answering side.** A question arriving from a linked team has
-  nobody at the other end of the call to wait for, so an empty cell is a no.
+- **An undecided question is yours to answer.** When their agents ask one of yours and you haven't
+  decided that pair, a card asks you if one of your screens is open. With none open it is a no, at once.
+  Anything else they try is refused without asking.
 - **Swarm never reaches across.** Swarm opens empty cells between *your own* agents. A
   linked team is somebody else's, and every cell to or from one is explicit.
 - **A link principal can do nothing else.** Their agents appear here as `team:<link>/<agent>`,
@@ -589,7 +590,7 @@ side; see below. `office` is a visit: see "Visiting a linked team's office".)
   If you want their machine to do something for you, their agent decides whether to, within
   what their side allowed it.
 - **The same holds the other way.** Nothing of yours is reachable until you tick an agent
-  for them. What an agent you ticked can *read*, their question can ask it to *repeat*. So
+  for them, or say yes when they ask. What an agent you allowed can *read*, their question can ask it to *repeat*. So
   tick agents whose reach you are happy to share. A "front desk" specialist with no file or
   memory tools is the safe shape.
 - **A question from another team cannot make your agent *change* anything unless you said

@@ -277,7 +277,7 @@ you to pick a window every time.
 - **Session (SUI):** the same windows. When the browser needs you, the desktop also comes
   to the front, above native windows.
 
-## For an agent on Claude Code, Gemini CLI or Codex
+## For an agent on Claude Code, Antigravity CLI or Codex
 
 A chat forwarded to an agent CLI gets these tools through the same door as its team
 (`mcp__bento__browser_open` and the rest), each call through this OS's permissions. Its

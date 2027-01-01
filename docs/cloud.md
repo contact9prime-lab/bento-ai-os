@@ -100,7 +100,7 @@ type "remove", then signs out. `bento cloud railway logout` asks the same.
   Telegram and schedules. A workspace bigger than the disk won't fit in a copy.
 - **It sleeps when nothing is sent for a few minutes** and wakes on the next visit. A paired
   standby hears from your computer every 30 seconds, so it stays awake.
-- **No agent app is signed in there.** Claude Code, Gemini CLI and Codex are signed in on your
+- **No agent app is signed in there.** Claude Code, Antigravity CLI and Codex are signed in on your
   computer, so the cloud Bento needs a model key of its own to answer by itself.
   [Models →](models.md)
 

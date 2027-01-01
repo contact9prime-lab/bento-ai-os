@@ -5442,7 +5442,7 @@ def _recordings_cli(args):
             print(f"  {i}. {it['words']}")
         n = len(rec.get("steps") or [])
         if any(it["kind"] == "browse" for it in items):
-            print("\n  A part in a web page is done by your agent. Say this to it in a chat (bento chat):")
+            print("\n  A part in a web page is done by your agent. Say this to it in a chat (bento tui):")
             for it in items:
                 if it["kind"] == "browse":
                     print("\n    " + recs.browse_task(rec, it["what"], n).replace("\n", "\n    "))
@@ -5792,7 +5792,11 @@ def _goals_cli(args):
             print("  " + pursuitallin.WORDS)
             if not args.yes and input("  Go all in? [y/N] ").strip().lower() not in ("y", "yes"):
                 return
-            pursuitallin.turn_on(cfg, store, p["id"], via="the terminal")
+            gap, own = pursuitallin.view(cfg, store, p, time.time())["gap"], False
+            if gap and not args.yes:                         # a yes of its own, and --yes never gives it
+                print("  " + gap)
+                own = input("  Let its code run with your own access? [y/N] ").strip().lower() in ("y", "yes")
+            pursuitallin.turn_on(cfg, store, p["id"], via="the terminal", open_=own)
             print("✓ All in. It works until this is done, from the server's next minute.")
         elif act in ("pause", "reached", "drop", "carry-on"):
             gm.edit(cfg, store, g["id"], {"state": {"pause": "paused", "drop": "dropped", "carry-on": "active"}.get(act, act)})

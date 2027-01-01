@@ -26,7 +26,7 @@ brings you back here from the editor.
 - **The editor** in the middle, one tab per open app. Edits are kept while you switch apps.
 - **The preview** on the right runs the saved app. **▶ Run** runs what's in the editor without
   saving it.
-- **The panel** under the editor: Builder, Problems, Console, Versions, Permissions and Schedules.
+- **The panel** under the editor: Builder, Problems, Console, Versions, Permissions, Schedules and Map.
 - **The status bar** says which version is live, whether you have unsaved edits, how many
   problems the checker found, and where the cursor is.
 
@@ -142,7 +142,7 @@ mid-build, the Studio re-attaches to the run that is still going.
 ### Built in Chat
 
 You don't have to open App Studio to build an app. Ask for one in Chat and the agent builds it
-there, whichever brain answers: the built-in agent, Claude Code, Gemini CLI or Codex. When the turn
+there, whichever brain answers: the built-in agent, Claude Code, Antigravity CLI or Codex. When the turn
 ends, the app is on your desktop and in App Studio, and the chat offers **Open in App Studio**.
 
 - The app takes its name from its own title (*Volume Compression Tracker*), not from the first
@@ -385,13 +385,15 @@ something new, its permissions go back to you for review, as after a hand save.
 
 ## The Store
 
-The **Store** has four tabs:
+The **Store** has five tabs:
 
-- **Apps** — curated, ready-made apps (Focus Timer, Quick Notes, Calculator, World Clock, System
-  Monitor) that install in **one click**, no model required.
-- **Channels** — the MCP tool-server catalog; add browser automation, GitHub, search, and more.
-- **Skills** — install skills from a git repo or URL.
-- **Build with AI** — describe an app and hand off to App Studio.
+- **Browse**: the Bento Registry, with what other people published.
+- **Connectors**: the services you have connected and the ones you can add, such as browser automation,
+  GitHub and search.
+- **Skills**: what your agent knows how to do. Install more from a git repo or a URL.
+- **Starter apps**: ready-made apps (Focus Timer, Quick Notes, Calculator, World Clock, System
+  Monitor) that install in one click, with no model needed.
+- **Add your own**: an app somebody sent you as a file, or one from their repository.
 
 The **Registry** lists apps people publish, and Bento's own: Focus Sessions, Habit Tracker,
 Kanban Board, Meeting Notes and Daily Planner (see [registry.md](registry.md)). Their source in
@@ -586,10 +588,10 @@ loading state and a readable fallback for when no model is configured.
 #### Which brain answers, and what it may do
 
 An app's AI is your agent's brain, whatever that is: a model from Settings → AI providers, or
-Claude Code or Gemini CLI. On those two, the app's question runs with none of their own tools
-switched on, and the app's own `system` text replaces theirs. Codex keeps a shell of its own, so
-on a Codex machine an app answers on your provider model, or `appContext()` says why it can't
-(`ai_ready` and `ai_note`).
+an agent app: Claude Code, Antigravity CLI or Codex. The app's question runs with none of the
+agent app's own tools in reach, and the app's own `system` text replaces its prompt. Codex can do this only
+where Bento can wall it off (Linux with bubblewrap). Anywhere else an app on a Codex machine uses
+your provider model, or `appContext()` says why it can't answer (`ai_ready` and `ai_note`).
 
 The app is who's asking, every time, and the permission system decides:
 
@@ -641,8 +643,8 @@ window.appSurface   // {mode:'widget'|'desktop', size:'s'|'m'|'l', widget:bool, 
 
 Both views read the same `appData` state; never duplicate the logic.
 
-**Widget size is a property of the app**, chosen while editing it in App Studio (the **S · M · L**
-picker beside *Pin to Desktop*), so the same app looks the same wherever it is pinned:
+**Widget size is a property of the app**, chosen while editing it in App Studio (**⋯** over the
+preview → *Widget size*), so the same app looks the same wherever it is pinned:
 
 | Size | Canvas | Good for |
 |---|---|---|
@@ -650,7 +652,7 @@ picker beside *Pin to Desktop*), so the same app looks the same wherever it is p
 | M | 340 × 240 | a couple of stats, a short list |
 | L | 460 × 340 | a small table or chart |
 
-*Preview widget* in App Studio renders the widget surface at exactly that size, so "does it still
+**Widget** over the preview in App Studio renders the widget surface at exactly that size, so "does it still
 read at S?" is answered before pinning. Changing the size resizes every pinned copy and re-mounts
 it, and the right-click menu on a widget offers the three sizes too.
 

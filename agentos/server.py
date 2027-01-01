@@ -136,6 +136,16 @@ state: _State = _State()  # cfg, store, toolbox, scheduler, clients
 PER_USER_SERVICES = ("telegram", "whatsapp", "mcp")
 
 
+#: What is true for the whole machine, so every account's screens hear it. None of these carries
+#: a word of anybody's work. Anything not listed goes to the account it happened in.
+MACHINE_EVENTS = frozenset({
+    "reload", "update", "update_progress", "update_done", "platform", "config", "channels", "shared",
+    "native_apps", "control", "wallpaper", "face", "wake", "remote", "oversight",
+    "models", "model_pull", "pricing", "executor_install", "cloud", "provision"})
+#: The computer's own windows, whose titles say what somebody has open.
+SCREEN_EVENTS = frozenset({"wm", "switcher"})
+
+
 def _owner_send(uid: str | None = None):
     """A bridge's broadcast: its events to the screens of the account it belongs to.
     `uid` None is the machine's own bridge: whoever the turn runs as, and on a machine
@@ -370,9 +380,30 @@ async def startup():
         except Exception:                                            # noqa: BLE001
             pass            # a picture that couldn't be drawn never gets in the way of the work
 
+    async def _deliver(event: dict, wants):
+        dead = []
+        for ws in list(clients):
+            if not wants(ws):
+                continue
+            try:
+                await ws.send_text(json.dumps(event))
+            except Exception:
+                dead.append(ws)
+        for ws in dead:
+            clients.discard(ws)
+            client_uids.pop(ws, None)
+
+    def _at_the_screen(ws) -> bool:
+        """This machine's admins, and whoever is sitting at it: its own windows and notifications."""
+        uid = client_uids.get(ws, "")
+        return bool(uid and usersmod.is_admin(uid)) or _at_machine(ws)
+
     async def broadcast(event: dict):
-        """Machine-wide: a fact true for the whole box (wallpaper, an MCP consent
-        prompt). A turn is NOT machine-wide — use `broadcast_user` for it."""
+        """An event from wherever it happened: to the account whose work it is, read from the
+        context a schedule, a mission and a tool all run in (`users.as_user`). Only the closed
+        list in MACHINE_EVENTS reaches everybody on a machine with accounts. It was the other
+        way round, and one person's schedule, its prompt, its answer and a mission's thinking
+        went to every signed-in account."""
         # agents talking, collected for whoever listens off the desktop (a Telegram
         # turn's comic strip) — the one place every such event already passes
         playgroundmod.observe(event)
@@ -385,15 +416,29 @@ async def startup():
         _work_seen(event, usersmod.current() or "")
         _PUSH.seen(event, usersmod.current())     # a phone with nobody at the page (webpush.py)
         _phone_seen(event, usersmod.current() or "")   # Telegram and WhatsApp (notices.py)
-        dead = []
-        for ws in clients:
+        who = usersmod.current() or ""
+        if event.get("type") in MACHINE_EVENTS or not usersmod.enabled():
+            await _deliver(event, lambda ws: True)
+        elif event.get("type") in SCREEN_EVENTS:
+            await _deliver(event, _at_the_screen)
+        elif who:
+            await _deliver(event, lambda ws: client_uids.get(ws, "") == who)
+        else:
+            await _deliver(event, _at_the_screen)
+        # Wallpaper continuity in de mode: every wallpaper change (there are six producers) funnels
+        # through this broadcast, so this is the one place to keep the compositor background and
+        # swaylock in step with the shell.
+        if event.get("type") == "wallpaper":
             try:
-                await ws.send_text(json.dumps(event))
+                from . import runmode as _rmw
+                if _rmw.mode() != "de":
+                    return
+                from . import session as sessionmod
+                wall = cfgmod.AGENTOS_HOME / "wallpaper.png"
+                await asyncio.to_thread(
+                    sessionmod.apply_wallpaper_live, str(wall) if wall.exists() else None)
             except Exception:
-                dead.append(ws)
-        for ws in dead:
-            clients.discard(ws)
-            client_uids.pop(ws, None)
+                pass
 
     async def broadcast_user(event: dict, uid: str):
         """Deliver a turn's events only to the sessions of the account that owns
@@ -409,31 +454,7 @@ async def startup():
         _work_seen(event, uid)
         _PUSH.seen(event, uid)
         _phone_seen(event, uid or "")
-        dead = []
-        for ws in clients:
-            if client_uids.get(ws, "") != uid:
-                continue
-            try:
-                await ws.send_text(json.dumps(event))
-            except Exception:
-                dead.append(ws)
-        for ws in dead:
-            clients.discard(ws)
-            client_uids.pop(ws, None)
-        # Wallpaper continuity in de mode: every wallpaper change (there are six
-        # producers) funnels through this broadcast, so this is the one place to
-        # keep the compositor background + swaylock in step with the shell.
-        if event.get("type") == "wallpaper":
-            try:
-                from . import runmode as _rmw
-                if _rmw.mode() != "de":
-                    return
-                from . import session as sessionmod
-                wall = cfgmod.AGENTOS_HOME / "wallpaper.png"
-                await asyncio.to_thread(
-                    sessionmod.apply_wallpaper_live, str(wall) if wall.exists() else None)
-            except Exception:
-                pass
+        await _deliver(event, lambda ws: client_uids.get(ws, "") == uid)
 
     scheduler = Scheduler(cfg, store, toolbox, broadcast)
     scheduler.zero_job = _zero_job      # a schedule made at a Zero's screen runs as its chat does
@@ -5678,10 +5699,10 @@ async def api_get_config():
             cfg[acct]["_has_password"] = True
     for oc in (cfg.get("oauth_clients") or {}).values():
         if isinstance(oc, dict) and oc.get("client_secret"):
-            oc["client_secret"] = "•••" + oc["client_secret"][-4:]
+            oc["client_secret"] = "•••" if vaultmod.is_ref(oc["client_secret"]) else "•••" + oc["client_secret"][-4:]
             oc["_has_secret"] = True
     if cfg.get("github", {}).get("token"):
-        cfg["github"]["token"] = "•••" + cfg["github"]["token"][-4:]
+        cfg["github"]["token"] = "•••" if vaultmod.is_ref(cfg["github"]["token"]) else "•••" + cfg["github"]["token"][-4:]
         cfg["github"]["_has_token"] = True
     return _mask_secrets(cfg)
 
@@ -29609,7 +29630,10 @@ async def api_pursuit_do(pid: str, body: dict):
         elif act in ("allin", "allin-off"):
             # the person's switch for "don't stop, don't ask, get it done" (pursuitallin.py)
             from . import pursuitallin
-            (pursuitallin.turn_on if act == "allin" else pursuitallin.turn_off)(state["cfg"], store, p["id"], now)
+            if act == "allin":
+                pursuitallin.turn_on(state["cfg"], store, p["id"], now, open_=b.get("open") is True)
+            else:
+                pursuitallin.turn_off(state["cfg"], store, p["id"], now)
             _pursuits_soon(usersmod.current() or "")
         elif act in ("free", "ask"):
             # its calculations: one yes for the mission, or a question each time (pursuitfree.py)

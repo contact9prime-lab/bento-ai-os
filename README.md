@@ -46,7 +46,7 @@ GIF above. More in [docs/warehouse-demo.md](docs/warehouse-demo.md).
 Bento is a self-hosted AI desktop that you run on your own hardware. It has real windows, files and
 a terminal, and it is driven by agents that take real actions with your approval. The brain can be
 a local model through [Ollama](https://ollama.com), a cloud model (Claude, OpenAI, OpenRouter or
-any OpenAI-compatible endpoint), or an agent you already have installed: **Claude Code, Gemini CLI
+any OpenAI-compatible endpoint), or an agent you already have installed: **Claude Code, Antigravity CLI
 or Codex**. Different agents on your team can run on different ones.
 
 Every morning it leaves you a Brief of things to act on. You can watch your agents work in a
@@ -60,10 +60,10 @@ lands in a tamper-evident ledger.
 ![Local-first](https://img.shields.io/badge/AI-local--first%20·%20Ollama%20·%20cloud%20optional-5eead4)
 
 After the install, open **http://127.0.0.1:8321**. It listens on localhost only until you turn on
-[remote access](docs/remote-access.md) yourself. There's no account to create, no telemetry, and
-no cloud unless you add a key.
+[remote access](docs/remote-access.md) yourself. Setup makes an account on your own machine.
+There's nothing to sign up for, no telemetry, and no cloud unless you add a key.
 
-> **It needs a brain before it can do anything.** Setup asks for one: [Ollama](https://ollama.com) with a tool-capable model such as `qwen3.5:9b`, a cloud API key, or Claude Code, Gemini CLI or Codex already signed in.
+> **It needs a brain before it can do anything.** Setup asks for one: [Ollama](https://ollama.com) with a tool-capable model such as `qwen3.5:9b`, a cloud API key, or Claude Code, Antigravity CLI or Codex already signed in.
 
 ![The Bento home screen: "Good morning", the prompt bar with suggestions, today's Brief in one line, and a chip with the crew's faces that opens the Office](docs/screenshots/readme-home.png)
 
@@ -203,7 +203,7 @@ A container has to bind `0.0.0.0` to be reachable, so the passphrase is required
 keeping lives in the `/data` volume.
 </details>
 
-If Ollama is running, your local models are picked up automatically. If Claude Code, Gemini CLI or
+If Ollama is running, your local models are picked up automatically. If Claude Code, Antigravity CLI or
 Codex is installed and signed in, it's offered as a brain too. Cloud keys go in Settings.
 
 > Tool calling matters here. Pick a tool-capable model (any `qwen*` locally, or a cloud model).
@@ -290,20 +290,20 @@ Drafts and new missions land **disabled**, because enabling is the act of granti
 The **Run Inspector** shows any run as a readable timeline: who was handed which task, the tools
 they used, questions between agents and the answers, and what came back.
 
-### The team: Claude Code, Gemini CLI and Codex together
+### The team: Claude Code, Antigravity CLI and Codex together
 
 Your lead agent has a name and a face. It works with specialists (a researcher, a writer, a
 validator, an engineer, a watcher, an analyst, an assistant, and any you add), and **each one can
-run on a different brain**. Put the researcher on Gemini CLI, the validator on Claude Code and the
+run on a different brain**. Put the researcher on Antigravity CLI, the validator on Claude Code and the
 writer on Codex, and each answers on its own CLI with this OS's tools and under this OS's gate.
 
-![Settings → Agents: seven specialists, the researcher on Gemini CLI, the validator on Claude Code (sonnet), the writer on Codex CLI, and "Agents message each other" set to Democracy: 2 of 3 decide](docs/screenshots/readme-team.png)
+![Settings → Agents: seven specialists with the AI each one answers on, and how agents message each other](docs/screenshots/readme-team.png)
 
 When a specialist runs on a CLI, the CLI's own tools are switched off and the only tools it sees
 come from Bento over MCP, so every step still passes the permission gate and lands in the ledger.
-Claude Code and Gemini CLI can have all their own tools switched off, so they can run inside a
-mission. Codex keeps a read-only shell, so inside a mission a Codex agent runs on the machine's
-brain and the log says why.
+Claude Code and Antigravity CLI can have all their own tools switched off, so they can run inside a
+mission. Codex runs inside a mission too where Bento can wall it off (Linux with bubblewrap).
+Anywhere else the machine's brain does that agent's part, and the log says why.
 
 Every agent is a brain, hands, permissions and skills. The **hands** (executor profiles) say which
 tools, folders, web addresses and MCP servers an agent can reach, and they're a ceiling no grant can
@@ -339,8 +339,8 @@ desk until that agent runs again. The lounge has a guard and a pet sitter, who a
 
 ![The Office during a huddle: the researcher and the validator at the meeting-room table, your lead agent in the corner office, the open floor of desks, and the guard and pet sitter in the lounge. The chat panel on the right shows the researcher's answer](docs/screenshots/readme-office.png)
 
-The chat on the right is the Office's own agent panel, and a huddle started there is drawn there,
-ending with the team's vote. You can describe the look you want in words ("a cosy greenhouse"), take
+The chat on the right is the Office's own agent panel, and a huddle started there is drawn
+there. You can describe the look you want in words ("a cosy greenhouse"), take
 a **Snap** to send to your phone, and visit a linked team's office. The same floor is a scene
 behind the desktop, a strip in Chat and every app's panel, and `bento office` in a terminal.
 Telegram and WhatsApp get a comic strip after a turn where agents talked. [The Office →](docs/office.md)
@@ -365,7 +365,7 @@ Office has a filing cabinet of what was made lately, and `bento files` lists it 
 
 ![A chat reply with a finished deck and its notes as file chips, each with Open and Download](docs/screenshots/chat-file-chips.png)
 
-A turn forwarded to Claude Code, Gemini CLI or Codex keeps its context. A resumed session is told
+A turn forwarded to Claude Code, Antigravity CLI or Codex keeps its context. A resumed session is told
 whatever happened in the thread since it last ran, and a session the CLI no longer has is replaced
 by the thread as text instead of failing. [Files →](docs/files.md)
 
@@ -408,7 +408,7 @@ message each other in Team Chat, which no agent reads. `bento link` does all of 
 `bento tui` is the whole OS in a terminal, and there's a verb for nearly everything, so a headless Pi
 over SSH has the same features as the desktop.
 
-![A terminal running bento team (seven specialists, the researcher on Gemini CLI, the validator on Claude Code, the writer on Codex CLI, talk mode democracy) and bento brief](docs/screenshots/readme-terminal.png)
+![A terminal running bento team (seven specialists and the AI each one answers on) and bento brief](docs/screenshots/readme-terminal.png)
 
 `bento brief`, `bento job`, `bento flow runs`, `bento team`, `bento office`, `bento link`,
 `bento mail`, `bento vault`, `bento audit`, `bento agents` and the rest read the same rows as the
@@ -510,7 +510,7 @@ should our newsletter be weekly?"*, *"build me a habit tracker and pin it to des
 ## Models and providers
 
 - **Ollama** (local), found automatically. Nothing leaves your machine.
-- **Claude Code, Gemini CLI or Codex**: an agent already installed and signed in here can be the
+- **Claude Code, Antigravity CLI or Codex**: an agent already installed and signed in here can be the
   brain, or the brain of one specialist. Bento never passes it a key.
 - **Anthropic, OpenAI, OpenRouter**, or any OpenAI-compatible endpoint (LM Studio, vLLM, Groq…).
 - **Image generation** with Google Gemini or OpenAI when a key is set.
@@ -550,7 +550,10 @@ automatically. Token Analytics and `bento usage` show what each turn spent. [Mod
 |---|---|
 | **Agent Chat** | talk to the agent: streaming, tool cards, approvals, huddles, file chips, voice, images |
 | **Brief** | today's items from your missions, with a button on each |
-| **Missions** | Run: what the machine does for you. Build: flows, specialists and every run |
+| **Goals** | what you want to reach, the plan, and today's step |
+| **Projects** | things you make, each with a team, a repository and a chat |
+| **Missions** | missions, flows, the history of every run, and shortcuts with hot corners |
+| **Stage** | answers shown as maps, charts, pictures and reels |
 | **Office** | your team at work, with its own chat panel |
 | **Run Inspector** | one run as a timeline, with the graph of who took part |
 | **Team Chat** | messages with the people on linked teams |
@@ -558,10 +561,11 @@ automatically. Token Analytics and `bento usage` show what each turn spent. [Mod
 | **Terminal** | a real shell, jailed to the sandbox folder |
 | **App Studio** | describe an app and the agent builds it live |
 | **Store** | apps, skills and MCP servers |
-| **Memory, Knowledge Graph, Soul, Profile** | what the agent knows, and who it is |
-| **Permissions, Audit, Quarantine, Logs** | grants, the ledger, what was held, and the diary |
-| **Applications, Web, Remote Desktop** | native apps, your real browser, the real screen |
-| **Automations, Scheduler, Snapshots** | routines and hot corners, jobs, restore points |
+| **Profile** | what the agent knows and who it is: memory, the knowledge graph and its soul |
+| **Permissions, Logs** | what your agents may do, what they did, what was held, and the diary |
+| **Oversight, Devices** | what is working and who can reach what, and the machines on your network |
+| **Applications, Web, Remote Desktop** | native apps, a browser you and your agent share, the real screen |
+| **Snapshots** | restore points |
 | **Train** | fine-tune your own models on your GPU |
 | **Docs, Setup, Settings** | this manual, the setup steps, and everything else |
 
@@ -672,7 +676,7 @@ back only if the update turns a passing test red.
 
 - **Python 3.10 or newer** and [**uv**](https://docs.astral.sh/uv/) (or pip). The installer gets both.
 - **A brain**: [Ollama](https://ollama.com) with a tool-capable model such as `qwen3.5:9b`, a cloud
-  API key, or Claude Code, Gemini CLI or Codex installed and signed in.
+  API key, or Claude Code, Antigravity CLI or Codex installed and signed in.
 
 Optional, and each is offered with its licence:
 
@@ -696,7 +700,7 @@ agentos/                 # the Python package keeps its original name; see "On t
 ├── agent.py       # the agent loop: plan, act through tools, observe; every call through the gate
 ├── policy.py      # the permission engine (PDP): grants, ceilings, the audit ledger
 ├── fabric.py      # the control plane: specialists, flows, huddles, the council
-├── executors.py   # Claude Code, Gemini CLI and Codex as brains; mcpbridge.py hands them our tools
+├── executors.py   # Claude Code, Antigravity CLI and Codex as brains; mcpbridge.py hands them our tools
 ├── flows.py       # missions: definitions, triggers, declared permissions; jobs.py is the catalogue
 ├── brief.py       # the Brief
 ├── office.py      # the Office's plan; avatars.py paints every character

@@ -37,12 +37,13 @@ It was removed from the dock, not uninstalled. Open the Launcher, find it (or ty
 the prompt bar), then right-click it → **Pin to dock**. The Office also has a door on the home
 screen, *Your office*.
 
-### Gemini CLI or Codex does not answer
+### Antigravity CLI or Codex does not answer
 
-Run it once in a terminal to sign in: `gemini`, or `codex login`. A turn that waits three minutes
-with no output is stopped with that same sentence. If it is not installed, **Settings → AI
-providers** offers the npm command and shows its licence. It needs Node.js, which Bento does
-not install for you.
+Run it once in a terminal to sign in: `agy`, or `codex login`. A turn that waits three minutes
+with no output is stopped with that same sentence. If Antigravity CLI keeps its sign-in in your
+desktop keyring, Bento's sandbox can't open it, and Chat gives the command that keeps it in a file.
+If one is not installed, **Settings → AI providers** offers its installer and shows its licence. Codex
+needs Node.js, which Bento does not install for you.
 
 ### An app build returns nothing
 
@@ -73,7 +74,8 @@ Danger zone → *Factory reset*, or `bento reset` with the server stopped. See
 ### Risky actions don't run
 
 At **Paranoid**/**Balanced** autonomy, actions that change the system wait for your approval. Approve
-them in the prompt, add an **allow policy** (or click "Always allow"), or switch to **Full** autonomy.
+them in the prompt, choose **Remember** on the card where it's offered, or switch to **Full** autonomy. A
+rule for your agent can also be written in **Permissions → Rules**.
 Destructive commands are always blocked, by design.
 
 ### Scheduled jobs don't take actions
@@ -89,7 +91,8 @@ says which. Install it with `sudo apt install bubblewrap`. On Ubuntu 24.04 it ca
 ([Containers](security.md#containers-and-a-sandbox-that-cannot-start)).
 
 Until it can start, file tools stay in the allowed folders and each command asks you first. With nobody there
-to answer, the command is refused.
+to answer, the command is refused. A script you approved, and a goal you let run with your own access, still
+run.
 
 ### Telegram won't connect / messages do nothing
 

@@ -62,6 +62,11 @@ def everyone(log=None, encrypt: bool = False) -> list[dict]:
         people = usersmod.list_users() if usersmod.enabled() else []
     except Exception:
         people = []
+    try:
+        if people and usersmod.github_to_owner():
+            say("✓ the GitHub token from Settings belongs to its owner's account now, and is in their vault")
+    except Exception as e:
+        say(f"✗ moving the GitHub token to its owner: {type(e).__name__}: {e}")
     for u in people:
         label = f"{u.get('name') or u['id']}'s home"
         try:

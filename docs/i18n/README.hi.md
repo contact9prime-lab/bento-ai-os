@@ -46,7 +46,7 @@ Bento एक self-hosted AI डेस्कटॉप है, जिसे आप
 और टर्मिनल हैं, और इसे ऐसे एजेंट चलाते हैं जो आपकी मंज़ूरी से असली काम करते हैं। इसका "दिमाग" (brain)
 [Ollama](https://ollama.com) के ज़रिए कोई local मॉडल हो सकता है, कोई क्लाउड मॉडल (Claude, OpenAI,
 OpenRouter या कोई भी OpenAI-compatible endpoint), या कोई ऐसा एजेंट जो आपके पास पहले से इंस्टॉल है:
-**Claude Code, Gemini CLI या Codex**। आपकी टीम के अलग-अलग एजेंट अलग-अलग दिमाग पर चल सकते हैं।
+**Claude Code, Antigravity CLI या Codex**। आपकी टीम के अलग-अलग एजेंट अलग-अलग दिमाग पर चल सकते हैं।
 
 हर सुबह यह आपके लिए एक Brief छोड़ता है, यानी उन चीज़ों की सूची जिन पर आपको कुछ करना है। आप अपने
 एजेंटों को एक कॉमिक-स्ट्रिप जैसे Office में काम करते देख सकते हैं। यह आपका मेल और कैलेंडर तभी पढ़ता है
@@ -63,13 +63,14 @@ OpenRouter या कोई भी OpenAI-compatible endpoint), या कोई
 curl -fsSL https://raw.githubusercontent.com/contact9prime-lab/bento-ai-os/master/install.sh | sh
 ```
 
-> **कुछ भी करने के लिए इसे एक दिमाग़ चाहिए।** सेटअप यही पूछता है: टूल चलाने वाले मॉडल (जैसे `qwen3.5:9b`) के साथ [Ollama](https://ollama.com), किसी क्लाउड का API key, या पहले से साइन-इन किया हुआ Claude Code, Gemini CLI या Codex।
+> **कुछ भी करने के लिए इसे एक दिमाग़ चाहिए।** सेटअप यही पूछता है: टूल चलाने वाले मॉडल (जैसे `qwen3.5:9b`) के साथ [Ollama](https://ollama.com), किसी क्लाउड का API key, या पहले से साइन-इन किया हुआ Claude Code, Antigravity CLI या Codex।
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/contact9prime-lab/bento-ai-os)
 
 फिर **http://127.0.0.1:8321** खोलें। जब तक आप खुद [remote access](../remote-access.md) चालू नहीं
-करते, यह सिर्फ़ localhost पर सुनता है। न कोई अकाउंट बनाना है, न कोई telemetry है, और जब तक आप कोई
-key नहीं जोड़ते तब तक कोई क्लाउड भी नहीं।
+करते, यह सिर्फ़ localhost पर सुनता है। सेटअप आपकी अपनी मशीन पर एक अकाउंट बनाता है।
+कहीं और रजिस्टर नहीं करना है, कोई telemetry नहीं है, और जब तक आप कोई key नहीं जोड़ते तब तक कोई
+क्लाउड भी नहीं।
 
 ![Bento की होम स्क्रीन: "Good morning", सुझावों के साथ prompt bar, एक लाइन में आज का Brief, और crew के चेहरों वाली एक chip जो Office खोलती है](../screenshots/readme-home.png)
 
@@ -201,7 +202,7 @@ docker run -d --name bento -p 8321:8321 -v bento-data:/data \
 भी रखने लायक है, वह `/data` volume में रहता है।
 </details>
 
-अगर Ollama चल रहा है, तो आपके local मॉडल अपने-आप पकड़ लिए जाते हैं। अगर Claude Code, Gemini CLI या
+अगर Ollama चल रहा है, तो आपके local मॉडल अपने-आप पकड़ लिए जाते हैं। अगर Claude Code, Antigravity CLI या
 Codex इंस्टॉल और साइन-इन है, तो वह भी दिमाग के रूप में पेश किया जाता है। क्लाउड keys Settings में
 डाली जाती हैं।
 
@@ -282,20 +283,21 @@ mission के खत्म होने पर। ड्राफ़्ट औ�
 **Run Inspector** किसी भी run को एक पढ़ने लायक timeline के रूप में दिखाता है: किसे कौन-सा काम सौंपा
 गया, उन्होंने कौन-से tools इस्तेमाल किए, एजेंटों के बीच सवाल और उनके जवाब, और आखिर में क्या लौटा।
 
-### टीम: Claude Code, Gemini CLI और Codex एक साथ
+### टीम: Claude Code, Antigravity CLI और Codex एक साथ
 
 आपके लीड एजेंट का एक नाम और एक चेहरा है। यह specialists के साथ काम करता है (एक researcher, एक writer,
 एक validator, एक engineer, एक watcher, एक analyst, एक assistant, और जो भी आप जोड़ें), और **हर एक
-अलग दिमाग पर चल सकता है**। Researcher को Gemini CLI पर, validator को Claude Code पर और writer को Codex
+अलग दिमाग पर चल सकता है**। Researcher को Antigravity CLI पर, validator को Claude Code पर और writer को Codex
 पर रखिए, तो हर एक अपने CLI पर, इस OS के tools के साथ और इस OS के gate के तहत जवाब देता है।
 
-![Settings → Agents: सात specialists, researcher Gemini CLI पर, validator Claude Code (sonnet) पर, writer Codex CLI पर, और "Agents message each other" Democracy पर सेट: 3 में से 2 फ़ैसला करते हैं](../screenshots/readme-team.png)
+![Settings → Agents: सात specialists और वह AI जिस पर हर एक जवाब देता है, और एजेंट एक-दूसरे को कैसे संदेश भेजते हैं](../screenshots/readme-team.png)
 
 जब कोई specialist किसी CLI पर चलता है, तो उस CLI के अपने tools बंद कर दिए जाते हैं और उसे जो भी tools
 दिखते हैं वे MCP के ज़रिए Bento से आते हैं, इसलिए हर कदम फिर भी permission gate से गुज़रता है और लेजर
-में दर्ज होता है। Claude Code और Gemini CLI के अपने सारे tools बंद किए जा सकते हैं, इसलिए वे mission के
-अंदर चल सकते हैं। Codex एक read-only shell रखता है, इसलिए mission के अंदर Codex एजेंट मशीन के दिमाग पर
-चलता है और log में इसकी वजह लिखी होती है।
+में दर्ज होता है। Claude Code और Antigravity CLI के अपने सारे tools बंद किए जा सकते हैं, इसलिए वे mission के
+अंदर चल सकते हैं। Codex भी mission के अंदर चलता है, जहाँ Bento उसे अलग-थलग कर सकता है
+(bubblewrap वाला Linux)। बाकी मशीनों पर उस एजेंट का हिस्सा मशीन का दिमाग करता है और log में इसकी
+वजह लिखी होती है।
 
 हर एजेंट एक दिमाग, हाथ, permissions और skills है। **हाथ** (executor profiles) बताते हैं कि एजेंट किन
 tools, फ़ोल्डरों, वेब पतों और MCP servers तक पहुँच सकता है, और ये एक ऐसी सीमा हैं जिसके पार कोई grant
@@ -332,8 +334,8 @@ Office आपकी टीम का कॉमिक-स्ट्रिप ज�
 
 ![Huddle के दौरान Office: meeting room की मेज़ पर researcher और validator, अपने ऑफ़िस में लीड, डेस्कों वाला खुला फ़्लोर, और lounge में guard और pet sitter। दाईं ओर का chat panel researcher का जवाब दिखा रहा है](../screenshots/readme-office.png)
 
-दाईं ओर का chat, Office का अपना agent panel है, और वहाँ शुरू हुआ huddle वहीं बनता दिखता है, टीम के
-वोट के साथ खत्म होता है। आप जो रूप चाहते हैं उसे शब्दों में बता सकते हैं ("a cosy greenhouse"), फ़ोन पर
+दाईं ओर का chat, Office का अपना agent panel है, और वहाँ शुरू हुआ huddle वहीं बनता
+दिखता है। आप जो रूप चाहते हैं उसे शब्दों में बता सकते हैं ("a cosy greenhouse"), फ़ोन पर
 भेजने के लिए एक **Snap** ले सकते हैं, और किसी linked टीम का office देखने जा सकते हैं। यही फ़्लोर
 डेस्कटॉप के पीछे एक दृश्य के रूप में है, Chat और हर ऐप के panel में एक पट्टी के रूप में, और टर्मिनल
 में `bento office` के रूप में। जिस turn में एजेंटों ने बात की हो, उसके बाद Telegram और WhatsApp को
@@ -360,7 +362,7 @@ Office में हाल ही में बनी चीज़ों की 
 
 ![Chat का एक जवाब, जिसमें एक तैयार deck और उसके notes file chips के रूप में हैं, हर एक के साथ Open और Download](../screenshots/chat-file-chips.png)
 
-Claude Code, Gemini CLI या Codex को भेजा गया turn अपना context नहीं खोता। दोबारा शुरू हुए session को बता
+Claude Code, Antigravity CLI या Codex को भेजा गया turn अपना context नहीं खोता। दोबारा शुरू हुए session को बता
 दिया जाता है कि उसके पिछली बार चलने के बाद thread में क्या हुआ, और जो session अब CLI के पास नहीं है,
 उसकी जगह फ़ेल होने के बजाय thread को text के रूप में दे दिया जाता है। [Files →](../files.md)
 
@@ -404,7 +406,7 @@ Link अपने-आप कुछ भी अनुमति नहीं दे
 `bento tui` पूरा OS एक टर्मिनल में है, और लगभग हर चीज़ के लिए एक verb है, इसलिए SSH पर एक headless
 Pi के पास भी वही फ़ीचर हैं जो डेस्कटॉप के पास।
 
-![एक टर्मिनल जिसमें bento team (सात specialists, researcher Gemini CLI पर, validator Claude Code पर, writer Codex CLI पर, talk mode democracy) और bento brief चल रहे हैं](../screenshots/readme-terminal.png)
+![एक टर्मिनल जिसमें bento team (सात specialists और वह AI जिस पर हर एक जवाब देता है) और bento brief चल रहे हैं](../screenshots/readme-terminal.png)
 
 `bento brief`, `bento job`, `bento flow runs`, `bento team`, `bento office`, `bento link`,
 `bento mail`, `bento vault`, `bento audit`, `bento agents` और बाकी सब वही rows पढ़ते हैं जो डेस्कटॉप
@@ -497,7 +499,7 @@ should our newsletter be weekly?"*, *"build me a habit tracker and pin it to des
 ## मॉडल और providers
 
 - **Ollama** (local), अपने-आप मिल जाता है। कुछ भी आपकी मशीन से बाहर नहीं जाता।
-- **Claude Code, Gemini CLI या Codex**: यहाँ पहले से इंस्टॉल और साइन-इन कोई एजेंट दिमाग बन सकता है, या
+- **Claude Code, Antigravity CLI या Codex**: यहाँ पहले से इंस्टॉल और साइन-इन कोई एजेंट दिमाग बन सकता है, या
   किसी एक specialist का दिमाग। Bento उसे कभी कोई key नहीं देता।
 - **Anthropic, OpenAI, OpenRouter**, या कोई भी OpenAI-compatible endpoint (LM Studio, vLLM, Groq…)।
 - **Image generation** Google Gemini या OpenAI से, जब कोई key सेट हो।
@@ -539,7 +541,10 @@ should our newsletter be weekly?"*, *"build me a habit tracker and pin it to des
 |---|---|
 | **Agent Chat** | एजेंट से बात करें: streaming, tool cards, approvals, huddles, file chips, आवाज़, images |
 | **Brief** | आपके missions से आज के items, हर एक पर एक बटन के साथ |
-| **Missions** | Run: मशीन आपके लिए क्या करती है। Build: flows, specialists और हर run |
+| **Goals** | आप क्या हासिल करना चाहते हैं, उसकी योजना, और आज का कदम |
+| **Projects** | जो चीज़ें आप बनाते हैं, हर एक की अपनी टीम, repository और chat |
+| **Missions** | missions, flows, हर run का इतिहास, और shortcuts के साथ hot corners |
+| **Stage** | नक्शों, charts, तस्वीरों और reels के रूप में दिखाए गए जवाब |
 | **Office** | काम करती हुई आपकी टीम, अपने chat panel के साथ |
 | **Run Inspector** | एक run एक timeline के रूप में, हिस्सा लेने वालों के ग्राफ़ के साथ |
 | **Team Chat** | linked टीमों के लोगों के साथ संदेश |
@@ -547,10 +552,11 @@ should our newsletter be weekly?"*, *"build me a habit tracker and pin it to des
 | **Terminal** | एक असली shell, sandbox फ़ोल्डर में बंद |
 | **App Studio** | एक ऐप का वर्णन करें और एजेंट उसे live बनाता है |
 | **Store** | ऐप, skills और MCP servers |
-| **Memory, Knowledge Graph, Soul, Profile** | एजेंट क्या जानता है, और वह कौन है |
-| **Permissions, Audit, Quarantine, Logs** | grants, लेजर, क्या रोका गया, और डायरी |
-| **Applications, Web, Remote Desktop** | native ऐप, आपका असली ब्राउज़र, असली स्क्रीन |
-| **Automations, Scheduler, Snapshots** | routines और hot corners, jobs, restore points |
+| **Profile** | एजेंट क्या जानता है और वह कौन है: memory, knowledge graph और उसकी soul |
+| **Permissions, Logs** | आपके एजेंट क्या कर सकते हैं, उन्होंने क्या किया, क्या रोका गया, और डायरी |
+| **Oversight, Devices** | क्या काम कर रहा है और कौन कहाँ तक पहुँच सकता है, और आपके नेटवर्क की मशीनें |
+| **Applications, Web, Remote Desktop** | native ऐप, एक ब्राउज़र जो आप और आपका एजेंट साथ इस्तेमाल करते हैं, असली स्क्रीन |
+| **Snapshots** | restore points |
 | **Train** | अपने GPU पर अपने मॉडल fine-tune करें |
 | **Docs, Setup, Settings** | यह मैनुअल, setup के कदम, और बाकी सब कुछ |
 
@@ -661,7 +667,7 @@ restart करता है। यह वापस पुराने पर त
 
 - **Python 3.10 या नया** और [**uv**](https://docs.astral.sh/uv/) (या pip)। Installer दोनों ले आता है।
 - **एक दिमाग**: [Ollama](https://ollama.com) के साथ `qwen3.5:9b` जैसा कोई tool चलाने वाला मॉडल, एक
-  क्लाउड API key, या इंस्टॉल और साइन-इन किया हुआ Claude Code, Gemini CLI या Codex।
+  क्लाउड API key, या इंस्टॉल और साइन-इन किया हुआ Claude Code, Antigravity CLI या Codex।
 
 वैकल्पिक, और हर एक उसके licence के साथ पेश किया जाता है:
 
@@ -685,7 +691,7 @@ agentos/                 # the Python package keeps its original name; see "On t
 ├── agent.py       # the agent loop: plan, act through tools, observe; every call through the gate
 ├── policy.py      # the permission engine (PDP): grants, ceilings, the audit ledger
 ├── fabric.py      # the control plane: specialists, flows, huddles, the council
-├── executors.py   # Claude Code, Gemini CLI and Codex as brains; mcpbridge.py hands them our tools
+├── executors.py   # Claude Code, Antigravity CLI and Codex as brains; mcpbridge.py hands them our tools
 ├── flows.py       # missions: definitions, triggers, declared permissions; jobs.py is the catalogue
 ├── brief.py       # the Brief
 ├── office.py      # the Office's plan; avatars.py paints every character

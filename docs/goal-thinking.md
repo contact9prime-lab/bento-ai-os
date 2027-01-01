@@ -225,7 +225,8 @@ The top of its page says it in a few words, and so do your phone and the termina
 ![The same on a phone: waiting for a yes, working, a question, and every step it ran](screenshots/mission-now-phone.png)
 
 **When a limit stops it, it asks.** On its page, on Telegram and on WhatsApp: *carry on now*, *wait until tomorrow*, or *stop asking
-me this*, which raises the limit. If you add more and that runs out too, it asks again. If your AI's own plan is used up, it says so and
+me this*. The last one takes that daily limit off for this goal, and **Limits** puts it back. If you chose *carry on now* and that
+runs out too, it asks again. If your AI's own plan is used up, it says so and
 tries again by itself.
 
 **Whether setting up counts is your choice.** Studying, planning and agreeing how can use most of a day's AI before the first
@@ -252,7 +253,7 @@ or `/mute` with its name, [stops that](goals.md#on-telegram-and-whatsapp).
 
 | | |
 |---|---|
-| **Write to it** | It hears you when it next thinks. If somebody is working, they read it while they work. |
+| **Write to it** | It hears you when it next thinks. What you told Bento in other chats is read then too, where it fits the goal. If somebody is working, they read it while they work. |
 | **What it believes** | Press one to say it's right, not true, or better put, or **Add** something it should know. Yours wins. The results are still counted, and it tells you when they disagree. |
 | **Next** | *Do it now*, *Change it* or *Not this*. What you choose is what it does. |
 | **Stop this mission** | On the mission's own page. Drops what is being done, and anything it had ready to send. |

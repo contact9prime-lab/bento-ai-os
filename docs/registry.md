@@ -1,7 +1,8 @@
 # The Bento Registry
 
 The Bento Registry at [bentoboxos.com/registry](https://bentoboxos.com/registry/) lists apps,
-agents, skills, souls and tools that people have published from their own Bento.
+agents, companies, skills, souls, tools, scenes, towns, reel styles and datasets that people have
+published from their own Bento.
 
 Anyone can browse and install without an account. Publishing needs one, so every listing has
 somebody behind it.
@@ -40,6 +41,11 @@ What happens next depends on the kind:
 | Skill | Added under its own name. A skill you already have is never replaced |
 | Soul | Saved as a file beside your agent's soul. Your agent keeps its own until you choose |
 | Tool | An MCP server added switched off, with any keys left for you to fill in |
+| Company | A new company beside yours, with its desks and missions switched off ([more](#companies)) |
+| Scene | A new world in the World's list ([more](#scenes)) |
+| Town or look | A new entry on your Towns list ([more](#towns-and-looks)) |
+| Reel style | One of your looks on the Stage's Reels tab ([more](#reel-styles)) |
+| Dataset | Added to Train once you accept its licence ([more](#datasets)) |
 
 Each install is a `registry.install` row in the ledger.
 
@@ -49,11 +55,11 @@ Each install is a `registry.install` row in the ledger.
 
 ## Publishing
 
-Setup asks about this near its end. A machine that was set up before the registry existed is asked once,
+**Join the Bento registry** is a step in the Setup app. A machine that was set up before the registry existed is asked once,
 right after the update that brought it: on the desktop when the page reloads, and in the terminal at the end of
 `bento update`. `bento setup --news` asks again.
 
-You need three things, and the Store's Registry tab walks you through them:
+You need three things, and Store → Browse walks you through them:
 
 1. **Sign in with your email.** You get a code (no password). In a terminal:
    `bento registry login you@example.com`.
@@ -63,7 +69,7 @@ You need three things, and the Store's Registry tab walks you through them:
    (`registry/machine.key`, readable only by you) and sends the registry the public half.
    `bento registry register "Ada's laptop"`
 
-Then press **Publish to the registry** at the bottom of the Registry tab, or **Publish to the Bento
+Then press **Publish to the registry** at the bottom of Store → Browse, or **Publish to the Bento
 Registry…** on an app in App Studio or the dock. Publishing opens in a window of its own, so it stays put
 while the Store and your apps change around it: what you chose is kept when you close it and open it again,
 and a new app shows up in its list without moving your choice. A new app whose name somebody else already
@@ -222,8 +228,8 @@ save in App Studio) and Bento notices it's ahead of the registry:
   a fifth of the app changed or it asks for something new. Bento never suggests a major version.
 - When you check it, your AI drafts the release notes from the app's version notes and the difference
   between the published app and now, with no tools. You can change the notes and the number.
-- It still goes through the same report, the AI review and your Publish. Nothing is published for you,
-  and no agent can publish.
+- It still goes through the same report, the AI review and your Publish. Nothing is published by itself.
+  Your agent can publish only after [you say yes on a card](#from-app-studio-and-from-chat).
 
 The same goes for an app you **installed** from the registry and then changed, whether you built it
 on another machine or somebody else did:
@@ -244,7 +250,7 @@ Anything installed from the registry (an app, a skill, a tool, a soul or an agen
 its version and what it became here. A little after Bento starts and then every six hours, Bento asks the
 registry about all of them, one query per kind (each account for its own). When a newer version is out:
 
-- you get a toast once, and a line in the Store (on the Apps tab and in Registry → **Updates for what you
+- you get a toast once, and a line in the Store (on the Starter apps tab and in Browse → **Updates for what you
   installed**), with the kind beside the name;
 - **What changed** shows the notes of every version since yours, and anything an app now asks for that it
   didn't before;

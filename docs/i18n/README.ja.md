@@ -46,7 +46,7 @@ Bento は、自分のハードウェア上で動かすセルフホスト型の A
 ターミナルがあり、あなたの承認のもとで実際に行動するエージェントがそれを動かします。頭脳（brain）には、
 [Ollama](https://ollama.com) 経由のローカルモデル、クラウドモデル（Claude、OpenAI、OpenRouter、または
 OpenAI 互換の任意のエンドポイント）、あるいはすでにインストール済みのエージェント、つまり **Claude Code、
-Gemini CLI、Codex** を使えます。チームのエージェントごとに別々の頭脳で動かすこともできます。
+Antigravity CLI、Codex** を使えます。チームのエージェントごとに別々の頭脳で動かすこともできます。
 
 毎朝、対応すべきことをまとめた Brief（ブリーフ）を残してくれます。エージェントたちが働く様子は、コミック風の
 Office（オフィス）で眺められます。メールとカレンダーは、あなたが許可した場合にだけ読みます。連絡はスマートフォン、
@@ -62,13 +62,13 @@ Telegram、WhatsApp に届きます。どのエージェントのどの操作も
 curl -fsSL https://raw.githubusercontent.com/contact9prime-lab/bento-ai-os/master/install.sh | sh
 ```
 
-> **何かをさせるには「頭脳」が必要です。** セットアップで尋ねられます：ツールを呼び出せるモデル（`qwen3.5:9b` など）を入れた [Ollama](https://ollama.com)、クラウドの API キー、またはサインイン済みの Claude Code、Gemini CLI、Codex のいずれか。
+> **何かをさせるには「頭脳」が必要です。** セットアップで尋ねられます：ツールを呼び出せるモデル（`qwen3.5:9b` など）を入れた [Ollama](https://ollama.com)、クラウドの API キー、またはサインイン済みの Claude Code、Antigravity CLI、Codex のいずれか。
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/contact9prime-lab/bento-ai-os)
 
 あとは **http://127.0.0.1:8321** を開くだけです。自分で[リモートアクセス](../remote-access.md)を
-オンにするまでは localhost でしか待ち受けません。作成するアカウントもテレメトリもなく、キーを追加しない限り
-クラウドも使いません。
+オンにするまでは localhost でしか待ち受けません。セットアップで、あなた自身のマシンの上にアカウントを作ります。
+どこかに登録する必要はなく、テレメトリもなく、キーを追加しない限りクラウドも使いません。
 
 ![Bento のホーム画面：「Good morning」のあいさつ、候補付きのプロンプトバー、1 行にまとめた今日の Brief、そして Office を開くクルーの顔が並んだチップ](../screenshots/readme-home.png)
 
@@ -199,7 +199,7 @@ docker run -d --name bento -p 8321:8321 -v bento-data:/data \
 ものはすべて `/data` ボリュームに入ります。
 </details>
 
-Ollama が動いていれば、ローカルモデルは自動で認識されます。Claude Code、Gemini CLI、Codex が
+Ollama が動いていれば、ローカルモデルは自動で認識されます。Claude Code、Antigravity CLI、Codex が
 インストール済みでサインインしていれば、それも頭脳の候補として表示されます。クラウドのキーは Settings で設定します。
 
 > ここではツール呼び出しの能力が重要です。ツールを使えるモデル（ローカルなら `qwen*` 系ならどれでも、または
@@ -278,20 +278,21 @@ Missions は継続的な仕事のためのアプリです。**Run** タブには
 **Run Inspector** は、どの実行も読みやすいタイムラインとして見せてくれます。誰にどのタスクが渡されたか、
 使われたツール、エージェント同士の質問と答え、そして返ってきた結果です。
 
-### チーム：Claude Code、Gemini CLI、Codex がいっしょに働く
+### チーム：Claude Code、Antigravity CLI、Codex がいっしょに働く
 
 リーダーエージェントには名前と顔があります。リーダーは専門エージェント（リサーチャー、ライター、
 バリデーター、エンジニア、ウォッチャー、アナリスト、アシスタント、そしてあなたが追加したもの）と一緒に働き、
-**それぞれが別々の頭脳で動けます**。リサーチャーを Gemini CLI に、バリデーターを Claude Code に、
+**それぞれが別々の頭脳で動けます**。リサーチャーを Antigravity CLI に、バリデーターを Claude Code に、
 ライターを Codex に割り当てれば、それぞれが自分の CLI で、この OS のツールを使い、この OS のゲートのもとで
 答えます。
 
-![Settings → Agents：7 人の専門エージェント。リサーチャーは Gemini CLI、バリデーターは Claude Code（sonnet）、ライターは Codex CLI。「Agents message each other」は Democracy: 2 of 3 decide に設定](../screenshots/readme-team.png)
+![Settings → Agents：7 人の専門エージェントと、それぞれが答えるのに使う AI、そしてエージェント同士のメッセージの設定](../screenshots/readme-team.png)
 
 専門エージェントが CLI 上で動くときは、CLI 自身のツールはオフになり、見えるツールは MCP 経由で Bento が
 渡すものだけになります。そのため、どの操作も権限ゲートを通って台帳に記録されます。Claude Code と
-Gemini CLI は自前のツールをすべてオフにできるので、ミッションの中でも動けます。Codex には読み取り専用の
-シェルが残るため、ミッションの中では Codex のエージェントはマシンの頭脳で動き、その理由がログに残ります。
+Antigravity CLI は自前のツールをすべてオフにできるので、ミッションの中でも動けます。Codex も、Bento が
+隔離できるマシン（bubblewrap を入れた Linux）ではミッションの中で動きます。それ以外のマシンでは、
+そのエージェントの分をマシンの頭脳が受け持ち、その理由がログに残ります。
 
 どのエージェントも、頭脳、手（hands）、権限、スキルでできています。**手**（エグゼキュータープロファイル）は、
 エージェントが届くツール、フォルダー、Web アドレス、MCP サーバーを決めるもので、どんな許可もこれを超える
@@ -329,8 +330,8 @@ Office は、あなたのチームをコミック風に描いたフロアマッ�
 
 ![ハドル中の Office：会議室のテーブルにリサーチャーとバリデーター、自分の部屋にリーダー、デスクが並ぶオープンフロア、ラウンジに警備員とペットシッター。右のチャットパネルにはリサーチャーの答え](../screenshots/readme-office.png)
 
-右側のチャットは Office 専用のエージェントパネルで、そこで始めたハドルはそのまま Office に描かれ、
-チームの投票で終わります。見た目は言葉で説明でき（「居心地のいい温室」）、**Snap** を撮ってスマートフォンに
+右側のチャットは Office 専用のエージェントパネルで、そこで始めたハドルはそのまま Office に描かれます。
+見た目は言葉で説明でき（「居心地のいい温室」）、**Snap** を撮ってスマートフォンに
 送ったり、リンクしたチームのオフィスを訪ねたりもできます。同じフロアが、デスクトップの背景のシーン、
 Chat や各アプリのパネルに出る帯、そしてターミナルの `bento office` にもなっています。Telegram と WhatsApp
 には、エージェント同士が話したターンのあとでコミックの 1 コマが届きます。[Office →](../office.md)
@@ -356,7 +357,7 @@ Office には最近作られたものを入れたファイルキャビネット�
 
 ![完成したスライド資料とそのメモがファイルチップとして付いたチャットの返信。それぞれに Open と Download がある](../screenshots/chat-file-chips.png)
 
-Claude Code、Gemini CLI、Codex に転送されたターンも文脈を保ちます。再開したセッションには、前回動いてから
+Claude Code、Antigravity CLI、Codex に転送されたターンも文脈を保ちます。再開したセッションには、前回動いてから
 スレッドで起きたことが伝えられ、CLI 側にもう残っていないセッションは、失敗させる代わりにスレッドを
 テキストとして渡して置き換えます。[ファイル →](../files.md)
 
@@ -399,7 +400,7 @@ Bento は何かをダウンロードする前にそのことを伝えます。[W
 `bento tui` は OS 全体をターミナルで動かすもので、ほぼすべての操作にコマンドがあるので、SSH でつなぐ
 画面のない Pi でもデスクトップと同じ機能が使えます。
 
-![bento team（7 人の専門エージェント。リサーチャーは Gemini CLI、バリデーターは Claude Code、ライターは Codex CLI、トークモードは democracy）と bento brief を実行しているターミナル](../screenshots/readme-terminal.png)
+![bento team（7 人の専門エージェントと、それぞれが使う AI）と bento brief を実行しているターミナル](../screenshots/readme-terminal.png)
 
 `bento brief`、`bento job`、`bento flow runs`、`bento team`、`bento office`、`bento link`、
 `bento mail`、`bento vault`、`bento audit`、`bento agents` などは、デスクトップと同じデータを読み、
@@ -492,7 +493,7 @@ Chat、承認、Logs、Office、ターミナルのどこでも同じ姿で表示
 ## モデルとプロバイダー
 
 - **Ollama**（ローカル）。自動で見つかります。何もマシンの外に出ません。
-- **Claude Code、Gemini CLI、Codex**：このマシンにすでにインストールされてサインイン済みのエージェントを、
+- **Claude Code、Antigravity CLI、Codex**：このマシンにすでにインストールされてサインイン済みのエージェントを、
   頭脳にも、専門エージェント 1 人の頭脳にもできます。Bento がキーを渡すことはありません。
 - **Anthropic、OpenAI、OpenRouter**、または OpenAI 互換の任意のエンドポイント（LM Studio、vLLM、Groq など）。
 - キーが設定されていれば、Google Gemini または OpenAI による **画像生成**。
@@ -533,7 +534,10 @@ Chat、承認、Logs、Office、ターミナルのどこでも同じ姿で表示
 |---|---|
 | **Agent Chat** | エージェントと話す。ストリーミング、ツールカード、承認、ハドル、ファイルチップ、音声、画像 |
 | **Brief** | ミッションから届いた今日のアイテム。それぞれにボタン付き |
-| **Missions** | Run：マシンがあなたのためにすること。Build：フロー、専門エージェント、すべての実行 |
+| **Goals** | 達成したいこと、その計画、今日の一歩 |
+| **Projects** | 作るもの。それぞれにチーム、リポジトリ、チャット付き |
+| **Missions** | ミッション、フロー、すべての実行の履歴、ショートカットとホットコーナー |
+| **Stage** | 地図、グラフ、画像、リールで見せる答え |
 | **Office** | 働くチームの様子。専用のチャットパネル付き |
 | **Run Inspector** | 1 回の実行をタイムラインで。参加者のグラフ付き |
 | **Team Chat** | リンクしたチームの人たちとのメッセージ |
@@ -541,10 +545,11 @@ Chat、承認、Logs、Office、ターミナルのどこでも同じ姿で表示
 | **Terminal** | サンドボックスのフォルダーに閉じ込められた本物のシェル |
 | **App Studio** | アプリを説明すると、エージェントがその場で作る |
 | **Store** | アプリ、スキル、MCP サーバー |
-| **Memory, Knowledge Graph, Soul, Profile** | エージェントが知っていること、そしてエージェントが何者か |
-| **Permissions, Audit, Quarantine, Logs** | 許可、台帳、止められたもの、そして日誌 |
-| **Applications, Web, Remote Desktop** | ネイティブアプリ、あなたの本物のブラウザ、実際の画面 |
-| **Automations, Scheduler, Snapshots** | ルーティンとホットコーナー、ジョブ、復元ポイント |
+| **Profile** | エージェントが知っていることと、何者か。記憶、ナレッジグラフ、ソウル |
+| **Permissions, Logs** | エージェントがしてよいこと、したこと、止められたもの、そして日誌 |
+| **Oversight, Devices** | 何が動いていて誰が何に届くか、そしてネットワーク上のマシン |
+| **Applications, Web, Remote Desktop** | ネイティブアプリ、あなたとエージェントが共有するブラウザ、実際の画面 |
+| **Snapshots** | 復元ポイント |
 | **Train** | 自分の GPU で自分のモデルをファインチューニング |
 | **Docs, Setup, Settings** | このマニュアル、セットアップの手順、そのほかすべて |
 
@@ -654,7 +659,7 @@ bento uninstall            # remove launcher and service; your data stays
 
 - **Python 3.10 以降**と [**uv**](https://docs.astral.sh/uv/)（または pip）。どちらもインストーラーが用意します。
 - **頭脳**：`qwen3.5:9b` のようなツールを使えるモデルを入れた [Ollama](https://ollama.com)、クラウドの
-  API キー、またはインストール済みでサインインした Claude Code、Gemini CLI、Codex のいずれか。
+  API キー、またはインストール済みでサインインした Claude Code、Antigravity CLI、Codex のいずれか。
 
 オプション（それぞれライセンスを示したうえで提案されます）：
 
@@ -678,7 +683,7 @@ agentos/                 # the Python package keeps its original name; see "On t
 ├── agent.py       # the agent loop: plan, act through tools, observe; every call through the gate
 ├── policy.py      # the permission engine (PDP): grants, ceilings, the audit ledger
 ├── fabric.py      # the control plane: specialists, flows, huddles, the council
-├── executors.py   # Claude Code, Gemini CLI and Codex as brains; mcpbridge.py hands them our tools
+├── executors.py   # Claude Code, Antigravity CLI and Codex as brains; mcpbridge.py hands them our tools
 ├── flows.py       # missions: definitions, triggers, declared permissions; jobs.py is the catalogue
 ├── brief.py       # the Brief
 ├── office.py      # the Office's plan; avatars.py paints every character

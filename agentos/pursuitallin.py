@@ -29,11 +29,15 @@ from . import pursuit as pm
 SOON_MIN, LONG_MIN = 15, 60         # with nothing holding it up, and while something does
 WATCH_MIN, WATCH_MAX = 180, 24 * 60       # between two looks at a goal that is reached
 IDLE_TIMES = 6                      # after this many waits running it may rest as long as it says
-SETTLED = ("more", "hold", "step")        # questions that turning it on answers
+SETTLED = ("more", "step")        # questions that turning it on answers
 
 TITLE = "Go all in"
 WORDS = ("It works until this is done, with no daily limit, and doesn’t stop to ask. When it’s done it keeps watch, and starts again if it slips. "
          "Your AI plan’s own limit still counts. Posts, messages and money still wait for you.")
+#: The other half, on a computer whose sandbox can't start. Asked with the switch, off unless they tick it.
+OPEN_TITLE = "Let its code run with my own access"
+OPEN_WORDS = ("This computer has no sandbox, so its code would run with your own access. It can read and change your files. Bento reads the code first, and that can "
+              "miss something written to hide. Without this, steps that need code are skipped and listed.")
 HEARD = ("[not done] This goal is all in: the person said to get on with it and not to ask. This step needs a yes ({why}), so it wasn't done, and nobody was asked. "
          "Don't try the same step again. Get the same result another way: read pages with the web tools instead of code, keep files in this mission's own folder, write a new "
          "file instead of deleting or changing one, work the numbers out in a script with no internet. If it truly can't be done without that yes, finish everything else and "
@@ -57,8 +61,10 @@ def _put(store, pid: str, d: dict) -> None:
     pm._set(store, pid, allin=json.dumps(d))
 
 
-def turn_on(cfg: dict, store, pid: str, now: float | None = None, via: str = "its page") -> dict:
-    """The person's switch. What was held up is let go in the same step, or the first thing they'd see is the card it was held by."""
+def turn_on(cfg: dict, store, pid: str, now: float | None = None, via: str = "its page", open_: bool = False) -> dict:
+    """The person's switch. What was held up is let go in the same step, or the first thing they'd see is the card it was held by.
+    `open_` is a yes of its own: on a computer with no sandbox, its code may run with the person's own access. Never assumed: the
+    first version gave it with the switch, and a page the goal read could then have code run here with nothing said."""
     from . import holds, pursuitfree
     now = time.time() if now is None else now
     p = pm.get(store, pid)
@@ -69,19 +75,21 @@ def turn_on(cfg: dict, store, pid: str, now: float | None = None, via: str = "it
     free = pursuitfree.state(cfg, store, p["flow"])
     _put(store, p["id"], {"at": now, "was": {"limits": p["limits"], "confirms": p["confirms"], "free": bool(free["on"]), "open": bool(free["open"])}})
     pm._set(store, p["id"], limits=pm.clean_limits({**p["limits"], "tokens_day": 0, "looks_day": 0, "gap_min": 1}, p["limits"], free=True), confirms="never", rest_until=0)
-    pursuitfree.on(store, p["flow"], bool(pursuitfree.gap(cfg)), "Go all in")
+    pursuitfree.on(store, p["flow"], bool(pursuitfree.gap(cfg)) and (bool(open_) or bool(free["open"])), "Go all in")
     pm.note(store, p["id"], "you", "You went all in: it works until this is done and doesn’t stop to ask.", now)
     for a in pm.asks(store, p["id"]):
         if a["kind"] in SETTLED or a["kind"] == "turn" and a["args"].get("by") != "you":
             with contextlib.suppress(pm.PursuitError):
                 pm.answer(store, a["id"], True, "", now)
+        elif a["kind"] == "hold":                    # its hold is let go below. The lasting permission it also offered stays unasked
+            pm.drop_ask(store, a["id"], now)
         elif a["kind"] == "question" and not a["args"].get("clear") and not a["args"].get("aims"):      # what it asked while it worked: its own best answer from here
             pm.drop_ask(store, a["id"], now)
             store.db.execute("UPDATE pursuit_asks SET answer=? WHERE id=?", ("Bento decided: " + ((a["args"].get("choices") or ["its best guess"])[0]) + ".", a["id"]))
             store.db.commit()
             assumed(store, p, {"q": a["title"], "choices": a["args"].get("choices") or []}, now)
     mine = [h for h in holds.of_goal(store, p) if holds.can_yes(h)]
-    holds.settle(store, mine, via="Go all in")
+    holds.settle(store, mine, remember=False)          # let go, and nothing more: a permission is given on its own card
     if p["state"] == "paused":
         pm.set_state(store, p["id"], "active", now=now)
     pm.wake(store, p["id"], "You went all in", now)
@@ -229,5 +237,7 @@ def slipped(store, p: dict, words: str, now: float) -> dict:
 
 def view(cfg: dict, store, p: dict, now: float) -> dict:
     d = of(p)
-    return {"on": is_on(p), "at": d.get("at") or 0, "watching": d.get("watching") or 0 if is_on(p) else 0, "title": TITLE, "words": WORDS, "without": without(store, p["id"], now) if is_on(p) else [],
+    from . import pursuitfree
+    gap = pursuitfree.gap(cfg)
+    return {"on": is_on(p), "open": bool(gap) and pursuitfree.state(cfg, store, p["flow"])["open"], "gap": OPEN_WORDS if gap else "", "at": d.get("at") or 0, "watching": d.get("watching") or 0 if is_on(p) else 0, "title": TITLE, "words": WORDS, "without": without(store, p["id"], now) if is_on(p) else [],
             "since": pm.ago_words(d["at"], now) if is_on(p) else ""}

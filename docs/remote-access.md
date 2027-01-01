@@ -3,23 +3,24 @@
 Reach your Bento desktop from your phone, a tablet, or another machine — the whole desktop, laid
 out for whatever screen you opened it on.
 
-It is **off until you turn it on**, and it will not turn on without a passphrase. That is not
-caution for its own sake: Bento gives whoever is looking at it a real shell on your machine, so
+It is **off until you turn it on**, and it will not turn on without a lock: an account, or a
+passphrase on a machine with no accounts. Bento gives whoever is looking at it a real shell on your machine, so
 serving it to the network is the same decision as handing someone your terminal.
 
 ---
 
 ## Turning it on
 
-**In the desktop:** **System Settings → Remote access** → set a passphrase → *Turn remote access
-on*. The panel then shows the addresses your machine is reachable at.
+**In the desktop:** **System Settings → Remote access** → *Turn remote access
+on*. On a machine with no accounts, set a passphrase there first. The panel then shows the addresses your
+machine is reachable at.
 
 **Headless** (a Pi, a server, anything you only reach over SSH):
 
 ```bash
-agentos remote --on --passphrase 'a long passphrase you will remember'
-agentos remote                       # show the current state and addresses
-agentos remote --off                 # back to loopback only
+bento remote --on --passphrase 'a long passphrase you will remember'
+bento remote                       # show the current state and addresses
+bento remote --off                 # back to loopback only
 ```
 
 Restart Bento afterwards — the bind address is chosen when the server starts.
@@ -85,7 +86,7 @@ kept on the phone. No page, chat or file of yours is stored there.
 
 Bento can tell your phone or another browser when something needs you and no page of it is open in
 front of you. Turn it on from the device itself: **More** on a phone, or **Settings → Channels →
-Notifications**, then **Turn on**. **Send a test** shows you one.
+Phones and browsers**, then **Turn on**. **Send a test** shows you one.
 
 <img src="screenshots/push-phone.png" alt="Settings, Channels, Notifications on a phone: on for this device, Send a test, and the list of your devices" width="300">
 
@@ -239,7 +240,7 @@ is an unauthenticated door left open.
 | | |
 |---|---|
 | **Off by default** | `remote.enabled` starts false, and `enabled` without a passphrase is not a reachable state — the config is re-checked on every load, so hand-editing `config.json` cannot open it. |
-| **Refuses to bind** | `agentos serve --host 0.0.0.0` exits with an error unless remote access is properly on. The flag alone is not consent. |
+| **Refuses to bind** | `bento serve --host 0.0.0.0` exits with an error unless remote access is properly on. The flag alone is not consent. |
 | **Loopback is trusted, for a person** | Using Bento on the machine it runs on is unchanged, signed in or not. The kernel decides the source address, so a LAN client cannot forge it. A request naming a host this machine doesn't answer to, one carrying a proxy's headers, and a process Bento started are not given that trust, as below. |
 | **Everything else needs a session** | Passphrase → PBKDF2-SHA256 (210k rounds) → an HMAC-signed cookie. The passphrase itself is never stored. |
 | **Websockets too** | `/ws` and `/ws/terminal` are gated by hand, because they bypass HTTP middleware — and the terminal one is literally a shell. |
@@ -252,8 +253,9 @@ is an unauthenticated door left open.
 
 ## What it is not
 
-This is **one shared passphrase protecting one machine**, not multi-user authentication. There are
-no accounts and no roles. Sign out every device ends all of its sessions, and changing the passphrase does too.
+With a passphrase it is **one shared secret protecting one machine**: everyone who has it is the same person to Bento.
+**Sign out every device** ends all of its sessions, and changing the passphrase does too. With accounts, each person
+signs in as themselves and sees their own desktop. [Users](users.md) has what each of them can do.
 
 It also speaks **plain HTTP**. On your own network that is a reasonable trade; on the open internet
 it is not — the passphrase would cross the wire in the clear, and so would everything else.
@@ -320,7 +322,7 @@ account, and a cookie copied before a lock or sign-out stops working. A password
 ## Turning it off
 
 ```bash
-agentos remote --off
+bento remote --off
 ```
 
 or the same switch in System Settings. Everything from the network is refused immediately, sessions included,

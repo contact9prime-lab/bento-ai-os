@@ -469,11 +469,14 @@ function pursuitLimitOpts(k,cur){
 function pursuitLimitPick(lim,k,on){const s=kSelect(pursuitLimitOpts(k,lim[k]),String(lim[k]),v=>{lim[k]=+v;if(on)on()});s.dataset.limit=k;return s}
 /* Go all in: one switch that takes the daily limit off, stops the cards and keeps it going until it is done (pursuitallin.py) */
 function goalAllInCard(m,done){
-  const a=m.allin||{},lack=a.without||[];
-  const go=kBtn(a.on?'Turn it off':'Go all in',async()=>{const d=await pursuitDo(a.on?'allin-off':'allin','',a.on?'\u2713 Off. Its limits are back, and it asks you again.':'\u2713 All in. It works until this is done.',{},m.id);
+  const a=m.allin||{},lack=a.without||[],st={open:false};
+  const own=!a.on&&a.gap?kCheck('Let its code run with my own access',false,x=>{st.open=x}):null;
+  if(own)own.dataset.allinopen='1';
+  const go=kBtn(a.on?'Turn it off':'Go all in',async()=>{const d=await pursuitDo(a.on?'allin-off':'allin','',a.on?'\u2713 Off. Its limits are back, and it asks you again.':'\u2713 All in. It works until this is done.',a.on?{}:{open:st.open},m.id);
     if(d){if(done)done();goalLoad()}},{kind:a.on?'':'primary',icon:a.on?'':'zap'});
   go.dataset.allin=a.on?'off':'on';
   const c=kCard({title:a.on?(a.watching?'All in, and keeping watch':'All in'):a.title||'Go all in',sub:a.on?(a.watching?'It’s reached. Bento checks that it holds, and starts again if it slips.':'No daily limit and no stopping to ask, since '+a.since+'. Posts, messages and money still wait for you.'):a.words||''},
+    own?kSec({title:'No sandbox on this computer',sub:a.gap},own):a.on&&a.gap?kText(a.open?'Its code runs with your own access, as you chose.':'Steps that need code are skipped, because this computer has no sandbox.'):null,
     lack.length?kSec({title:'It went on without',sub:'Each needs your yes, and nobody asked you. Turn all in off to be asked.'},kList(lack.slice(0,6).map(x=>({title:x.words,sub:x.why})))):null,kBar({},go));
   c.dataset.allincard=a.on?'on':'off';return c;
 }
