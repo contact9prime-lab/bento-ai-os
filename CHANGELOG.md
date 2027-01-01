@@ -2,7 +2,7 @@
 
 ## 0.158.1 — 2027-01-01
 
-For developers: `packaging/dev/reel/daily/peak.py` films Highstair for the daily video, with a camera that goes where it is told and several browsers sharing the work. Nothing in the app changed.
+For developers: `packaging/dev/reel/daily/peak.py` films Highstair for the daily video, with a camera that goes where it is told and several browsers sharing the work, and `box.py` films the Goals box of a real server, putting its stones, coins and books down one by one. Nothing in the app changed.
 
 ## 0.158.0 — 2027-01-01
 

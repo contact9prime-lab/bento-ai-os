@@ -1,0 +1,50 @@
+<!doctype html><meta charset=utf-8><style>
+@font-face{font-family:ReelAnton;src:url(/reel/fonts/anton-latin-400-normal.woff2)}
+@font-face{font-family:ReelFraunces;font-style:italic;font-weight:100 900;src:url(/reel/fonts/fraunces-latin-wght-italic.woff2)}
+@font-face{font-family:ReelInter;font-weight:100 900;src:url(/inter.woff2)}
+*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;background:#16110d}body>*{position:absolute;left:0;top:0}
+#shot,#cap{width:1080px;height:1920px}#shot{transform-origin:50% 50%}
+#room{width:1080px;height:1920px;overflow:hidden;visibility:hidden;perspective:2600px}#room .far{position:absolute;inset:-140px;width:1360px;height:2200px;filter:blur(38px) brightness(.5) saturate(1.1)}
+#ph{position:absolute;left:0;top:0;width:390px;height:844px;transform-origin:0 0;border-radius:50px;box-shadow:0 0 0 9px #17130f,0 0 0 11px #57493c,0 34px 70px 6px rgba(0,0,0,.6);background:#efeff0}
+#scr{position:absolute;inset:0;border-radius:50px;overflow:hidden}#scr img{position:absolute;left:0;top:0;width:390px;height:844px}#scr i{position:absolute;left:0;top:0;width:390px;height:51px;background:#ecebf2}
+#tap{position:absolute;width:54px;height:54px;margin:-27px;border-radius:50%;background:rgba(20,16,30,.28);border:2px solid rgba(255,255,255,.9);box-shadow:0 3px 12px rgba(0,0,0,.35)}
+#shade{width:1080px;height:1920px;background:linear-gradient(rgba(16,10,6,.80),rgba(16,10,6,.55) 20%,transparent 37%)}#low{width:1080px;height:1920px;background:linear-gradient(transparent 76%,rgba(16,10,6,.5))}
+.pill{left:50%!important;white-space:nowrap;font:700 54px ReelInter;letter-spacing:-.03em;color:#fff;background:rgba(24,16,12,.84);border:2px solid rgba(255,255,255,.18);border-radius:99px;padding:20px 46px;visibility:hidden;font-variant-numeric:tabular-nums}.pill b{color:#ffcf7a}
+#url{display:flex;align-items:center;gap:22px;font-size:58px;padding:20px 48px 20px 26px}#url img{width:84px;height:84px}
+</style><img id=shot><div id=room><img class=far id=far><div id=ph><div id=scr><img id=pic><i id=strip></i></div><div id=tap></div></div></div><div id=shade></div><div id=low></div><div id=tag class=pill></div><div id=url class=pill><img src=/mark.svg>bentoboxos.com</div><canvas id=cap width=1080 height=1920></canvas>
+<script type=module>
+import {clamp,seg,io,lerp,spring,clock,lay,say} from '/reel/reel.js';
+const $=i=>document.getElementById(i),D=await(await fetch('/film.json')).json();
+await Promise.all(['400 20px ReelAnton','italic 600 20px ReelFraunces','700 20px ReelInter'].map(f=>document.fonts.load(f,'Ag')));
+const P=[1,2,3].map(n=>'/f/phone-'+n+'.png');for(const u of P){$('pic').src=u;await $('pic').decode()}$('far').src='/f/box/books-0050.jpg';await $('far').decode();
+const cap=$('cap').getContext('2d'),S=D.shots,B=D.button,cx=B.x+B.width/2,cy=B.y+B.height/2;
+const CAP=D.caps.map(c=>{const s=clock({shots:[{say:c.say,key:c.key}]},[{dur:c.dur}])[0];return {...c,s,L:lay(s,{x:60,y:110,w:960,h:430},{size:88,key:c.big?214:160,face:'plain',weight:720,keyFace:'italic',keyWeight:640,align:'mid',v:'mid',lead:1.1})}});
+const put=(e,y,s,o=1)=>{e.style.visibility=o>.01?'visible':'hidden';e.style.opacity=o;e.style.transform=`translate(-50%,${y}px) scale(${s})`};
+/* the phone's camera: [second, point on the phone, where it is on the picture, how large, its turn] */
+const CAM=[[0,195,0,540,530,1.9,-13],[.5,195,0,540,520,1.94,-8],[1.75,128,0,540,480,3,0],[2.15,195,0,540,510,2.35,0],[3.4,195,0,540,510,2.5,0],[4.25,185,0,540,490,2.6,0],[4.6,195,0,540,475,1.72,0],[6,195,0,540,475,1.7,0]];
+window.frame=async t=>{
+  if(t<0)return thumb();
+  const i=Object.keys(S).filter(n=>t>=S[n][0]-1e-6).pop(),u=t-S[i][0];$('tag').style.visibility=$('url').style.visibility=$('room').style.visibility='hidden';$('shot').style.visibility='visible';$('low').style.opacity=/stones|coins|books|end/.test(i)?1:0;$('shade').style.opacity=i==='phone'?.75:i==='road'?.6:1;
+  let load=null;
+  if(i==='phone'){
+    $('shot').style.visibility='hidden';$('room').style.visibility='visible';const k=Math.max(0,CAM.findLastIndex(c=>c[0]<=u)),a=CAM[k],b=CAM[k+1],q=io(clamp((u-a[0])/(b[0]-a[0]))),[x,y,X,Y,z,r]=a.slice(1).map((v,j)=>lerp(v,b[j+1],q)),up=(1-clamp(u/.35))**3*700;
+    $('ph').style.transform=`translate(${X}px,${Y+up}px) rotateY(${r}deg) scale(${z}) translate(${-x}px,${-y}px)`;
+    const n=u<2?0:u<4.32?1:2;if(!$('pic').src.endsWith(P[n])){$('pic').src=P[n];load=$('pic').decode()}$('strip').style.visibility=n?'hidden':'visible';
+    const taps=[[1.86,130,180],[4.2,cx,cy]].map(([t0,x,y])=>[t0,x,y,seg(u,t0-.45,t0-.2)*(1-seg(u,t0+.12,t0+.3))]).find(q=>q[3]>0),e=$('tap');e.style.opacity=taps?taps[3]:0;if(taps){e.style.left=taps[1]+'px';e.style.top=taps[2]+'px';e.style.transform=`scale(${1.25-.5*seg(u,taps[0]-.12,taps[0])+.35*seg(u,taps[0]+.06,taps[0]+.22)})`}
+  }else{const src='/f/box/'+i+'-'+String(Math.min(Math.round(S[i][1]*30)-1,Math.round(u*30))).padStart(4,'0')+'.jpg';if(!$('shot').src.endsWith(src)){$('shot').src=src;load=$('shot').decode()}
+    $('shot').style.transform=`scale(${1+(/stones|coins|books|one/.test(i)?.08*Math.pow(1-clamp(u/.25),3):0)})`}
+  const count={stones:[.32,.088,21,n=>`<b>${n}</b> ${n===1?'run':'runs'}`],coins:[.3,.052,30,n=>`<b>$${(n*100).toLocaleString('en')}</b>`],books:[.25,.125,12,n=>`<b>${n}</b> ${n===1?'book':'books'}`]}[i];
+  if(count){const n=Math.max(0,Math.min(count[2],Math.floor((u-count[0])/count[1])+1));if(n){$('tag').innerHTML=count[3](n);put($('tag'),1610,1)}}
+  if(i==='fall'&&t>2.2&&t<4.1){$('tag').innerHTML='<b>Friday</b> 8 January';put($('tag'),1610,spring(t-2.2,2.4,8),1-seg(t,3.95,4.1))}
+  if(i==='end'&&t>D.url)put($('url'),1640,spring(t-D.url,2.4,8));
+  cap.clearRect(0,0,1080,1920);for(const c of CAP)if(t>=c.from-1e-6&&t<c.to-1e-6){cap.save();cap.globalAlpha=1-seg(t,c.to-.1,c.to);cap.shadowColor='rgba(16,9,4,.85)';cap.shadowBlur=30;cap.shadowOffsetY=5;say(cap,c.L,t-c.at+c.s.lead,{how:'rise',keyHow:'pop',color:'#fff',keyColor:'#ffcf7a',tilt:1});cap.restore()}
+  if(load)await load;
+};
+async function thumb(){
+  for(const e of ['room','tag','url'])$(e).style.visibility='hidden';$('shade').style.opacity=$('low').style.opacity=0;$('shot').style.visibility='visible';$('shot').src='/f/cover.jpg';$('shot').style.transform='translateY(150px) scale(1.16)';await $('shot').decode();
+  cap.clearRect(0,0,1080,1920);const g=cap.createLinearGradient(0,0,0,1000);g.addColorStop(0,'rgba(16,9,4,.92)');g.addColorStop(.6,'rgba(16,9,4,.72)');g.addColorStop(1,'rgba(16,9,4,0)');cap.fillStyle=g;cap.fillRect(0,0,1080,1000);cap.textAlign='center';
+  const w=(s,y,f,c)=>{cap.font=f;cap.shadowColor='rgba(16,9,4,.9)';cap.shadowBlur=36;cap.shadowOffsetY=8;cap.fillStyle=c;cap.fillText(s,540,y)};
+  w('QUITTER’S DAY',500,'400 196px ReelAnton','#ffcf7a');w('IS NEXT FRIDAY',700,'400 186px ReelAnton','#fff');w('not for these goals',815,'italic 600 96px ReelFraunces','#fff');
+}
+window.READY=1;
+</script>
