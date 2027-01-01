@@ -4860,8 +4860,8 @@ work. What it changed, for whoever touches these next:
 - **A switch gives only what its words say.** Go all in never turns on `#open` by itself (a tick of its own, `OPEN_WORDS`), and
   `holds.settle(remember=False)` lets a hold go without writing its offer.
 - **Sealed code after outside content can't write what other programs run** (`tools.PROGRAM_NAMES`, `_spawn_sealed`, `sealed_run`
-  = "outside"): `.git`, `.github`, agent and editor settings are bound read-only, and one it makes is renamed. Not run with a real
-  bubblewrap here.
+  = "outside"): `.git`, `.github`, agent and editor settings are bound read-only, and one it makes is renamed. Tested in a real bubblewrap
+  (`tests/test_sealed_auto.py`). No `bwrap` on a machine skips those tests: `apt-get download bubblewrap`, unpack it, put it on PATH.
 - **`saidso` needs one short request in their own words**, and the job's addresses and outward verbs have to be in it.
 - **A GitHub token pasted in Settings is the account's** (`github` in USER_KEYS, vault `github.settings_token`, read through
   `Toolbox._github_token` in a thread). `users.github_to_owner` moves an older machine's once. A new secret in config needs a

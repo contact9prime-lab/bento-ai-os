@@ -77,8 +77,9 @@ Most are in the newest part: goals that act by themselves, and the switches that
   later, outside the sandbox, when you used git there.
 - **Fixed:** in a turn that read something from outside, `.git`, `.github`, editor tasks and agent settings are read-only to
   sealed code. One it makes is renamed and named in the answer.
-- **Not proved by a real run:** the machine this was checked on can't start the sandbox. The gate's decision and the sandbox's
-  command line were read, and the test stands in for the code.
+- **Run in a real sandbox:** the rule for code after outside content was tried with bubblewrap itself. It couldn't write or
+  move a repository's `.git`, what it made there was set aside, and its ordinary files stayed
+  (`tests/test_sealed_auto.py`).
 
 ### The GitHub token in Settings was everybody's, and in clear
 

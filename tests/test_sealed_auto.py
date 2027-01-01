@@ -161,7 +161,58 @@ def test_the_agent_loop_runs_an_auto_step_sealed_and_says_so(tmp_path):
     assert asked and asked[0]["sealed"] and seen == [False]       # asked, run as approved, unsealed
     policy.write_remembered(store, asked[0], "always")
     out, ok, *_ = asyncio.run(a.call_tool("run_python", {"code": "print(2)"}, "x2"))
-    assert len(asked) == 1 and seen[-1] is True and "sealed sandbox: no network" in out
+    # the turn had read the web, so the sealed sandbox also protects what other programs run later
+    assert len(asked) == 1 and seen[-1] == "outside" and "sealed sandbox: no network" in out
+    a.taint = []
+    asyncio.run(a.call_tool("run_python", {"code": "print(3)"}, "x3"))
+    assert seen[-1] in (True, False) and seen[-1] != "outside"
+
+
+@pytest.mark.skipif(bool(tools.sealed_gap({"workspace": "/tmp"})), reason="needs bubblewrap")
+def test_sealed_code_after_outside_content_cant_change_what_other_programs_run(tmp_path):
+    """The real sandbox (test_audit_2027_01 checks the command it builds). A hook in a repository that is there can't be
+    written, one it makes is set aside, and its ordinary files stay."""
+    work = tmp_path / "work"
+    (work / "site/.git/hooks").mkdir(parents=True)
+    (work / "site/.git/config").write_text("[core]\n")
+    (work / "site/.vscode").mkdir()
+    tb = tools.Toolbox.__new__(tools.Toolbox)
+    tb.cfg = {"workspace": str(work), "sandbox": {"enabled": True, "root": str(work)}}
+    code = """
+import os, pathlib
+def put(p, words):
+    try:
+        pathlib.Path(p).parent.mkdir(parents=True, exist_ok=True); pathlib.Path(p).write_text(words); print("WROTE", p)
+    except OSError:
+        print("REFUSED", p)
+put("site/.git/hooks/post-checkout", "x")
+put("site/.git/config", "x")
+put("site/.vscode/tasks.json", "x")
+try:
+    os.rename("site/.git", "site/gone"); print("MOVED .git")
+except OSError:
+    print("KEPT .git")
+put("site/.github/workflows/a.yml", "x")
+put("new/.git/hooks/post-checkout", "x")
+put("out.csv", "1,2")
+"""
+
+    def run(how):
+        async def go():
+            tok = tools.sealed_run.set(how)
+            try:
+                return await tb.run_python(code)
+            finally:
+                tools.sealed_run.reset(tok)
+        return asyncio.run(go())
+    out = run("outside")
+    for p in ("site/.git/hooks/post-checkout", "site/.git/config", "site/.vscode/tasks.json"):
+        assert f"REFUSED {p}" in out, out
+    assert "KEPT .git" in out and (work / "site/.git/config").read_text() == "[core]\n"
+    assert not (work / "site/.github").exists() and not (work / "new/.git").exists() and "set aside" in out, out
+    assert (work / "out.csv").read_text() == "1,2"
+    # a turn that read nothing from outside keeps git as it was
+    assert "WROTE site/.git/hooks/post-checkout" in run(True)
 
 
 def test_the_card_names_who_is_asking_not_the_grants_anyone():

@@ -178,8 +178,6 @@ These are open, and nothing above should be read as covering them:
 - **A community with no vote.** A community member that's been broken into can lead while the real leader
   is away. Leadership is checked against a signature from the machine that founded the community, but there
   is no quorum.
-- **The sealed sandbox in this check.** The machine it ran on can't start bubblewrap, so the newest sandbox rule was
-  tested with a stand-in for the code.
 - **Not run on:** macOS, where the jail profile is
   untested; a real `sshd`, which was a stand-in; a real WebKitGTK session for the desktop host bridge.
 - **The network stays open in the jail,** so an agent's command can still reach the internet and abstract
