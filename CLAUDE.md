@@ -1259,6 +1259,9 @@ the whole bento box", "do all", and "it needs that intuitiveness to guess the ne
   filed under no account and Home stayed empty while it was made.
 - **The line about work says the thing's name** (`workWords`), never "Read · SPEC.md · step 6". The ask bar stays a question while Home says it.
 - **Never copy files into a running harness's tree**: the integrity watcher stops its agents, correctly, and the run looks hung.
+- **An offer that only opens a page stays until the thing is made** (`nextup.STAYS`, `api_next`): put away at the press, the card stayed and
+  every later press read "that isn't next any more". A company that keeps a goal is offered no second one (`pursuit.for_company`), and a goal
+  drafted for a company hears what the company is (`pursuit.company_words`).
 - **Pop-ups are one measured column** (`00m-pops.js`, `popsAdd`): a new one joins it, takes `until` when it can stop being true, and never says a
   background job nobody asked for has failed.
 - **The dock's six are a new desktop's** (`dock` default); an arranged one is never touched.

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.159.2 — 2027-01-02
+
+- **"Set it up" on Home no longer answers "that isn't next any more".** The first press opened the page to
+  finish and put the offer away, but the card stayed, so each press after it was refused. An offer that only
+  opens a page now stays until the thing is made, and pressing again opens the page again.
+- **A company that already keeps a goal isn't offered a second one.** After a setup from one sentence, Home
+  offered the goal and also "work on what it's for", which made another goal out of the company's one line.
+- **A goal drafted for a company is told what the company is**: its name, its line and what each department
+  does. "Run everything" for a marketing company came back as a goal about nothing in particular.
+
+No release notes were written for this one; the commits since 0.159.1 are what changed (`bento update` lists them).
+
 ## 0.159.1 — 2027-01-02
 
 Two things a test run with the real Claude Code found in a setup made from one sentence.

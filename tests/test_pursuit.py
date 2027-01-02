@@ -605,6 +605,36 @@ def test_a_company_with_something_it_is_for_is_offered_one(w, monkeypatch):
     assert pm.for_company(w.cfg, w.store) is None
 
 
+def test_a_company_that_already_keeps_a_goal_is_not_offered_a_second_one(w, monkeypatch):
+    """Set up from a sentence, a company has its goal already. Home offered that goal AND "work on what it's for",
+    which made a second goal out of the company's one line."""
+    from agentos import company, goals
+    w.cfg["company"] = {"id": "clay", "name": "Clay Room", "objective": "Fill every evening class"}
+    monkeypatch.setattr(company, "departments_of", lambda *a, **k: [{"name": "Growth", "members": ["researcher"]}])
+    assert pm.for_company(w.cfg, w.store)
+    goals.ensure(w.store)
+    w.store.db.execute("INSERT INTO goals (id, title, company, state, created_at) VALUES ('g1', 'Fill the Tuesday class', 'clay', 'active', 1)")
+    w.store.db.commit()
+    assert pm.for_company(w.cfg, w.store) is None
+    w.store.db.execute("UPDATE goals SET state='done'")
+    w.store.db.commit()
+    assert pm.for_company(w.cfg, w.store)
+
+
+def test_the_draft_is_told_whose_work_it_is(w, monkeypatch):
+    """"Run everything" for a marketing company came back as a goal about nothing in particular: the draft never heard the company."""
+    from agentos import company
+    w.cfg["company"] = {"id": "clay", "name": "Clay Room", "line": "Pottery classes in the evening", "objective": "Run everything"}
+    monkeypatch.setattr(company, "companies", lambda cfg: [{"id": "clay", "name": "Clay Room"}])
+    monkeypatch.setattr(company, "departments_of", lambda *a, **k: [{"name": "Growth", "about": "fills the classes", "members": ["researcher"]}])
+    words = pm.company_words(w.cfg, w.store, "Clay Room")
+    assert "Clay Room" in words and "Growth: fills the classes" in words
+    assert pm.company_words(w.cfg, w.store, "Somebody else") == ""
+    asked = pm.draft_prompt("Run everything", 1_800_000_000, company=words)
+    assert "Growth: fills the classes" in asked and "this company's own work" in asked
+    assert "company that will work" not in pm.draft_prompt("Run everything", 1_800_000_000)
+
+
 def test_the_leads_card_says_what_it_agrees_to(w):
     from agentos import parts, policy, tools
     card = parts.card(w.cfg, w.store, "work_on_goal", {"title": "Ten customers", "target": "Ten who pay", "measure": "rows in customers.csv", "to_n": 10, "risks": ["message"]})

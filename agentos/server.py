@@ -28249,7 +28249,8 @@ async def api_next(body: dict):
     row = next((r for r in nextup.candidates(state["cfg"], store, worksmod.news(store, usersmod.current() or "")) if r["key"] == key), None)
     if not row:
         return JSONResponse({"error": "that isn't next any more"}, status_code=404)
-    nextup.put_away(home, key)
+    if row["go"] not in nextup.STAYS:              # these leave by themselves once the thing is made: pressing again opens it again
+        nextup.put_away(home, key)
     ab = row["about"]
     cid = ab.get("cid") or ""
     if ab["kind"] == "project" and not cid:
@@ -29521,7 +29522,8 @@ async def api_pursuit_draft(body: dict):
     if not b.get("plain"):
         who = "\n".join(f"- {s['name']}: {_first_words(s.get('soul') or '', 90)}" for s in store.list_subagents() if s.get("enabled") is not False)[:2500]
         text, _w, why = await execmod.ask_fenced(cfg, state["toolbox"], [{"role": "system", "content": pm.DRAFT_SYSTEM},
-                                                                         {"role": "user", "content": pm.draft_prompt(said, time.time(), who, pm.services(cfg))}],
+                                                                         {"role": "user", "content": pm.draft_prompt(said, time.time(), who, pm.services(cfg),
+                                                                                                          pm.company_words(cfg, store, b.get("company") or ""))}],
                                                  principal=Principal("system", "mission-draft"), timeout=150)
         d = None if why else pm.read_draft(text)
     if d is None:

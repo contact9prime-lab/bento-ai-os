@@ -654,9 +654,29 @@ def _day(v) -> str:
 DRAFT_SYSTEM = ("You set up a mission that will work on somebody's goal by itself. You answer with one JSON object and nothing else.")
 
 
-def draft_prompt(said: str, now: float, who: str = "", connected: list[str] | None = None) -> str:
+def company_words(cfg: dict, store, named: str = "") -> str:
+    """The company a goal is for, in a few lines: its name, its one line and what each department does.
+    Read from the company's own record; '' when the name is no company of theirs."""
+    from . import company as companymod
+    with contextlib.suppress(Exception):
+        want = str(named or "").strip().lower()
+        c = next((c for c in companymod.companies(cfg) if want and want in (str(c["name"]).lower(), str(c["id"]).lower())), None)
+        if not c:
+            return ""
+        rec = (companymod.cfg_of(cfg, c["id"]) or cfg).get("company") or {}
+        deps = [f"- {plain(d['name'], 40)}" + (f": {plain(d.get('about') or '', 110)}" if d.get("about") else "")
+                for d in companymod.departments_of(cfg, store, c["id"])][:10]
+        line = plain(rec.get("line") or rec.get("about") or "", 200)
+        return (f"{plain(c['name'], 60)}" + (f". {line}" if line else "") + ("\nIts departments:\n" + "\n".join(deps) if deps else ""))
+    return ""
+
+
+def draft_prompt(said: str, now: float, who: str = "", connected: list[str] | None = None, company: str = "") -> str:
     d = dt.datetime.fromtimestamp(now)
     return (f"Today is {d.date().isoformat()} ({d.strftime('%A')}). They want:\n<wanted>\n{para(said, 1500)}\n</wanted>\n"
+            + (f"The company that will work on it:\n{company}\nThe goal has to be this company's own work. When what they want is broad "
+               "(run everything, grow, do the operations), make the goal the first thing this kind of company would be measured on, "
+               "and say so in the title and the finish in its own words.\n" if company else "")
             + (f"Who can work on it:\n{who}\n" if who else "") + (f"Services connected here: {', '.join(connected)}\n" if connected else "") + """
 Answer with:
 {"title": "the goal in a few words, a verb first, no date",
@@ -822,6 +842,9 @@ def for_company(cfg: dict, store) -> dict | None:
         if not str(co.get("objective") or "").strip() or not companymod.departments_of(cfg, store, co.get("id") or ""):
             return None
         if any(p["company"] == (co.get("id") or "") for p in listing(store)):
+            return None
+        from . import goals                          # a goal it already keeps for this company is what to get on with
+        if any(g.get("state") in ("active", "paused") and (g.get("company") or "") == (co.get("id") or "") for g in goals.listing(store)):
             return None
         return {"id": co.get("id") or "", "name": co.get("name") or "your company", "objective": plain(co["objective"], 300)}
     return None
