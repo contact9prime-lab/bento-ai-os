@@ -1209,6 +1209,30 @@ live `packaging/dev/goal-limits/run.py`). Reported as "the limits should be an o
 - **Their choice for new goals wins over a draft's guess when it is "no limit"**, and gives way to a number that one goal was given (`with_defaults`).
 - **No agent tool, never in CONFIG_SAFE_KEYS**, a `goal.limits` ledger row for each change. The page offers what `CHOICES` says (the test compares them).
 
+## Start from what you want: a template is a pack, a goal and a card
+
+`agentos/intents.py` (`T`, `ROLES`, `match`/`choose`, `questions`/`clean_answers`, `plan`/`start`, `view`), the `marketer` pack in
+industries.py, `/api/intents`, `/api/intents/preview|start`, `bento intent`; design `docs/design/intent-first.md`, groundwork
+`docs/design/intent-groundwork.md`, guide `docs/company.md#start-from-what-you-want`, `tests/test_intents.py`. Asked for as "it all
+starts with the intent … we have built the building blocks, now integrate them based on the user's intent", and "nothing underlying
+should be compromised; they can only get better". This is step 1 of the design (the engine and the terminal). Nine rules:
+- **No second path.** The company is `industries.install`, the goal `goals.create`, the rules the company's principles. Services,
+  projects and apps are only NAMED on the card. intents.py connects, builds, enables and permits nothing (the test greps it).
+- **One template per industry pack** (`T` and `industries.ORDER` are the same set). A new kind of work is a pack and a row in `T`.
+- **Matching is plain code, whole words, and nothing fits is nothing**: a phrase counts three, a lone word never matches, and two
+  close ones are a choice. Every new word goes in the test's table with a control that must match nothing.
+- **Three questions at most, each a closed set**; an answer off the list is the default. Answers pick the goal and the services.
+- **The first step of every goal is the person's**, and Bento's steps name what they wait for, or its work starts on nothing.
+- **A work step's `by` is a department of that pack** (the test checks), so `clean_owner` places it and nothing is "chosen by Bento".
+- **`plan()` is what `start()` makes**, re-derived on the server; the page's own goal or steps are never taken.
+- **The intent is on the company** (`cfg["company"]["intent"]`: text, template, role, answers), so it parks with it. The person's
+  words are the company's objective, which every agent there already hears.
+- **A person's door**: no agent tool, a `company.intent` ledger row, `/api/intents` is an account's route. `/api/intent` (no s)
+  is the older prompt-bar classifier and has nothing to do with this.
+Not built: the setup screens and the card in the page (step 1's second half), a template made when none fits, changing an intent,
+one project per client, and the registry kind. Google Drive and Sheets: the official connectors answered on 2 January 2027 (18, 9
+and 2 tools, reads marked), have no self-registration, and are to ride the existing Google sign-in with two more uses.
+
 ## Home, work you can watch, and what's next
 
 `agentos/home.py` (what waits, `/api/home`), `works.py` (live and finished work, `/api/work`, `work_plan`), `nextup.py` (`/api/next`),

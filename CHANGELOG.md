@@ -1,8 +1,19 @@
 # Changelog
 
-## 0.158.1 — 2027-01-01
+## 0.159.1 — 2027-01-02
 
 For developers: `packaging/dev/reel/daily/peak.py` films Highstair for the daily video, with a camera that goes where it is told and several browsers sharing the work, and `box.py` films the Goals box of a real server, putting its stones, coins and books down one by one. Nothing in the app changed.
+
+## 0.159.0 — 2027-01-02
+
+- Setup's first question now reads your sentence for a ready setup. "I'm a freelance marketer and I want more clients" lights up the setup, Start shows its questions and the plan, and Set it up makes it and opens the goal.
+- An answer your sentence already gave is chosen for you, in the page and in `bento intent`.
+- Your first company keeps the desktop you have (Porcelain on a new machine). A second company still gets a look of its own.
+- **Start from what you want.** Asked for as "it all starts with the intent: who are you, what do you want to do … we have built the building blocks, now integrate them based on the user's intent". Say it in a sentence, such as "I'm a freelance marketer and I want more clients". Bento picks the setup that fits, asks at most three short questions and shows one plan: the goal and its steps, the people, the regular work, the services it usually runs on and what can be built later. One yes makes it. This first step is in a terminal (`bento intent`); the setup screens come next.
+- A yes sets things up and permits nothing. The company is new and the one you had is kept. Its missions start switched off, no service is connected, and every permission is still asked where it is used.
+- **A freelance marketer's company**, among the ready ones: campaigns, new business and money, with a Monday plan, a morning ads check, Friday reports, a pipeline, follow-ups and invoices.
+- Words that fit no ready setup make no plan and say so. Building one from your words comes in a later step.
+- **Designs:** `docs/design/intent-first.md` and `docs/design/intent-groundwork.md`, with Google's Drive, Sheets and Docs connectors as tested on 2 January.
 
 ## 0.158.0 — 2027-01-01
 

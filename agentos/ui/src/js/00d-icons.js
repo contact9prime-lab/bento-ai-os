@@ -76,6 +76,7 @@ var UI_ICONS={
   ind_restaurant:'M7 3v5.5a2 2 0 0 0 4 0V3M9 3v18M17 21V3c-2.2 1.2-3.2 3.7-3.2 7.2V14H17',
   ind_realestate:'M4 11.5L12 4l8 7.5M6 10v10h12V10M10 20v-5.5h4V20',
   ind_agency:'M4 8h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM9 8V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13.5h18M11 13.5v1.5h2v-1.5',
+  ind_marketer:'M4 10v4a1 1 0 0 0 1 1h2l6 4V5L7 9H5a1 1 0 0 0-1 1zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11M8 15v3.5a1.5 1.5 0 0 0 3 0V17',
   ind_manufacturing:'M3 20V11l5 3v-3l5 3v-3l5 3V4h3v16zM3 20h18M7 17h2M12 17h2',
   /* the kit (00l-kit.js, docs/design/guidelines.md) */
   k_layout:'M4.5 4h15a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM3.5 9h17M9 9v11',

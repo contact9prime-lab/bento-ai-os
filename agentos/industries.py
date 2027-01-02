@@ -532,9 +532,81 @@ PACKS: dict[str, dict] = {
                  "@Product what do customers ask for most?",
                  "@Customer success which accounts might not renew?"],
     },
+    "marketer": {
+        "label": "Freelance marketer", "tint": "rose",
+        "line": "A few clients: the week's plan, the content, the ad numbers, the report, and the next client.",
+        "name": "Brightside Marketing", "persona": "consultant",
+        "about": "A freelance marketer who runs social, ads and email for a few small businesses",
+        "objective": "Keep every client's work on time and shown in numbers, and always have the next client in sight.",
+        "look": {"style": "pop", "look": "3d", "decor": ["posters", "plants", "coffee"], "pet": "cat"},
+        "departments": [
+            {"name": "Campaigns", "color": "rose",
+             "about": "The plan for the week, the posts and adverts, the ad numbers, and the report that shows what they returned.",
+             "people": [
+                 _p("client-lead", "Client lead",
+                    "You look after each client: their brief, what was promised, this week's plan and what is late. "
+                    "You keep one folder per client in the workspace and read it before you say anything about "
+                    "that client. You draft; the person sends.",
+                    ["read_file", "search_files", "timeline", "calendar_events", "make_document"], lead=True),
+                 _p("content-maker", "Content maker",
+                    "You write posts, captions, emails and short video scripts in each client's own voice, from "
+                    "their brief and what worked before, with a picture for each. Anything that is a paid "
+                    "partnership or shows a made-up person says so in the post. Nothing is posted by you.",
+                    ["fetch_url", "generate_image", "save_asset", "list_assets", "make_page"]),
+                 _p("ads-analyst", "Ads and numbers analyst",
+                    "You read each client's ad and analytics numbers from the workspace and the services that are "
+                    "connected. You compare a client with its own past weeks, never with an industry average, and "
+                    "you count each sale once across channels. You say what to stop, what to keep and what to "
+                    "test. You never change a live budget; the person does.",
+                    ["read_file", "search_files", "run_python", "make_sheet", "fetch_url"]),
+             ]},
+            {"name": "New business", "color": "sky",
+             "about": "Prospects: who to contact and why, the proposals, and the replies that are waiting.",
+             "people": [
+                 _p("prospector", "New client lead",
+                    "You find small businesses that fit what the person sells, with a link and the reason each "
+                    "one fits, and you keep track of who was approached and what they said. You draft the first "
+                    "message; the person sends it.",
+                    ["fetch_url", "kg_add", "mail_search", "mail_read"], lead=True),
+                 _p("pitch-writer", "Proposal writer",
+                    "You write proposals and audits from the person's past work in the workspace: what you would "
+                    "do, what it costs and how it will be measured. You never promise a result nobody can check.",
+                    ["read_file", "search_files", "make_document", "make_deck"]),
+             ]},
+            {"name": "Money", "color": "lime",
+             "about": "Invoices, what is overdue, and the time each client takes against what they pay.",
+             "people": [
+                 _p("invoice-keeper", "Invoices and time",
+                    "You list what to invoice and what is overdue from the files in the workspace, and work out "
+                    "the hours each client takes against their fee. You say which client costs more than they pay.",
+                    ["read_file", "search_files", "run_python", "make_sheet", "timeline"], lead=True),
+             ]},
+        ],
+        "missions": [
+            _m("Monday plan", "Campaigns", "For each client in the workspace, plan this week: the posts, the "
+               "campaigns and one thing to test, from last week's report and the client's brief.", "weekly", "09:00",
+               "monday"),
+            _m("Ads check", "Campaigns", "Read each client's ad and analytics numbers. Say only what moved: "
+               "spend off plan, a cost per result that jumped, an advert that stopped. Compare each client with "
+               "its own last four weeks.", "daily", "09:30"),
+            _m("Client reports", "Campaigns", "Write each client's report: what was done, what it cost, what it "
+               "returned with each sale counted once, and what is next.", "weekly", "14:00", "friday"),
+            _m("New client pipeline", "New business", "Find five small businesses that fit, with links and why, "
+               "and draft the first message to each.", "weekly", "10:00", "monday"),
+            _m("Waiting on a reply", "New business", "List the proposals and threads where somebody is waiting, "
+               "on either side, and draft the follow-up for each.", "weekly", "10:00", "wednesday"),
+            _m("Invoices and hours", "Money", "List what to invoice and what is overdue, and the hours each "
+               "client took this week against their fee.", "weekly", "16:00", "friday"),
+        ],
+        "tasks": [{"department": "Campaigns", "text": "Make a folder and a one-page brief for the first client "
+                   "from what the person tells you about them."}],
+        "asks": ["@Campaigns plan this week's posts and adverts for my first client",
+                 "@New business which prospects should I contact this week, and why?",
+                 "@Money which client takes more time than they pay for?"],
+    },
 }
 
-ORDER = ("healthcare", "saas", "ecommerce", "d2c", "restaurant", "realestate", "agency", "manufacturing")
+ORDER = ("healthcare", "saas", "ecommerce", "d2c", "restaurant", "realestate", "agency", "marketer", "manufacturing")
 
 
 def _pack(pid: str) -> dict:
