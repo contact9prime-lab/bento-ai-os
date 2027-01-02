@@ -21747,6 +21747,62 @@ async def api_industry_install(pid: str, body: dict):
             "lands": made["lands"], "companies": companymod.companies(cfg)}
 
 
+def _intent_words(b: dict) -> dict:
+    """What a page or a terminal says about what it wants set up, each field read alone."""
+    from . import teamlink
+    b = b or {}
+    return {"text": teamlink.plain(b.get("text"), 400, newlines=False),
+            "template": teamlink.plain(b.get("template"), 24, newlines=False).lower(),
+            "answers": {str(k)[:24]: str(v)[:24] for k, v in (b.get("answers") or {}).items()}
+            if isinstance(b.get("answers"), dict) else {},
+            "name": teamlink.plain(b.get("name"), 48, newlines=False)}
+
+
+@app.get("/api/intents")
+async def api_intents():
+    """The ready setups, and what the open company was set up for (intents.py)."""
+    from . import intents
+    return {"ok": True, "templates": intents.catalogue(), "roles": {k: v["label"] for k, v in intents.ROLES.items()},
+            "current": intents.view(state["cfg"])}
+
+
+@app.post("/api/intents/preview")
+async def api_intents_preview(body: dict):
+    """From one sentence: the setup that fits, its few questions, and the card of exactly what a
+    yes would make. Plain code, no AI, and it writes nothing. With nothing fitting, or two that
+    are close, it says so and lists them, and makes no plan."""
+    from . import intents
+    w = _intent_words(body)
+    got = intents.choose(w["text"])
+    tid = w["template"] or got["template"]
+    if not tid:
+        return {"ok": True, "plan": None, "close": got["close"], "templates": intents.catalogue()}
+    try:
+        plan = intents.plan(state["cfg"], state["store"], w["text"], tid, w["answers"], w["name"],
+                            _company_accounts(state["cfg"]), _company_tools())
+    except ValueError as e:
+        return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
+    return {"ok": True, "plan": plan, "close": []}
+
+
+@app.post("/api/intents/start")
+async def api_intents_start(body: dict):
+    """Make what the card showed: a new company from the setup (its desks and missions switched
+    off, holding nothing), its rules, and the goal with the steps that were on the card. It is
+    re-derived here, never taken from the page. A person's door: no agent tool reaches it."""
+    from . import company as companymod, goals as goalsmod, intents
+    cfg, store = state["cfg"], state["store"]
+    w = _intent_words(body)
+    try:
+        made = intents.start(cfg, store, w["text"], w["template"], w["answers"], w["name"], _company_accounts(cfg),
+                             _company_tools(), surface=_client_surface((body or {}).get("surface"), COMPANY_SURFACES))
+    except (ValueError, goalsmod.GoalError) as e:
+        return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
+    cfgmod.save_config(cfg)
+    await _company_changed(spaces=True)
+    return {"ok": True, **made, "companies": companymod.companies(cfg)}
+
+
 @app.put("/api/companies/person")
 async def api_companies_person(body: dict):
     """Seat one of your agents in a department of one of your companies, open or parked

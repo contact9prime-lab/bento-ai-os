@@ -14,6 +14,24 @@ and see Bento understand it. Next they want to see what Bento would set up, say 
 
 They don't want to choose between a goal, a project, an app and a company. Those are our words.
 
+## What must not change
+
+The owner's rule for this work: it uses what is built, and it may only make those parts better.
+
+- **No second path.** A template makes a company through the company's own plan and apply, a goal
+  through the goal's own save, a mission through the flow's own save, a project through the
+  project's own create, an app through App Studio's build, and a connector through the Connectors
+  page. It writes nothing of its own beside them.
+- **The gate is untouched.** A yes to the plan writes no grant. Every step any agent takes is still
+  decided by the gate, still in the ledger, still under quarantine, the ethics check and Oversight.
+  No new tool is given to any agent by this work.
+- **Each part keeps its job.** Chat is where things are changed and talked through. Goals and
+  missions hold where it is going, the schedules, the numbers and the thinking. Projects build what
+  goes online. App Studio builds what runs here. Companies hold the people. Connectors and skills
+  are how the people reach and know things.
+- **Nothing gets worse.** Every existing test stays green, the first-run walk and the ordinary-jobs
+  run are measured before and after, and a machine already set up sees no change it did not ask for.
+
 ## The flow
 
 | Screen | What it asks | What is on it |

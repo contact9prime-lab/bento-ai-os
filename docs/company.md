@@ -41,6 +41,44 @@ It shows the same plan and asks before making anything (`--yes` skips the questi
 With no AI set up, the catalogue fills the plan in as it is, with your company's name
 and description in every persona. The panel says when that happened.
 
+## Start from what you want
+
+You don't have to know which part of Bento to reach for. Say what you want to do, in a sentence:
+
+```
+bento intent "I'm a freelance marketer and I want more clients"
+```
+
+Bento picks the ready setup that fits, asks at most three short questions, and shows one plan:
+
+- **the goal**, when it counts as done, and its first steps, each marked as yours or Bento's,
+- **the company**: its departments and people,
+- **the regular work**, each piece switched off until you switch it on,
+- **the services** this kind of work usually runs on, and whether each is set up here,
+- **what can be built later**, such as a project for each client or a small app,
+- **the rules** everybody in that company works by.
+
+Say yes and it is made as a new company, with the goal in Goals. The company you had is kept as
+it is.
+
+![bento intent in a terminal: the plan for a freelance marketer, then set up](screenshots/intent-terminal.png)
+
+A yes sets things up. It permits nothing: no mission is switched on, no service is connected,
+nothing is posted, sent or spent, and every permission is still asked where it is used.
+
+The first step of each goal is yours, because Bento needs something to go on. For the marketer it
+is "Tell Bento about your first client". Once you have, Bento's own steps start.
+
+```
+bento intent list                                  # the ready setups
+bento intent "I run a shop" --template ecommerce   # name the setup yourself
+bento intent "I run ads for clients" --answer first=clients --yes
+bento intent show                                  # what this company was set up for
+```
+
+If your words fit no ready setup, Bento says so and makes nothing. Building a setup from your
+words, and the same plan in the setup screens, are the next steps.
+
 ## Start from an industry
 
 If your business is one of these, you don't have to describe it. Bento has a ready company for
@@ -56,6 +94,7 @@ every day or week, and an office that looks the part:
 | Restaurant or café | Kitchen, Front of house, Marketing, Finance | The order list, tomorrow's covers, posts for the specials, the week's numbers, review replies |
 | Real estate agency | Listings, Leads, Deals | New matches for buyers and tenants, viewing feedback, deal deadlines, price reviews |
 | Agency or consultancy | Delivery, New business, Finance | Client status notes, the pipeline, invoices and margins |
+| Freelance marketer | Client work, New clients, Money | The Monday plan, the morning ads check, Friday reports, the pipeline, who is waiting on a reply, invoices and hours |
 | Small manufacturer | Production, Quality, Supply, Sales | The production plan, defect review, material cover, order promises, machines due for service |
 
 Open **Settings → Companies → New company**, the Office's **▦ Company** panel, or setup's

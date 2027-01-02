@@ -7587,6 +7587,94 @@ def _make_cli(args):
         sys.exit(0 if out.startswith("[saved") else 1)
 
 
+def _intent_cli(args):
+    """`bento intent` — start from what you want (intents.py): say it in a sentence, answer at most
+    three questions, read the plan, say yes. Through the running server when one answers (it holds
+    the config in memory), straight to the files when none does."""
+    from . import config as _cfgmod
+    from . import intents
+    cfg, store = _open_store(getattr(args, "user", ""))
+    port = int(cfg.get("port") or 8321)
+    up = _server_answers(port)
+    words = " ".join(args.words or []).strip()
+    if words.lower() in ("list", "templates"):
+        print(intents.text_list())
+        return
+    if not words or words.lower() == "show":
+        v = intents.view(cfg)
+        if not v:
+            print("This company wasn't set up from a sentence. Say what you want to do:\n"
+                  '  bento intent "I run a shop and want to keep my stock right"\n\n' + intents.text_list())
+            return
+        print(f"“{v['text']}”\n  {v['label']}: {intents.ROLES[v['role']]['label']}")
+        return
+    tid = (args.template or "").lower()
+    if not tid:
+        got = intents.choose(words)
+        tid = got["template"]
+        if not tid and got["close"]:
+            print("Two ready setups are close. Say which with --template:")
+            for m in got["close"]:
+                print(f"  {m['id']:<14} {m['label']}: {m['line']}")
+            sys.exit(1)
+        if not tid:
+            print("No ready setup fits that yet. Building one from your words isn't in this version.\n\n"
+                  + intents.text_list())
+            sys.exit(1)
+    answers = dict(a.split("=", 1) for a in (args.answer or []) if "=" in a)
+    try:
+        qs = intents.questions(tid)
+    except ValueError as e:
+        print(f"✗ {e}")
+        sys.exit(1)
+    if sys.stdin.isatty() and not args.yes:
+        for q in qs:
+            if q["id"] in answers:
+                continue
+            print(f"\n{q['ask']}")
+            for i, (v, label) in enumerate(q["options"], 1):
+                print(f"  {i}. {label}")
+            pick = input(f"  [1-{len(q['options'])}, Enter for 1] ").strip()
+            answers[q["id"]] = q["options"][int(pick) - 1][0] if pick.isdigit() and 0 < int(pick) <= len(q["options"]) else q["default"]
+    body = {"text": words, "template": tid, "answers": answers, "name": args.name or "", "surface": _cli_surface()}
+    if up:
+        d = _api_call(port, "/api/intents/preview", "POST", body)
+        if d.get("error"):
+            print(f"✗ {d['error']}")
+            sys.exit(1)
+        plan = d["plan"]
+    else:
+        try:
+            plan = intents.plan(cfg, store, words, tid, answers, body["name"], {"mail": False, "calendar": False})
+        except ValueError as e:
+            print(f"✗ {e}")
+            sys.exit(1)
+    print("\n" + intents.text_plan(plan))
+    if not plan["fits"]:
+        print("\n✗ It doesn't fit here: " + (plan["notes"][-1] if plan["notes"] else "nothing to make"))
+        sys.exit(1)
+    if not args.yes:
+        if not sys.stdin.isatty() or input("\nSet it up? [y/N] ").strip().lower() not in ("y", "yes"):
+            print("  Nothing was changed.")
+            return
+    if up:
+        made = _api_call(port, "/api/intents/start", "POST", body)
+        if made.get("error"):
+            print(f"✗ {made['error']}")
+            sys.exit(1)
+    else:
+        from . import goals as _goals
+        try:
+            made = intents.start(cfg, store, words, tid, answers, body["name"], {"mail": False, "calendar": False},
+                                 surface=body["surface"])
+        except (ValueError, _goals.GoalError) as e:
+            print(f"✗ {e}")
+            sys.exit(1)
+        _cfgmod.save_config(cfg)
+    print(f"\n✓ {made['company']['name']} is open, with the goal “{made['goal']['title']}”.")
+    print("  Its missions are switched off until you switch them on. Next: bento goals")
+
+
 def _company_cli(args):
     """`bento company` — the company from a terminal: its departments with the same
     counts the Office's cards show, the task board, the catalogue, setting it up from a
@@ -15890,6 +15978,13 @@ def main():
     p_mk.add_argument("--style", default="", help="document: report, letter or plain")
     p_mk.add_argument("--pdf", action="store_true", help="a PDF as well")
     p_mk.add_argument("--user", default="", help="whose workspace, on a machine with users")
+    p_int = verb("intent", help="start from what you want: one sentence, a plan, one yes")
+    p_int.add_argument("words", nargs="*", help='what you want to do, in a sentence · list · show')
+    p_int.add_argument("--template", default="", help="use this ready setup (see: bento intent list)")
+    p_int.add_argument("--answer", action="append", default=[], metavar="ID=VALUE", help="answer a question ahead")
+    p_int.add_argument("--name", default="", help="what to call the company")
+    p_int.add_argument("--yes", action="store_true", help="do not ask before setting it up")
+    p_int.add_argument("--user", default="", help="whose, on a machine with users")
     p_co = verb("company", help="your company: departments of agents, set up from a sentence, and their work")
     p_co.add_argument("action", nargs="?", default="show",
                       choices=["show", "list", "templates", "industries", "industry", "route", "handoffs",
@@ -16628,6 +16723,8 @@ def main():
         _team_cli(args)
     elif args.cmd == "avatar":
         _avatar_cli(args)
+    elif args.cmd == "intent":
+        _intent_cli(args)
     elif args.cmd == "company":
         _company_cli(args)
     elif args.cmd == "pool":
