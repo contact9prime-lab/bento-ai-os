@@ -42,7 +42,7 @@ const SAID = "I'm a freelance marketer and I want more clients";
   await p.locator('#ob-outcome .k-bar button', { hasText: /^Start$/ }).click();
   await p.waitForSelector('#ob-outcome .k-card.on', { timeout: 15000 });
   await snap('3-card', 1500);
-  const heard = await p.locator('#ob-outcome .k-sec .k-card.on').allTextContents();
+  const heard = await p.locator('#ob-outcome .k-grid button.k-card.on').allTextContents();
   // the rest of the card, a screen at a time
   const scroller = await p.evaluateHandle(() => { let e = document.querySelector('#ob-outcome');
     while (e && !(e.scrollHeight > e.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(e).overflowY))) e = e.parentElement; return e; });
