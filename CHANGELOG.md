@@ -2,6 +2,10 @@
 
 ## 0.159.2 — 2027-01-02
 
+- **Setting up a company asks first.** When your sentence fits no ready setup, setup asks what kind of work it is
+  and then the setup's own questions, where before it drafted a company from the one line. Every plan now also
+  asks what Bento should make first: a website for the company (a landing page project) and each app, as ticks.
+  A tick is your own message to Bento in Chat after the yes, so a project still shows its card first.
 - **"Set it up" on Home no longer answers "that isn't next any more".** The first press opened the page to
   finish and put the offer away, but the card stayed, so each press after it was refused. An offer that only
   opens a page now stays until the thing is made, and pressing again opens the page again.

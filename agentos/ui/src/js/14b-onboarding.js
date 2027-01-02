@@ -487,10 +487,11 @@ var OB_WIRE={
     /* A ready setup for this kind of work (intents.py): said under the sentence as soon as it fits, and Start
        opens its card. A card they tapped themselves is their answer and wins. */
     const fit=kStack(),fits=p=>{st.fit=p||null;fit.replaceChildren(...(p?[kNote('Bento has a ready setup for this: '+p.template.label+'. Start shows the plan before anything is made.','ok')]:[]))};
-    const card=()=>intentDraw(box,st.text.trim(),{plan:st.fit,back:()=>{OB_WIRE.outcome(s)},done:made=>{
+    const card=()=>intentDraw(box,st.text.trim(),{plan:st.fit,back:()=>{OB_WIRE.outcome(s)},
+      other:()=>{OB.begin='company';OB.open='company';obRender()},done:made=>{
       if(obFirst())obDoneNow();else obClose();intentLanded(made)}});
     const cards=kStack(),go=kBtn('Start',async()=>{
-      if(st.fit&&!st.mine&&st.text.trim()){
+      if((st.fit&&!st.mine||st.kind==='company')&&st.text.trim()){      // a company always asks first: which kind of work, then its questions
         go.disabled=true;
         try{OB.state=await apiJSON('/api/onboarding/outcome',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'company',text:st.text,all:OB.all})})}catch(e){}
         return card()}
