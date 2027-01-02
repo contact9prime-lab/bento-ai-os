@@ -1,8 +1,17 @@
 # Changelog
 
-## 0.159.1 — 2027-01-02
+## 0.159.2 — 2027-01-02
 
 For developers: `packaging/dev/reel/daily/peak.py` films Highstair for the daily video, with a camera that goes where it is told and several browsers sharing the work, and `box.py` films the Goals box of a real server, putting its stones, coins and books down one by one. Nothing in the app changed.
+
+## 0.159.1 — 2027-01-02
+
+Two things a test run with the real Claude Code found in a setup made from one sentence.
+
+- **The people who work with a service can use it.** A setup named its services on the card and gave them to nobody, so with Supermetrics connected the Campaigns department answered that it had no tool for the numbers. Now the departments that work with a service hold it, and the card says which. It is still no permission: nothing is connected by the setup, and every call is decided where it is made.
+- **The plan page says what each part does.** It opens with a count of each thing, then one card each for Goals, Company, Missions, App Studio, Projects, Connectors and Rules. An app you tick is built right after your yes.
+- **A new account doesn't open on the last person's windows.** One browser kept one list of open windows for everybody, so a new account opened on the page the admin before it had left. Windows are kept per account now, and signing in as somebody else clears what the last person left.
+- **A goal's step that says it isn't finished stays open.** A department handed back "This step isn't done", and the step was ticked because the run had ended well. Bento now reads what the work says of itself. Such a step is tried again the next day, and then said.
 
 ## 0.159.0 — 2027-01-02
 

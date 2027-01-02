@@ -133,6 +133,8 @@ T: dict[str, dict] = {
         "when": {"channels=all": ("supermetrics", "meta-ads", "google-ads", "higgsfield"),
                  "channels=ads": ("supermetrics", "meta-ads", "google-ads"),
                  "channels=social": ("higgsfield",)},
+        "uses": {"supermetrics": ("Campaigns",), "meta-ads": ("Campaigns",), "google-ads": ("Campaigns",),
+                 "canva": ("Campaigns",), "higgsfield": ("Campaigns",)},
         "projects": ("One project for each client, with its own brief and folder",),
         "apps": (("Client tracker", "Every client, their fee, what is due this week and what is late."),
                  ("Client report page", "One page per client that you can send them: what was done and what it returned.")),
@@ -451,6 +453,36 @@ def services(cfg: dict, tid: str, ans: dict, accounts: dict | None = None) -> li
     return [_service(cfg, s, accounts) for s in ids if s in ACCOUNTS or s in companymod.KIT_MCP]
 
 
+def who_uses(tid: str, sid: str, departments) -> list[str]:
+    """The departments whose people work with a service: the ones the setup names, else all of them."""
+    names = [str(d.get("name") or "") for d in departments or [] if isinstance(d, dict)]
+    want = (_t(tid).get("uses") or {}).get(sid)
+    return [n for n in names if not want or n in want]
+
+
+def lend(cfg: dict, store, tid: str, service_ids) -> list[dict]:
+    """Put each service on the card in the hands of the people who work with it, as `mcp:<id>` on their own
+    tool list (projects._equip's way). It is sight and no permission: the entry turns into that server's tools
+    only while it is connected (flows.expand_mcp), and every call is still the gate's to decide. Found by the
+    test run: with Supermetrics connected, Campaigns answered that nobody had been given its tool."""
+    out = []
+    ids = [s for s in service_ids if s in companymod.KIT_MCP]
+    for d in (cfg.get("office") or {}).get("departments") or []:
+        if not isinstance(d, dict):
+            continue
+        mine = [s for s in ids if d.get("name") in who_uses(tid, s, [d])]
+        for m in d.get("members") or []:
+            a = store.get_subagent(m)
+            if not a or not mine:
+                continue
+            tools = list(a.get("tools") or [])
+            new = tools + [f"mcp:{s}" for s in mine if f"mcp:{s}" not in tools]
+            if new != tools:
+                store.save_subagent({**a, "tools": new})
+                out.append({"agent": m, "department": d.get("name"), "services": mine})
+    return out
+
+
 def plan(cfg: dict, store, text: str, template: str = "", answers=None, name: str = "",
          accounts: dict | None = None, tools: list[str] | None = None) -> dict:
     """The card: exactly what `start` would make from these words and answers. Writes nothing."""
@@ -478,7 +510,8 @@ def plan(cfg: dict, store, text: str, template: str = "", answers=None, name: st
         "goal": {"title": goal["title"], "target": goal["target"],
                  "steps": [{"title": s["title"], "detail": s.get("detail") or "",
                             "by": "you" if s["kind"] != "work" else (s.get("owner") or "Bento"), "kind": s["kind"]} for s in steps]},
-        "services": services(cfg, tid, ans, accounts),
+        "services": [{**sv, "who": who_uses(tid, sv["id"], pv["departments"]) if sv["id"] in companymod.KIT_MCP else []}
+                     for sv in services(cfg, tid, ans, accounts)],
         "projects": list(t.get("projects") or ()),
         "apps": [{"name": a, "what": w} for a, w in (t.get("apps") or ())],
         "rules": list(t.get("rules") or ()), "first": t["first"],
@@ -500,6 +533,7 @@ def start(cfg: dict, store, text: str, template: str = "", answers=None, name: s
                               objective=p["text"])
     if p["rules"]:
         companymod.update_profile(cfg, "", {"principles": p["rules"]})
+    lent = lend(cfg, store, tid, [sv["id"] for sv in p["services"]])
     cfg["company"]["intent"] = {"text": p["text"], "template": tid, "role": p["role"], "answers": p["answers"],
                                 "at": time.time()}
     g = _goal(tid, p["answers"])
@@ -510,7 +544,7 @@ def start(cfg: dict, store, text: str, template: str = "", answers=None, name: s
     return {"company": made["company"], "made": made.get("made") or [], "desks": made.get("desks") or [],
             "goal": {"id": got["goal"]["id"], "title": got["goal"]["title"]}, "dropped": got["dropped"],
             "asks": made.get("asks") or [], "services": p["services"], "projects": p["projects"], "apps": p["apps"],
-            "first": p["first"], "lands": p["lands"]}
+            "first": p["first"], "lands": p["lands"], "lent": lent}
 
 
 def view(cfg: dict) -> dict:
@@ -548,7 +582,8 @@ def text_plan(p: dict) -> str:
         out += [f"  {m['title']} ({m['department']})" for m in p["missions"]]
     if p["services"]:
         out += ["", "Services this work usually runs on:"]
-        out += [f"  {'✓' if s['ready'] else '·'} {s['name']}: {s['why']}" + ("" if s["ready"] else f" ({s['how']})")
+        out += [f"  {'✓' if s['ready'] else '·'} {s['name']}: {s['why']}" + (f", for {', '.join(s['who'])}" if s.get("who") else "")
+                + ("" if s["ready"] else f" ({s['how']})")
                 for s in p["services"]]
     if p["projects"] or p["apps"]:
         out += ["", "Can be built when you want it:"]
