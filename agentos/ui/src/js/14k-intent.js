@@ -28,7 +28,7 @@ function intentCard(p,st,redo){
   const want=first.filter(f=>f.value==='site'?st.site:st.build[f.value.slice(4)]).map(f=>f.value);
   const pick=kStack(...first.map(f=>kCard({},kCheck(f.title,want.includes(f.value),v=>{if(f.value==='site')st.site=v;else st.build[f.value.slice(4)]=v;redo(true)}),kText(f.body))));
   return kStack(
-    kSec({title:'Here\u2019s what Bento will set up',sub:p.template.label+' \u00b7 \u201c'+p.text+'\u201d'},
+    kSec({title:'Here\u2019s what Bento will set up',sub:(p.drafted?'Worked out for you'+(p.template.label&&p.template.label!=='Worked out for you'?': '+p.template.label:''):p.template.label)+' \u00b7 \u201c'+p.text+'\u201d'},
       kGrid(120,kStat('1','goal'),kStat(String(p.people),'people'),kStat(String(ms.length),'missions, off'),kStat(String(apps.length),apps.length===1?'app':'apps'),kStat(String(sv.length),'services named'))),
     qs.length?kSec({title:'A few things first',sub:'Your answers change the plan below.'},...qs):null,
     first.length?kSec({title:'What should Bento make first?',sub:'Tick what you want started right after your yes. You can ask for the rest any time.'},pick):null,
@@ -61,10 +61,41 @@ async function intentDraw(box,text,o){
     if(seq!==INTENT.seq)return;
     st.plan=d.plan;st.close=d.close||[];st.kinds=d.templates||st.kinds||[];paint();
   };
+  /* Nothing ready fits: the AI works it out. It says what it understood and asks what it has to check; the
+     answers go back and it drafts the whole setup. With no AI answering, the ready setups are offered to pick from. */
+  const work=async()=>{
+    box.replaceChildren(kInline(kNote('Bento is working out what this needs\u2026')));
+    const seq=++INTENT.seq;let c;
+    try{c=await intentApi('/api/intents/check',{text})}catch(e){c={check:null}}
+    if(seq!==INTENT.seq)return;
+    if(!c.check){st.noAI=true;return paint()}
+    st.chk=c;st.said={};(c.questions||[]).forEach(q=>{st.said[q.id]=q.default});
+    if(!(c.questions||[]).length)return draft();
+    asks();
+  };
+  const asks=()=>{
+    const c=st.chk,more={};
+    box.replaceChildren(kInline(
+      kSec({title:'A few things to check',sub:c.understood||('\u201c'+text+'\u201d')},
+        ...c.questions.map(q=>kStack(kText(q.ask,true),
+          kChoices(q.options.map(o=>({value:o[0],title:o[0]===q.default?o[1]+' (suggested)':o[1]})),st.said[q.id],v=>{st.said[q.id]=v;asks()},150),
+          kInput({placeholder:'Or say it your way',max:80,value:more[q.id]||'',on:v=>{more[q.id]=v;if(v.trim())st.said[q.id]=v.trim()}})))),
+      kBar({stay:true},kBtn('Make the plan',draft,{kind:'primary',icon:'sparkles'}),o.back?kBtn('Back',o.back,{kind:'quiet'}):null)));
+  };
+  const draft=async()=>{
+    box.replaceChildren(kInline(kNote('Bento is drafting the setup: the people, the goal, the missions and what to build. This can take a minute.')));
+    const seq=++INTENT.seq;let d;
+    try{d=await intentApi('/api/intents/draft',{text,check:st.chk&&st.chk.check,answers:st.said||{}})}
+    catch(e){if(seq===INTENT.seq)box.replaceChildren(kInline(kNote(e.message,'err'),kBar({},kBtn('Try again',draft,{}),o.back?kBtn('Back',o.back,{kind:'quiet'}):null)));return}
+    if(seq!==INTENT.seq)return;
+    if(!d.plan){st.noAI=true;return paint()}
+    st.plan=d.plan;paint();
+  };
   const redo=only=>{if(only)return paint();Object.keys(st.answers).forEach(k=>{st.touched[k]=1});load()};
   const go=async b=>{
     if(st.busy)return;st.busy=true;b.disabled=true;let made;
-    try{made=await intentApi('/api/intents/start',{text,template:st.plan.template.id,answers:{...st.plan.answers,...st.answers},surface:'gui'})}
+    try{made=st.plan.draft?await intentApi('/api/intents/made',{draft:st.plan.draft,surface:'gui'})
+      :await intentApi('/api/intents/start',{text,template:st.plan.template.id,answers:{...st.plan.answers,...st.answers},surface:'gui'})}
     catch(e){st.busy=false;b.disabled=false;return toast(e.message,{kind:'err'})}
     made.build=(st.plan.apps||[]).filter(a=>st.build&&st.build[a.name]);
     made.site_now=st.site&&st.plan.site||null;
@@ -72,17 +103,20 @@ async function intentDraw(box,text,o){
   };
   const paint=()=>{
     const p=st.plan;
-    if(!p){                                   // nothing fits, or two do: ask what kind of work it is
+    if(!p&&!st.noAI&&!o.template)return work();   // nothing ready fits: the AI works it out
+    if(!p){                                   // no AI answered: the ready setups, to pick from
       const kinds=(st.close&&st.close.length?st.close:st.kinds||[]).map(t=>({value:t.id,title:t.label,body:t.line}));
       box.replaceChildren(kInline(
-        kSec({title:'What kind of work is this?',sub:'\u201c'+text+'\u201d could be a few things. Pick the closest and Bento asks the rest.'},
-          kChoices(kinds,'',v=>{o.template=v;box.replaceChildren(kInline(kNote('Reading what you said\u2026')));load()},210)),
+        kNote('Bento\u2019s AI didn\u2019t answer just now, so here are the ready setups.','warn'),
+        kSec({title:'What kind of work is this?',sub:'Pick the closest to \u201c'+text+'\u201d and Bento asks the rest.'},
+          kChoices(kinds,'',v=>{o.template=v;st.noAI=false;box.replaceChildren(kInline(kNote('Reading what you said\u2026')));load()},210)),
         kBar({stay:true},o.other?kBtn('None of these. Draft a company from my words',o.other,{}):null,o.back?kBtn('Back',o.back,{kind:'quiet'}):null)));
       return}
     const yes=kBtn('Set it up',()=>go(yes),{kind:'primary',icon:'check'});
+    const again=p.draft?kBtn('Ask me again',work,{}):null;
     if(!p.fits)yes.disabled=true;
     const keep=box.scrollTop,par=box.closest('.ob-pane,.k-page')||box,at=par.scrollTop;
-    box.replaceChildren(kInline(intentCard(p,st,redo),kBar({stay:true},yes,o.back?kBtn('Back',o.back,{kind:'quiet'}):null)));
+    box.replaceChildren(kInline(intentCard(p,st,redo),kBar({stay:true},yes,again,o.back?kBtn('Back',o.back,{kind:'quiet'}):null)));
     box.scrollTop=keep;par.scrollTop=at;
   };
   if(st.plan)paint();else{box.replaceChildren(kInline(kNote('Reading what you said\u2026')));await load()}

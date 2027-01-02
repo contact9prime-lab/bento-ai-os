@@ -21803,6 +21803,96 @@ async def api_intents_start(body: dict):
     return {"ok": True, **made, "companies": companymod.companies(cfg)}
 
 
+_INTENT_DRAFTS: dict[str, dict] = {}     # id -> {"uid", "check" or "draft", "dropped", "at"}: a setup the AI worked out, kept until the yes
+INTENT_DRAFT_TTL = 3600
+
+
+def _intent_keep(kind: str, what: dict) -> str:
+    now = time.time()
+    for k in [k for k, d in _INTENT_DRAFTS.items() if now - d["at"] > INTENT_DRAFT_TTL]:
+        _INTENT_DRAFTS.pop(k, None)
+    tok = secrets.token_urlsafe(12)
+    _INTENT_DRAFTS[tok] = {"uid": usersmod.current() or "", "kind": kind, "at": now, **what}
+    return tok
+
+
+def _intent_kept(tok, kind: str) -> dict | None:
+    d = _INTENT_DRAFTS.get(str(tok or "")[:40])
+    return d if d and d["kind"] == kind and d["uid"] == (usersmod.current() or "") else None
+
+
+async def _intent_ask(system: str, prompt: str, timeout: float) -> tuple[str, str]:
+    text, _who, why = await execmod.ask_fenced(state["cfg"], state["toolbox"], [{"role": "system", "content": system},
+                                                                              {"role": "user", "content": prompt}],
+                                               principal=Principal("system", "intent"), timeout=timeout)
+    return ("" if why else text), why
+
+
+@app.post("/api/intents/check")
+async def api_intents_check(body: dict):
+    """For a sentence no ready setup fits: the AI reads it and what this machine has, says what it understood and
+    asks what it still has to check (intentmade.py). No tools, and nothing is written. With no answer from the
+    AI, `questions` is None and the page offers the ready setups."""
+    from . import intentmade
+    cfg, store = state["cfg"], state["store"]
+    w = _intent_words(body)
+    if len(w["text"]) < 4:
+        return JSONResponse({"ok": False, "error": "say what you want in a sentence"}, status_code=400)
+    h = intentmade.have(cfg, store, _company_accounts(cfg))
+    raw, why = await _intent_ask(intentmade.SYSTEM, intentmade.check_prompt(w["text"], h), 120)
+    chk = intentmade.read_check(raw) if raw else None
+    if not chk:
+        return {"ok": True, "check": None, "why": why or "the answer couldn't be read"}
+    return {"ok": True, "check": _intent_keep("check", {"check": chk, "text": w["text"]}), **chk}
+
+
+@app.post("/api/intents/draft")
+async def api_intents_draft(body: dict):
+    """With the answers: the whole setup drafted by the AI, read field by field, and the card of exactly what a
+    yes would make. The draft is kept here and named by an id. Nothing is made."""
+    from . import intentmade
+    cfg, store, b = state["cfg"], state["store"], body or {}
+    kept = _intent_kept(b.get("check"), "check")
+    w = _intent_words(b)
+    text = (kept or {}).get("text") or w["text"]
+    if len(text) < 4:
+        return JSONResponse({"ok": False, "error": "say what you want in a sentence"}, status_code=400)
+    chk = (kept or {}).get("check")
+    answered = intentmade.clean_answers(chk, b.get("answers"))
+    accounts, tools = _company_accounts(cfg), _company_tools()
+    h = intentmade.have(cfg, store, accounts)
+    system, prompt = intentmade.build_prompt(text, answered, h, tools)
+    raw, why = await _intent_ask(system, prompt, 300)
+    draft, dropped = intentmade.read_build(raw, text, h, tools) if raw else (None, [])
+    if not draft:
+        return {"ok": True, "plan": None, "why": why or "the answer couldn't be read"}
+    draft.update(answered=answered, kind=(chk or {}).get("kind") or "", understood=(chk or {}).get("understood") or "")
+    try:
+        plan = await asyncio.to_thread(intentmade.card, cfg, store, draft, accounts, tools, dropped)
+    except ValueError as e:
+        return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
+    return {"ok": True, "plan": {**plan, "draft": _intent_keep("draft", {"draft": draft})}}
+
+
+@app.post("/api/intents/made")
+async def api_intents_made(body: dict):
+    """The yes to a drafted setup: made from the draft this server kept, once. A person's door: no agent tool."""
+    from . import company as companymod, goals as goalsmod, intentmade
+    cfg, store, b = state["cfg"], state["store"], body or {}
+    kept = _intent_kept(b.get("draft"), "draft")
+    if not kept:
+        return JSONResponse({"ok": False, "error": "that plan isn't kept any more. Ask for it again."}, status_code=404)
+    _INTENT_DRAFTS.pop(str(b.get("draft"))[:40], None)
+    try:
+        made = intentmade.start(cfg, store, kept["draft"], _company_accounts(cfg), _company_tools(),
+                                surface=_client_surface(b.get("surface"), COMPANY_SURFACES))
+    except (ValueError, goalsmod.GoalError) as e:
+        return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
+    cfgmod.save_config(cfg)
+    await _company_changed(spaces=True)
+    return {"ok": True, **made, "companies": companymod.companies(cfg)}
+
+
 @app.put("/api/companies/person")
 async def api_companies_person(body: dict):
     """Seat one of your agents in a department of one of your companies, open or parked

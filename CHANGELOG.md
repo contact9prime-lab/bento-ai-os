@@ -2,10 +2,15 @@
 
 ## 0.159.2 — 2027-01-02
 
-- **Setting up a company asks first.** When your sentence fits no ready setup, setup asks what kind of work it is
-  and then the setup's own questions, where before it drafted a company from the one line. Every plan now also
-  asks what Bento should make first: a website for the company (a landing page project) and each app, as ticks.
-  A tick is your own message to Bento in Chat after the yes, so a project still shows its card first.
+- **Bento works the setup out itself.** When your sentence fits no ready setup, the AI reads what you want and
+  what this computer has, says back what it understood, and asks only what it still has to check, up to three
+  questions with a suggested answer each. Then it drafts the whole setup: the company and its people, the goal
+  and its first steps, the missions, the apps, whether a website is worth starting, the services the work runs
+  on, and the rules. Code reads every part of that draft, and what it drops is named on the card. A yes makes
+  exactly what the card showed. Missions still start switched off and nothing is connected, sent or spent.
+  If the AI doesn't answer, you pick from the ready setups.
+- **Every plan asks what Bento should make first**: a website for the company and each app, as ticks. A tick is
+  your own message to Bento in Chat after the yes, so a project still shows its card first.
 - **"Set it up" on Home no longer answers "that isn't next any more".** The first press opened the page to
   finish and put the offer away, but the card stayed, so each press after it was refused. An offer that only
   opens a page now stays until the thing is made, and pressing again opens the page again.

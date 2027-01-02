@@ -85,6 +85,22 @@ bento intent show                                  # what this company was set u
 If your words fit no ready setup, Bento says so and makes nothing. Building a setup from your
 words, and the same plan in the setup screens, are the next steps.
 
+### When no ready setup fits
+
+The ready setups cover a few kinds of work. For anything else Bento's AI works the setup out. It reads your
+sentence and what this computer has (the services that are connected, the accounts you've signed in to), says
+back what it understood, and asks what it still needs to check: up to three questions, each with a suggested
+answer you can keep or change. Then it drafts the whole setup and shows you the same card: the company and its
+people, the goal and its first steps, the missions, the apps, and the services the work runs on.
+
+The AI only proposes. Bento reads each part of the draft before it reaches the card, and anything it had to
+drop is named there. Your yes makes what the card showed. Missions start switched off, no service is connected
+by it, and each permission is still asked where it's used. Ask me again drafts it once more.
+
+Every card also asks what Bento should make first: a website for the company, and each app. A tick sends the
+request to Bento in Chat after your yes, in your name.
+
+
 ## Start from an industry
 
 If your business is one of these, you don't have to describe it. Bento has a ready company for
