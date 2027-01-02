@@ -10526,9 +10526,9 @@ COMPANY_SWITCH_SCHEMAS = [{
         "about": {"type": "string", "description": "one line: what the business is"},
         "objective": {"type": "string", "description": "what the person wants from it, in their words"},
         "industry": {"type": "string", "enum": list(_industries.ORDER),
-                     "description": "start from a ready industry pack (departments, people and missions, "
-                                    "all switched off) when the business is one of these; leave out for "
-                                    "an empty company"}},
+                     "description": "start from a ready pack (departments, people and missions, all "
+                                    "off) when the business is one of these; leave out for an empty "
+                                    "company"}},
         "required": ["name"]},
 }]
 COMPANY_SWITCH_SCHEMAS.append({

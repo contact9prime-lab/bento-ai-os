@@ -26,6 +26,8 @@ KIT_APPS = {
     "27e-projects.js": "pj-",
     "17b-kg.js": "kg-",
     # Missions: its list and catalogue, one mission, flows, history, shortcuts and hot corners
+    # start from what you want: the questions and the card
+    "14k-intent.js": "itn-",
     "27i-phonenews.js": "nw-",
     "27i-goalthink.js": "gth-",
     "14i-goalmission.js": "gms-",

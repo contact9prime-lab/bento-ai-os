@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.159.0 — 2027-01-02
+
+- Setup's first question now reads your sentence for a ready setup. "I'm a freelance marketer and I want more clients" lights up the setup, Start shows its questions and the plan, and Set it up makes it and opens the goal.
+- An answer your sentence already gave is chosen for you, in the page and in `bento intent`.
+- Your first company keeps the desktop you have (Porcelain on a new machine). A second company still gets a look of its own.
+- **Start from what you want.** Asked for as "it all starts with the intent: who are you, what do you want to do … we have built the building blocks, now integrate them based on the user's intent". Say it in a sentence, such as "I'm a freelance marketer and I want more clients". Bento picks the setup that fits, asks at most three short questions and shows one plan: the goal and its steps, the people, the regular work, the services it usually runs on and what can be built later. One yes makes it. This first step is in a terminal (`bento intent`); the setup screens come next.
+- A yes sets things up and permits nothing. The company is new and the one you had is kept. Its missions start switched off, no service is connected, and every permission is still asked where it is used.
+- **A freelance marketer's company**, among the ready ones: campaigns, new business and money, with a Monday plan, a morning ads check, Friday reports, a pipeline, follow-ups and invoices.
+- Words that fit no ready setup make no plan and say so. Building one from your words comes in a later step.
+- **Designs:** `docs/design/intent-first.md` and `docs/design/intent-groundwork.md`, with Google's Drive, Sheets and Docs connectors as tested on 2 January.
+
 ## 0.158.0 — 2027-01-01
 
 - **A security check of everything added since 4 December, and a check of every guide.** Asked for as "check if all the documentation has been updated and security wise everything is perfect". Nothing was found for somebody with no account. Twelve things were found past that, and all are fixed: [the check](docs/security-audit-2027-01.md).

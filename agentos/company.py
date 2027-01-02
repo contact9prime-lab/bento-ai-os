@@ -2905,11 +2905,14 @@ def _put_look(co: dict, d: dict) -> dict:
 
 def first_look(cfg: dict, co: dict) -> dict | None:
     """The look a company gets the first time it is opened, so that changing company is seen: a scene and a
-    theme no other company of theirs has. None when it has a look, or was open before and is as they left it."""
+    theme no other company of theirs has. None when it has a look, or was open before and is as they left it.
+    A person's only company keeps the desktop they have (Porcelain for somebody new): there is nothing to tell it from."""
     d = desktop_of(co)
     if d["kept"] or d["scene"] or d["theme"] or d["scenes"]:
         return None
     worn = [c for c in companies(cfg) if c["id"] != str((co or {}).get("id") or "")]
+    if not worn:                                                # their only company: the desktop stays as they have it
+        return {**d, "kept": True}
     scenes = {s for w in worn for s in (w["scene"], *w["scenes"].values())}
     themes = {w["theme"] for w in worn}
     scene = next((s for s in FIRST_SCENES if s not in scenes), FIRST_SCENES[len(worn) % len(FIRST_SCENES)])

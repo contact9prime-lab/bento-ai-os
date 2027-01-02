@@ -41,7 +41,8 @@ def look(cfg, cid):
 def test_two_companies_never_look_the_same_and_each_comes_back_as_it_was_left(w):
     cfg, store, paper, clay = w
     a, b = look(cfg, paper), look(cfg, clay)
-    assert a["theme"] and b["theme"] and a["theme"] != b["theme"] and a["scenes"] != b["scenes"]
+    assert a["theme"] == "" and a["scenes"] == {} and a["kept"], "their first company keeps the desktop they have"
+    assert b["theme"] and b["scenes"], "the second one is told apart"
     company.set_desktop(cfg, clay, {"scene": "goals", "desk": "2"})
     company.set_desktop(cfg, clay, {"theme": "field"})
     company.switch(cfg, store, paper)

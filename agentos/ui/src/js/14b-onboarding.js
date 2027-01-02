@@ -484,7 +484,16 @@ var OB_WIRE={
     const box=$('#ob-outcome');if(!box)return;
     const was=((OB.state||{}).outcome)||{},st={kind:was.kind||'',text:was.text||'',mine:!!was.kind};
     let t=0;
+    /* A ready setup for this kind of work (intents.py): said under the sentence as soon as it fits, and Start
+       opens its card. A card they tapped themselves is their answer and wins. */
+    const fit=kStack(),fits=p=>{st.fit=p||null;fit.replaceChildren(...(p?[kNote('Bento has a ready setup for this: '+p.template.label+'. Start shows the plan before anything is made.','ok')]:[]))};
+    const card=()=>intentDraw(box,st.text.trim(),{plan:st.fit,back:()=>{OB_WIRE.outcome(s)},done:made=>{
+      if(obFirst())obDoneNow();else obClose();intentLanded(made)}});
     const cards=kStack(),go=kBtn('Start',async()=>{
+      if(st.fit&&!st.mine&&st.text.trim()){
+        go.disabled=true;
+        try{OB.state=await apiJSON('/api/onboarding/outcome',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'company',text:st.text,all:OB.all})})}catch(e){}
+        return card()}
       if(!st.kind&&st.text.trim().length>1)st.kind='ask';     // an ordinary sentence is an answer: it is asked
       if(!st.kind||(st.kind==='ask'&&!st.text.trim())){inp.focus();return obMsg('Say what you want in a sentence, or pick a card','warn')}
       go.disabled=true;let d;
@@ -499,12 +508,14 @@ var OB_WIRE={
       OB.open=st.kind==='look'?(d.next||'outcome'):st.kind;obRender();
     },{kind:'primary'});
     const paint=()=>cards.replaceChildren(kChoices(OB_OUTCOMES,st.kind,v=>{st.kind=v;st.mine=true;paint()},210));
-    const inp=kInput({rows:2,max:600,value:st.text,label:'What you want to get done',placeholder:'I want to run a half marathon in March. Or: a website for my bakery. Or: something that tracks what I spend.',
+    const inp=kInput({rows:2,max:600,value:st.text,label:'What you want to get done',placeholder:'I\'m a freelance marketer and I want more clients. Or: I want to run a half marathon in March. Or: a website for my bakery.',
       on:v=>{st.text=v;clearTimeout(t);if(st.mine)return;t=setTimeout(async()=>{
         try{const g=await apiJSON('/api/onboarding/outcome',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({guess:true,text:v})});
-          const k=g.kind||(v.trim().length>5?'ask':'');if(!st.mine&&k!==st.kind){st.kind=k;paint()}}catch(e){}},350)}});
+          const k=g.kind||(v.trim().length>5?'ask':'');if(!st.mine&&k!==st.kind){st.kind=k;paint()}}catch(e){}
+        const p=await intentPeek(v);if(v===st.text){fits(p);if(p&&!st.mine&&st.kind!=='company'){st.kind='company';paint()}}},350)}});
     paint();
-    box.replaceChildren(kInline(kField('In your own words',inp),cards,kBar({stay:true},go)));
+    box.replaceChildren(kInline(kField('In your own words',inp),fit,cards,kBar({stay:true},go)));
+    if(st.text.trim())intentPeek(st.text).then(p=>{if(!st.mine)fits(p)});
     inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&st.text.trim()){e.preventDefault();go.click()}});
   },
   /* The first goal is planned in the Goals app, with the sentence they gave. Setup drew that answer itself once,
