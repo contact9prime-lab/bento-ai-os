@@ -657,6 +657,10 @@ it's asking me to run a code on a stock market option chain without the context"
 - **Code is folded on the page and never cut silently**; a command that hides a script (`hidden`) is never folded.
 - **A hand-over with no answer is `[error]`** (`Toolbox.delegate`), or its step reads "done" and the lead only promises to try again. `[not run]` is `denied` in the ledger.
 
+**A step of Bento's that says it isn't finished stays open** (`goals.unfinished`/`without_mark`, the end of `work_prompt`, `_goal_work`;
+`tests/test_goals.py`). A desk handed back "This step isn't done: I have no checked prospects", the run ended well, and the plan moved on.
+Read from the work's own last line (FINISHED / NOT FINISHED: why) or its opening words; it then goes the way of a failed step.
+
 **A goal's own department starts without a second yes, for the step the person saw** (`goal_steps.agreed`, `_add_step(agreed=)`,
 `department_task(agreed=)`, `origin["agreed"]` in `ControlPlane._approver`; `tests/test_goals.py`). Live, Growth was given a
 step at 08:00, its desk asked to hand it to its own people, and nobody was there. Covered: `delegate` to that desk's roster,
@@ -1227,6 +1231,9 @@ should be compromised; they can only get better". This is step 1 of the design (
 - **`plan()` is what `start()` makes**, re-derived on the server; the page's own goal or steps are never taken.
 - **The intent is on the company** (`cfg["company"]["intent"]`: text, template, role, answers), so it parks with it. The person's
   words are the company's objective, which every agent there already hears.
+- **The people who work with a service hold it** (`lend`, `who_uses`, a template's `uses`): `mcp:<id>` on their own tool
+  list, which is sight and no permission (`flows.expand_mcp`; nothing is connected, every call is the gate's). Found by
+  `packaging/dev/intents/parts.py` with real Claude Code: Supermetrics connected, and Campaigns had no tool for it.
 - **A person's door**: no agent tool, a `company.intent` ledger row, `/api/intents` is an account's route. `/api/intent` (no s)
   is the older prompt-bar classifier and has nothing to do with this.
 Not built: the setup screens and the card in the page (step 1's second half), a template made when none fits, changing an intent,

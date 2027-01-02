@@ -148,6 +148,8 @@ f.addEventListener('submit',async e=>{
         ? await post('/api/users/login',{name:who.value,password:pw.value})
         : await post('/api/remote/login',{passphrase:pw.value});
     const d=await r.json().catch(()=>({}));
+    // another account than the one this browser last showed: what the last person left on screen isn't theirs
+    if(r.ok&&mode==='accounts'&&d.id)newPerson(d.id);
     // a sign-in link (handoff.py) is served this page at its own address: go back to it
     if(r.ok&&(d.recovery_code||d.needs_recovery))return sealStep(d,pw.value);
     if(r.ok)return location.replace(BACK||(LINK?location.pathname:'/'));
@@ -158,6 +160,19 @@ f.addEventListener('submit',async e=>{
   }catch(e){err.textContent='could not reach Bento Box AI'}
   go.disabled=false;go.textContent=label;pw.select();
 });
+
+/* The desktop keeps a few things in this browser between visits: which windows were open, a half-typed
+   message, the last Settings tab, the company's look. They belong to whoever was signed in. Reported as a new
+   account opening on the Users page the admin before it had left open. */
+var MINE=/^(session:desktop|session:draft:|company\.look$|desk\.company\.d|settab$|setsub\.|chat\.tab$|chat\.missions\.open$|kiosk\.thread$|copilot:|phone\.recent$|home\.open$|iconpos$)/;
+function newPerson(id){
+  try{
+    const was=localStorage.getItem('browser.uid');
+    if(was!==null&&was!==id)Object.keys(localStorage).filter(k=>MINE.test(k)).forEach(k=>localStorage.removeItem(k));
+    if(was!==id)try{Object.keys(sessionStorage).filter(k=>MINE.test(k)).forEach(k=>sessionStorage.removeItem(k))}catch(e){}
+    localStorage.setItem('browser.uid',id);
+  }catch(e){}
+}
 
 // ---- sealed secrets (seal.py) -------------------------------------------------------------
 // Every line below is built from text nodes: a recovery code is shown exactly as it is.

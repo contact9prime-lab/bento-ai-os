@@ -20,11 +20,12 @@ var SESSION_KEY = 'session:desktop';
 var SESSION_TEXT = 'session:draft:';       // per-conversation composer drafts
 var _sessionT = null;
 var SESSION_RESTORING = false;
+var SESSION_UID = null;                     // the account this desktop belongs to ('' on a machine with none)
 
 /* Debounced: window moves fire continuously, and this is a localStorage write,
    not a render. */
 function sessionSave() {
-  if (SESSION_RESTORING) return;           // restoring is not a user arrangement
+  if (SESSION_RESTORING || SESSION_UID === null) return;   // restoring is not a user arrangement; nor is a desktop whose account isn't known yet
   clearTimeout(_sessionT);
   _sessionT = setTimeout(sessionSaveNow, 400);
 }
@@ -38,15 +39,20 @@ function sessionSaveNow() {
     });
     wins.sort((a, b) => a.z - b.z);        // reopen bottom-up so the stack lands right
     localStorage.setItem(SESSION_KEY, JSON.stringify({
-      v: 1, at: Date.now(), desk: (typeof curDesk !== 'undefined' ? curDesk : 1), wins}));
+      v: 1, at: Date.now(), uid: SESSION_UID, desk: (typeof curDesk !== 'undefined' ? curDesk : 1), wins}));
   } catch (e) {}
 }
 
 /* Reopen what was open. Never throws: one app that cannot start must not cost
    you the other seven. */
-function sessionRestore() {
+async function sessionRestore() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null') } catch (e) {}
+  // Whose desktop it was. One browser, two accounts: a new account opened on the Users page the admin
+  // before it had left open. The arrangement is kept with its account and only that account gets it back;
+  // one kept before accounts were recorded comes back only where there are no accounts.
+  try { SESSION_UID = String((await (await fetch('/api/users/who')).json()).id || '') } catch (e) { SESSION_UID = '' }
+  if (s && String(s.uid || '') !== SESSION_UID) { try { localStorage.removeItem(SESSION_KEY) } catch (e) {} return 0 }
   if (!s || !Array.isArray(s.wins) || !s.wins.length) return 0;
   SESSION_RESTORING = true;
   let n = 0;

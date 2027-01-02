@@ -29839,9 +29839,15 @@ async def _goal_work(uid: str, g: dict, step: dict, cid: str) -> tuple[bool, str
     if res.get("status") == "parked":
         gm.note_change(store, g["id"], f"{step['title']}: waiting for your answer in the Brief.", "work", "Bento")
         return True, "waiting for an answer in the Brief"
+    # work that says of itself it isn't the finished step is not ticked (found with real Claude Code: a desk handed
+    # back "This step isn't done: I have no checked prospects", the run ended well, and the plan moved on)
+    short = gm.unfinished(said) if ok else ""
+    said = gm.without_mark(said)
     if meta is not None and said:
         store.add_message(cid, "assistant", said, meta)
         store.touch_conversation(cid)
+    if short:
+        return False, said
     if ok:
         gm.set_step(store, step["id"], "done", who="Bento", result=said)
         from . import goalwork

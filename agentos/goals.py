@@ -1221,7 +1221,32 @@ def work_prompt(store, goal: dict, s: dict, cfg: dict, now: float | None = None)
             + "\n\nDo the whole step, not a plan for it, and hand back the finished thing: what you made or found, the file "
               "or link, and anything they must decide. This runs on its own and nobody is at the screen, so work with the tools "
               "you have rather than asking for another one. If you can save a file, save it in the workspace and name it. If you "
-              "can't, hand back the finished text itself, in full.")
+              "can't, hand back the finished text itself, in full. End with a line of its own: FINISHED when the whole step "
+              "is done, or NOT FINISHED: and what is missing, when it isn't. A guess in place of what was asked for is not finished.")
+
+
+#: A step's work that says of itself it didn't get done. Read from its own last line (the brief asks for one) or
+#: its opening words. Plain code: a run that ends well isn't a finished step.
+_NOT_DONE = re.compile(r"^\W*(this step|this|it|the step)\s+(isn't|is not|wasn't|was not|is only partly|isn't fully)\s+(done|finished|complete)"
+                       r"|^\W*(i|we)\s+(couldn't|could not|wasn't able to|was not able to|was unable to|were unable to)\s+(do|finish|complete)\b", re.I)
+_LAST = re.compile(r"^\W*(NOT FINISHED|FINISHED)\b[:.\s]*(.*)$")
+
+
+def unfinished(said: str) -> str:
+    """Why this work isn't the finished step, in its own words, or '' when it doesn't say so."""
+    lines = [x.strip() for x in str(said or "").strip().splitlines() if x.strip()]
+    if not lines:
+        return ""
+    m = _LAST.match(lines[-1])
+    if m:
+        return (m.group(2).strip() or "it said it isn't finished") if m.group(1) == "NOT FINISHED" else ""
+    return lines[0].strip("*# ")[:300] if _NOT_DONE.search(lines[0]) else ""
+
+
+def without_mark(said: str) -> str:
+    """The work without its closing FINISHED line, which is for Bento and not for the person."""
+    lines = str(said or "").rstrip().splitlines()
+    return "\n".join(lines[:-1]).rstrip() if lines and re.match(r"^\W*FINISHED\W*$", lines[-1].strip()) else str(said or "")
 
 
 # ---------------------------------------------------------------------------
