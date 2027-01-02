@@ -133,7 +133,7 @@ Nothing more is asked up front. Each of these already exists and asks at the mom
 ## The three faces
 
 - **GUI:** the setup pages above, and the same card under New company for a machine already set up.
-- **TUI:** `bento setup` asks the same question and prints the same plan. `bento intent` shows it,
+- **TUI:** `bento setup` asks the same question and prints the same plan. A new verb shows it,
   changes it and lists templates.
 - **SUI:** the same pages. Nothing here touches the compositor.
 - **Phone:** the first screen is one box and a keyboard. It is measured at 390 wide like the rest.
