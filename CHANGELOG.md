@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.159.1 — 2027-01-02
+
+Two things a test run with the real Claude Code found in a setup made from one sentence.
+
+- **The people who work with a service can use it.** A setup named its services on the card and gave them to nobody, so with Supermetrics connected the Campaigns department answered that it had no tool for the numbers. Now the departments that work with a service hold it, and the card says which. It is still no permission: nothing is connected by the setup, and every call is decided where it is made.
+- **A goal's step that says it isn't finished stays open.** A department handed back "This step isn't done", and the step was ticked because the run had ended well. Bento now reads what the work says of itself. Such a step is tried again the next day, and then said.
+
 ## 0.159.0 — 2027-01-02
 
 - Setup's first question now reads your sentence for a ready setup. "I'm a freelance marketer and I want more clients" lights up the setup, Start shows its questions and the plan, and Set it up makes it and opens the goal.

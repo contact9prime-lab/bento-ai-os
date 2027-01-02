@@ -43384,7 +43384,7 @@ function intentCard(p,st,redo){
     q.heard&&!(q.id in st.touched)?'Chosen from what you said. Tap another to change it.':''));
   const g=p.goal,rooms=(p.departments||[]).map(d=>({name:d.name,tint:d.hex,people:intentFaces(d.people),note:(d.people||[]).map(x=>x.title).join(', ')}));
   const ms=(p.missions||[]).map(m=>({title:m.title,sub:[m.department,m.when].filter(Boolean).join(' \u00b7 '),meta:[kChip('Off')]}));
-  const sv=(p.services||[]).map(s=>({lead:kLogo(s.id,s.name,'sm'),title:s.name,sub:s.why,meta:[s.ready?kChip('Ready','ok'):kChip('Not connected yet')]}));
+  const sv=(p.services||[]).map(s=>({lead:kLogo(s.id,s.name,'sm'),title:s.name,sub:s.why+((s.who||[]).length?' \u00b7 for '+s.who.join(', '):''),meta:[s.ready?kChip('Ready','ok'):kChip('Not connected yet')]}));
   const later=[...(p.projects||[]),...(p.apps||[]).map(a=>a.name+': '+a.what)];
   return kStack(
     kSec({title:p.template.label,sub:'\u201c'+p.text+'\u201d'},...qs),

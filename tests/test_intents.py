@@ -257,3 +257,29 @@ def test_what_the_sentence_already_answered_is_the_answer_chosen_to_begin_with()
     assert q["first"]["default"] == "clients" and q["first"]["heard"] and not q["channels"]["heard"]
     # what they tap still wins over what was heard
     assert intents.clean_answers("marketer", {"first": "results"}, "I want more clients")["first"] == "results"
+
+
+def test_the_people_who_work_with_a_service_hold_it_and_that_permits_nothing(tmp_path):
+    """Found by the test run with real Claude Code: Supermetrics was connected, and Campaigns answered that
+    nobody had been given its tool. The card named services and put them in nobody's hands."""
+    cfg, store = _fresh(tmp_path)
+    grants = store.db.execute("SELECT COUNT(*) FROM grants").fetchone()[0]
+    p = intents.plan(cfg, store, MARKETER, answers={"channels": "ads"}, accounts=ALL, tools=_tools())
+    who = {s["id"]: s["who"] for s in p["services"]}
+    assert who["supermetrics"] == ["Campaigns"] and who["mail"] == [], "the card says who works with it"
+    made = intents.start(cfg, store, MARKETER, answers={"channels": "ads"}, accounts=ALL, tools=_tools())
+    by = {d["name"]: d["members"] for d in cfg["office"]["departments"]}
+    for m in by["Campaigns"]:
+        assert "mcp:supermetrics" in store.get_subagent(m)["tools"], m
+    for m in by["Money"]:
+        assert "mcp:supermetrics" not in store.get_subagent(m)["tools"], "only the people who work with it"
+        assert "mcp:google-files" not in store.get_subagent(m)["tools"], "an account is not a tool server"
+    assert {x["department"] for x in made["lent"]} >= {"Campaigns"}
+    assert store.db.execute("SELECT COUNT(*) FROM grants").fetchone()[0] == grants, "sight, never a permission"
+    # it turns into tools only while that server is connected, and then only that server's
+    from agentos import flows
+    held = store.get_subagent(by["Campaigns"][0])["tools"]
+    live = [{"name": "mcp_supermetrics_ad_results"}, {"name": "mcp_other_thing"}]
+    assert "mcp_supermetrics_ad_results" not in flows.expand_mcp(held, [], cfg)
+    got = flows.expand_mcp(held, live, {**cfg, "mcp_servers": {"supermetrics": {}}})
+    assert "mcp_supermetrics_ad_results" in got and "mcp_other_thing" not in got

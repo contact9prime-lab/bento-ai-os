@@ -604,3 +604,20 @@ def test_with_no_screen_and_no_phone_a_goals_step_is_told_no_at_once(monkeypatch
     monkeypatch.setattr(server, "_approval_phones", lambda cid: [("telegram", "1")])
     ok, _ = asyncio.run(go(goal))
     assert ok and len(asks) == 2, "a paired phone is somebody to ask"
+
+
+def test_work_that_says_it_is_not_finished_is_not_the_finished_step():
+    """Found with real Claude Code: a desk handed back "This step isn't done: I have no checked prospects",
+    the run ended well, the step was ticked and the plan moved on."""
+    from agentos import goals
+    assert goals.unfinished("**This step isn't done: I have no checked prospects for you.** The network blocked every site.")
+    assert goals.unfinished("Here are eight cafes.\n\nNOT FINISHED: two of the ten are missing") == "two of the ten are missing"
+    assert goals.unfinished("I couldn't finish this: the folder is empty.")
+    # finished work, and work that only mentions the words, is left alone
+    assert goals.unfinished("Ten cafes with links.\n\nFINISHED") == ""
+    assert goals.unfinished("Ten cafes with links, each checked today.") == ""
+    assert goals.unfinished("The first draft wasn't finished last week, so I rewrote it. Here it is.") == ""
+    assert goals.unfinished("") == ""
+    assert goals.without_mark("Ten cafes.\n\nFINISHED") == "Ten cafes."
+    assert goals.without_mark("Ten cafes.") == "Ten cafes."
+    assert "NOT FINISHED" in goals.work_prompt.__doc__ or "NOT FINISHED" in open(goals.__file__).read()
