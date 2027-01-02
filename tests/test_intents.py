@@ -127,7 +127,7 @@ def test_the_card_is_what_a_yes_makes_and_a_yes_permits_nothing(tmp_path):
     rows = goals.steps(store, g["id"])
     assert g["title"] == p["goal"]["title"] and g["why"] == MARKETER and g["company"] == cfg["company"]["id"]
     assert [s["title"] for s in rows] == [s["title"] for s in p["goal"]["steps"]]
-    assert [s["owner"] for s in rows if s["kind"] == "work"] == ["department:Client work"] * 3
+    assert [s["owner"] for s in rows if s["kind"] == "work"] == ["department:Campaigns"] * 3
     assert rows[0]["kind"] == "step" and all(s["needs"] not in ("", "[]") for s in rows[1:]), "Bento's part waits for the person's"
     # its rules are the company's principles, and the person's own words are its objective
     assert company.principles(cfg["company"]) == p["rules"] and cfg["company"]["objective"] == MARKETER

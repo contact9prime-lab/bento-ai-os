@@ -94,7 +94,7 @@ every day or week, and an office that looks the part:
 | Restaurant or café | Kitchen, Front of house, Marketing, Finance | The order list, tomorrow's covers, posts for the specials, the week's numbers, review replies |
 | Real estate agency | Listings, Leads, Deals | New matches for buyers and tenants, viewing feedback, deal deadlines, price reviews |
 | Agency or consultancy | Delivery, New business, Finance | Client status notes, the pipeline, invoices and margins |
-| Freelance marketer | Client work, New clients, Money | The Monday plan, the morning ads check, Friday reports, the pipeline, who is waiting on a reply, invoices and hours |
+| Freelance marketer | Campaigns, New business, Money | The Monday plan, the morning ads check, Friday reports, the pipeline, who is waiting on a reply, invoices and hours |
 | Small manufacturer | Production, Quality, Supply, Sales | The production plan, defect review, material cover, order promises, machines due for service |
 
 Open **Settings → Companies → New company**, the Office's **▦ Company** panel, or setup's

@@ -540,8 +540,8 @@ PACKS: dict[str, dict] = {
         "objective": "Keep every client's work on time and shown in numbers, and always have the next client in sight.",
         "look": {"style": "pop", "look": "3d", "decor": ["posters", "plants", "coffee"], "pet": "cat"},
         "departments": [
-            {"name": "Client work", "color": "rose",
-             "about": "Each client's plan for the week, the posts and adverts, and the report that shows what they returned.",
+            {"name": "Campaigns", "color": "rose",
+             "about": "The plan for the week, the posts and adverts, the ad numbers, and the report that shows what they returned.",
              "people": [
                  _p("client-lead", "Client lead",
                     "You look after each client: their brief, what was promised, this week's plan and what is late. "
@@ -560,8 +560,8 @@ PACKS: dict[str, dict] = {
                     "test. You never change a live budget; the person does.",
                     ["read_file", "search_files", "run_python", "make_sheet", "fetch_url"]),
              ]},
-            {"name": "New clients", "color": "sky",
-             "about": "Who to approach, the proposals, and the replies that are waiting.",
+            {"name": "New business", "color": "sky",
+             "about": "Prospects: who to contact and why, the proposals, and the replies that are waiting.",
              "people": [
                  _p("prospector", "New client lead",
                     "You find small businesses that fit what the person sells, with a link and the reason each "
@@ -574,7 +574,7 @@ PACKS: dict[str, dict] = {
                     ["read_file", "search_files", "make_document", "make_deck"]),
              ]},
             {"name": "Money", "color": "lime",
-             "about": "Invoices, what is overdue, and the hours each client takes against what they pay.",
+             "about": "Invoices, what is overdue, and the time each client takes against what they pay.",
              "people": [
                  _p("invoice-keeper", "Invoices and time",
                     "You list what to invoice and what is overdue from the files in the workspace, and work out "
@@ -583,25 +583,25 @@ PACKS: dict[str, dict] = {
              ]},
         ],
         "missions": [
-            _m("Monday plan", "Client work", "For each client in the workspace, plan this week: the posts, the "
+            _m("Monday plan", "Campaigns", "For each client in the workspace, plan this week: the posts, the "
                "campaigns and one thing to test, from last week's report and the client's brief.", "weekly", "09:00",
                "monday"),
-            _m("Ads check", "Client work", "Read each client's ad and analytics numbers. Say only what moved: "
+            _m("Ads check", "Campaigns", "Read each client's ad and analytics numbers. Say only what moved: "
                "spend off plan, a cost per result that jumped, an advert that stopped. Compare each client with "
                "its own last four weeks.", "daily", "09:30"),
-            _m("Client reports", "Client work", "Write each client's report: what was done, what it cost, what it "
+            _m("Client reports", "Campaigns", "Write each client's report: what was done, what it cost, what it "
                "returned with each sale counted once, and what is next.", "weekly", "14:00", "friday"),
-            _m("New client pipeline", "New clients", "Find five small businesses that fit, with links and why, "
+            _m("New client pipeline", "New business", "Find five small businesses that fit, with links and why, "
                "and draft the first message to each.", "weekly", "10:00", "monday"),
-            _m("Waiting on a reply", "New clients", "List the proposals and threads where somebody is waiting, "
+            _m("Waiting on a reply", "New business", "List the proposals and threads where somebody is waiting, "
                "on either side, and draft the follow-up for each.", "weekly", "10:00", "wednesday"),
             _m("Invoices and hours", "Money", "List what to invoice and what is overdue, and the hours each "
                "client took this week against their fee.", "weekly", "16:00", "friday"),
         ],
-        "tasks": [{"department": "Client work", "text": "Make a folder and a one-page brief for the first client "
+        "tasks": [{"department": "Campaigns", "text": "Make a folder and a one-page brief for the first client "
                    "from what the person tells you about them."}],
-        "asks": ["@Client work plan this week for my first client",
-                 "@New clients who should I contact this week, and why?",
+        "asks": ["@Campaigns plan this week's posts and adverts for my first client",
+                 "@New business which prospects should I contact this week, and why?",
                  "@Money which client takes more time than they pay for?"],
     },
 }
