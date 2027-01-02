@@ -244,3 +244,16 @@ def test_from_a_terminal_with_the_server_down(tmp_path):
     assert "Freelance marketer: I work for clients" in out.stdout
     out = run("teach me chess")
     assert out.returncode == 1 and "No ready setup fits" in out.stdout
+
+
+def test_what_the_sentence_already_answered_is_the_answer_chosen_to_begin_with():
+    """Found by running it: "I want more clients" was asked what would help most, and Enter meant reports."""
+    assert intents.heard("marketer", "I'm a freelance marketer and I want more clients") == {"first": "clients"}
+    assert intents.heard("marketer", "I do email marketing, reports take too long") == {"channels": "email", "first": "time"}
+    # a word of an answer is not the answer: working for clients isn't wanting more of them
+    assert intents.heard("marketer", "I run paid ads for clients as a marketing consultant") == {"channels": "ads"}
+    assert intents.heard("marketer", "I'm a freelance marketer") == {}
+    q = {x["id"]: x for x in intents.questions("marketer", "I'm a freelance marketer and I want more clients")}
+    assert q["first"]["default"] == "clients" and q["first"]["heard"] and not q["channels"]["heard"]
+    # what they tap still wins over what was heard
+    assert intents.clean_answers("marketer", {"first": "results"}, "I want more clients")["first"] == "results"

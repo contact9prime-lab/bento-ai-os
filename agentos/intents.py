@@ -370,16 +370,56 @@ def _t(tid: str) -> dict:
     return t
 
 
-def questions(tid: str) -> list[dict]:
-    """The few things this kind of work can't start without, each with answers to tap."""
-    return [dict(q) for q in _t(tid)["asks"]][:MAX_ASKS]
+#: Words that answer a question before it is asked, by (template, question, answer). Beside these, an
+#: answer whose own label is said in the sentence ("more clients", "paid ads") is heard too.
+HEAR = {
+    ("marketer", "first", "clients"): r"\b(more|new|next|first|find|get|win|sign|land)\w* (\w+ )?(clients?|customers?|work)\b",
+    ("marketer", "first", "time"): r"\b(reports?|reporting|admin|paperwork|less time|too (much|long)|hours)\b",
+    ("marketer", "first", "results"): r"\b(results|roi|prove|proof|performance)\b",
+    ("marketer", "clients", "none"): r"\b(no clients|first client|starting out|just start\w*|laid off|new to)\b",
+    ("agency", "first", "clients"): r"\b(more|new|next|find|get|win|sign|land)\w* (\w+ )?(clients?|customers?|work)\b",
+}
+_SMALL = {"a", "an", "the", "and", "or", "of", "to", "on", "in", "for", "my", "bit", "one", "yet", "now", "more", "most"}
 
 
-def clean_answers(tid: str, answers) -> dict:
+def heard(tid: str, text: str) -> dict:
+    """The answers the person's own sentence already gave: {question: answer}. Plain code, whole words.
+    Only a starting point: every question is still shown, with this one chosen, and a tap changes it."""
+    said = " ".join(re.findall(r"[a-z0-9']+", str(text or "").lower()))
+    out = {}
+    if not said:
+        return out
+    for q in _t(tid)["asks"][:MAX_ASKS]:
+        best, most = "", 0
+        for value, label in q["options"]:
+            rx = HEAR.get((tid, q["id"], value))
+            if rx and re.search(rx, said):
+                best, most = value, 99
+                break
+            lab = " ".join(re.findall(r"[a-z0-9']+", label.lower()))
+            words = [w for w in lab.split() if w not in _SMALL]
+            whole = len(lab.split()) > 1 and re.search(rf"\b{re.escape(lab)}\b", said)
+            loose = words and (len(words) > 1 or len(lab.split()) == 1)     # "More clients" isn't said by "clients"
+            if whole or (loose and all(re.search(rf"\b{re.escape(w)}\b", said) for w in words) and len(words) > most):
+                best, most = value, 50 if whole else len(words)
+        if best:
+            out[q["id"]] = best
+    return out
+
+
+def questions(tid: str, text: str = "") -> list[dict]:
+    """The few things this kind of work can't start without, each with answers to tap. With the person's
+    sentence, an answer it already gave is the one chosen to begin with (`heard` says so)."""
+    got = heard(tid, text) if text else {}
+    return [{**q, "default": got.get(q["id"]) or q["default"], "heard": q["id"] in got}
+            for q in _t(tid)["asks"]][:MAX_ASKS]
+
+
+def clean_answers(tid: str, answers, text: str = "") -> dict:
     """Each answer is one of its question's own options, or the default. Anything else is dropped."""
     got = answers if isinstance(answers, dict) else {}
     return {q["id"]: (str(got.get(q["id"])) if str(got.get(q["id"])) in {o[0] for o in q["options"]} else q["default"])
-            for q in questions(tid)}
+            for q in questions(tid, text)}
 
 
 def _goal(tid: str, ans: dict) -> dict:
@@ -418,7 +458,7 @@ def plan(cfg: dict, store, text: str, template: str = "", answers=None, name: st
     tid = str(template or "").strip().lower() or choose(text)["template"]
     if not tid:
         raise ValueError("no ready setup fits that yet. Name one with its id, or say a little more about the work.")
-    t, ans = _t(tid), clean_answers(tid, answers)
+    t, ans = _t(tid), clean_answers(tid, answers, text)
     co_name = _plain(name, 48) or t["name"]
     pv = industries.preview(cfg, store, tid, co_name, "", accounts, tools, objective=text)
     goal = _goal(tid, ans)
@@ -431,7 +471,7 @@ def plan(cfg: dict, store, text: str, template: str = "", answers=None, name: st
     return {
         "template": {"id": tid, "label": industries.PACKS[tid]["label"], "line": industries.PACKS[tid]["line"]},
         "role": role_of(text, t["role"]), "role_label": ROLES[role_of(text, t["role"])]["label"],
-        "text": text, "questions": questions(tid), "answers": ans,
+        "text": text, "questions": questions(tid, text), "answers": ans,
         "company": pv["company"], "departments": pv["departments"], "people": pv["people"],
         "missions": [{"title": m["title"], "department": m.get("department") or "", "when": m.get("when") or m.get("every") or ""}
                      for m in ((pv.get("work") or {}).get("missions") or [])],

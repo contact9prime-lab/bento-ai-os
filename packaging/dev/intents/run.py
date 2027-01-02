@@ -68,7 +68,7 @@ def typed(home: Path, args, answers) -> str:
             out += chunk
         else:
             tail = out[asked:].decode("utf-8", "replace").rstrip(" ")
-            if left and re.search(r"(Enter for 1\]|\[y/N\])$", tail):
+            if left and re.search(r"(Enter for \d+\]|\[y/N\])$", tail):
                 asked = len(out)
                 os.write(fd, (left.pop(0) + "\n").encode())
     try:
@@ -85,7 +85,7 @@ def plain(home: Path, args) -> str:
 
 
 def terminal(home: Path, out: Path):
-    parts = [("bento intent \"" + SAID + "\"", typed(home, ["intent", SAID], ["", "", "2", "y"])),
+    parts = [("bento intent \"" + SAID + "\"", typed(home, ["intent", SAID], ["", "", "", "y"])),
              ("bento intent show", plain(home, ["intent", "show"])),
              ("bento goals", plain(home, ["goals"])),
              ("bento job list", plain(home, ["flow", "list"]))]

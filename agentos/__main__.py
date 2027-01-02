@@ -7623,7 +7623,7 @@ def _intent_cli(args):
             sys.exit(1)
     answers = dict(a.split("=", 1) for a in (args.answer or []) if "=" in a)
     try:
-        qs = intents.questions(tid)
+        qs = intents.questions(tid, words)
     except ValueError as e:
         print(f"✗ {e}")
         sys.exit(1)
@@ -7634,7 +7634,10 @@ def _intent_cli(args):
             print(f"\n{q['ask']}")
             for i, (v, label) in enumerate(q["options"], 1):
                 print(f"  {i}. {label}")
-            pick = input(f"  [1-{len(q['options'])}, Enter for 1] ").strip()
+            dflt = next((i for i, o in enumerate(q["options"], 1) if o[0] == q["default"]), 1)
+            if q.get("heard"):
+                print(f"  (you said so: {dflt})")
+            pick = input(f"  [1-{len(q['options'])}, Enter for {dflt}] ").strip()
             answers[q["id"]] = q["options"][int(pick) - 1][0] if pick.isdigit() and 0 < int(pick) <= len(q["options"]) else q["default"]
     body = {"text": words, "template": tid, "answers": answers, "name": args.name or "", "surface": _cli_surface()}
     if up:
