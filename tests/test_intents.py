@@ -283,3 +283,17 @@ def test_the_people_who_work_with_a_service_hold_it_and_that_permits_nothing(tmp
     assert "mcp_supermetrics_ad_results" not in flows.expand_mcp(held, [], cfg)
     got = flows.expand_mcp(held, live, {**cfg, "mcp_servers": {"supermetrics": {}}})
     assert "mcp_supermetrics_ad_results" in got and "mcp_other_thing" not in got
+
+
+def test_setup_asks_what_kind_of_work_and_what_to_make_first(tmp_path):
+    """Reported as "the setting of the company should start asking questions … what would you like to be done for websites and
+    other things": a sentence no ready setup fitted went to a drafted company with nothing asked."""
+    cfg, store = _fresh(tmp_path)
+    p = intents.plan(cfg, store, "Run everything for my consultancy", "agency", accounts=ALL, tools=_tools())
+    assert p["site"]["title"].startswith("A website for ") and "landing page project" in p["site"]["say"]
+    assert "Run everything for my consultancy" in p["site"]["say"]
+    js = (Path(intents.__file__).parent / "ui/src/js/14k-intent.js").read_text()
+    assert "What kind of work is this?" in js and "What should Bento make first?" in js and "o.other" in js
+    assert "made.site_now.say" in js                      # a ticked website is the person's own message in Chat, nothing more
+    ob = (Path(intents.__file__).parent / "ui/src/js/14b-onboarding.js").read_text()
+    assert "st.kind==='company')&&st.text.trim()" in ob   # a company always asks first

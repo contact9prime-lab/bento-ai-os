@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.159.2 — 2027-01-02
+
+- **Bento works the setup out itself.** When your sentence fits no ready setup, the AI reads what you want and
+  what this computer has, says back what it understood, and asks only what it still has to check, up to three
+  questions with a suggested answer each. Then it drafts the whole setup: the company and its people, the goal
+  and its first steps, the missions, the apps, whether a website is worth starting, the services the work runs
+  on, and the rules. Code reads every part of that draft, and what it drops is named on the card. A yes makes
+  exactly what the card showed. Missions still start switched off and nothing is connected, sent or spent.
+  If the AI doesn't answer, you pick from the ready setups.
+- **Every plan asks what Bento should make first**: a website for the company and each app, as ticks. A tick is
+  your own message to Bento in Chat after the yes, so a project still shows its card first.
+- **"Set it up" on Home no longer answers "that isn't next any more".** The first press opened the page to
+  finish and put the offer away, but the card stayed, so each press after it was refused. An offer that only
+  opens a page now stays until the thing is made, and pressing again opens the page again.
+- **A company that already keeps a goal isn't offered a second one.** After a setup from one sentence, Home
+  offered the goal and also "work on what it's for", which made another goal out of the company's one line.
+- **A goal drafted for a company is told what the company is**: its name, its line and what each department
+  does. "Run everything" for a marketing company came back as a goal about nothing in particular.
+
+No release notes were written for this one; the commits since 0.159.1 are what changed (`bento update` lists them).
+
 ## 0.159.1 — 2027-01-02
 
 Two things a test run with the real Claude Code found in a setup made from one sentence.
