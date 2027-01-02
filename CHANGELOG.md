@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.159.3 — 2027-01-02
+
+For developers: `packaging/dev/reel/daily/peak.py` films Highstair for the daily video, with a camera that goes where it is told and several browsers sharing the work, and `box.py` films the Goals box of a real server, putting its stones, coins and books down one by one. Nothing in the app changed.
+
 ## 0.159.2 — 2027-01-02
 
 - **Bento works the setup out itself.** When your sentence fits no ready setup, the AI reads what you want and
