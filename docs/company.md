@@ -61,6 +61,12 @@ Bento picks the ready setup that fits, asks at most three short questions, and s
 Say yes and it is made as a new company, with the goal in Goals. The company you had is kept as
 it is.
 
+In setup, the first question does the same. Type your sentence under "What do you want to get
+done?". When a ready setup fits, Bento says so under the box, and Start shows its questions and
+the plan before anything is made. An answer your sentence already gave is chosen for you.
+
+![Setup's first question: the questions and the plan for a freelance marketer](screenshots/intent-onboard-card.png)
+
 ![bento intent in a terminal: the plan for a freelance marketer, then set up](screenshots/intent-terminal.png)
 
 A yes sets things up. It permits nothing: no mission is switched on, no service is connected,
