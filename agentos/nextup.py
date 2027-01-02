@@ -176,6 +176,10 @@ def _goals(cfg, store) -> list[dict]:
     return out
 
 
+#: Where pressing Start only opens a page the person still has to finish. The offer is there until that is done.
+STAYS = ("mission-new", "goal-start")
+
+
 def _company(cfg, store) -> list[dict]:
     """The open company says what it is for, and nothing is working on that."""
     from . import pursuit

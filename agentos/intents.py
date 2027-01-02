@@ -483,6 +483,15 @@ def lend(cfg: dict, store, tid: str, service_ids) -> list[dict]:
     return out
 
 
+def site_for(company: str, text: str) -> dict:
+    """The website every setup offers to start: what the card asks, and the message a tick sends to Bento in Chat,
+    as the person's own. Nothing is made by this: the lead's project card is still theirs to agree to."""
+    name = _plain(company, 48) or "my company"
+    return {"title": f"A website for {name}",
+            "what": "A landing page project with a team of its own. Bento asks what goes on it and for pictures before it builds.",
+            "say": f"Start a landing page project: a website for {name}. What it is for: {_plain(text, 300)}"}
+
+
 def plan(cfg: dict, store, text: str, template: str = "", answers=None, name: str = "",
          accounts: dict | None = None, tools: list[str] | None = None) -> dict:
     """The card: exactly what `start` would make from these words and answers. Writes nothing."""
@@ -513,6 +522,7 @@ def plan(cfg: dict, store, text: str, template: str = "", answers=None, name: st
         "services": [{**sv, "who": who_uses(tid, sv["id"], pv["departments"]) if sv["id"] in companymod.KIT_MCP else []}
                      for sv in services(cfg, tid, ans, accounts)],
         "projects": list(t.get("projects") or ()),
+        "site": site_for(pv["company"]["name"], text),
         "apps": [{"name": a, "what": w} for a, w in (t.get("apps") or ())],
         "rules": list(t.get("rules") or ()), "first": t["first"],
         "lands": "A yes sets this up. The missions start switched off, no service is connected, and nothing is posted, "
@@ -543,7 +553,7 @@ def start(cfg: dict, store, text: str, template: str = "", answers=None, name: s
                              f"{made['company']['name']}, with the goal “{g['title']}”", "company.intent")
     return {"company": made["company"], "made": made.get("made") or [], "desks": made.get("desks") or [],
             "goal": {"id": got["goal"]["id"], "title": got["goal"]["title"]}, "dropped": got["dropped"],
-            "asks": made.get("asks") or [], "services": p["services"], "projects": p["projects"], "apps": p["apps"],
+            "asks": made.get("asks") or [], "services": p["services"], "projects": p["projects"], "apps": p["apps"], "site": p["site"],
             "first": p["first"], "lands": p["lands"], "lent": lent}
 
 

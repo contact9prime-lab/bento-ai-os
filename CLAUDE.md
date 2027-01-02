@@ -1234,6 +1234,13 @@ should be compromised; they can only get better". This is step 1 of the design (
 - **The people who work with a service hold it** (`lend`, `who_uses`, a template's `uses`): `mcp:<id>` on their own tool
   list, which is sight and no permission (`flows.expand_mcp`; nothing is connected, every call is the gate's). Found by
   `packaging/dev/intents/parts.py` with real Claude Code: Supermetrics connected, and Campaigns had no tool for it.
+- **Nothing ready fits: the AI works the setup out** (`agentos/intentmade.py`, `/api/intents/check|draft|made`, `work`/`asks`/`draft` in `intentDraw`;
+  `tests/test_intentmade.py`, real AI `packaging/dev/intents/made.py`). The owner: "should not be very hard coded … what do I need to do to set it up?
+  What are the things that I need to check? And close." Two closed asks with no tools (`ask_fenced` as `system:intent`): what to check (≤3 questions, each
+  with a pick), then the whole setup. The company half is `company.design_prompt`/`read_plan`, steps are `goals.clean_plan`, services only ids Bento knows,
+  rules never about permissions. The draft is kept by the server (`_INTENT_DRAFTS`, the account's, an hour, used once) and the yes sends its id, never a
+  plan. It lands through `companypack.install`, so it is off and holds nothing, like a ready setup. No AI answer: the ready setups to pick from.
+  Every card asks what to make first (`site_for`, the apps): a tick is the person's own chat message after the yes.
 - **A person's door**: no agent tool, a `company.intent` ledger row, `/api/intents` is an account's route. `/api/intent` (no s)
   is the older prompt-bar classifier and has nothing to do with this.
 Not built: the setup screens and the card in the page (step 1's second half), a template made when none fits, changing an intent,
@@ -1259,6 +1266,9 @@ the whole bento box", "do all", and "it needs that intuitiveness to guess the ne
   filed under no account and Home stayed empty while it was made.
 - **The line about work says the thing's name** (`workWords`), never "Read · SPEC.md · step 6". The ask bar stays a question while Home says it.
 - **Never copy files into a running harness's tree**: the integrity watcher stops its agents, correctly, and the run looks hung.
+- **An offer that only opens a page stays until the thing is made** (`nextup.STAYS`, `api_next`): put away at the press, the card stayed and
+  every later press read "that isn't next any more". A company that keeps a goal is offered no second one (`pursuit.for_company`), and a goal
+  drafted for a company hears what the company is (`pursuit.company_words`).
 - **Pop-ups are one measured column** (`00m-pops.js`, `popsAdd`): a new one joins it, takes `until` when it can stop being true, and never says a
   background job nobody asked for has failed.
 - **The dock's six are a new desktop's** (`dock` default); an arranged one is never touched.

@@ -193,3 +193,13 @@ def test_planning_ahead_is_a_switch_somebody_can_find():
     st = (JS / "11-settings.js").read_text()
     assert "pRow('Plans ahead',pSwitch('s-next'" in st and "nextSay({do:'think'" in st
     assert "next" in users.USER_KEYS
+
+
+def test_an_offer_that_only_opens_a_page_stays_until_the_thing_is_made():
+    """Reported with a picture: "Set it up" pressed, then "that isn't next any more" three times. The first press put the
+    offer away and opened the page to finish; the card was still there, and every press after it was refused."""
+    import inspect
+    from agentos import server
+    assert set(nextup.STAYS) == {"mission-new", "goal-start"}
+    src = inspect.getsource(server.api_next)
+    assert 'row["go"] not in nextup.STAYS' in src and src.index("nextup.STAYS") < src.index('ab = row["about"]')

@@ -3,7 +3,8 @@
     .venv/bin/python packaging/dev/intents/onboard.py OUT_DIR
 
 A real `bento serve` on a throwaway home that has a brain and nothing else. The sentence is typed,
-the ready setup lights up, Start shows the questions and the card, and Set it up makes it. At
+the ready setup lights up, Start shows the questions and the card, and Set it up makes it. With SAID, KIND and TAG in
+the environment it walks a sentence no ready setup fits: setup asks which kind of work, then what to make first. At
 1440x900 and on a 390px phone, each on a fresh home. Nothing here touches this machine's own Bento.
 """
 import json
@@ -31,7 +32,7 @@ def main(out: Path):
             print(r.stdout.strip(), r.stderr.strip()[-1200:])
         finally:
             R.down(procs)
-    print("wrote", sorted(x.name for x in out.glob("intent-onboard-*.png")))
+    print("wrote", len(list(out.glob("*.png"))), "pictures in", out)
 
 
 if __name__ == "__main__":
