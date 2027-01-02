@@ -41,7 +41,7 @@ def row(part, used, proof, **more):
 def ledger():
     d = does.api("/api/audit?limit=2000")
     return [{k: str(r.get(k) or "") for k in ("principal", "action", "resource", "effect", "rule", "outcome")}
-            for r in (d.get("rows") if isinstance(d, dict) else d) or []]
+            for r in (d.get("entries") if isinstance(d, dict) else d) or []]
 
 
 def flows():
